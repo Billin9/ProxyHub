@@ -7,3 +7,4 @@ export * from './rendering.ts';
 export * from './revocation.ts';
 export * from './service.ts';
 export * from './routes.ts';
+export * from './management-routes.ts';

@@ -1,6 +1,6 @@
-# 独立订阅令牌、权限校验与撤销（PH14）
+# 独立订阅令牌、权限校验与撤销（PH14 / PH21）
 
-本目录为快捷节点订阅、完整配置、配置专属节点订阅与 Shadowrocket 单节点四类地址提供独立、可撤销的读取权限，并实现令牌签发、有效记录批量查询、订阅读取 HTTP 路由与供 PH20 使用的资格联动事务撤销接口。实现复用 PH04 的 `issued_links`、`revoked_tokens`、`revocation_records`、`idempotency_records` 与 `config_subscriptions` 数据表，未新增数据库表。
+本目录为快捷节点订阅、完整配置、配置专属节点订阅与 Shadowrocket 单节点四类地址提供独立、可撤销的读取权限，并实现令牌签发、有效记录批量查询、订阅读取 HTTP 路由、管理端分发 HTTP 接口（PH21）与供 PH20 使用的资格联动事务撤销接口。实现复用 PH04 的 `issued_links`、`revoked_tokens`、`revocation_records`、`idempotency_records` 与 `config_subscriptions` 数据表，未新增数据库表。
 
 ## 地址路径与可信基址
 
@@ -91,6 +91,22 @@ service.revokeLink({ linkId, reason?, revokedAt?, requestId? });
 - 写方法、未知 `/sub/*` 路径返回 `404` JSON，不回落前端页面。
 - 订阅路由不设置 Cookie、不读取管理员会话；管理接口必须继续使用管理员会话鉴权，不得把订阅令牌解析结果作为管理鉴权依据。
 
+## 管理端分发 HTTP 接口（PH21）
+
+`registerLinkManagementRoutes(app, linkService)` 在 `buildApp()` 中注册以下接口（均在 `/api/*` 下，受 PH13 管理员会话与同源来源校验保护；契约见 `packages/contracts/http-api.md`「分发与已发链接管理接口（PH21）」）：
+
+| 方法与路径 | 作用 | 响应 `data` |
+| --- | --- | --- |
+| `POST /api/links/quick` | 按 `{ client, regionLimit? }` 签发/复用快捷地址（省略上限时读取首页偏好） | `QuickLinkIssueData` |
+| `POST /api/links/shadowrocket` | 按 `{ sourceId, nodeKey }` 签发/复用单节点链接并返回二维码导入数据 | `ShadowrocketExportData` |
+| `GET /api/links` | 批量查询有效链接（`includeRevoked=true` 含失效记录与状态；支持 `kind`/`client`/`configSubscriptionId`/`sourceId` 过滤） | `IssuedLinkApiView[]` |
+| `POST /api/links/:linkId/revoke` | 按记录标识撤销链接；完整配置联动撤销专属节点地址 | `RevokeLinkData` |
+
+- 响应中的 `IssuedLinkApiView` 不包含内部令牌字段，复制地址在 `url` 中；短编号只用于展示，撤销接口按记录 UUID 查找，不接受短编号或排名位置。
+- 小火箭二维码导入数据 `qrPayload` 为当时节点的分享链接（与 `/sub/rocket/<token>` 返回体解码后的分享链接一致），不含订阅令牌。设备扫码保存后是客户端本地副本，服务端撤销链接只能使订阅地址失效，无法远程撤回已导入的副本。节点不兼容时接口返回 `409 SHADOWROCKET_UNSUPPORTED` 且 `details.disabledReason` 给出原因，不签发链接。
+- 快捷/小火箭签发请求支持 `Idempotency-Key`；撤销后迟到重试返回原记录（已撤销状态）而不重建。撤销后重新复制或重新生成会创建新令牌与新短编号。
+- 管理接口错误统一映射为 `API_ERROR_CODES`：`INVALID_REQUEST`/`INVALID_LIMIT`（400）、`NOT_FOUND`（404）、`REQUEST_ID_CONFLICT`/`NODE_NOT_ELIGIBLE`/`SHADOWROCKET_UNSUPPORTED`（409）、`RESOURCE_REVOKED`（410）、`BASE_URL_REQUIRED`/`DISTRIBUTION_SUSPENDED`（503）。错误与日志均不包含令牌、完整地址或节点凭据。
+
 ## 供 PH20 使用的资格联动事务撤销接口
 
 以下函数必须在调用方已有的 `storage.transaction((tx) => ...)` 写事务内执行；在事务外调用抛 `LinkError('STATE_CONFLICT')`。它们抛出错误时由外层事务整体回滚（包含撤销记录与令牌撤销表）。
@@ -148,6 +164,6 @@ node --test apps/server/test/links.test.ts apps/server/test/links-http.test.ts
 
 ## 遗留与接续说明
 
-- 本任务不新增管理 API 路由；`/api/links`、`/api/config-subscriptions` 等管理端点的会话鉴权、CSRF、幂等响应编排由 PH20 在管理员会话保护下实现，直接调用 `LinkService` 并复用 `SENSITIVE_RESPONSE_HEADERS`（`/api/*` 已统一 `Cache-Control: no-store`）。
-- 完整配置模板解析与目标字节范围定位由 PH08 `templates` 模块提供；本模块默认渲染器已按 `config.replacements.targetId` 调用 `replaceTemplateTarget`（并保留 `byteSpan` 兼容与 `ConfigRenderer` 注入点），模板/配置 HTTP 路由由后续任务接入。
+- 管理端分发接口（`/api/links/*`）已由 PH21 实现（见上节）；命名配置订阅的创建、列表、改名、删除等 `/api/config-subscriptions` 管理接口由 PH22 接入，可直接调用 `LinkService` 并复用 `SENSITIVE_RESPONSE_HEADERS`（`/api/*` 已统一 `Cache-Control: no-store`）。
+- 完整配置模板解析与目标字节范围定位由 PH08 `templates` 模块提供；本模块默认渲染器已按 `config.replacements.targetId` 调用 `replaceTemplateTarget`（并保留 `byteSpan` 兼容与 `ConfigRenderer` 注入点），模板/配置 HTTP 路由由 PH22 接入。
 - 旧卷恢复后的全量换发流程（后续恢复任务）可按资源逐类处理：先保留并撤销旧记录，再为仍有资格资源签发新令牌；快捷地址可用 `issueQuickLink` 重新签发，小火箭链接可用 `issueShadowrocketLink` 重新签发；既有完整配置的新令牌对可在同一事务内先撤销旧链接，再用导出的 `generateLinkToken` / `generateShortId` / `buildSubscriptionUrl` 与 `storage.links.issueIssuedLink` 正常签发（旧令牌保留在 `revoked_tokens` 中）。

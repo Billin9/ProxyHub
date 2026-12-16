@@ -21,6 +21,8 @@ export interface LinkErrorOptions {
   cause?: unknown;
   /** 覆盖默认 HTTP 状态码（用于订阅读取等特殊场景）。 */
   status?: number;
+  /** 可选结构化非敏感细节（如禁用原因码），不得包含令牌、链接或凭据。 */
+  details?: unknown;
 }
 
 const DEFAULT_STATUS: Readonly<Record<LinkErrorCode, number>> = {
@@ -43,12 +45,14 @@ const DEFAULT_STATUS: Readonly<Record<LinkErrorCode, number>> = {
 export class LinkError extends Error {
   readonly code: LinkErrorCode;
   readonly status: number;
+  readonly details?: unknown;
 
   constructor(code: LinkErrorCode, message: string, options: LinkErrorOptions = {}) {
     super(message);
     this.name = 'LinkError';
     this.code = code;
     this.status = options.status ?? DEFAULT_STATUS[code];
+    this.details = options.details;
     if (options.cause !== undefined) {
       (this as Error & { cause?: unknown }).cause = options.cause;
     }
