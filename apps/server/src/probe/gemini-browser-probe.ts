@@ -66,6 +66,8 @@ export interface GeminiBrowserProbeOptions {
   launchArgs?: readonly string[];
   /** 观测时钟，默认系统时间。 */
   now?: () => Date;
+  /** 取消信号：归属绑定失效时触发，立即关闭浏览器并停止本次外连。 */
+  signal?: AbortSignal;
 }
 
 export type GeminiProbeBlockingKind = 'restricted' | 'captcha' | 'login_intercept';
@@ -935,6 +937,15 @@ export async function probeGeminiPrompt(
   let browser: Browser | null = null;
   let context: BrowserContext | null = null;
   let page: Page | null = null;
+  const signal = options.signal;
+  const onAbort = (): void => {
+    void browser?.close().catch(() => undefined);
+  };
+  if (signal?.aborted) {
+    evidence.error = '探测已取消';
+    return finish('unknown', 'load_failed');
+  }
+  if (signal) signal.addEventListener('abort', onAbort, { once: true });
 
   try {
     const launchOptions: Parameters<typeof chromium.launch>[0] = {
@@ -955,6 +966,10 @@ export async function probeGeminiPrompt(
       throw error;
     }
     evidence.browserVersion = browser.version();
+    if (signal?.aborted) {
+      evidence.error = '探测已取消';
+      return finish('unknown', 'load_failed');
+    }
 
     context = await browser.newContext({
       viewport: { ...VIEWPORT },
@@ -1007,6 +1022,7 @@ export async function probeGeminiPrompt(
     let interactionAttempts = 0;
 
     while (true) {
+      if (signal?.aborted) return finish('unknown', 'load_failed');
       if (Date.now() >= deadline) return finish('unknown', 'timeout');
 
       let snapshot: PageSnapshot;
@@ -1192,7 +1208,14 @@ export async function probeGeminiPrompt(
 
       await sleep(Math.min(POLL_INTERVAL_MS, Math.max(1, deadline - Date.now())));
     }
+  } catch (error) {
+    if (signal?.aborted) {
+      evidence.error = '探测已取消';
+      return finish('unknown', 'load_failed');
+    }
+    throw error;
   } finally {
+    signal?.removeEventListener('abort', onAbort);
     if (page && !page.isClosed()) {
       await closeWithTimeout(() => page!.close(), 500);
     }

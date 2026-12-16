@@ -61,6 +61,12 @@ export interface OutboundValidationOptions {
   family?: 0 | 4 | 6;
   /** 额外拦截的精确地址（例如本机公网地址、内部控制服务地址）。 */
   blockedAddresses?: Iterable<string>;
+  /**
+   * 精确放行的地址（即使属于非公网段）。
+   * 仅供隔离验证环境放行受控实验出口地址；默认不设置，生产路径仍只允许公网地址。
+   * `blockedAddresses` 优先于本项。
+   */
+  allowedAddresses?: Iterable<string>;
 }
 
 export type OutboundErrorKind = 'blocked' | 'dns_failed' | 'no_addresses';
@@ -335,7 +341,11 @@ function isValidHostnameSyntax(hostname: string): boolean {
 
 export function validateAddressList(
   addresses: readonly LookupAddressRecord[],
-  options: { family?: 0 | 4 | 6; blockedAddresses?: ReadonlySet<string> } = {},
+  options: {
+    family?: 0 | 4 | 6;
+    blockedAddresses?: ReadonlySet<string>;
+    allowedAddresses?: ReadonlySet<string>;
+  } = {},
 ): ValidatedAddress[] {
   const family = options.family ?? 0;
   const result: ValidatedAddress[] = [];
@@ -352,10 +362,6 @@ export function validateAddressList(
     if (classification.reason === 'invalid_address') {
       throw new OutboundValidationError('blocked', 'invalid_address', '目标地址格式无效');
     }
-    if (!classification.public) {
-      throw new OutboundValidationError('blocked', classification.reason, '目标地址不在允许的公网范围内');
-    }
-    if (family !== 0 && detectedFamily !== family) continue;
     const key = addressKey(candidate);
     if (key === null) {
       throw new OutboundValidationError('blocked', 'invalid_address', '目标地址格式无效');
@@ -363,6 +369,10 @@ export function validateAddressList(
     if (options.blockedAddresses?.has(key)) {
       throw new OutboundValidationError('blocked', 'blocked_address', '目标地址在额外拦截列表中');
     }
+    if (!classification.public && !options.allowedAddresses?.has(key)) {
+      throw new OutboundValidationError('blocked', classification.reason, '目标地址不在允许的公网范围内');
+    }
+    if (family !== 0 && detectedFamily !== family) continue;
     if (seen.has(key)) continue;
     seen.add(key);
     result.push({ address: candidate, family: detectedFamily, key });
@@ -401,14 +411,12 @@ export async function validateOutboundHost(
   }
 
   const blockedSet = buildBlockedAddressSet(options.blockedAddresses);
+  const allowedSet = buildBlockedAddressSet(options.allowedAddresses);
 
   if (looksLikeIpLiteral(normalized)) {
     const classification = classifyIpAddress(normalized);
     if (classification.reason === 'invalid_address') {
       throw new OutboundValidationError('blocked', 'invalid_hostname', '目标主机名格式无效');
-    }
-    if (!classification.public) {
-      throw new OutboundValidationError('blocked', classification.reason, '目标地址不在允许的公网范围内');
     }
     const key = addressKey(normalized);
     if (key === null) {
@@ -416,6 +424,9 @@ export async function validateOutboundHost(
     }
     if (blockedSet.has(key)) {
       throw new OutboundValidationError('blocked', 'blocked_address', '目标地址在额外拦截列表中');
+    }
+    if (!classification.public && !allowedSet.has(key)) {
+      throw new OutboundValidationError('blocked', classification.reason, '目标地址不在允许的公网范围内');
     }
     const family: 4 | 6 = normalized.includes(':') ? 6 : 4;
     if (options.family !== undefined && options.family !== 0 && options.family !== family) {
@@ -440,7 +451,11 @@ export async function validateOutboundHost(
     throw new OutboundValidationError('no_addresses', null, '目标主机名没有可用地址');
   }
 
-  const addresses = validateAddressList(records, { family, blockedAddresses: blockedSet });
+  const addresses = validateAddressList(records, {
+    family,
+    blockedAddresses: blockedSet,
+    allowedAddresses: allowedSet,
+  });
   if (addresses.length === 0) {
     throw new OutboundValidationError('no_addresses', null, '目标主机名没有可用地址');
   }
@@ -506,16 +521,21 @@ export function createGuardedLookup(options: GuardedLookupOptions = {}): LookupF
  */
 export function createPinnedLookup(
   addresses: readonly ValidatedAddress[],
-  options: { family?: 0 | 4 | 6; blockedAddresses?: Iterable<string> } = {},
+  options: {
+    family?: 0 | 4 | 6;
+    blockedAddresses?: Iterable<string>;
+    allowedAddresses?: Iterable<string>;
+  } = {},
 ): LookupFunction {
   const blockedSet = buildBlockedAddressSet(options.blockedAddresses);
+  const allowedSet = buildBlockedAddressSet(options.allowedAddresses);
   return (_hostname, lookupOptions, callback) => {
     try {
       const requestedFamily = normalizeFamily(lookupOptions?.family);
       const family = requestedFamily === 0 ? (options.family ?? 0) : requestedFamily;
       const validated = validateAddressList(
         addresses.map((item) => ({ address: item.address, family: item.family })),
-        { family, blockedAddresses: blockedSet },
+        { family, blockedAddresses: blockedSet, allowedAddresses: allowedSet },
       );
       if (validated.length === 0) {
         callback(toNodeLookupError(new OutboundValidationError('no_addresses', null, '无可用地址')), '');
