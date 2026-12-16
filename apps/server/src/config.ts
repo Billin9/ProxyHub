@@ -6,7 +6,10 @@ export interface ServerConfig {
   port: number;
   dataDir: string;
   webDir: string;
-  /** 部署者指定的可信 HTTPS 基址（可选）；配置后管理写入只接受该来源。 */
+  /**
+   * 部署者指定的可信基址（可选）：管理写入只接受该来源；
+   * 订阅地址生成使用其可信 HTTPS 形式（回环 HTTP 仅用于本地来源校验，不用于生成链接）。
+   */
   publicBaseUrl?: string;
 }
 

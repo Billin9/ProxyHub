@@ -31,5 +31,9 @@ export const ENV_KEYS = {
   port: 'PROXYHUB_PORT',
   dataDir: 'PROXYHUB_DATA_DIR',
   webDir: 'PROXYHUB_WEB_DIR',
+  /**
+   * 部署者指定的可信基址：管理写入来源校验使用该 origin；订阅地址生成使用其可信 HTTPS 形式
+   * （仅回环地址允许 http，仅用于本地来源校验；未配置 HTTPS 基址时无法签发/复制订阅链接）。
+   */
   publicBaseUrl: 'PROXYHUB_PUBLIC_BASE_URL',
 } as const;

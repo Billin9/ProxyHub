@@ -76,7 +76,7 @@ ${PROXYHUB_DATA_DIR}/
 | `PROXYHUB_PORT` | `8787` | server | 应用监听端口（1–65535 整数，非法值启动失败）。 |
 | `PROXYHUB_DATA_DIR` | `./data`（容器内约定 `/data`） | server / admin CLI | 持久化目录。 |
 | `PROXYHUB_WEB_DIR` | `apps/web/dist` | server | 前端构建产物目录（可选覆盖）。 |
-| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | server | 部署者指定的可信 HTTPS 基址（如 `https://proxyhub.example.com`，可选；仅回环地址允许 http）。配置后管理写入的来源校验只接受该 origin；未配置时按请求 Host 与反向代理头推导同源。后续链接生成也将使用该基址。 |
+| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | server | 部署者指定的可信基址（如 `https://proxyhub.example.com`，可选；仅回环地址允许 http）。配置后管理写入的来源校验只接受该 origin；未配置时按请求 Host 与反向代理头推导同源。订阅地址生成使用其可信 HTTPS 形式（可带路径前缀，末尾斜杠会被规范化）；未设置或为回环 HTTP 基址时，服务仍可启动与读取已有订阅，但签发/复制订阅链接返回 `BASE_URL_REQUIRED`。 |
 
 ## PH03 对接清单
 

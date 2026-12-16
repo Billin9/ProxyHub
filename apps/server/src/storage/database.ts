@@ -101,6 +101,11 @@ export class Database {
     }
   }
 
+  /** 当前连接是否处于写事务（含嵌套保存点）中。 */
+  get inTransaction(): boolean {
+    return this.frames.length > 0;
+  }
+
   exec(sql: string): void {
     this.assertOpen();
     this.raw.exec(sql);
@@ -177,7 +182,7 @@ export class Database {
 
   read<T>(fn: () => T): T {
     this.assertOpen();
-    if (this.frames.length > 0) {
+    if (this.frames.length > 0 || this.readDepth > 0) {
       return fn();
     }
 
