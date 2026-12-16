@@ -1,0 +1,559 @@
+{
+  "schema": "proxyhub.container.verify.v1",
+  "status": "passed",
+  "error": null,
+  "started_at_utc": "2026-12-16T17:23:33.493Z",
+  "finished_at_utc": "2026-12-16T17:23:41.063Z",
+  "execution": {
+    "mode": "emulated",
+    "mode_note": "目标架构 amd64 与 Docker 引擎架构 arm64 不同，容器经引擎模拟执行；耗时与内存结果不代表目标架构原生硬件表现。",
+    "target_platform": "linux/amd64",
+    "host_machine": "arm64",
+    "host_arch": "arm64",
+    "host_platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "verify_python": "3.15.0",
+    "docker_engine_arch": "aarch64",
+    "docker_engine_arch_normalized": "arm64",
+    "docker_engine_os": "OrbStack",
+    "docker_server_version": "29.8.2",
+    "docker_client_version": "29.8.2",
+    "docker_engine_name": "orbstack",
+    "docker_cpus": 14,
+    "docker_memory_bytes": 12598894592,
+    "docker_memory_mib": 12015.2,
+    "docker_cgroup_version": "2",
+    "docker_storage_driver": "overlay2",
+    "docker_kernel_version": "7.2.12-orbstack-00394-gbecdd6130068"
+  },
+  "image": {
+    "tag": "proxyhub/container:verify-amd64",
+    "id": "sha256:6189bef870cf0176f7f38911dfa4c4ff56e6cdd2d8c34bb296a1717341675d00",
+    "created": "2026-12-17T01:23:35.491587589+08:00",
+    "size_bytes": 687343480,
+    "size_mib": 655.5,
+    "architecture": "amd64",
+    "os": "linux",
+    "user": "proxyhub",
+    "exposed_ports": [
+      "8080/tcp"
+    ],
+    "entrypoint": [
+      "/opt/proxyhub/entrypoint.sh"
+    ],
+    "cmd": [
+      "selfcheck"
+    ],
+    "working_dir": "/home/proxyhub",
+    "labels": {
+      "org.opencontainers.image.title": "ProxyHub container runtime",
+      "proxyhub.mihomo.version": "1.19.34",
+      "proxyhub.playwright.version": "1.66.0"
+    },
+    "env": [
+      "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "LANG=C.UTF-8",
+      "GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305",
+      "PYTHON_VERSION=3.12.16",
+      "PYTHON_SHA256=b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c",
+      "DEBIAN_FRONTEND=noninteractive",
+      "PYTHONUNBUFFERED=1",
+      "PYTHONDONTWRITEBYTECODE=1",
+      "PLAYWRIGHT_BROWSERS_PATH=/ms-playwright",
+      "PROXYHUB_MIHOMO_VERSION=1.19.34",
+      "PROXYHUB_PLAYWRIGHT_VERSION=1.66.0"
+    ],
+    "layer_count": 10,
+    "build_seconds": 2.13,
+    "removed_after_verify": true
+  },
+  "host_checks": [
+    {
+      "name": "image_built",
+      "passed": true,
+      "detail": "镜像 proxyhub/container:verify-amd64，架构 amd64，大小 655.5 MiB，构建 2.1 s"
+    },
+    {
+      "name": "image_exposes_only_app_entry",
+      "passed": true,
+      "detail": "镜像 ExposedPorts=['8080/tcp']，仅开放应用入口 8080/tcp"
+    },
+    {
+      "name": "container_selfcheck_ready",
+      "passed": true,
+      "detail": "容器启动到就绪 4545.7 ms，容器内自检阶段耗时 3939.7 ms"
+    },
+    {
+      "name": "container_publishes_only_app_entry",
+      "passed": true,
+      "detail": "容器端口映射：{'all_ports': ['8080/tcp'], 'bindings': [{'container_port': '8080/tcp', 'host_ip': '127.0.0.1', 'host_port': '32774'}]}"
+    },
+    {
+      "name": "host_can_reach_app_entry_only",
+      "passed": true,
+      "detail": "宿主访问 http://127.0.0.1:32774/__selfcheck/health 返回 HTTP 200，耗时 6.7 ms"
+    },
+    {
+      "name": "host_loopback_does_not_expose_controller_or_probe",
+      "passed": true,
+      "detail": "宿主 127.0.0.1:19090/18101 未被容器新开放：{'reachable': False, 'error': 'ConnectionRefusedError: [Errno 61] Connection refused', 'elapsed_ms': 0.1, 'reachable_before': False} / {'reachable': False, 'error': 'ConnectionRefusedError: [Errno 61] Connection refused', 'elapsed_ms': 0.1, 'reachable_before': False}"
+    },
+    {
+      "name": "container_ip_does_not_reach_controller_or_probe",
+      "passed": true,
+      "detail": "从宿主直连容器 IP 192.168.215.2：控制接口={'reachable': False, 'error': 'ConnectionRefusedError: [Errno 61] Connection refused', 'elapsed_ms': 0.2}，探测监听器={'reachable': False, 'error': 'ConnectionRefusedError: [Errno 61] Connection refused', 'elapsed_ms': 0.2}；应用入口={'reachable': True, 'error': None, 'elapsed_ms': 1.2}"
+    },
+    {
+      "name": "container_internal_listener_bindings",
+      "passed": true,
+      "detail": "容器内监听表：应用入口=[{'protocol': 'tcp', 'address': '0.0.0.0', 'port': 8080}]，控制接口=[{'protocol': 'tcp', 'address': '127.0.0.1', 'port': 19090}]，探测监听器=[{'protocol': 'tcp', 'address': '127.0.0.1', 'port': 18101}]，额外监听=[]"
+    },
+    {
+      "name": "container_runs_unprivileged",
+      "passed": true,
+      "detail": "容器内默认执行用户 uid=10001（镜像 User=proxyhub）"
+    },
+    {
+      "name": "controller_rejects_missing_or_wrong_secret_from_host_exec",
+      "passed": true,
+      "detail": "容器内独立查询控制接口：{'no_auth': 401, 'wrong_auth': 401}"
+    },
+    {
+      "name": "container_graceful_exit",
+      "passed": true,
+      "detail": "docker stop 后容器退出码=0，OOMKilled=False，停止耗时 168.5 ms"
+    },
+    {
+      "name": "selfcheck_passed",
+      "passed": true,
+      "detail": "容器自检状态=passed，失败项=[]"
+    },
+    {
+      "name": "selfcheck_exit_cleanup",
+      "passed": true,
+      "detail": "保持阶段收到信号并清理：{'browser_processes_residual': [], 'browser_temp_leftovers': [], 'hold_stopped_by_signal': True, 'mihomo_exit_code': 0, 'mihomo_exited': True, 'remaining_listeners': [], 'listeners_closed': True, 'residual_processes': [], 'runtime_dir_removed': True}"
+    },
+    {
+      "name": "published_port_closed_after_exit",
+      "passed": true,
+      "detail": "容器退出后宿主映射端口 127.0.0.1:32774 已关闭：{'reachable': False, 'error': 'ConnectionRefusedError: [Errno 61] Connection refused', 'elapsed_ms': 0.2}"
+    }
+  ],
+  "run": {
+    "host_run_to_ready_ms": 4545.7,
+    "ready_payload": {
+      "status": "ready",
+      "pid": 1,
+      "started_at_utc": "2026-12-16T17:23:36.374Z",
+      "ready_at_utc": "2026-12-16T17:23:40.313Z",
+      "checks_passed": 25,
+      "timings": {
+        "app_stub_listen_ms": 16.9,
+        "mihomo_start_ms": 135.8,
+        "browser_launch_ms": 390.9,
+        "page_open_to_input_visible_ms": 453.0,
+        "browser_interaction_ms": 161.7,
+        "browser_process_cleanup_ms": 103.4,
+        "checks_complete_ms": 3939.7
+      }
+    },
+    "published_ports": {
+      "all_ports": [
+        "8080/tcp"
+      ],
+      "bindings": [
+        {
+          "container_port": "8080/tcp",
+          "host_ip": "127.0.0.1",
+          "host_port": "32774"
+        }
+      ]
+    },
+    "host_health": {
+      "url": "http://127.0.0.1:32774/__selfcheck/health",
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "service": "proxyhub-selfcheck-app-stub"
+      },
+      "elapsed_ms": 6.7
+    },
+    "container_ip": "192.168.215.2",
+    "host_connect_checks": {
+      "host_loopback_controller": {
+        "reachable": false,
+        "error": "ConnectionRefusedError: [Errno 61] Connection refused",
+        "elapsed_ms": 0.1,
+        "reachable_before": false
+      },
+      "host_loopback_probe": {
+        "reachable": false,
+        "error": "ConnectionRefusedError: [Errno 61] Connection refused",
+        "elapsed_ms": 0.1,
+        "reachable_before": false
+      },
+      "container_ip_app_entry": {
+        "reachable": true,
+        "error": null,
+        "elapsed_ms": 1.2
+      },
+      "container_ip_controller": {
+        "reachable": false,
+        "error": "ConnectionRefusedError: [Errno 61] Connection refused",
+        "elapsed_ms": 0.2
+      },
+      "container_ip_probe": {
+        "reachable": false,
+        "error": "ConnectionRefusedError: [Errno 61] Connection refused",
+        "elapsed_ms": 0.2
+      }
+    },
+    "container_observed_listeners": [
+      {
+        "protocol": "tcp",
+        "address": "0.0.0.0",
+        "port": 8080
+      },
+      {
+        "protocol": "tcp",
+        "address": "127.0.0.1",
+        "port": 18101
+      },
+      {
+        "protocol": "tcp",
+        "address": "127.0.0.1",
+        "port": 19090
+      }
+    ],
+    "container_uid": "10001",
+    "host_side_controller_auth": {
+      "exit_code": 0,
+      "payload": {
+        "no_auth": 401,
+        "wrong_auth": 401
+      },
+      "stderr_stdout_tail": "{\"no_auth\": 401, \"wrong_auth\": 401}\n"
+    },
+    "host_stop_ms": 168.5,
+    "container_exit_code": 0,
+    "container_oom_killed": false,
+    "container_finished_at": "2026-12-16T17:23:40.83043512Z",
+    "container_log_lines": 37,
+    "host_port_after_stop": {
+      "reachable": false,
+      "error": "ConnectionRefusedError: [Errno 61] Connection refused",
+      "elapsed_ms": 0.2
+    },
+    "container_removed": true
+  },
+  "selfcheck": {
+    "schema": "proxyhub.container.selfcheck.v1",
+    "status": "passed",
+    "error": null,
+    "started_at_utc": "2026-12-16T17:23:36.374Z",
+    "finished_at_utc": "2026-12-16T17:23:40.801Z",
+    "duration_ms": 4427.3,
+    "runtime": {
+      "os": "Debian GNU/Linux 12 (bookworm)",
+      "kernel": "Linux 7.2.12-orbstack-00394-gbecdd6130068 x86_64",
+      "machine": "x86_64",
+      "python": "3.12.16",
+      "uid": 10001,
+      "gid": 10001,
+      "user": "proxyhub",
+      "group": "proxyhub",
+      "effective_capabilities_hex": "0000000000000000",
+      "no_new_privs": "1",
+      "seccomp": "2",
+      "cgroup_version": "2",
+      "expected_mihomo_version": "1.19.34",
+      "expected_playwright_version": "1.66.0",
+      "pid": 1,
+      "pid1": true
+    },
+    "versions": {
+      "browser_bundles": [
+        "chromium_headless_shell-1259"
+      ],
+      "browser_bundle_bytes": 303480206,
+      "mihomo_api": "v1.19.34",
+      "mihomo_binary": "Mihomo Meta v1.19.34 linux amd64 with go1.26.11 Wed Nov 11 06:48:46 UTC 2026",
+      "playwright": "1.66.0",
+      "chromium": "160.0.8195.19",
+      "chromium_executable": "/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell",
+      "chromium_process_count": 4,
+      "mihomo_log_lines": 18,
+      "mihomo_log_error_lines": 0,
+      "mihomo_log_warning_lines": 10
+    },
+    "network": {
+      "controller": {
+        "port": 19090,
+        "secret_source": "ephemeral-random-per-run",
+        "secret_bits": 256,
+        "authorized_status": 200,
+        "unauthorized_status": 401,
+        "wrong_secret_status": 401
+      },
+      "listeners_observed": [
+        {
+          "protocol": "tcp",
+          "address": "0.0.0.0",
+          "port": 8080
+        },
+        {
+          "protocol": "tcp",
+          "address": "127.0.0.1",
+          "port": 18101
+        },
+        {
+          "protocol": "tcp",
+          "address": "127.0.0.1",
+          "port": 19090
+        }
+      ],
+      "app_entry": {
+        "port": 8080,
+        "binds": [
+          "0.0.0.0"
+        ]
+      },
+      "probe_listener": {
+        "name": "selfcheck-probe",
+        "port": 18101,
+        "binds": [
+          "127.0.0.1"
+        ]
+      },
+      "mihomo_log_confirms_loopback_binding": true
+    },
+    "browser_check": {
+      "page_url": "http://127.0.0.1:8080/__selfcheck/page",
+      "input_visible": true,
+      "input_box": {
+        "x": 24,
+        "y": 82.4375,
+        "width": 382,
+        "height": 46
+      },
+      "hit_test_ok": true,
+      "focused": true,
+      "typed_text": "ProxyHub check 123",
+      "typed_ok": true,
+      "cleared_text": "",
+      "cleared_ok": true,
+      "submit_count": 0,
+      "submit_events": [],
+      "url_unchanged": true,
+      "url_after": "http://127.0.0.1:8080/__selfcheck/page",
+      "fresh_context": true,
+      "cookies_count": 0,
+      "local_storage_items": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "requests": [
+        "http://127.0.0.1:8080/__selfcheck/page"
+      ],
+      "external_requests": []
+    },
+    "timings_ms": {
+      "app_stub_listen_ms": 16.9,
+      "mihomo_start_ms": 135.8,
+      "browser_launch_ms": 390.9,
+      "page_open_to_input_visible_ms": 453.0,
+      "browser_interaction_ms": 161.7,
+      "browser_process_cleanup_ms": 103.4,
+      "checks_complete_ms": 3939.7,
+      "hold_ms": 470.4,
+      "cleanup_ms": 14.5,
+      "total_ms": 4427.3
+    },
+    "memory": {
+      "cgroup_version": "2",
+      "limit_bytes": 1073741824,
+      "limit_mib": 1024.0,
+      "peak_bytes": 684449792,
+      "peak_mib": 652.7,
+      "sampled_peak_mib": 652.7,
+      "phase_peak_mib": {
+        "init": 45.2,
+        "baseline": 203.4,
+        "mihomo": 179.4,
+        "browser": 652.7,
+        "post_browser": 367.6
+      },
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "oom_kill": 0
+    },
+    "cleanup": {
+      "browser_processes_residual": [],
+      "browser_temp_leftovers": [],
+      "hold_stopped_by_signal": true,
+      "mihomo_exit_code": 0,
+      "mihomo_exited": true,
+      "remaining_listeners": [],
+      "listeners_closed": true,
+      "residual_processes": [],
+      "runtime_dir_removed": true
+    },
+    "checks": [
+      {
+        "name": "runtime_non_root_user",
+        "passed": true,
+        "detail": "容器运行用户 proxyhub(uid=10001, gid=10001)，CapEff=0000000000000000，cgroup v2"
+      },
+      {
+        "name": "image_browser_bundle_only_headless_shell",
+        "passed": true,
+        "detail": "/ms-playwright 内容：['chromium_headless_shell-1259']；无完整 Chromium/Firefox/WebKit/ffmpeg"
+      },
+      {
+        "name": "image_mihomo_binary_present",
+        "passed": true,
+        "detail": "/usr/local/bin/mihomo 存在且可执行"
+      },
+      {
+        "name": "app_entry_stub_listening",
+        "passed": true,
+        "detail": "应用入口占位服务监听 0.0.0.0:8080，健康检查 HTTP 200"
+      },
+      {
+        "name": "mihomo_controller_secret_ephemeral",
+        "passed": true,
+        "detail": "控制接口密钥每次运行随机生成（256 bit），配置模板使用占位符，运行时配置权限 0o600"
+      },
+      {
+        "name": "mihomo_version_pinned",
+        "passed": true,
+        "detail": "控制接口版本 v1.19.34，二进制版本行 'Mihomo Meta v1.19.34 linux amd64 with go1.26.11 Wed Nov 11 06:48:46 UTC 2026'，期望 v1.19.34"
+      },
+      {
+        "name": "mihomo_controller_secret_enforced",
+        "passed": true,
+        "detail": "控制接口 127.0.0.1:19090：无密钥 401、错误密钥 401、正确密钥 200"
+      },
+      {
+        "name": "mihomo_listeners_bound",
+        "passed": true,
+        "detail": "控制接口与探测监听器已进入 LISTEN"
+      },
+      {
+        "name": "listener_bindings_loopback_only",
+        "passed": true,
+        "detail": "非回环监听端口=[8080]，控制接口=['127.0.0.1']，探测监听器=['127.0.0.1']，应用入口=['0.0.0.0']，额外监听端口=[]"
+      },
+      {
+        "name": "mihomo_rule_reject_without_direct",
+        "passed": true,
+        "detail": "自检配置包含 MATCH,REJECT 兜底且未配置 DIRECT"
+      },
+      {
+        "name": "probe_listener_no_direct_fallback",
+        "passed": true,
+        "detail": "经 127.0.0.1:18101 访问本地目标：状态 None，错误 TimeoutError: timed out，耗时 805.2 ms；未直连命中 200（日志占位节点拨号记录=True）"
+      },
+      {
+        "name": "playwright_version_pinned",
+        "passed": true,
+        "detail": "playwright 1.66.0，期望 1.66.0"
+      },
+      {
+        "name": "chromium_headless_shell_selected",
+        "passed": true,
+        "detail": "实际启动进程使用 '/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell'（相关进程数 4）"
+      },
+      {
+        "name": "chromium_launched",
+        "passed": true,
+        "detail": "无头 Chromium 版本 160.0.8195.19"
+      },
+      {
+        "name": "local_page_visible_and_hit_test",
+        "passed": true,
+        "detail": "本地测试页输入框可见=True，box={'x': 24, 'y': 82.4375, 'width': 382, 'height': 46}，命中测试=True"
+      },
+      {
+        "name": "browser_focus_input",
+        "passed": true,
+        "detail": "真实点击后 document.activeElement 位于输入框内"
+      },
+      {
+        "name": "browser_type_text",
+        "passed": true,
+        "detail": "键入内容 'ProxyHub check 123'"
+      },
+      {
+        "name": "browser_clear_input",
+        "passed": true,
+        "detail": "Ctrl+A + Backspace 清空后内容 ''"
+      },
+      {
+        "name": "browser_did_not_submit",
+        "passed": true,
+        "detail": "提交计数=0，事件=[]，URL 未变化=True"
+      },
+      {
+        "name": "browser_anonymous_fresh_context",
+        "passed": true,
+        "detail": "全新未登录上下文：cookies=0，localStorage=0"
+      },
+      {
+        "name": "browser_no_external_requests",
+        "passed": true,
+        "detail": "页面请求 ['http://127.0.0.1:8080/__selfcheck/page']；外部请求 []"
+      },
+      {
+        "name": "browser_processes_exited",
+        "passed": true,
+        "detail": "浏览器与 Playwright 驱动进程已退出，残留=[]"
+      },
+      {
+        "name": "browser_temp_cleaned",
+        "passed": true,
+        "detail": "浏览器临时目录残留=[]"
+      },
+      {
+        "name": "post_browser_listener_bindings",
+        "passed": true,
+        "detail": "非回环监听端口=[8080]，控制接口=['127.0.0.1']，探测监听器=['127.0.0.1']，应用入口=['0.0.0.0']，额外监听端口=[]"
+      },
+      {
+        "name": "mihomo_log_no_errors",
+        "passed": true,
+        "detail": "Mihomo 日志 18 行，错误 0 行"
+      },
+      {
+        "name": "cleanup_ports_closed",
+        "passed": true,
+        "detail": "应用入口/控制接口/探测监听器端口均已关闭，剩余监听=[]"
+      },
+      {
+        "name": "cleanup_no_residual_processes",
+        "passed": true,
+        "detail": "Mihomo/浏览器/Playwright 进程均已退出，残留=[]"
+      },
+      {
+        "name": "memory_no_oom",
+        "passed": true,
+        "detail": "cgroup 峰值 652.7 MiB（限制 1024.0 MiB），oom_kill=0"
+      },
+      {
+        "name": "cleanup_runtime_dir_removed",
+        "passed": true,
+        "detail": "临时目录 /tmp/proxyhub-selfcheck-smohxheb 已删除"
+      }
+    ]
+  },
+  "notes": {
+    "container_memory_limit": "1g"
+  }
+}

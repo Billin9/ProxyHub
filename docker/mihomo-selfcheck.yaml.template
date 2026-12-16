@@ -1,0 +1,30 @@
+# 容器自检专用的最小 Mihomo 配置。
+# 只绑定容器回环；控制接口使用每次运行随机生成的独立密钥；
+# 探测监听器指向一个不可达的本地占位节点，规则兜底 REJECT，不配置 DIRECT。
+mixed-port: 0
+port: 0
+socks-port: 0
+redir-port: 0
+tproxy-port: 0
+allow-lan: false
+bind-address: 127.0.0.1
+mode: rule
+log-level: info
+ipv6: false
+geo-auto-update: false
+external-controller: 127.0.0.1:${CONTROLLER_PORT}
+secret: "${CONTROLLER_SECRET}"
+external-ui: ""
+rules:
+  - MATCH,REJECT
+proxies:
+  - name: SELFCHECK_PLACEHOLDER
+    type: http
+    server: 127.0.0.1
+    port: 9
+listeners:
+  - name: selfcheck-probe
+    type: http
+    port: ${PROBE_PORT}
+    listen: 127.0.0.1
+    proxy: SELFCHECK_PLACEHOLDER

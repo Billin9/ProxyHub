@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ProxyHub selfcheck page</title>
+  <style>
+    body { font-family: "Liberation Sans", Arial, sans-serif; margin: 24px; }
+    #probe-input {
+      min-height: 28px;
+      width: 360px;
+      max-width: 90vw;
+      padding: 8px 10px;
+      border: 1px solid #888;
+      border-radius: 6px;
+      line-height: 1.4;
+    }
+    #probe-input:focus { outline: 2px solid #2a6df4; }
+    button { margin-left: 8px; }
+  </style>
+</head>
+<body>
+  <!-- 本地测试页：只用于验证浏览器可聚焦、输入并清空输入框，不提交任何内容。 -->
+  <main>
+    <h1>ProxyHub local selfcheck</h1>
+    <form id="probe-form" autocomplete="off">
+      <div id="probe-input" contenteditable="true" role="textbox"
+           aria-label="Enter a prompt for Gemini" spellcheck="false"></div>
+      <button id="send-button" type="submit">Send</button>
+    </form>
+    <p id="status">ready</p>
+  </main>
+  <script>
+    window.__submitCount = 0;
+    window.__submitEvents = [];
+    document.getElementById("probe-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      window.__submitCount += 1;
+      window.__submitEvents.push("submit");
+    });
+    document.getElementById("probe-input").addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        window.__submitEvents.push("enter-key");
+      }
+    });
+  </script>
+</body>
+</html>
