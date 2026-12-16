@@ -1,6 +1,6 @@
 # ProxyHub
 
-给有多个代理订阅的用户一个开源、自托管的筛选工具。本仓库当前处于 **PH01 工程骨架** 阶段：可启动的前后端骨架、接口与数据约定、目录分工和最小验证命令已就绪；业务功能由后续任务按任务卡实现。
+给有多个代理订阅的用户一个开源、自托管的筛选工具。本仓库已包含 **PH01 工程骨架** 与 **PH09 管理页面框架**：可启动的前后端骨架、接口与数据约定、响应式单页/登录/改密界面与三个业务区域的模拟接入位；其余业务功能由后续任务按任务卡实现。
 
 完整设计方案、交互草图与验收清单位于主工作区的 `docs/designs/`（未纳入本仓库提交）；与实现直接相关的约定已沉淀在 `packages/contracts/`。
 
@@ -30,7 +30,7 @@ pnpm start
 
 启动后：
 
-- 打开 <http://127.0.0.1:8787/>：最小占位页面，会请求并展示示例接口返回的状态样例。
+- 打开 <http://127.0.0.1:8787/>：ProxyHub 管理页面（当前使用模拟接口，演示密码与场景参数见 [`apps/web/README.md`](apps/web/README.md)）。
 - 示例接口：<http://127.0.0.1:8787/api/sample>
 - 健康检查：<http://127.0.0.1:8787/api/health>
 
@@ -57,7 +57,7 @@ pnpm --filter @proxyhub/web run dev
 
 ```sh
 pnpm typecheck   # 契约、后端（含测试）、前端类型检查
-pnpm test        # 先构建，再运行契约测试与后端 HTTP 测试（node --test）
+pnpm test        # 先构建，再运行契约测试、后端 HTTP 测试（node --test）与前端界面测试（Vitest）
 pnpm check       # typecheck + test
 ```
 
@@ -82,7 +82,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 ├── apps/server/                 # 后端：HTTP、静态托管；后续扩展调度、存储、探测、认证
 │   ├── src/                     # index.ts 启动入口、app.ts 路由注册、config.ts、data-dir.ts
 │   └── test/
-├── apps/web/                    # 前端：React + Vite；只依赖 contracts 与 HTTP API
+├── apps/web/                    # 前端：React + Vite；PH09 单页框架、登录/改密与三个业务区域接入位（说明见 apps/web/README.md）
 │   └── src/
 ├── package.json                 # 根脚本（build/start/typecheck/test/check）
 ├── pnpm-workspace.yaml
@@ -116,6 +116,6 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 
 ## 当前未实现（属于后续任务）
 
-- 管理登录/会话、订阅源管理、检测调度、Mihomo/浏览器探测、模板解析、配置订阅与链接签发、持久化建库与迁移等业务功能均未实现；前端仅占位页。
+- 管理登录/会话后端、订阅源管理、检测调度、Mihomo/浏览器探测、模板解析、配置订阅与链接签发、持久化建库与迁移等业务功能均未实现；前端已交付框架、登录/改密（模拟接口）与三个业务区域接入位（见 [`apps/web/README.md`](apps/web/README.md)）。
 - 容器镜像、多架构构建与 compose 示例由 PH03 实现；骨架不包含 Dockerfile。
 - 骨架阶段未创建 `proxyhub.sqlite`，也不包含数据库迁移或备份逻辑。
