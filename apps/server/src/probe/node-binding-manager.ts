@@ -395,11 +395,24 @@ export class NodeBindingManager {
             detail: issuesForBinding[0]?.message ?? null,
           };
         }
-        return {
-          ok: false,
-          reason: 'policy_lost',
-          detail: report.issues.map((issue) => issue.message).join('；'),
-        };
+        // 校验期间其他绑定可能并发释放：expectedProxyNames 快照中已释放的代理可能被报告为缺失。
+        // 若所有问题都只是当前已不在活动绑定中的代理，则不判为策略丢失，继续执行本绑定监听器与释放状态校验；
+        // 其他策略问题仍然失败关闭。
+        const currentExpected = new Set(this.expectedProxyNames());
+        const staleOtherBindings = report.issues.every(
+          (issue) =>
+            (issue.code === 'proxy_missing' || issue.code === 'proxy_not_node') &&
+            issue.proxyName !== undefined &&
+            !currentExpected.has(issue.proxyName),
+        );
+        if (!staleOtherBindings) {
+          return {
+            ok: false,
+            reason: 'policy_lost',
+            detail: report.issues.map((issue) => issue.message).join('；'),
+          };
+        }
+        // 仅忽略已释放其他绑定的过期缺失；仍继续执行本绑定监听器与释放状态校验。
       }
     }
 

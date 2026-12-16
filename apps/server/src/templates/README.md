@@ -149,7 +149,7 @@ const configBytes = rendered.value.bytes;
 | `maxTargets` | 500 | 可替换目标数量上限 |
 | `maxParseDepth` | 32 | Clash YAML 嵌套深度上限（根映射为第 1 层） |
 
-默认值是保守起点，待 PH27 基准测试后调整。`source` 接受 `Uint8Array`/`Buffer` 或字符串（按 UTF-8 编码；字符串内的 BOM 字符会保留为 UTF-8 BOM 字节）。
+默认值为 PH27 压测复核后的首版配置（依据见 `apps/server/verification/load/RECORD.md`）。`source` 接受 `Uint8Array`/`Buffer` 或字符串（按 UTF-8 编码；字符串内的 BOM 字符会保留为 UTF-8 BOM 字节）。
 
 ## 验收覆盖（第 03 组）
 

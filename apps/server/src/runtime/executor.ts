@@ -4,6 +4,7 @@ import type { ProxyHubStorage } from '../storage/index.ts';
 import {
   DetectionPipelineExecutor,
   type PageProbe,
+  type PipelineRunStats,
   type SanitizedProbeSample,
   type SampleSummary,
 } from '../pipeline/index.ts';
@@ -19,7 +20,12 @@ export interface RuntimeExecutorOptions {
   pageProbe?: PageProbe;
   resolveRegion?: (exitIp: string) => Promise<string | null>;
   onSample?: (sample: SanitizedProbeSample) => void;
-  onRunSamples?: (taskId: string, samples: SanitizedProbeSample[], summary: SampleSummary) => void;
+  onRunSamples?: (
+    taskId: string,
+    samples: SanitizedProbeSample[],
+    summary: SampleSummary,
+    stats: PipelineRunStats,
+  ) => void;
   now?: () => Date;
 }
 

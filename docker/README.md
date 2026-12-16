@@ -158,6 +158,6 @@ PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover [--trusted-record /secure
 ## 范围边界与未覆盖项
 
 - PH23 已将前端、管理接口、调度、Mihomo、无头 Chromium 与分发服务接入同一镜像，并用受控网络完成端到端验证（见 `apps/server/verification/e2e/RECORD.md`）。
-- 真实第三方代理线路、真实 Gemini 页面（含受限/验证码/登录拦截反例）、真实设备客户端（Clash / Quantumult X / Shadowrocket）与 200/2000 候选、1/10/100 订阅长时间压测仍待后续任务在获准环境验证。
+- PH27 已在受控网络与合成数据下完成单容器压测与资源上限验证（200/2,000 候选、1/10/100 份订阅、浏览器并发 1/2/4、慢源/超限/异常压缩、10,000 行渲染、早到通过与整轮中断），脚本与 arm64/amd64 记录见 [`apps/server/verification/load/RECORD.md`](../apps/server/verification/load/RECORD.md)。真实第三方代理线路、真实 Gemini 页面（含受限/验证码/登录拦截反例）、真实设备客户端（Clash / Quantumult X / Shadowrocket）与长时间真实负载仍待获准环境验证。
 - 浏览器自检仍只验证本地测试页；自检配置不含任何真实节点或凭据。
 - 镜像未发布；Mihomo 为 GPL-3.0 许可（已核对上游 LICENSE），发布镜像前需由维护者按设计文档完成许可证与分发合规核对。

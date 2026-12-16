@@ -63,11 +63,30 @@ export interface DetectionPipelineExecutorOptions {
     taskId: string,
     samples: SanitizedProbeSample[],
     summary: SampleSummary,
+    stats: PipelineRunStats,
   ) => void;
   now?: () => Date;
   monitorIntervalMs?: number;
   /** 中止后等待底层探测关闭浏览器/连接并释放绑定的宽限（毫秒），默认 1000。 */
   abortGraceMs?: number;
+}
+
+/** 单轮探测的执行统计（脱敏数值，用于验证排队、超时与并发上限）。 */
+export interface PipelineRunStats {
+  jobCount: number;
+  completedJobs: number;
+  itemTimeouts: number;
+  pageTimeouts: number;
+  droppedStaleResults: number;
+  maxActiveJobsObserved: number;
+  browser: {
+    maxPages: number;
+    maxPagesPerNode: number;
+    maxActivePagesObserved: number;
+    maxActivePerNodeObserved: number;
+    maxQueuedWaitersObserved: number;
+    totalAcquired: number;
+  };
 }
 
 export interface PipelineExecutorStats {
@@ -95,6 +114,7 @@ interface Job {
 interface RunState {
   kernelFailed: boolean;
   fatalError: unknown | null;
+  maxActiveJobs: number;
 }
 
 function positiveInteger(value: number | undefined, fallback: number, label: string): number {
@@ -191,7 +211,12 @@ export class DetectionPipelineExecutor implements TaskExecutor {
   private readonly pageProbe: PageProbe;
   private readonly onSample: ((sample: SanitizedProbeSample) => void) | undefined;
   private readonly onRunSamples:
-    | ((taskId: string, samples: SanitizedProbeSample[], summary: SampleSummary) => void)
+    | ((
+        taskId: string,
+        samples: SanitizedProbeSample[],
+        summary: SampleSummary,
+        stats: PipelineRunStats,
+      ) => void)
     | undefined;
   private readonly now: () => Date;
   private readonly monitorIntervalMs: number | undefined;
@@ -281,7 +306,15 @@ export class DetectionPipelineExecutor implements TaskExecutor {
 
   async run(context: TaskExecutorContext): Promise<TaskExecutionResult> {
     this.activeRuns += 1;
-    const state: RunState = { kernelFailed: false, fatalError: null };
+    const state: RunState = { kernelFailed: false, fatalError: null, maxActiveJobs: 0 };
+    const before = {
+      completedJobs: this.completedJobs,
+      itemTimeouts: this.itemTimeouts,
+      pageTimeouts: this.pageTimeouts,
+      droppedStaleResults: this.droppedStaleResults,
+      browserAcquired: this.browserGate.stats.totalAcquired,
+    };
+    let jobCount = 0;
     const controller = new AbortController();
     const onTaskAbort = (): void => controller.abort();
     if (context.signal.aborted) controller.abort();
@@ -290,6 +323,7 @@ export class DetectionPipelineExecutor implements TaskExecutor {
     let jobs: Job[] = [];
     try {
       jobs = this.buildJobs(context);
+      jobCount = jobs.length;
       if (jobs.length > 0 && !controller.signal.aborted && !this.isProberFailed()) {
         const labeler = new ExitLabeler();
         let nextIndex = 0;
@@ -320,7 +354,23 @@ export class DetectionPipelineExecutor implements TaskExecutor {
     } finally {
       context.signal.removeEventListener('abort', onTaskAbort);
       try {
-        this.onRunSamples?.(context.task.id, samples, summarizeSamples(samples));
+        const browser = this.browserGate.stats;
+        this.onRunSamples?.(context.task.id, samples, summarizeSamples(samples), {
+          jobCount,
+          completedJobs: this.completedJobs - before.completedJobs,
+          itemTimeouts: this.itemTimeouts - before.itemTimeouts,
+          pageTimeouts: this.pageTimeouts - before.pageTimeouts,
+          droppedStaleResults: this.droppedStaleResults - before.droppedStaleResults,
+          maxActiveJobsObserved: state.maxActiveJobs,
+          browser: {
+            maxPages: browser.maxPages,
+            maxPagesPerNode: browser.maxPagesPerNode,
+            maxActivePagesObserved: browser.maxActivePagesObserved,
+            maxActivePerNodeObserved: browser.maxActivePerNodeObserved,
+            maxQueuedWaitersObserved: browser.maxQueuedWaitersObserved,
+            totalAcquired: browser.totalAcquired - before.browserAcquired,
+          },
+        });
       } catch {
         // 采样回调异常不影响任务收尾。
       }
@@ -382,6 +432,9 @@ export class DetectionPipelineExecutor implements TaskExecutor {
     this.activeJobs += 1;
     if (this.activeJobs > this.maxActiveJobsObserved) {
       this.maxActiveJobsObserved = this.activeJobs;
+    }
+    if (this.activeJobs > state.maxActiveJobs) {
+      state.maxActiveJobs = this.activeJobs;
     }
     const startedAt = Date.now();
     const itemController = new AbortController();

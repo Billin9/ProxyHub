@@ -16,6 +16,7 @@ export interface BrowserPageGateStats {
   queuedWaiters: number;
   maxActivePagesObserved: number;
   maxActivePerNodeObserved: number;
+  maxQueuedWaitersObserved: number;
   totalAcquired: number;
 }
 
@@ -42,6 +43,7 @@ export class BrowserPageGate {
   private activePages = 0;
   private maxActivePagesObserved = 0;
   private maxActivePerNodeObserved = 0;
+  private maxQueuedWaitersObserved = 0;
   private totalAcquired = 0;
 
   constructor(options: BrowserPageGateOptions) {
@@ -57,6 +59,7 @@ export class BrowserPageGate {
       queuedWaiters: this.waiters.length,
       maxActivePagesObserved: this.maxActivePagesObserved,
       maxActivePerNodeObserved: this.maxActivePerNodeObserved,
+      maxQueuedWaitersObserved: this.maxQueuedWaitersObserved,
       totalAcquired: this.totalAcquired,
     };
   }
@@ -132,6 +135,9 @@ export class BrowserPageGate {
         signal.addEventListener('abort', waiter.onAbort, { once: true });
       }
       this.waiters.push(waiter);
+      if (this.waiters.length > this.maxQueuedWaitersObserved) {
+        this.maxQueuedWaitersObserved = this.waiters.length;
+      }
     });
   }
 }

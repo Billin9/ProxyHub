@@ -51,7 +51,7 @@ const executor = new DetectionPipelineExecutor({
   // 以下为默认值：lightweightConcurrency 12、browserConcurrency 2、
   // maxPagesPerNode 1、pageTimeoutMs 30_000
   onSample: (sample) => { /* 脱敏采样记录（可选） */ },
-  onRunSamples: (taskId, samples, summary) => { /* 本轮汇总（可选） */ },
+  onRunSamples: (taskId, samples, summary, stats) => { /* 本轮汇总与并发/排队/超时统计（可选） */ },
 });
 
 // PH23 将其注入调度器 / buildApp({ scheduler: { executor } })
@@ -60,6 +60,7 @@ const executor = new DetectionPipelineExecutor({
 - **轻量并发 12**：执行器以 `lightweightConcurrency` 个 worker 处理候选探测流水线（同一候选内出口观测、页面与延迟串行执行），因此出口/延迟步骤的并发不超过 12；默认首版起始值，可构造时覆盖但不在管理界面暴露。
 - **浏览器并发 2 / 同节点最多 1 页**：页面步骤经 `BrowserPageGate` 排队，全局并发不超过 `browserConcurrency`，同一 `nodeKey` 同时最多 `maxPagesPerNode` 页；等待期间任务取消立即退出队列。
 - **单页 30 秒试运行**：页面步骤由 `pageTimeoutMs`（默认 30 秒）控制；超时中止底层页面探测并记为 `unknown / timeout`。单项超时（`TaskExecutorContext.itemTimeoutMs`）触发时中止该项、等待清理后记为 `unknown / timeout`，整轮仍可正常结束。
+- **执行统计**：`onRunSamples` 第四个参数提供本轮 `jobCount/completedJobs/itemTimeouts/pageTimeouts/droppedStaleResults/maxActiveJobsObserved` 与浏览器闸门统计（含 `maxActivePagesObserved`、`maxActivePerNodeObserved`、`maxQueuedWaitersObserved`、`totalAcquired`），仅含脱敏数值，供压测与日志观测；`index.ts` 在 `[probe]` 汇总行输出。
 - **回收与迟到结果**：任务取消/整轮截止/内核失败时，外部取消信号会中止当前出口请求、关闭页面、立即释放绑定并关闭该监听器连接（`probe-attribution.ts` 新增 `IsolatedProbeRequest.signal` 支持）；`whenIdle()` 等待连接与页面槽位回收完成。结果写入前核对任务仍为当前运行轮次；任务已结束、来源已停用或清单版本已被替换时，存储拒绝的结果与迟到结果不入库也不输出采样记录。
 - **内核异常退出**：每次探测前后读取后端失败状态；一旦失败关闭，停止派发剩余候选、不写入当前结果并返回 `{ endReason: 'engine_exit' }`，由 PH15 调度器按整轮中断处理。
 - **目标配置**：`types.ts` 提供默认目标常量用于本地开发约定；真实部署必须在获准环境核对出口查询、延迟目标与 Gemini 地址的可用性、TLS 与网络限制后再启用。
@@ -79,5 +80,5 @@ node --test apps/server/test/pipeline-single-node.test.ts apps/server/test/pipel
 
 - 真实第三方线路与真实 Gemini 页面未在本任务中验证（无授权环境/凭据）；仅在本地受控环境中用假内核、stub 出口与 stub 页面测试。真实线路验证需在获准环境中另行记录节点数、请求数、反例与未覆盖项。
 - 默认目标 URL 未在真实网络验证；`resolveRegion` 需由部署环境注入真实出口 GeoIP 解析，未注入时只使用出口查询响应中的地区字段。
-- 浏览器并发 1/4、单页 30 秒真实网络行为、200/2000 候选与长期负载属 PH23/第 13 组压测范围。
+- 浏览器并发 1/2/4、2,000 候选、订阅数与并发矩阵、单项超时与中断回退已在 PH27 受控环境压测（见 `apps/server/verification/load/RECORD.md`）；真实第三方线路与长期负载仍待在获准环境验证。
 - 目标校验、DNS 守卫、Mihomo 配置回滚等仍由 PH11 `probe/` 模块负责，本目录只消费其归属结果。

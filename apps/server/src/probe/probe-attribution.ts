@@ -536,6 +536,7 @@ class BindingWatcher {
   }
 
   private markLost(reason: string, detail: string | null): void {
+    // 探测收尾 stop() 后，已在途的监控校验可能观察到绑定已释放；停止后的结果不再触发归属失效。
     if (this.stopped || this.lostReason !== null) return;
     this.lostReason = detail ? `${reason}: ${detail}` : reason;
     this.onLost(this.lostReason);
@@ -722,7 +723,14 @@ export async function probeNodeIsolated(
     }
   };
 
-  const MAX_STEP_ATTEMPTS = 2;
+  /**
+   * 配置重载窗口的重试上限：出口观测对瞬时网络/网关错误等待队列稳定后最多尝试 10 次；
+   * 页面（仅 load_failed）在等待队列稳定并确认配置版本变化后最多尝试 4 次；
+   * 延迟步骤对非超时失败等待队列稳定后最多尝试 4 次。
+   */
+  const EGRESS_MAX_STEP_ATTEMPTS = 10;
+  const WEB_MAX_STEP_ATTEMPTS = 4;
+  const LATENCY_MAX_STEP_ATTEMPTS = 4;
 
   const runEgress = async (phase: 'before' | 'after'): Promise<EgressStepOutcome> => {
     const opStartedAt = Date.now();
@@ -739,7 +747,7 @@ export async function probeNodeIsolated(
     let regionCode: string | null = null;
     let attribution: AttributionState = 'unknown';
 
-    while (attempts < MAX_STEP_ATTEMPTS) {
+    while (attempts < EGRESS_MAX_STEP_ATTEMPTS) {
       attempts += 1;
       if (attempts > 1) probeId = `ph-${randomUUID()}`;
       unknownReasons = [];
@@ -820,8 +828,8 @@ export async function probeNodeIsolated(
       addHaltReason(unknownReasons);
       attribution = unknownReasons.length === 0 ? 'verified' : 'unknown';
 
-      // 仅当本次瞬时失败伴随我方配置重载（其他节点绑定/释放）且绑定仍有效时重试一次；
-      // 策略丢失、节点移除、取消或 probe_id 不匹配等归属问题绝不重试。
+      // 仅在绑定仍有效时，对配置重载窗口可能出现的瞬时网络错误/网关错误等待重载队列稳定后重试；
+      // 每次重试前都会等待配置稳定并重新校验绑定，策略丢失、节点移除、取消或 probe_id 不匹配等归属问题绝不重试。
       const transient = unknownReasons.some(
         (reason) =>
           reason === 'request_network' ||
@@ -829,16 +837,17 @@ export async function probeNodeIsolated(
           reason === 'http_503' ||
           reason === 'http_504',
       );
-      const retryable =
+      const canRetry =
         attribution === 'unknown' &&
         transient &&
         !halted &&
         !abortController.signal.aborted &&
-        manager.configRevision !== revisionAtStart &&
-        attempts < MAX_STEP_ATTEMPTS;
-      if (!retryable) break;
-      previousProbeIds.push(probeId);
+        attempts < EGRESS_MAX_STEP_ATTEMPTS;
+      if (!canRetry) break;
+      // 先等待进行中的配置变更完成，再比较配置版本，覆盖「重载尚未结束」的竞态窗口。
       await manager.waitForIdle();
+      if (manager.configRevision === revisionAtStart) break;
+      previousProbeIds.push(probeId);
     }
 
     const record = makeRecord(
@@ -898,7 +907,7 @@ export async function probeNodeIsolated(
     let attribution: AttributionState = 'unknown';
     let retryByRevision = false;
 
-    while (attempts < MAX_STEP_ATTEMPTS) {
+    while (attempts < WEB_MAX_STEP_ATTEMPTS) {
       attempts += 1;
       if (attempts > 1) probeId = `ph-web-${randomUUID()}`;
       unknownReasons = [];
@@ -969,13 +978,14 @@ export async function probeNodeIsolated(
         if (
           unknownReasons.length === 0 &&
           verdict?.kind === 'unknown' &&
-          verdict.reason !== 'timeout' &&
+          verdict.reason === 'load_failed' &&
           !halted &&
           !abortController.signal.aborted &&
-          manager.configRevision !== revisionAtStart &&
-          attempts < MAX_STEP_ATTEMPTS
+          attempts < WEB_MAX_STEP_ATTEMPTS
         ) {
-          retryByRevision = true;
+          // 等待进行中的配置变更完成后再比较版本，覆盖「重载尚未结束」的竞态窗口。
+          await manager.waitForIdle();
+          if (manager.configRevision !== revisionAtStart) retryByRevision = true;
         }
       }
       addHaltReason(unknownReasons);
@@ -1024,7 +1034,7 @@ export async function probeNodeIsolated(
     let outcome: MihomoDelayOutcome = { state: 'failed', httpStatus: null, reason: 'not_run' };
     let attribution: AttributionState = 'unknown';
 
-    while (attempts < MAX_STEP_ATTEMPTS) {
+    while (attempts < LATENCY_MAX_STEP_ATTEMPTS) {
       attempts += 1;
       unknownReasons = [];
       error = null;
@@ -1092,16 +1102,19 @@ export async function probeNodeIsolated(
       }
       addHaltReason(unknownReasons);
       attribution = unknownReasons.length === 0 ? 'verified' : 'unknown';
-      const retryable =
+      let retryable =
         !halted &&
         !abortController.signal.aborted &&
-        manager.configRevision !== revisionAtStart &&
         outcome.state === 'failed' &&
         outcome.reason !== 'timeout' &&
-        attempts < MAX_STEP_ATTEMPTS &&
+        attempts < LATENCY_MAX_STEP_ATTEMPTS &&
         (attribution === 'unknown' || unknownReasons.length === 0);
+      if (retryable) {
+        // 非超时的瞬时延迟失败（如重载期间的网关/控制接口错误）等待配置队列稳定并确认发生过重载后重试；超时不重试。
+        await manager.waitForIdle();
+        retryable = manager.configRevision !== revisionAtStart;
+      }
       if (!retryable) break;
-      await manager.waitForIdle();
     }
 
     const record = makeRecord(
