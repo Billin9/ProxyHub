@@ -4,7 +4,6 @@ import path from 'node:path';
 import Fastify, {
   type FastifyError,
   type FastifyInstance,
-  type FastifyRequest,
 } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import {
@@ -18,14 +17,15 @@ import {
   SERVICE_NAME,
   isRequestId,
   type ApiErrorCode,
-  type ApiFailure,
   type ApiSuccess,
   type HealthData,
-  type RequestId,
   type SampleData,
 } from '@proxyhub/contracts';
+import { AuthService, registerAuthGuard, registerAuthRoutes } from './auth/index.ts';
+import type { AuthTuningOptions } from './auth/index.ts';
 import type { ServerConfig } from './config.ts';
 import { ensureDataDir } from './data-dir.ts';
+import { fail, isApiPath, ok, requestIdOf, setRequestId } from './http.ts';
 import { openStorage, type ProxyHubStorage } from './storage/index.ts';
 
 declare module 'fastify' {
@@ -39,32 +39,8 @@ export const SERVER_VERSION = '0.1.0';
 export interface BuildAppOptions {
   config: ServerConfig;
   logger?: boolean;
-}
-
-const requestIds = new WeakMap<FastifyRequest, RequestId>();
-
-function requestIdOf(request: FastifyRequest): RequestId {
-  return requestIds.get(request) ?? randomUUID();
-}
-
-function ok<T>(request: FastifyRequest, data: T): ApiSuccess<T> {
-  return { requestId: requestIdOf(request), data };
-}
-
-function fail(
-  request: FastifyRequest,
-  code: ApiErrorCode,
-  message: string,
-  details?: unknown,
-): ApiFailure {
-  const error: ApiFailure['error'] =
-    details === undefined ? { code, message } : { code, message, details };
-  return { requestId: requestIdOf(request), error };
-}
-
-function isApiPath(url: string): boolean {
-  const pathname = url.split('?')[0] ?? url;
-  return pathname === '/api' || pathname.startsWith('/api/');
+  /** 测试注入：认证虚拟时钟与有效期/限流参数；生产使用默认值。 */
+  auth?: AuthTuningOptions;
 }
 
 function missingWebPage(): string {
@@ -82,10 +58,31 @@ function missingWebPage(): string {
 }
 
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
-  const { config, logger = false } = options;
+  const { config, logger = false, auth: authOptions } = options;
   await ensureDataDir(config.dataDir);
 
-  const app = Fastify({ logger });
+  const app = Fastify(
+    logger
+      ? {
+          logger: {
+            redact: [
+              'req.headers.cookie',
+              'req.headers.authorization',
+              'res.headers["set-cookie"]',
+            ],
+          },
+        }
+      : { logger: false },
+  );
+
+  const storage = openStorage(config.dataDir);
+  app.decorate('storage', storage);
+  app.addHook('onClose', async () => {
+    storage.close();
+  });
+
+  const authService = new AuthService({ storage, ...authOptions });
+  app.decorate('auth', authService);
 
   app.addHook('onRequest', async (request, reply) => {
     const rawHeader = request.headers[REQUEST_ID_HEADER.toLowerCase()];
@@ -93,7 +90,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
     if (provided !== undefined && !isRequestId(provided)) {
       const requestId = randomUUID();
-      requestIds.set(request, requestId);
+      setRequestId(request, requestId);
       reply.header(RESPONSE_REQUEST_ID_HEADER, requestId);
       reply.header('Cache-Control', 'no-store');
       return reply
@@ -102,14 +99,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     }
 
     const requestId = provided ?? randomUUID();
-    requestIds.set(request, requestId);
+    setRequestId(request, requestId);
     reply.header(RESPONSE_REQUEST_ID_HEADER, requestId);
     if (isApiPath(request.url)) {
       reply.header('Cache-Control', 'no-store');
     }
   });
 
-  app.get(ROUTES.health, async (request) => {
+  registerAuthGuard(app, authService, { publicBaseUrl: config.publicBaseUrl });
+  registerAuthRoutes(app, authService);
+
+  app.get(ROUTES.health, { config: { public: true } }, async (request) => {
     const data: HealthData = {
       service: SERVICE_NAME,
       status: 'ok',
@@ -120,7 +120,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     return ok(request, data);
   });
 
-  app.get(ROUTES.sample, async (request) => {
+  app.get(ROUTES.sample, { config: { public: true } }, async (request) => {
     const data: SampleData = {
       contractVersion: CONTRACT_VERSION,
       limits: {
@@ -188,14 +188,19 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     }
 
     const code: ApiErrorCode = statusCode >= 500 ? 'INTERNAL_ERROR' : 'INVALID_REQUEST';
-    const message = statusCode >= 500 ? '服务内部错误' : error.message || '请求无效';
+    // 请求体解析错误使用固定中文提示，避免第三方解析器消息回显请求内容（可能含密码或令牌）。
+    const parserMessages: Record<string, string> = {
+      FST_ERR_CTP_INVALID_JSON_BODY: '请求体不是有效的 JSON',
+      FST_ERR_CTP_EMPTY_JSON_BODY: '请求体不能为空',
+      FST_ERR_CTP_INVALID_MEDIA_TYPE: '不支持的请求内容类型',
+      FST_ERR_CTP_BODY_TOO_LARGE: '请求体过大',
+      FST_ERR_CTP_INVALID_CONTENT_LENGTH: '请求体长度无效',
+    };
+    const parserMessage =
+      typeof error.code === 'string' ? parserMessages[error.code] : undefined;
+    const message =
+      statusCode >= 500 ? '服务内部错误' : parserMessage ?? (error.message || '请求无效');
     return reply.code(statusCode).send(fail(request, code, message));
-  });
-
-  const storage = openStorage(config.dataDir);
-  app.decorate('storage', storage);
-  app.addHook('onClose', async () => {
-    storage.close();
   });
 
   try {

@@ -5,6 +5,10 @@ export const API_PREFIX = '/api';
 export const ROUTES = {
   health: '/api/health',
   sample: '/api/sample',
+  session: '/api/session',
+  sessions: '/api/sessions',
+  currentSession: '/api/sessions/current',
+  password: '/api/password',
 } as const;
 
 /** 对外监听默认值：容器内监听所有接口，由反向代理提供 HTTPS。 */
@@ -27,4 +31,5 @@ export const ENV_KEYS = {
   port: 'PROXYHUB_PORT',
   dataDir: 'PROXYHUB_DATA_DIR',
   webDir: 'PROXYHUB_WEB_DIR',
+  publicBaseUrl: 'PROXYHUB_PUBLIC_BASE_URL',
 } as const;

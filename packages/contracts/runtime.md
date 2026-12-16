@@ -51,14 +51,32 @@ ${PROXYHUB_DATA_DIR}/
 - 备份/恢复以整个数据卷为单位；恢复流程与隔离检查由后续任务实现。
 - 容器内日志输出到 stdout/stderr，不写入数据卷。
 
+## 管理密码初始化与重置（PH13）
+
+首版每个实例只有一位管理员，**没有默认密码**；未初始化时管理页面只显示引导，管理接口拒绝登录与操作。
+
+- 首次部署：在宿主机执行初始化命令设置管理密码（交互输入两次且不回显）：
+  ```sh
+  pnpm admin init          # 等价于 node apps/server/dist/admin-cli.js init
+  ```
+  已初始化后 `init` 会拒绝且不改动原密码。容器内通过数据卷持久化，重启或使用原卷重建后沿用已设置的密码。
+- 忘记密码：在宿主机执行重置命令，覆盖管理密码并清除全部管理会话：
+  ```sh
+  pnpm admin reset         # 等价于 node apps/server/dist/admin-cli.js reset
+  ```
+  重置只更新 `admin_credentials` 并撤销 `admin_sessions`，**不改动**订阅链接、模板、配置订阅、原始节点缓存或调度状态；运行中的服务无需重启即可看到新密码与失效的旧会话。
+- 非交互脚本可通过标准输入提供密码（一行密码，或两行“密码 + 确认”），例如 `printf '%s\n%s\n' "$PW" "$PW" | pnpm admin init`。CLI 输出不包含密码、哈希或令牌。
+- 容器运行时：PH23 镜像需要保留 `apps/server/dist/admin-cli.js` 相对路径（约定应用目录 `/app`），并在容器环境设置 `PROXYHUB_DATA_DIR=/data`。宿主机交互入口脚本为 `docker/admin-password.sh <init|reset>`，它通过 `docker exec` 在运行中的容器内执行同一个 CLI（可用 `PROXYHUB_CONTAINER`、`PROXYHUB_APP_DIR` 覆盖容器名与容器内应用目录）。也可在停止服务后用同一数据卷启动一次性容器执行 `node /app/apps/server/dist/admin-cli.js <init|reset>`。
+
 ## 环境变量汇总
 
 | 变量 | 默认值 | 作用域 | 说明 |
 | --- | --- | --- | --- |
 | `PROXYHUB_HOST` | `0.0.0.0` | server | 应用监听地址。 |
 | `PROXYHUB_PORT` | `8787` | server | 应用监听端口（1–65535 整数，非法值启动失败）。 |
-| `PROXYHUB_DATA_DIR` | `./data`（容器内约定 `/data`） | server | 持久化目录。 |
+| `PROXYHUB_DATA_DIR` | `./data`（容器内约定 `/data`） | server / admin CLI | 持久化目录。 |
 | `PROXYHUB_WEB_DIR` | `apps/web/dist` | server | 前端构建产物目录（可选覆盖）。 |
+| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | server | 部署者指定的可信 HTTPS 基址（如 `https://proxyhub.example.com`，可选；仅回环地址允许 http）。配置后管理写入的来源校验只接受该 origin；未配置时按请求 Host 与反向代理头推导同源。后续链接生成也将使用该基址。 |
 
 ## PH03 对接清单
 
@@ -69,3 +87,4 @@ ${PROXYHUB_DATA_DIR}/
 - [ ] 不发布 Mihomo 控制端口与探测监听器端口。
 - [ ] 处理 `SIGTERM` 优雅退出；健康检查使用 `GET /api/health`。
 - [ ] 运行时不保留开发依赖（若使用多阶段构建，保留 workspace 链接或整体复制构建结果）。
+- [ ] 保留 `apps/server/dist/admin-cli.js`，使宿主机可通过 `docker/admin-password.sh init|reset` 完成管理密码初始化与重置；容器环境设置 `PROXYHUB_PUBLIC_BASE_URL`（部署者指定的 HTTPS 基址）以启用严格来源校验。

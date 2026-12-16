@@ -6,6 +6,8 @@ export interface ServerConfig {
   port: number;
   dataDir: string;
   webDir: string;
+  /** 部署者指定的可信 HTTPS 基址（可选）；配置后管理写入只接受该来源。 */
+  publicBaseUrl?: string;
 }
 
 /**
@@ -15,6 +17,24 @@ export interface ServerConfig {
  */
 export function defaultWebDir(): string {
   return path.resolve(import.meta.dirname, '..', '..', 'web', 'dist');
+}
+
+function parsePublicBaseUrl(raw: string): string {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error(`环境变量 ${ENV_KEYS.publicBaseUrl} 无效：需为绝对 URL`);
+  }
+  const host = url.hostname.toLowerCase();
+  const isLoopback = host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLoopback)) {
+    throw new Error(`环境变量 ${ENV_KEYS.publicBaseUrl} 无效：必须为 HTTPS 地址`);
+  }
+  if (url.username !== '' || url.password !== '' || url.search !== '' || url.hash !== '') {
+    throw new Error(`环境变量 ${ENV_KEYS.publicBaseUrl} 无效：不能包含凭据、查询参数或片段`);
+  }
+  return raw.replace(/\/+$/, '');
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
@@ -29,5 +49,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const dataDir = path.resolve(env[ENV_KEYS.dataDir]?.trim() || DEFAULT_DATA_DIR);
   const webDir = path.resolve(env[ENV_KEYS.webDir]?.trim() || defaultWebDir());
 
-  return { host, port, dataDir, webDir };
+  const config: ServerConfig = { host, port, dataDir, webDir };
+  const rawBaseUrl = env[ENV_KEYS.publicBaseUrl]?.trim();
+  if (rawBaseUrl !== undefined && rawBaseUrl !== '') {
+    config.publicBaseUrl = parsePublicBaseUrl(rawBaseUrl);
+  }
+  return config;
 }

@@ -279,6 +279,8 @@ export interface AdminSessionRecord {
   tokenHash: string;
   createdAt: string;
   expiresAt: string;
+  /** 是否勾选「保持登录 30 天」。 */
+  remember: boolean;
   revokedAt: string | null;
 }
 
@@ -287,6 +289,7 @@ export interface CreateAdminSessionInput {
   tokenHash: string;
   createdAt?: string;
   expiresAt: string;
+  remember?: boolean;
 }
 
 export interface TemplateVersionRecord {
