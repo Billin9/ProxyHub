@@ -1,0 +1,41 @@
+proxies:
+  - name: "东京 01"
+    type: ss
+    server: edge-jp-01.proxyhub-fixture.invalid
+    port: 24001
+    cipher: aes-128-gcm
+    password: fixture-ss-jp-01-not-real
+  - name: "同名东京 (4e83e6)"
+    type: ss
+    server: edge-same-a.proxyhub-fixture.invalid
+    port: 24002
+    cipher: aes-128-gcm
+    password: fixture-ss-same-a-not-real
+  - name: "同名东京 (3aac8c)"
+    type: ss
+    server: edge-same-b.proxyhub-fixture.invalid
+    port: 24003
+    cipher: aes-128-gcm
+    password: fixture-ss-same-b-not-real
+  - name: "狮城 插件 01"
+    type: ss
+    server: edge-sg-plugin.proxyhub-fixture.invalid
+    port: 443
+    cipher: aes-128-gcm
+    password: fixture-ss-sg-plugin-not-real
+    plugin: v2ray-plugin
+    plugin-opts:
+      mode: websocket
+      tls: true
+      host: ws-sg.proxyhub-fixture.invalid
+      path: "/ws"
+  - name: "大阪 VMess 01"
+    type: vmess
+    server: edge-osaka-vmess.proxyhub-fixture.invalid
+    port: 443
+    uuid: "00000000-0000-4000-8000-000000000011"
+    alterId: 0
+    cipher: auto
+    tls: true
+    servername: vmess-osaka.proxyhub-fixture.invalid
+    udp: true
