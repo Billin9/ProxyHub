@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { DEFAULT_REGION_LIMIT, type RegionLimit } from '@proxyhub/contracts';
+import {
+  DEFAULT_REGION_LIMIT,
+  type CarryOverReason,
+  type RegionLimit,
+  type SuspensionReason,
+} from '@proxyhub/contracts';
 import { errorMessage } from '../../api/errors.ts';
 import { useFeedback } from '../../components/Feedback.tsx';
 import {
@@ -12,16 +17,37 @@ import {
 } from '../../components/Icons.tsx';
 import { LimitMenu } from '../../components/LimitMenu.tsx';
 import { CopyButton } from '../../components/CopyButton.tsx';
-import { Dialog } from '../../components/Dialog.tsx';
 import { useMediaQuery } from '../../lib/useMediaQuery.ts';
-import type { HomeApi, HomeNode, HomeRegionData, HomeSnapshot } from './api.ts';
+import { formatUtc8Time } from '../../lib/time.ts';
+import type {
+  HomeApi,
+  HomeNode,
+  HomeRegionData,
+  HomeSnapshot,
+  HomeSuspension,
+} from './api.ts';
+import { ExportDialog } from './ExportDialog.tsx';
 import { FlagIcon } from './FlagIcon.tsx';
+import { ManageLinksDialog } from './ManageLinksDialog.tsx';
+import { ResultsDialog } from './ResultsDialog.tsx';
 
 export interface HomeRegionProps {
   api: HomeApi;
   onOpenSources: () => void;
   onLimitChange?: (limit: RegionLimit) => void;
 }
+
+const CARRY_OVER_REASON_LABELS: Record<CarryOverReason, string> = {
+  all_unknown: '本次范围内全部无法确认',
+  interrupted: '整轮检测中断',
+  pruned_mixed: '剔除明确落选项后沿用',
+  out_of_scope: '未纳入本轮检测范围',
+};
+
+const SUSPENSION_REASON_LABELS: Record<SuspensionReason, string> = {
+  revocation_unverified: '无法确认失效项已撤下',
+  state_unverified: '分发状态待核对',
+};
 
 function countSelected(regions: readonly HomeRegionData[], limit: RegionLimit): number {
   return regions.reduce((total, region) => total + Math.min(limit, region.nodes.length), 0);
@@ -31,10 +57,26 @@ function countOverLimit(regions: readonly HomeRegionData[], limit: RegionLimit):
   return regions.reduce((total, region) => total + Math.max(0, region.nodes.length - limit), 0);
 }
 
+function formatSourceNames(ids: readonly string[], names?: readonly string[]): string {
+  if (names && names.length === ids.length) return names.join('、');
+  return ids.length > 0 ? ids.join('、') : '未知来源';
+}
+
+function suspensionScopeText(suspension: HomeSuspension): string {
+  if (suspension.scope.kind === 'all') return '全部分发';
+  if (suspension.scope.kind === 'sources') {
+    return `来源：${formatSourceNames(suspension.scope.sourceIds, suspension.sourceNames)}`;
+  }
+  const labels = suspension.resourceLabels?.length
+    ? suspension.resourceLabels
+    : suspension.scope.resourceIds;
+  return `已发链接：${labels.join('、')}`;
+}
+
 /**
- * 首页/优选节点业务区域（PH17 接续）。
- * 本文件用模拟接口呈现草图中的结构、双列/单列布局与公共交互；
- * 真实数据、发布状态与链接签发逻辑由 PH17 在保持 HomeApi / 交互边界的前提下接入。
+ * 首页/优选节点业务区域（PH17）。
+ * 展示完整地区排名、检测明细与未入选原因；首页上限只更新个人偏好并结合当前排名刷新视图，
+ * 不触发重新检测；提供快捷订阅复制、小火箭导出与二维码、管理链接弹窗。
  */
 export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProps) {
   const [snapshot, setSnapshot] = useState<HomeSnapshot | null>(null);
@@ -43,8 +85,10 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
   const [limit, setLimit] = useState<RegionLimit>(DEFAULT_REGION_LIMIT);
   const [resultsOpen, setResultsOpen] = useState(false);
   const [exportNode, setExportNode] = useState<HomeNode | null>(null);
+  const [manageLinksOpen, setManageLinksOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const savedLimitRef = useRef<RegionLimit>(DEFAULT_REGION_LIMIT);
+  const mountedRef = useRef(true);
   const onLimitChangeRef = useRef(onLimitChange);
   onLimitChangeRef.current = onLimitChange;
   const isMobile = useMediaQuery('(max-width: 725px)');
@@ -53,16 +97,25 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
   const headingId = `${baseId}-heading`;
   const emptyTitleId = `${baseId}-empty-title`;
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const load = useCallback(async () => {
     setStatus('loading');
     try {
       const data = await api.getSnapshot();
+      if (!mountedRef.current) return;
       setSnapshot(data);
       setLimit(data.limit);
       savedLimitRef.current = data.limit;
       onLimitChangeRef.current?.(data.limit);
       setStatus('ready');
     } catch (caught) {
+      if (!mountedRef.current) return;
       setLoadError(errorMessage(caught, '无法加载优选结果'));
       setStatus('error');
     }
@@ -74,6 +127,8 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
 
   const handleLimitChange = useCallback(
     async (next: RegionLimit) => {
+      if (next === savedLimitRef.current) return;
+      const previous = savedLimitRef.current;
       setLimit(next);
       onLimitChangeRef.current?.(next);
       try {
@@ -87,7 +142,7 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
         const total = current ? countSelected(current.regions, persisted) : 0;
         feedback.notify('info', `每个地区最多 ${persisted} 个，当前共入选 ${total} 个节点`);
       } catch (caught) {
-        const previous = savedLimitRef.current;
+        savedLimitRef.current = previous;
         setLimit(previous);
         onLimitChangeRef.current?.(previous);
         feedback.notify('error', errorMessage(caught, '保存地区上限失败，已保留原值'));
@@ -109,7 +164,7 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
     } catch (caught) {
       feedback.notify('error', errorMessage(caught, '提交重新检测失败，请稍后重试'));
     } finally {
-      setRefreshing(false);
+      if (mountedRef.current) setRefreshing(false);
     }
   }, [api, feedback, refreshing]);
 
@@ -137,29 +192,16 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
   }
 
   if (!snapshot) return null;
-  const { stats, regions } = snapshot;
-  const selectedRegions = regions.map((region) => ({
+  const { stats } = snapshot;
+  const suspended = snapshot.state === 'suspended';
+  const displayedRegions = suspended ? [] : snapshot.regions;
+  const selectedRegions = displayedRegions.map((region) => ({
     region,
     nodes: region.nodes.slice(0, limit),
   }));
-  const selectedCount = countSelected(regions, limit);
-  const overLimit = countOverLimit(regions, limit);
-  const hasNodes = selectedCount > 0;
-
-  let emptyTitle = '本轮没有节点入选';
-  let emptyDescription = '本轮检测未产生可发布的节点，原始节点已保留。';
-  let showDevicesNote = stats.checkedCount > 0;
-  if (snapshot.state === 'unpublished') {
-    emptyTitle = '还没有可用的优选结果';
-    emptyDescription = '添加订阅源并完成检测后，这里会按地区展示可用节点。';
-    showDevicesNote = false;
-  } else if (snapshot.state === 'published_empty') {
-    emptyDescription = `本轮检测的 ${stats.checkedCount} 个节点均未通过 Gemini 访问检测或排名资格检查。`;
-  } else if (snapshot.state === 'suspended' && snapshot.suspensionMessage) {
-    emptyTitle = '分发已暂停';
-    emptyDescription = snapshot.suspensionMessage;
-    showDevicesNote = false;
-  }
+  const selectedCount = suspended ? 0 : countSelected(snapshot.regions, limit);
+  const overLimit = suspended ? 0 : countOverLimit(snapshot.regions, limit);
+  const hasNodes = !suspended && selectedCount > 0;
 
   const limitMenu = (
     <LimitMenu
@@ -170,6 +212,48 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
       disabled={!hasNodes}
     />
   );
+
+  const scopeText =
+    snapshot.scope.kind === 'sources'
+      ? formatSourceNames(snapshot.scope.sourceIds, snapshot.scope.sourceNames)
+      : '';
+  const carryOverText = snapshot.carryOver
+    ? `${formatSourceNames(snapshot.carryOver.sourceIds, snapshot.carryOver.sourceNames)}`
+    : '';
+  const carryOverReasons = snapshot.carryOver
+    ? snapshot.carryOver.reasons.map((reason) => CARRY_OVER_REASON_LABELS[reason]).join('、')
+    : '';
+  const cacheRetest = snapshot.cacheRetest;
+  const cacheRetestSources = cacheRetest
+    ? formatSourceNames(cacheRetest.sourceIds, cacheRetest.sourceNames)
+    : '';
+
+  let emptyTitle = '本轮没有节点入选';
+  let emptyDescription = '本轮检测未产生可发布的节点，原始节点已保留。';
+  let showDevicesNote = stats.checkedCount > 0;
+  let sourceActionLabel = '管理订阅源';
+  if (snapshot.state === 'unpublished') {
+    showDevicesNote = false;
+    if (snapshot.unpublishedReason === 'all_disabled') {
+      emptyTitle = '所有订阅源已停用';
+      emptyDescription = '请在「订阅源」中启用来源，系统会重新检测并发布可用节点。';
+    } else if (snapshot.unpublishedReason === 'no_cache_failed') {
+      emptyTitle = '订阅源拉取失败，暂无可用缓存';
+      emptyDescription = '请检查订阅链接或更换来源后重试；原始来源记录仍会保留。';
+      sourceActionLabel = '更换来源重试';
+    } else {
+      emptyTitle = '还没有订阅源';
+      emptyDescription = '添加订阅源后，系统会自动检测节点能否打开 Gemini 并按地区展示结果。';
+      sourceActionLabel = '添加订阅源';
+    }
+  } else if (snapshot.state === 'published_empty') {
+    emptyTitle = '本轮没有节点入选';
+    if (stats.checkedCount > 0 && stats.webRestrictedCount === stats.checkedCount) {
+      emptyDescription = `${stats.checkedCount} 个节点均提示 Gemini 访问受限。`;
+    } else {
+      emptyDescription = `本轮检测的 ${stats.checkedCount} 个节点均未通过 Gemini 访问检测或排名资格检查。`;
+    }
+  }
 
   return (
     <section className="home-region" aria-labelledby={headingId}>
@@ -190,7 +274,7 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
               <ChevronRightIcon />
             </button>
             <span className="sep" aria-hidden="true" />
-            <span>{regions.length} 个国家和地区</span>
+            <span>{displayedRegions.length} 个国家和地区</span>
           </div>
         </div>
         <div className="actions">
@@ -208,13 +292,65 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
         </div>
       </div>
 
-      {snapshot.carryOverNote ? (
-        <p className="carry-note" role="status">
-          {snapshot.carryOverNote}
+      {snapshot.scope.kind === 'sources' && stats.checkedCount > 0 && !suspended ? (
+        <p className="scope-note" role="status">
+          本轮仅检测「{scopeText}」{stats.checkedCount} 个节点；当前分发 {selectedCount} 个节点（每个地区最多 {limit} 个）。
         </p>
       ) : null}
 
-      {hasNodes ? (
+      {cacheRetest?.passed && !suspended ? (
+        <p className="cache-note" role="status">
+          <strong>缓存复测通过</strong>：来源「{cacheRetestSources}」拉取失败
+          {cacheRetest.failedReason ? `（${cacheRetest.failedReason}）` : ''}
+          ，本次使用本地缓存清单重新检测，以下节点为本轮新通过；来源行仍显示拉取失败、上次成功时间及正在使用缓存。
+        </p>
+      ) : null}
+
+      {snapshot.carryOver && hasNodes && !suspended ? (
+        <p className="carry-note" role="status">
+          <strong>沿用旧结果</strong>：{snapshot.carryOver.count} 个节点；来源：{carryOverText}；最早确认时间：
+          {formatUtc8Time(snapshot.carryOver.earliestConfirmedAt)}；原因：{carryOverReasons}。
+        </p>
+      ) : null}
+
+      {suspended ? (
+        <section className="empty-state suspension-state" aria-labelledby={emptyTitleId}>
+          <SearchIcon className="empty-icon" />
+          <h2 id={emptyTitleId}>分发已暂停</h2>
+          <p className="empty-description">
+            {snapshot.suspension?.message ?? '当前无法确认失效项已撤下，已暂停分发。'}
+          </p>
+          {snapshot.suspension ? (
+            <dl className="suspension-detail">
+              <div>
+                <dt>影响范围</dt>
+                <dd>{suspensionScopeText(snapshot.suspension)}</dd>
+              </div>
+              <div>
+                <dt>暂停原因</dt>
+                <dd>{SUSPENSION_REASON_LABELS[snapshot.suspension.reason]}</dd>
+              </div>
+              <div>
+                <dt>开始时间</dt>
+                <dd>{formatUtc8Time(snapshot.suspension.since)}</dd>
+              </div>
+            </dl>
+          ) : null}
+          <p className="empty-devices">
+            暂停期间不推荐复制受影响链接，原始节点缓存已保留；请核对管理状态后再恢复分发。
+          </p>
+          <div className="empty-actions">
+            {stats.checkedCount > 0 ? (
+              <button type="button" onClick={() => setResultsOpen(true)}>
+                查看检测结果
+              </button>
+            ) : null}
+            <button type="button" onClick={onOpenSources}>
+              管理订阅源
+            </button>
+          </div>
+        </section>
+      ) : hasNodes ? (
         <>
           <section className="feeds" aria-label="全部优选订阅">
             <div className="feed-heading">
@@ -256,6 +392,14 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
                 getText={() => api.getQuickLink('qx')}
                 title="按当前地区上限取得 QX Server Remote 快捷地址"
               />
+              <button
+                type="button"
+                className="manage-links-button"
+                aria-haspopup="dialog"
+                onClick={() => setManageLinksOpen(true)}
+              >
+                管理链接
+              </button>
             </div>
           </section>
 
@@ -265,12 +409,17 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
               const reasons: Array<[string, number]> = [
                 ['Gemini 访问受限', region.rejected.restricted],
                 ['暂时无法确认', region.rejected.unknown],
+                ['出口 IP 无法确认', region.rejected.egressUnverifiable ?? 0],
                 ['出口 IP 发生变化', region.rejected.egressChanged],
                 ['延迟检测失败', region.rejected.latencyFailed],
+                ['转换异常', region.rejected.conversionError ?? 0],
                 ['出口重复', region.rejected.duplicate],
                 ['超出地区上限', excess],
               ];
               const rejectedTotal = reasons.reduce((sum, [, count]) => sum + count, 0);
+              const currentCount = nodes.filter((node) => node.origin === 'current_round').length;
+              const carriedCount = nodes.length - currentCount;
+              const mixed = currentCount > 0 && carriedCount > 0;
               const regionTitleId = `${baseId}-region-${region.regionCode}`;
               return (
                 <article key={region.regionCode} className="region-card" aria-labelledby={regionTitleId}>
@@ -279,7 +428,18 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
                       <FlagIcon code={region.regionCode} />
                       {region.regionName} <span className="count">{nodes.length} 个出口</span>
                     </h2>
-                    <span className="ok">Gemini 可访问</span>
+                    <span className="region-badges">
+                      {currentCount > 0 ? (
+                        <span className="ok">
+                          {mixed ? `Gemini 可访问 ${currentCount} 个` : 'Gemini 可访问'}
+                        </span>
+                      ) : null}
+                      {carriedCount > 0 ? (
+                        <span className="carried-badge">
+                          {mixed ? `上次通过 ${carriedCount} 个` : '上次通过'}
+                        </span>
+                      ) : null}
+                    </span>
                   </div>
                   <table aria-label={`${region.regionName}入选节点`}>
                     <thead>
@@ -294,9 +454,19 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
                     </thead>
                     <tbody>
                       {nodes.map((node) => (
-                        <tr key={node.id}>
+                        <tr
+                          key={node.id}
+                          className={node.origin === 'carried_over' ? 'carried-row' : undefined}
+                        >
                           <td className="node-name" title={node.name}>
-                            {node.name}
+                            <span className="node-name-text">{node.name}</span>
+                            {node.origin === 'carried_over' ? (
+                              <small className="node-origin carried">
+                                上次通过 {formatUtc8Time(node.confirmedAt)}
+                              </small>
+                            ) : mixed ? (
+                              <small className="node-origin current">Gemini 可访问</small>
+                            ) : null}
                           </td>
                           <td className="node-ip" title={node.egressIp}>
                             {node.egressIp}
@@ -308,8 +478,13 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
                             <button
                               type="button"
                               className="plain rocket"
-                              title="用 Shadowrocket 导入此节点"
+                              title={
+                                node.shadowrocketAvailable
+                                  ? '用 Shadowrocket 导入此节点'
+                                  : node.shadowrocketDisabledReason ?? '该节点不支持导出到 Shadowrocket'
+                              }
                               aria-label={`将${node.name}导入 Shadowrocket`}
+                              disabled={!node.shadowrocketAvailable}
                               onClick={() => setExportNode(node)}
                             >
                               <RocketIcon />
@@ -326,13 +501,17 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
                       <ChevronDownIcon />
                     </summary>
                     <p>
-                      {reasons
-                        .filter(([, count]) => count > 0)
-                        .map(([name, count]) => (
-                          <span key={name}>
-                            {name} {count} 个
-                          </span>
-                        ))}
+                      {rejectedTotal === 0 ? (
+                        <span>本地区没有未入选节点</span>
+                      ) : (
+                        reasons
+                          .filter(([, count]) => count > 0)
+                          .map(([name, count]) => (
+                            <span key={name}>
+                              {name} {count} 个
+                            </span>
+                          ))
+                      )}
                     </p>
                   </details>
                 </article>
@@ -355,7 +534,7 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
               </button>
             ) : null}
             <button type="button" onClick={onOpenSources}>
-              管理订阅源
+              {sourceActionLabel}
             </button>
           </div>
         </section>
@@ -374,130 +553,10 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
       {exportNode ? (
         <ExportDialog node={exportNode} api={api} onClose={() => setExportNode(null)} />
       ) : null}
+
+      {manageLinksOpen ? (
+        <ManageLinksDialog api={api} onClose={() => setManageLinksOpen(false)} />
+      ) : null}
     </section>
-  );
-}
-
-function ResultsDialog({
-  snapshot,
-  limit,
-  overLimit,
-  selectedCount,
-  onClose,
-}: {
-  snapshot: HomeSnapshot;
-  limit: RegionLimit;
-  overLimit: number;
-  selectedCount: number;
-  onClose: () => void;
-}) {
-  const baseId = useId();
-  const titleId = `${baseId}-title`;
-  const { stats } = snapshot;
-  return (
-    <Dialog labelledBy={titleId} onClose={onClose} className="dialog-results">
-      <div className="dialog-head">
-        <h2 id={titleId}>本轮检测结果</h2>
-        <button type="button" className="plain close" aria-label="关闭" onClick={onClose}>
-          ×
-        </button>
-      </div>
-      <p className="text">
-        共检测 {stats.checkedCount} 个节点，{selectedCount} 个入选。
-      </p>
-      <div className="result-heading">
-        <h3>Gemini 访问检测</h3>
-        <span className={stats.webAccessibleCount > 0 ? 'ok' : 'tiny'}>
-          {stats.webAccessibleCount} 个可访问
-        </span>
-      </div>
-      <dl className="result-list">
-        <div>
-          <dt>Gemini 访问受限</dt>
-          <dd>{stats.webRestrictedCount}</dd>
-        </div>
-        <div>
-          <dt>暂时无法确认</dt>
-          <dd>{stats.webUnknownCount}</dd>
-        </div>
-      </dl>
-      <div className="result-heading">
-        <h3>出口与延迟</h3>
-        <span className="tiny">每个地区最多 {limit} 个</span>
-      </div>
-      <dl className="result-list">
-        <div>
-          <dt>出口地区未知</dt>
-          <dd>{stats.unlocatedCount}</dd>
-        </div>
-        <div>
-          <dt>出口 IP 发生变化</dt>
-          <dd>{stats.egressChangedCount}</dd>
-        </div>
-        <div>
-          <dt>延迟检测失败</dt>
-          <dd>{stats.latencyFailedCount}</dd>
-        </div>
-        <div>
-          <dt>出口重复</dt>
-          <dd>{stats.duplicateEgressCount}</dd>
-        </div>
-        <div>
-          <dt>超出地区上限</dt>
-          <dd>{overLimit}</dd>
-        </div>
-      </dl>
-      <p className="source-note">
-        能正常打开 Gemini 提问界面即通过访问检测。出口 IP 变化或延迟检测失败的节点不参与本轮排名。
-      </p>
-    </Dialog>
-  );
-}
-
-function ExportDialog({
-  node,
-  api,
-  onClose,
-}: {
-  node: HomeNode;
-  api: HomeApi;
-  onClose: () => void;
-}) {
-  const baseId = useId();
-  const titleId = `${baseId}-title`;
-  return (
-    <Dialog labelledBy={titleId} onClose={onClose} className="dialog-export">
-      <div className="dialog-head">
-        <h2 id={titleId}>导出到 Shadowrocket</h2>
-        <button type="button" className="plain close" aria-label="关闭" onClick={onClose}>
-          ×
-        </button>
-      </div>
-      <div className="node-card">
-        <strong>{node.name}</strong>
-        <span>{node.egressIp}</span>
-      </div>
-      <div className="offer">
-        <div>
-          单节点订阅
-          <span className="tiny">在手机上更新这条线路</span>
-        </div>
-        <CopyButton
-          label="复制链接"
-          ariaLabel={`复制「${node.name}」的单节点订阅链接`}
-          getText={async () => (await api.getNodeExport(node.id)).url}
-        />
-      </div>
-      <div className="offer">
-        <div>
-          扫码导入
-          <span className="tiny">保存当前节点配置</span>
-        </div>
-        <button type="button" disabled>
-          显示二维码
-        </button>
-      </div>
-      <p className="note">模拟接口：仅演示导出流程，不生成真实二维码；复制失败可重试且不会更换地址。</p>
-    </Dialog>
   );
 }

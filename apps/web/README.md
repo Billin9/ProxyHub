@@ -24,7 +24,7 @@ apps/web/src/
 
 | 业务区域 | 目录（公共出口 `index.ts`） | 独立组件与 Props | 模拟接口边界 | 当前模拟范围 |
 | --- | --- | --- | --- | --- |
-| 首页 / 优选节点（PH17） | `src/regions/home/` | `HomeRegion`：`api: HomeApi`、`onOpenSources`、`onLimitChange` | `HomeApi`：`getSnapshot`、`setLimit`、`getQuickLink(client)`、`getNodeExport(nodeId)`、`requestRefresh`；模拟实现 `createMockHomeApi` | 草图中的 246 检测 / 154 可访问 / 58 可排名出口示例；上限切换、结果统计、快捷复制、小火箭导出、空结果基础展示 |
+| 首页 / 优选节点（PH17） | `src/regions/home/` | `HomeRegion`：`api: HomeApi`、`onOpenSources`、`onLimitChange` | `HomeApi`：`getSnapshot`、`setLimit`、`getQuickLink(client)`、`getNodeExport(nodeId)`、`listLinks()`、`revokeLink(id)`、`requestRefresh`；模拟实现 `createMockHomeApi` | 草图中的 246 检测 / 154 可访问 / 58 可排名出口示例；上限 1/3/5/10 与自定义切换、检测明细与未入选原因、缓存复测通过 / 沿用旧结果 / 暂停分发 / 单源混合、小火箭链接与二维码、管理链接按短编号复制与撤销 |
 | 订阅源（PH16） | `src/regions/sources/` | `SourcesRegion`：`open`、`onClose`、`api: SourcesApi`、`onSourceCountChange` | `SourcesApi`：`list`、`create`、`update`、`remove`、`requestUpdate`；模拟实现 `createMockSourcesApi` | 3 条示例线路；列表、添加/编辑校验、删除确认、立即更新状态、同步状态可读播报 |
 | 配置订阅（PH18） | `src/regions/subscriptions/` | `SubscriptionsRegion`：`open`、`onClose`、`api: SubscriptionsApi`、`defaultLimit` | `SubscriptionsApi`：`getTemplateCatalog`、`list`、`create(input, requestId)`、`rename`、`remove`；模拟实现 `createMockSubscriptionsApi` | 空列表直接进入表单、Clash/QX 切换、模板与替换项单选、表单内独立上限、保存并复制（含失败重试）、重命名、删除确认、幂等请求标识（内存模拟） |
 
@@ -56,10 +56,17 @@ apps/web/src/
 | `expired` | 首次打开即显示「登录已过期，请重新登录」 |
 | `authenticated` | 直接进入管理页面（演示/截图用） |
 | `rate-limited` | 登录处于限流冷却中，提交后显示重试等待 |
-| `empty` | 已发布空结果页面 |
+| `empty` | 已发布空结果页面（全部访问受限），仍可打开检测明细 |
+| `unpublished` | 未添加订阅源 |
+| `disabled` | 全部订阅源已停用 |
+| `no-cache` | 首次拉取失败且暂无可用缓存 |
+| `carried-over` | 沿用旧结果（节点显示「上次通过」与时间） |
+| `suspended` | 暂停分发，优先展示范围、原因与开始时间 |
+| `cache-retest` | 使用缓存清单复测通过，节点为本轮新通过 |
+| `single-source` | 单源更新：检测数与分发数分列，同一地区内新旧结果混合 |
 | `long-ipv6` | 节点出口使用长 IPv6，验证窄屏换行 |
 
-例如：`/?mock=authenticated,long-ipv6`、`/?mock=uninitialized`。默认（无参数）为未登录状态。
+例如：`/?mock=authenticated,long-ipv6`、`/?mock=authenticated,single-source`、`/?mock=uninitialized`。默认（无参数）为未登录状态。
 
 模拟状态仅保存在内存中，刷新页面后重置；不访问任何真实订阅地址，也不上传模板。
 
@@ -96,7 +103,8 @@ pnpm check
 
 ## 已知边界与后续任务
 
-- 首页发布状态（沿用旧版、暂停分发、`carried_over` 节点时间等）仅保留最小展示位，完整状态、「管理链接」弹窗与链接管理由 PH17 接入；当前模拟数据未包含「管理链接」入口。
+- 首页区域（`regions/home`）已完成 PH17 的界面与模拟接口：5 种分发状态、检测明细、上限切换、快捷订阅、小火箭二维码与「管理链接」弹窗均可交互；快捷链路、小火箭单节点链接与短编号仍在内存中模拟，尚未连接真实令牌下发与撤销接口，`重新检测` 仍为模拟提交（无任务进度）。
+- 小火箭二维码由 `regions/home/qr.ts` 在本地生成（字节模式、纠错等级 L、版本 1–15），不访问外部服务，也不在页面展示原始分享链接。
 - 订阅源真实拉取、缓存、停用/启用、任务进度由 PH16 接入；配置订阅的模板上传/解析、真实令牌签发与持久化幂等由 PH18 及后端任务接入。
 - 修改密码使用模拟接口，管理后端接口与 Argon2id/会话 Cookie/CSRF 由后端任务实现。
 - 真实接口替换前，前端不会向 `/api/*` 发起管理请求；`GET /api/health`、`/api/sample` 仍保持原有骨架行为。

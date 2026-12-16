@@ -1,4 +1,8 @@
-import { createMockHomeApi, type MockHomeOptions } from '../regions/home/mock.ts';
+import {
+  createMockHomeApi,
+  type MockHomeApi,
+  type MockHomeOptions,
+} from '../regions/home/mock.ts';
 import { createMockSourcesApi, type MockSourcesOptions } from '../regions/sources/mock.ts';
 import {
   createMockSubscriptionsApi,
@@ -17,6 +21,7 @@ export interface MockApiOptions {
 
 export interface MockProxyHubApi extends ProxyHubApi {
   auth: MockAuthApi;
+  home: MockHomeApi;
   /** 测试与演示控制：模拟会话到期、未初始化转为已初始化等。 */
   readonly mock: MockAuthControls;
 }
