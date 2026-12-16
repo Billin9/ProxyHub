@@ -6,4 +6,5 @@ export * from './task.ts';
 export * from './publish.ts';
 export * from './runtime.ts';
 export * from './api.ts';
+export * from './auth.ts';
 export * from './examples.ts';

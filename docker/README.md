@@ -89,6 +89,20 @@ python3 docker/verify.py --platform linux/amd64 --build-only --output docker/rec
 - **入口与用户**：`/opt/proxyhub/entrypoint.sh` 默认执行自检；PH23 可扩展为启动应用与 Mihomo 守护。容器以 `proxyhub`（uid/gid 10001）运行，挂载数据卷时需保证该用户可写。
 - **环境变量**：`PROXYHUB_MIHOMO_VERSION=1.19.34`、`PROXYHUB_PLAYWRIGHT_VERSION=1.66.0` 供自检验证固定版本，升级时同步修改 Dockerfile 参数与自检预期。
 
+## 管理密码初始化与重置（PH13 衔接）
+
+PH13 提供管理 CLI `apps/server/dist/admin-cli.js` 与宿主机 Docker 交互入口 `admin-password.sh`。镜像接入真实应用后（PH23）需保留该 CLI 路径（默认 `PROXYHUB_APP_DIR=/app`，即 `/app/apps/server/dist/admin-cli.js`），并设置 `PROXYHUB_DATA_DIR=/data`：
+
+```bash
+# 启动容器后，在宿主机交互设置管理密码（已初始化时拒绝）
+PROXYHUB_CONTAINER=proxyhub docker/admin-password.sh init
+
+# 忘记密码：重置并清除全部管理会话（不改动订阅链接、模板、缓存）
+PROXYHUB_CONTAINER=proxyhub docker/admin-password.sh reset
+```
+
+脚本在宿主机有终端时使用 `docker exec -it`，无终端（管道输入）时使用 `docker exec -i`，密码只在容器内终端交互输入，不经过宿主机参数或日志。也可在服务停止后挂载同一数据卷启动一次性容器执行 `node /app/apps/server/dist/admin-cli.js init|reset`。本地开发等价命令为 `pnpm admin init` / `pnpm admin reset`。
+
 ## 范围边界与未覆盖项
 
 - 本任务只覆盖容器运行环境与自检；验收第 09、13 组中依赖真实节点/应用逻辑的部分（受控双出口交错探测、DNS 变化与双栈限制、策略丢失停止外连、并发 12/浏览器 2、并发 1/4 对比、30 秒超时、200/2000 候选与多订阅压测、长时间负载、真实 Gemini 受限/验证码/登录拦截负样本）留给 PH23 及后续任务。

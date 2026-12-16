@@ -58,7 +58,10 @@ const EXPECTED_TABLES = [
 test('建库、升级入口、版本检查与实例标识', () => {
   const temp = createTempStorage();
   try {
-    assert.deepEqual(temp.storage.migration.applied, ['1:initial-storage-schema']);
+    assert.deepEqual(temp.storage.migration.applied, [
+      '1:initial-storage-schema',
+      '2:admin-session-remember',
+    ]);
     assert.equal(temp.storage.migration.fromVersion, 0);
     assert.equal(temp.storage.migration.toVersion, CURRENT_SCHEMA_VERSION);
     assert.equal(existsSync(temp.storage.databaseFile), true);
@@ -86,7 +89,7 @@ test('建库、升级入口、版本检查与实例标识', () => {
     assert.deepEqual(freshMigration, {
       fromVersion: 0,
       toVersion: CURRENT_SCHEMA_VERSION,
-      applied: ['1:initial-storage-schema'],
+      applied: ['1:initial-storage-schema', '2:admin-session-remember'],
     });
     const freshStorage = openStorage(freshDir);
     try {

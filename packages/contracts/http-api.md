@@ -97,9 +97,49 @@
 - 非 GET/HEAD 的未匹配非 API 路径：`404` JSON 错误信封。
 - 前端尚未构建时，`GET /` 返回 `200` 的 HTML 提示页（提示先运行 `pnpm build`），`/api/*` 不受影响。
 
+## 管理认证与会话接口（PH13）
+
+管理员密码由部署者在宿主机通过 Docker 交互命令初始化（`node apps/server/dist/admin-cli.js init`）或重置（`reset`）；**没有默认密码**，未初始化时 `GET /api/session` 返回 `uninitialized`，所有管理操作与登录均被拒绝。
+
+### 接口
+
+| 方法与路径 | 鉴权 | 请求体 | 成功 `data` |
+| --- | --- | --- | --- |
+| `GET /api/session` | 公开 | 无 | `SessionStatus`（见下） |
+| `POST /api/sessions` | 公开（仍需来源校验） | `{ "password": string, "remember": boolean }`（`remember` 可省略，默认 `false`） | `{ "state": "authenticated", "remember": boolean, "expiresAt": ISO8601 }`，并设置会话 Cookie |
+| `DELETE /api/sessions/current` | 管理会话 | 无 | `{ "loggedOut": true }`，并清除会话 Cookie；只撤销当前会话 |
+| `PUT /api/password` | 管理会话 | `{ "currentPassword": string, "newPassword": string }` | `{ "changed": true, "revokedSessionCount": number }`，并清除 Cookie；撤销全部管理会话 |
+
+路径常量：`ROUTES.session`、`ROUTES.sessions`、`ROUTES.currentSession`、`ROUTES.password`。
+
+`SessionStatus`（契约类型见 `src/auth.ts`）：
+
+```json
+{ "state": "uninitialized" }
+{ "state": "anonymous", "reason": "initial" }
+{ "state": "anonymous", "reason": "expired" }
+{ "state": "authenticated", "remember": false, "expiresAt": "2026-12-17T12:00:00.000Z" }
+```
+
+- `reason` 取 `initial`（未登录）、`expired`（Cookie 对应会话已过期）；`logged_out`、`password_changed` 供前端在主动退出/改密后本地展示。
+- 登录成功：`remember=false` 发放**会话 Cookie**（不带 `Max-Age`/`Expires`，服务端 12 小时后到期）；`remember=true` 从登录起固定保留 **30 天**（`Max-Age=2592000`，不随访问续期；服务端到期时间与登录时间一致，不会超过 30 天）。
+- 会话 Cookie 属性固定为 `Path=/; HttpOnly; Secure; SameSite=Strict`；退出、改密成功时返回 `Max-Age=0` 与过期时间清除 Cookie。
+- 密码长度 8–128 个字符（与前端一致）；服务端使用 Argon2id 加盐哈希存储（PHC 格式），数据库只保存会话令牌的 SHA-256 摘要。
+- 登录失败限流：默认连续失败 3 次后锁定 30 秒；限流期间即使密码正确也返回 `429 RATE_LIMITED`，带 `Retry-After` 响应头与 `error.details.retryAfterSeconds`，消息为中文提示。成功登录清零该客户端计数；改密或宿主机重置后清除进程内限流状态。
+- 错误响应不包含提交的密码、哈希、令牌或 Cookie 值；日志同样不记录密码、令牌与 Cookie（启用 Fastify 日志时对 `req.headers.cookie`、`req.headers.authorization`、`res.headers["set-cookie"]` 做脱敏）。
+
+### 管理接口鉴权与跨站防护
+
+- 公开接口白名单：`GET /api/health`、`GET /api/sample`、`GET /api/session`、`POST /api/sessions`。其余已匹配的 `/api/*` 路由（含后续任务新增的管理接口）统一要求有效管理会话 Cookie；未初始化、缺失、过期、已撤销或无效会话返回 `401 UNAUTHORIZED`，`error.details.reason` 为 `uninitialized` / `missing` / `expired` / `invalid`。
+- 服务端**只**从名为 `proxyhub_session` 的 Cookie 读取管理会话令牌；查询参数、`Authorization` 头或其他 Cookie 中的令牌（含订阅令牌）不会被视为管理会话，也不能访问管理接口。订阅地址与令牌不得放在 `/api/*` 下，未来订阅路由位于 `/api/*` 之外，不受管理守卫拦截。
+- **管理写入来源校验**：所有非 `GET`/`HEAD`/`OPTIONS` 的 `/api/*` 请求（包括登录、退出、改密及后续管理写接口）必须提供 `Origin`（缺失时回退 `Referer`），且其 origin 与以下之一完全一致：
+  - 配置了 `PROXYHUB_PUBLIC_BASE_URL` 时：该可信基址的 origin；
+  - 未配置时：由 `X-Forwarded-Proto`（缺省取请求协议）+ `X-Forwarded-Host`（缺省取 `Host`）推导的同源 origin。
+- 缺失 `Origin` 与 `Referer`、`Origin: null`、跨站 origin、`Sec-Fetch-Site: cross-site` 一律返回 `403 CSRF_REJECTED`（消息“请求来源校验失败，已拒绝跨站写入”）。浏览器同源 `fetch` 会自动携带 `Origin`；命令行与自动化测试在写请求中需显式带上匹配的 `Origin` 头。
+- 鉴权与跨站检查发生在处理请求体之前；被拒绝的写请求不改变会话、密码或任何业务数据。未匹配的 `/api/*` 路径仍按既有约定返回 `404 NOT_FOUND`（由 SPA 回退/静态通配路由命中的请求不会被误判为管理接口）。
+
 ## 后续接口建议（由对应任务细化，本骨架不实现）
 
-- 管理接口统一放在 `/api/` 下，按资源划分：`/api/sessions`、`/api/password`、`/api/sources`、`/api/tasks`、`/api/results`、`/api/distribution`、`/api/preferences`、`/api/config-subscriptions`、`/api/links` 等；具体路径由后续任务在 `api.ts` 与本文档登记，避免不同工作树冲突。
-- 管理写操作校验来源（CSRF/Origin），登录限流返回 `429 RATE_LIMITED`，跨站写入返回 `403 CSRF_REJECTED`。
+- 管理接口统一放在 `/api/` 下，按资源划分：`/api/sources`、`/api/tasks`、`/api/results`、`/api/distribution`、`/api/preferences`、`/api/config-subscriptions`、`/api/links` 等；具体路径由后续任务在 `api.ts` 与本文档登记，避免不同工作树冲突。新增的匹配 `/api/*` 路由默认受上述管理会话与来源校验保护，无需各自重复实现鉴权。
 - 地区上限更新接口若收到的值不满足 `RegionLimit`（0、负数、小数、溢出、空），返回 `400 INVALID_LIMIT`，不改变原值。
 - 容量上限（下载体积、条目数、整轮时间等）超限时按设计方案拒收或暂停分发，并在错误码/状态中体现。

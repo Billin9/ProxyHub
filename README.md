@@ -36,6 +36,14 @@ pnpm start
 
 停止：在终端按 `Ctrl+C`（服务会优雅关闭）。
 
+首次部署需要先设置管理密码（没有默认密码；未初始化时管理功能不开放）：
+
+```sh
+pnpm admin init    # 交互输入两次管理密码；忘记密码时用 pnpm admin reset
+```
+
+初始化与重置也提供宿主机 Docker 交互入口 `docker/admin-password.sh init|reset`（见 [`docker/README.md`](docker/README.md)）。管理认证接口（`GET /api/session`、`POST /api/sessions`、`DELETE /api/sessions/current`、`PUT /api/password`）、会话 Cookie 与跨站写入校验见 [`packages/contracts/http-api.md`](packages/contracts/http-api.md)。
+
 ### 环境变量
 
 | 变量 | 默认值 | 说明 |
@@ -44,6 +52,7 @@ pnpm start
 | `PROXYHUB_PORT` | `8787` | 对外监听端口（管理页面、管理 API 与后续订阅地址共用）。 |
 | `PROXYHUB_DATA_DIR` | `./data`（本地） | 持久化目录；容器约定为 `/data`。启动时自动创建并检查可读写。 |
 | `PROXYHUB_WEB_DIR` | `apps/web/dist` | 前端构建产物目录；一般无需设置，仅在镜像布局不同时覆盖。 |
+| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的可信 HTTPS 基址；配置后管理写入只接受该来源，未配置时按请求 Host/代理头推导同源。 |
 
 开发时可只启动后端并另开 Vite 开发服务器：
 
@@ -116,6 +125,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 
 ## 当前未实现（属于后续任务）
 
-- 管理登录/会话后端、订阅源管理、检测调度、Mihomo/浏览器探测、模板解析、配置订阅与链接签发、持久化建库与迁移等业务功能均未实现；前端已交付框架、登录/改密（模拟接口）与三个业务区域接入位（见 [`apps/web/README.md`](apps/web/README.md)）。
-- 容器镜像、多架构构建与 compose 示例由 PH03 实现；骨架不包含 Dockerfile。
-- 骨架阶段未创建 `proxyhub.sqlite`，也不包含数据库迁移或备份逻辑。
+- 管理认证后端已实现（Argon2id 密码哈希、会话 Cookie、限流、跨站来源校验、宿主机 CLI 初始化/重置）；前端目前仍使用模拟认证接口，接入真实接口由后续任务完成。
+- 订阅源管理、检测调度、Mihomo/浏览器探测、模板解析、配置订阅与链接签发等业务接口尚未实现；前端已交付框架与三个业务区域接入位（见 [`apps/web/README.md`](apps/web/README.md)）。
+- 容器镜像内接入真实应用、多架构构建与 compose 示例由 PH23 实现；当前 `docker/` 只含 PH03 运行环境与 PH13 宿主机管理密码入口脚本。
+- 数据库迁移、持久化建库与短事务接口已由 PH04 实现（当前 schema 版本 2）；旧备份隔离恢复与链接换发流程由后续任务完成。

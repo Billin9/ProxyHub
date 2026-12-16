@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { StorageCore } from './core.ts';
 import {
   type Row,
+  rowBool,
   rowNullableString,
   rowString,
 } from './database.ts';
@@ -35,6 +36,10 @@ export interface RevokeAdminSessionInput {
   revokedAt?: string;
 }
 
+export interface FindAdminSessionByTokenHashInput {
+  tokenHash: string;
+}
+
 function mapCredentialRow(row: Row): AdminCredentialRecord {
   return {
     passwordHash: rowString(row, 'password_hash'),
@@ -48,6 +53,7 @@ function mapSessionRow(row: Row): AdminSessionRecord {
     tokenHash: rowString(row, 'token_hash'),
     createdAt: rowString(row, 'created_at'),
     expiresAt: rowString(row, 'expires_at'),
+    remember: rowBool(row, 'remember'),
     revokedAt: rowNullableString(row, 'revoked_at'),
   };
 }
@@ -94,6 +100,10 @@ export class AuthRepository {
     const tokenHash = normalizeSecretOrToken(input.tokenHash, '会话令牌摘要');
     const createdAt = normalizeIso(input.createdAt ?? nowIso(), '创建时间');
     const expiresAt = normalizeIso(input.expiresAt, '过期时间');
+    if (input.remember !== undefined && typeof input.remember !== 'boolean') {
+      throw validationError('保持登录标记必须为布尔值');
+    }
+    const remember = input.remember === true;
     if (expiresAt <= createdAt) {
       throw validationError('会话过期时间必须晚于创建时间');
     }
@@ -107,10 +117,10 @@ export class AuthRepository {
       }
       this.core.db
         .prepare(
-          `INSERT INTO admin_sessions (id, token_hash, created_at, expires_at, revoked_at)
-           VALUES (?, ?, ?, ?, NULL)`,
+          `INSERT INTO admin_sessions (id, token_hash, created_at, expires_at, remember, revoked_at)
+           VALUES (?, ?, ?, ?, ?, NULL)`,
         )
-        .run(id, tokenHash, createdAt, expiresAt);
+        .run(id, tokenHash, createdAt, expiresAt, remember ? 1 : 0);
       return this.requireSession(id);
     });
   }
@@ -134,6 +144,17 @@ export class AuthRepository {
            WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?`,
         )
         .get(tokenHash, at);
+      return row ? mapSessionRow(row) : null;
+    });
+  }
+
+  /** 按令牌摘要查找会话（不区分是否过期或撤销），仅用于向界面说明失效原因。 */
+  findAdminSessionByTokenHash(input: FindAdminSessionByTokenHashInput): AdminSessionRecord | null {
+    const tokenHash = normalizeSecretOrToken(input.tokenHash, '会话令牌摘要');
+    return this.core.db.read(() => {
+      const row = this.core.db
+        .prepare('SELECT * FROM admin_sessions WHERE token_hash = ?')
+        .get(tokenHash);
       return row ? mapSessionRow(row) : null;
     });
   }

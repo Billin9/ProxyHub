@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { StorageError } from './errors.ts';
 import { type Row } from './database.ts';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export interface Migration {
   version: number;
@@ -245,8 +245,14 @@ CREATE TABLE idempotency_records (
 );
 `;
 
+const V2_SQL = `
+ALTER TABLE admin_sessions
+  ADD COLUMN remember INTEGER NOT NULL DEFAULT 0 CHECK (remember IN (0, 1));
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'initial-storage-schema', sql: V1_SQL },
+  { version: 2, name: 'admin-session-remember', sql: V2_SQL },
 ];
 
 function readUserVersion(raw: DatabaseSync): number {
