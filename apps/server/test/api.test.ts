@@ -81,7 +81,7 @@ test('环境变量与默认监听配置', () => {
   }
 });
 
-test('启动时创建约定持久化目录', async () => {
+test('启动时创建约定持久化目录与数据库', async () => {
   const context = await createTestContext();
   try {
     for (const sub of ['', 'sources', 'templates', 'mihomo']) {
@@ -89,7 +89,9 @@ test('启动时创建约定持久化目录', async () => {
       assert.equal(existsSync(target), true, target);
       assert.equal(statSync(target).isDirectory(), true, target);
     }
-    assert.equal(existsSync(path.join(context.dataDir, 'proxyhub.sqlite')), false, '骨架阶段不建库');
+    assert.equal(existsSync(path.join(context.dataDir, 'proxyhub.sqlite')), true, '启动时建库');
+    assert.equal(statSync(path.join(context.dataDir, 'proxyhub.sqlite')).isFile(), true);
+    assert.equal(context.app.storage.meta.getInstanceId().length > 0, true);
   } finally {
     await disposeTestContext(context);
   }
