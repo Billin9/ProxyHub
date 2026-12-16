@@ -1,0 +1,71 @@
+# 运行时约定（与 PH03 容器任务的接口）
+
+本文件约定本地与容器统一的启动入口、监听范围、持久化目录和环境变量。PH03 编写 Dockerfile/compose 时按此落地；后续任务沿用同一约定。
+
+## 启动入口
+
+- 构建：`pnpm install --frozen-lockfile && pnpm build`（依次构建 `packages/contracts`、`apps/server`、`apps/web`）。
+- 启动命令：`node apps/server/dist/index.js`（根脚本 `pnpm start`）。
+- 运行时要求：Node.js >= 24（ESM + 原生类型已由 `tsc` 编译为 JS，运行不需要 TypeScript 或 dev 依赖）。
+- 进程行为：
+  - 启动时创建并检查持久化目录，失败则非零退出。
+  - 收到 `SIGTERM` / `SIGINT` 时优雅关闭（`app.close()`）后退出。
+  - 启动日志示例：`ProxyHub 已启动：http://127.0.0.1:8787（监听 0.0.0.0:8787，数据目录 /data）`。
+- 前端静态文件：默认从构建布局中的 `apps/web/dist` 读取（相对于 `apps/server/dist/index.js`），可用 `PROXYHUB_WEB_DIR` 覆盖。若该目录不存在，服务仍会启动，`/api/health` 与 `/api/sample` 正常可用，`/` 返回提示先执行 `pnpm build` 的页面。
+
+PH03 需保证镜像内保留上述相对布局（`apps/server/dist`、`apps/web/dist`、`node_modules` 及其 workspace 链接），或显式设置 `PROXYHUB_WEB_DIR`。
+
+## 监听范围与端口
+
+| 监听对象 | 地址 | 说明 |
+| --- | --- | --- |
+| 应用 HTTP | `0.0.0.0:8787`（`PROXYHUB_HOST` / `PROXYHUB_PORT` 可覆盖） | 同端口提供管理页面、管理 API（`/api/*`）与后续订阅地址；容器内监听所有接口以便端口映射。HTTPS 由反向代理终止，应用自身只讲 HTTP。 |
+| Mihomo 控制接口 | 容器内 `127.0.0.1`（端口由探测任务确定，如 9090） | 仅容器内回环地址可达，**不得** `EXPOSE` 或发布到宿主机；控制接口使用独立密钥。 |
+| 探测监听器（`listeners[].proxy`） | 容器内 `127.0.0.1` | 每个正在探测的节点独立绑定，仅在任务期间存在；同样不得发布。 |
+
+约定：
+
+- 容器只需对外发布应用端口（默认 8787，可映射到宿主机其他端口）。
+- 内部地址常量：`INTERNAL_BIND_HOST = '127.0.0.1'`；不要在后续任务中改为 `0.0.0.0`。
+- 健康检查：`GET /api/health`，返回 `200` 与 JSON 信封 `{ requestId, data: { service: 'proxyhub', status: 'ok', version, contractVersion, time } }`。可用于容器/反向代理探活。
+- 反向代理安全提示（后续任务实现）：管理页面与订阅链接对外走 HTTPS；API 与敏感响应带 `Cache-Control: no-store`；日志隐藏令牌与完整订阅链接。
+
+## 持久化目录
+
+- 环境变量：`PROXYHUB_DATA_DIR`。本地默认 `./data`；**容器内约定 `/data`** 并挂载数据卷/绑定目录。
+- 启动时自动创建（目录权限尽量 `0700`）并检查根目录可读写：
+
+```text
+${PROXYHUB_DATA_DIR}/
+├── proxyhub.sqlite     # 主数据库文件（后续存储任务落地建库与迁移；PH01 不创建）
+├── sources/            # 各订阅源原始节点清单缓存
+├── templates/          # 已保存的模板内容
+└── mihomo/             # Mihomo 运行时工作目录（可重建缓存，不存放唯一副本）
+```
+
+约定：
+
+- 所有可恢复的业务状态必须位于 `PROXYHUB_DATA_DIR` 下；重启或使用原数据卷重建容器后可直接恢复。
+- 镜像内不要把数据写入应用目录；`/data` 需可写（非 root 运行或赋予卷写权限由 PH03 决定）。
+- 原始节点缓存与已发布优选结果分开存放（原始清单不因空结果或失败被清空）。
+- 备份/恢复以整个数据卷为单位；恢复流程与隔离检查由后续任务实现。
+- 容器内日志输出到 stdout/stderr，不写入数据卷。
+
+## 环境变量汇总
+
+| 变量 | 默认值 | 作用域 | 说明 |
+| --- | --- | --- | --- |
+| `PROXYHUB_HOST` | `0.0.0.0` | server | 应用监听地址。 |
+| `PROXYHUB_PORT` | `8787` | server | 应用监听端口（1–65535 整数，非法值启动失败）。 |
+| `PROXYHUB_DATA_DIR` | `./data`（容器内约定 `/data`） | server | 持久化目录。 |
+| `PROXYHUB_WEB_DIR` | `apps/web/dist` | server | 前端构建产物目录（可选覆盖）。 |
+
+## PH03 对接清单
+
+- [ ] 基础镜像 Node.js >= 24；安装时使用 `pnpm-lock.yaml` 冻结安装。
+- [ ] 构建阶段执行 `pnpm build`；运行入口为 `node apps/server/dist/index.js`。
+- [ ] 设置 `ENV PROXYHUB_DATA_DIR=/data`、`ENV PROXYHUB_PORT=8787`（或保留默认），声明并发布 8787。
+- [ ] 为 `/data` 配置 `VOLUME`/挂载；不要以只读方式挂载。
+- [ ] 不发布 Mihomo 控制端口与探测监听器端口。
+- [ ] 处理 `SIGTERM` 优雅退出；健康检查使用 `GET /api/health`。
+- [ ] 运行时不保留开发依赖（若使用多阶段构建，保留 workspace 链接或整体复制构建结果）。
