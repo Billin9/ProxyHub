@@ -1,0 +1,2939 @@
+{
+  "schemaVersion": 1,
+  "phase": "PH28",
+  "generatedAt": "2026-12-16T20:35:47.015Z",
+  "startedAt": "2026-12-16T20:35:19.313Z",
+  "durationMs": 27702,
+  "branch": "Billin9/ph28-regression",
+  "head": "db238a65d6e01fbfcc90bd23b17c20398a42595f",
+  "versions": {
+    "branch": "Billin9/ph28-regression",
+    "head": "db238a65d6e01fbfcc90bd23b17c20398a42595f",
+    "node": "v24.22.1",
+    "platform": "darwin 27.0.0 arm64",
+    "openssl": "OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)",
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36"
+  },
+  "environment": {
+    "classification": "isolated_instance_controlled_probes",
+    "evidenceCategories": {
+      "realInstance": "本地隔离实例：真实 Fastify 后端、SQLite 数据卷、发布/链接服务、真实构建前端，经本地 HTTPS 反向代理访问；探测与订阅拉取使用受控执行器/受控订阅源（模拟数据，不访问外网）",
+      "mockDemo": "页面 ?mock= 演示模式（内存模拟接口），用于草图示例计数与暂停/沿用旧版等演示场景，已在各检查项 classification 标注",
+      "realThirdPartyLines": "未验证（未使用真实第三方代理线路、真实 Gemini 页面或真实设备）"
+    }
+  },
+  "phases": [
+    {
+      "id": "P1",
+      "title": "管理权限与登录页面流程",
+      "durationMs": 3526
+    },
+    {
+      "id": "P2",
+      "title": "真实实例：订阅源、筛选计数、多标签配置与链接管理",
+      "durationMs": 19235
+    },
+    {
+      "id": "P3",
+      "title": "真实实例：来源状态与错误处理",
+      "durationMs": 2703
+    },
+    {
+      "id": "P4",
+      "title": "草图演示（?mock=）状态、计数与窄屏",
+      "durationMs": 2219
+    }
+  ],
+  "checks": [
+    {
+      "id": "auth.uninitialized_ui",
+      "group": "01-权限",
+      "name": "未初始化时仅显示宿主机初始化引导，不开放登录表单与管理数据",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "heading": true,
+        "hasPasswordField": false,
+        "hasManagementData": false,
+        "hasNav": false,
+        "bodyText": "ProxyHub ProxyHub 尚未初始化 尚未设置管理密码，管理功能暂不开放。请在宿主机通过 Docker 交互式命令设置管理密码，完成后点击下方按钮重新检查。 重新检查"
+      },
+      "actual": {
+        "heading": true,
+        "hasPasswordField": false,
+        "hasManagementData": false,
+        "hasNav": false,
+        "bodyText": "ProxyHub ProxyHub 尚未初始化 尚未设置管理密码，管理功能暂不开放。请在宿主机通过 Docker 交互式命令设置管理密码，完成后点击下方按钮重新检查。 重新检查"
+      }
+    },
+    {
+      "id": "auth.uninitialized_session",
+      "group": "01-权限",
+      "name": "未初始化时 GET /api/session 返回 uninitialized",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "state": "uninitialized"
+      },
+      "actual": {
+        "state": "uninitialized"
+      }
+    },
+    {
+      "id": "auth.anonymous_api_rejected",
+      "group": "01-权限",
+      "name": "未初始化/未登录时管理接口统一 401 UNAUTHORIZED",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "GET /api/sources": 401,
+        "POST /api/sources": 401,
+        "GET /api/home/snapshot": 401,
+        "PUT /api/preferences/home-limit": 401,
+        "GET /api/config-subscriptions": 401,
+        "GET /api/templates": 401,
+        "GET /api/links": 401,
+        "POST /api/tasks": 401
+      },
+      "actual": {
+        "GET /api/sources": 401,
+        "POST /api/sources": 401,
+        "GET /api/home/snapshot": 401,
+        "PUT /api/preferences/home-limit": 401,
+        "GET /api/config-subscriptions": 401,
+        "GET /api/templates": 401,
+        "GET /api/links": 401,
+        "POST /api/tasks": 401
+      }
+    },
+    {
+      "id": "auth.cli_init",
+      "group": "01-权限",
+      "name": "宿主机交互入口（admin-cli init）设置 Argon2id 密码且不回显密码",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "message": true,
+        "leaksPassword": false,
+        "leaksHash": false,
+        "hashPrefix": "$argon2id$v",
+        "hashEqualsPlaintext": false
+      },
+      "actual": {
+        "exit": 0,
+        "message": true,
+        "leaksPassword": false,
+        "leaksHash": false,
+        "hashPrefix": "$argon2id$v",
+        "hashEqualsPlaintext": false
+      }
+    },
+    {
+      "id": "auth.anonymous_after_init",
+      "group": "01-权限",
+      "name": "初始化后点击重新检查进入登录页，会话状态为 anonymous",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "state": "anonymous",
+        "reason": "initial"
+      },
+      "actual": {
+        "state": "anonymous",
+        "reason": "initial"
+      }
+    },
+    {
+      "id": "auth.login_form_structure",
+      "group": "01-权限",
+      "name": "登录表单不含用户名/邮箱输入，仅一个复选框「保持登录 30 天」",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "inputTypes": [
+          "password",
+          "checkbox"
+        ],
+        "passwordType": "password",
+        "toggleLabel": "显示密码",
+        "togglePressed": "false",
+        "checkboxes": 1,
+        "rememberLabel": "保持登录 30 天"
+      },
+      "actual": {
+        "inputTypes": [
+          "password",
+          "checkbox"
+        ],
+        "passwordType": "password",
+        "toggleLabel": "显示密码",
+        "togglePressed": "false",
+        "checkboxes": 1,
+        "rememberLabel": "保持登录 30 天"
+      }
+    },
+    {
+      "id": "auth.password_show",
+      "group": "01-权限",
+      "name": "点击显隐后输入类型为 text，aria-pressed=true、标签为隐藏密码",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "type": "text",
+        "pressed": "true",
+        "label": "隐藏密码"
+      },
+      "actual": {
+        "type": "text",
+        "pressed": "true",
+        "label": "隐藏密码"
+      }
+    },
+    {
+      "id": "auth.password_hide",
+      "group": "01-权限",
+      "name": "再次点击恢复 password 类型与显示密码标签",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "type": "password",
+        "pressed": "false",
+        "label": "显示密码"
+      },
+      "actual": {
+        "type": "password",
+        "pressed": "false",
+        "label": "显示密码"
+      }
+    },
+    {
+      "id": "auth.csrf_write_rejected",
+      "group": "01-权限",
+      "name": "跨站/缺失来源的管理写入返回 403 CSRF_REJECTED",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "statuses": {
+          "evilOrigin": 403,
+          "missingOrigin": 403,
+          "crossSiteHeader": 403
+        },
+        "evilCode": "CSRF_REJECTED",
+        "noOriginCode": "CSRF_REJECTED",
+        "crossSiteCode": "CSRF_REJECTED"
+      },
+      "actual": {
+        "statuses": {
+          "evilOrigin": 403,
+          "missingOrigin": 403,
+          "crossSiteHeader": 403
+        },
+        "evilCode": "CSRF_REJECTED",
+        "noOriginCode": "CSRF_REJECTED",
+        "crossSiteCode": "CSRF_REJECTED"
+      }
+    },
+    {
+      "id": "auth.session_cookie_unremembered",
+      "group": "01-权限",
+      "name": "未勾选保持登录使用会话 Cookie（无 Max-Age/Expires），服务端 12 小时到期",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "remember": false,
+        "ttlMs": 43200000,
+        "secure": true,
+        "httpOnly": true,
+        "sameSiteStrict": true,
+        "pathRoot": true,
+        "hasMaxAge": false,
+        "hasExpires": false
+      },
+      "actual": {
+        "status": 200,
+        "remember": false,
+        "ttlMs": 43200000,
+        "secure": true,
+        "httpOnly": true,
+        "sameSiteStrict": true,
+        "pathRoot": true,
+        "hasMaxAge": false,
+        "hasExpires": false
+      }
+    },
+    {
+      "id": "auth.session_short_boundary",
+      "group": "01-权限",
+      "name": "未保持登录会话在 12 小时边界前有效、到达边界即失效",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "before": "authenticated",
+        "at": {
+          "state": "anonymous",
+          "reason": "expired"
+        },
+        "protectedStatus": 401,
+        "protectedReason": "expired"
+      },
+      "actual": {
+        "before": "authenticated",
+        "at": {
+          "state": "anonymous",
+          "reason": "expired"
+        },
+        "protectedStatus": 401,
+        "protectedReason": "expired"
+      }
+    },
+    {
+      "id": "auth.session_cookie_remember",
+      "group": "01-权限",
+      "name": "勾选保持登录 30 天：Set-Cookie Max-Age=2592000 且 expiresAt 恰好为登录后 30 天",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "remember": true,
+        "ttlMs": 2592000000,
+        "maxAge": "2592000",
+        "secure": true,
+        "httpOnly": true,
+        "sameSiteStrict": true
+      },
+      "actual": {
+        "status": 200,
+        "remember": true,
+        "ttlMs": 2592000000,
+        "maxAge": "2592000",
+        "secure": true,
+        "httpOnly": true,
+        "sameSiteStrict": true
+      }
+    },
+    {
+      "id": "auth.session_remember_boundary",
+      "group": "01-权限",
+      "name": "保持登录会话在 30 天边界前 1 毫秒仍有效，到达 30 天边界即过期",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "before": "authenticated",
+        "at": {
+          "state": "anonymous",
+          "reason": "expired"
+        }
+      },
+      "actual": {
+        "before": "authenticated",
+        "at": {
+          "state": "anonymous",
+          "reason": "expired"
+        }
+      }
+    },
+    {
+      "id": "auth.ui_login_remember",
+      "group": "01-权限",
+      "name": "页面勾选保持登录后进入管理页面，Cookie 为 Secure/HttpOnly/SameSite=Strict 且 30 天到期",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "state": "authenticated",
+        "ttlMs": 2592000000,
+        "cookie": {
+          "secure": true,
+          "httpOnly": true,
+          "sameSite": "Strict",
+          "expiresAbout30Days": true
+        },
+        "headerHasGlobalSchedule": false,
+        "homeHeading": "优选节点 0"
+      },
+      "actual": {
+        "status": 200,
+        "state": "authenticated",
+        "ttlMs": 2592000000,
+        "cookie": {
+          "secure": true,
+          "httpOnly": true,
+          "sameSite": "Strict",
+          "expiresAbout30Days": true
+        },
+        "headerHasGlobalSchedule": false,
+        "homeHeading": "优选节点 0"
+      }
+    },
+    {
+      "id": "auth.session_expired_relogin",
+      "group": "01-权限",
+      "name": "管理会话 30 天到期后接口返回 expired，页面回到登录页并提示「登录已过期，请重新登录。」",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "session": {
+          "state": "anonymous",
+          "reason": "expired"
+        },
+        "notice": "登录已过期，请重新登录。",
+        "hasManagementData": 0,
+        "hasLoginForm": true
+      },
+      "actual": {
+        "session": {
+          "state": "anonymous",
+          "reason": "expired"
+        },
+        "notice": "登录已过期，请重新登录。",
+        "hasManagementData": 0,
+        "hasLoginForm": true
+      }
+    },
+    {
+      "id": "auth.relogin_after_expired",
+      "group": "01-权限",
+      "name": "过期后重新登录成功，未勾选保持登录的 Cookie 为会话 Cookie（expires=-1）",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "homeVisible": true,
+        "cookieExpires": -1
+      },
+      "actual": {
+        "homeVisible": true,
+        "cookieExpires": -1
+      }
+    },
+    {
+      "id": "auth.logout_current_only",
+      "group": "01-权限",
+      "name": "退出登录使当前会话失效并回到登录页，另一浏览器会话保持有效",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "notice": "已退出登录。",
+        "oldSessionStatus": 401,
+        "oldSessionCode": "UNAUTHORIZED",
+        "otherSessionStillHome": true,
+        "loginVisible": true,
+        "hasManagementData": 0
+      },
+      "actual": {
+        "notice": "已退出登录。",
+        "oldSessionStatus": 401,
+        "oldSessionCode": "UNAUTHORIZED",
+        "otherSessionStillHome": true,
+        "loginVisible": true,
+        "hasManagementData": 0
+      }
+    },
+    {
+      "id": "auth.change_password_validation",
+      "group": "01-权限",
+      "name": "改密弹窗验证空值、当前密码错误、新密码长度与两次不一致，背景 inert 且初始聚焦当前密码",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "shellInert": true,
+        "initialFocusMatches": true,
+        "emptyErrors": [
+          "新密码至少需要 8 个字符",
+          "请输入当前密码"
+        ],
+        "wrongCurrentError": "当前密码不正确",
+        "shortError": "新密码至少需要 8 个字符",
+        "mismatchError": "两次输入的新密码不一致"
+      },
+      "actual": {
+        "shellInert": true,
+        "initialFocusMatches": true,
+        "emptyErrors": [
+          "新密码至少需要 8 个字符",
+          "请输入当前密码"
+        ],
+        "wrongCurrentError": "当前密码不正确",
+        "shortError": "新密码至少需要 8 个字符",
+        "mismatchError": "两次输入的新密码不一致"
+      }
+    },
+    {
+      "id": "auth.change_password_revokes_sessions",
+      "group": "01-权限",
+      "name": "改密成功后回到登录页提示用新密码重新登录，其他旧会话失效，旧密码不可登录、新密码可登录",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "responseStatus": 200,
+        "changed": true,
+        "revokedAtLeastTwo": true,
+        "revokedSessionCount": 6,
+        "notice": "密码已修改，请使用新密码重新登录。",
+        "oldSessionStatus": 401,
+        "oldPasswordLoginStatus": 401,
+        "newPasswordLoginStatus": 200,
+        "hasManagementData": 0
+      },
+      "actual": {
+        "responseStatus": 200,
+        "changed": true,
+        "revokedAtLeastTwo": true,
+        "revokedSessionCount": 6,
+        "notice": "密码已修改，请使用新密码重新登录。",
+        "oldSessionStatus": 401,
+        "oldPasswordLoginStatus": 401,
+        "newPasswordLoginStatus": 200,
+        "hasManagementData": 0
+      }
+    },
+    {
+      "id": "auth.login_rate_limit",
+      "group": "01-权限",
+      "name": "连续 3 次密码错误触发限流：返回 429 与 Retry-After，页面显示倒计时并禁用提交，锁定期间正确密码也被拒绝",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "firstFail": "密码不正确，请重试。",
+        "secondFail": "密码不正确，请重试。",
+        "thirdStatus": 429,
+        "retryAfterHeader": "30",
+        "alert": "登录尝试过于频繁，请在 30 秒后重试。",
+        "buttonDisabled": true,
+        "countdownDecreased": true,
+        "correctWhileLockedStatus": 429
+      },
+      "actual": {
+        "firstFail": "密码不正确，请重试。",
+        "secondFail": "密码不正确，请重试。",
+        "thirdStatus": 429,
+        "retryAfterHeader": "30",
+        "alert": "登录尝试过于频繁，请在 30 秒后重试。",
+        "buttonDisabled": true,
+        "countdownDecreased": true,
+        "correctWhileLockedStatus": 429
+      }
+    },
+    {
+      "id": "auth.login_rate_limit_recovers",
+      "group": "01-权限",
+      "name": "冷却期结束后重新登录成功",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "homeVisible": true
+      },
+      "actual": {
+        "homeVisible": true
+      }
+    },
+    {
+      "id": "auth.quick_link_issue",
+      "group": "01-权限",
+      "name": "已登录可签发使用可信 HTTPS 基址的快捷地址",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "startsWithBase": true
+      },
+      "actual": {
+        "status": 200,
+        "startsWithBase": true
+      }
+    },
+    {
+      "id": "auth.subscription_independent",
+      "group": "01-权限",
+      "name": "订阅地址无需管理会话即可读取；订阅令牌不能访问管理接口，也不能跨资源使用",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "readStatus": 200,
+        "readWithoutAdminSession": true,
+        "readCacheControl": "no-store",
+        "adminBearerStatus": 401,
+        "adminQueryTokenStatus": 401,
+        "crossResourceStatus": 404
+      },
+      "actual": {
+        "readStatus": 200,
+        "readWithoutAdminSession": true,
+        "readCacheControl": "no-store",
+        "adminBearerStatus": 401,
+        "adminQueryTokenStatus": 401,
+        "crossResourceStatus": 404
+      }
+    },
+    {
+      "id": "home.real_unpublished_no_sources",
+      "group": "08-状态",
+      "name": "真实实例未添加订阅源时引导添加，不显示复制入口与旧节点",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "heading": "优选节点 0",
+        "emptyTitle": true,
+        "addButton": true,
+        "copyButtons": 0,
+        "summaryDisabled": true
+      },
+      "actual": {
+        "heading": "优选节点 0",
+        "emptyTitle": true,
+        "addButton": true,
+        "copyButtons": 0,
+        "summaryDisabled": true
+      }
+    },
+    {
+      "id": "sources.real_add_two",
+      "group": "08-状态",
+      "name": "通过页面添加两份订阅源，拉取缓存节点并显示同步状态",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "dialogHasNames": true,
+        "schedule": true,
+        "sources": [
+          {
+            "name": "常用线路",
+            "nodeCount": 8,
+            "syncState": "ok",
+            "enabled": true
+          },
+          {
+            "name": "备用线路",
+            "nodeCount": 7,
+            "syncState": "ok",
+            "enabled": true
+          }
+        ]
+      },
+      "actual": {
+        "dialogHasNames": true,
+        "schedule": true,
+        "sources": [
+          {
+            "name": "常用线路",
+            "nodeCount": 8,
+            "syncState": "ok",
+            "enabled": true
+          },
+          {
+            "name": "备用线路",
+            "nodeCount": 7,
+            "syncState": "ok",
+            "enabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "home.real_round_counts",
+      "group": "08-状态",
+      "name": "真实全量回归：15 检测 / 14 可访问 / 1 受限 / 13 可排名出口 / 1 出口重复，默认上限 5 入选 11",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "state": "published",
+        "limit": 5,
+        "stats": {
+          "checkedCount": 15,
+          "webAccessibleCount": 14,
+          "webRestrictedCount": 1,
+          "webUnknownCount": 0,
+          "unlocatedCount": 0,
+          "egressUnverifiableCount": 0,
+          "egressChangedCount": 0,
+          "latencyFailedCount": 0,
+          "conversionErrorCount": 0,
+          "protocolIncompatibleCount": 0,
+          "duplicateEgressCount": 1,
+          "rankedNodeCount": 13,
+          "regionCount": 3
+        },
+        "heading": "优选节点 11",
+        "summary": "已检测 15 个节点 3 个国家和地区",
+        "regionCounts": [
+          {
+            "title": "日本 5 个出口",
+            "rows": 5
+          },
+          {
+            "title": "新加坡 5 个出口",
+            "rows": 5
+          },
+          {
+            "title": "美国 1 个出口",
+            "rows": 1
+          }
+        ],
+        "refreshFeedback": "已提交重新检测。检测完成前继续使用当前结果。"
+      },
+      "actual": {
+        "state": "published",
+        "limit": 5,
+        "stats": {
+          "checkedCount": 15,
+          "webAccessibleCount": 14,
+          "webRestrictedCount": 1,
+          "webUnknownCount": 0,
+          "unlocatedCount": 0,
+          "egressUnverifiableCount": 0,
+          "egressChangedCount": 0,
+          "latencyFailedCount": 0,
+          "conversionErrorCount": 0,
+          "protocolIncompatibleCount": 0,
+          "duplicateEgressCount": 1,
+          "rankedNodeCount": 13,
+          "regionCount": 3
+        },
+        "heading": "优选节点 11",
+        "summary": "已检测 15 个节点 3 个国家和地区",
+        "regionCounts": [
+          {
+            "title": "日本 5 个出口",
+            "rows": 5
+          },
+          {
+            "title": "新加坡 5 个出口",
+            "rows": 5
+          },
+          {
+            "title": "美国 1 个出口",
+            "rows": 1
+          }
+        ],
+        "refreshFeedback": "已提交重新检测。检测完成前继续使用当前结果。"
+      }
+    },
+    {
+      "id": "home.real_limit_filtering",
+      "group": "08-状态",
+      "name": "固定排名下切换上限 1/3/5/10 与自定义 2 分别入选 3/7/11/13/5，明细原因与检测任务不变",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "limit1": {
+          "heading": "优选节点 3",
+          "cards": [
+            {
+              "name": "日本 1 个出口",
+              "rows": 1
+            },
+            {
+              "name": "新加坡 1 个出口",
+              "rows": 1
+            },
+            {
+              "name": "美国 1 个出口",
+              "rows": 1
+            }
+          ]
+        },
+        "limit3": {
+          "heading": "优选节点 7",
+          "cards": [
+            {
+              "name": "日本 3 个出口",
+              "rows": 3
+            },
+            {
+              "name": "新加坡 3 个出口",
+              "rows": 3
+            },
+            {
+              "name": "美国 1 个出口",
+              "rows": 1
+            }
+          ]
+        },
+        "limit5": {
+          "heading": "优选节点 11",
+          "cards": [
+            {
+              "name": "日本 5 个出口",
+              "rows": 5
+            },
+            {
+              "name": "新加坡 5 个出口",
+              "rows": 5
+            },
+            {
+              "name": "美国 1 个出口",
+              "rows": 1
+            }
+          ]
+        },
+        "limit10": {
+          "heading": "优选节点 13",
+          "cards": [
+            {
+              "name": "日本 7 个出口",
+              "rows": 7
+            },
+            {
+              "name": "新加坡 5 个出口",
+              "rows": 5
+            },
+            {
+              "name": "美国 1 个出口",
+              "rows": 1
+            }
+          ]
+        },
+        "custom2": {
+          "heading": "优选节点 5",
+          "cards": [
+            {
+              "name": "日本 2 个出口",
+              "rows": 2
+            },
+            {
+              "name": "新加坡 2 个出口",
+              "rows": 2
+            },
+            {
+              "name": "美国 1 个出口",
+              "rows": 1
+            }
+          ]
+        },
+        "overLimit1": "10",
+        "overLimit10": "0",
+        "results1HasCounts": true,
+        "tasksUnchanged": true,
+        "runsUnchanged": true,
+        "limitPersisted": 2
+      },
+      "actual": {
+        "limit1": {
+          "heading": "优选节点 3",
+          "cards": [
+            {
+              "name": "日本 1 个出口",
+              "rows": 1
+            },
+            {
+              "name": "新加坡 1 个出口",
+              "rows": 1
+            },
+            {
+              "name": "美国 1 个出口",
+              "rows": 1
+            }
+          ]
+        },
+        "limit3": {
+          "heading": "优选节点 7",
+          "cards": [
+            {
+              "name": "日本 3 个出口",
+              "rows": 3
+            },
+            {
+              "name": "新加坡 3 个出口",
+              "rows": 3
+            },
+            {
+              "name": "美国 1 个出口",
+              "rows": 1
+            }
+          ]
+        },
+        "limit5": {
+          "heading": "优选节点 11",
+          "cards": [
+            {
+              "name": "日本 5 个出口",
+              "rows": 5
+            },
+            {
+              "name": "新加坡 5 个出口",
+              "rows": 5
+            },
+            {
+              "name": "美国 1 个出口",
+              "rows": 1
+            }
+          ]
+        },
+        "limit10": {
+          "heading": "优选节点 13",
+          "cards": [
+            {
+              "name": "日本 7 个出口",
+              "rows": 7
+            },
+            {
+              "name": "新加坡 5 个出口",
+              "rows": 5
+            },
+            {
+              "name": "美国 1 个出口",
+              "rows": 1
+            }
+          ]
+        },
+        "custom2": {
+          "heading": "优选节点 5",
+          "cards": [
+            {
+              "name": "日本 2 个出口",
+              "rows": 2
+            },
+            {
+              "name": "新加坡 2 个出口",
+              "rows": 2
+            },
+            {
+              "name": "美国 1 个出口",
+              "rows": 1
+            }
+          ]
+        },
+        "overLimit1": "10",
+        "overLimit10": "0",
+        "results1HasCounts": true,
+        "tasksUnchanged": true,
+        "runsUnchanged": true,
+        "limitPersisted": 2
+      }
+    },
+    {
+      "id": "config.multitab_create_first",
+      "group": "07-多标签",
+      "name": "标签 A 使用上传模板创建第一份配置（上限 1），保存后自动复制专属完整配置地址",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "row": {
+          "id": "d2eb9cd1-a524-4c1d-9f8d-5c670bd47a32",
+          "shortId": "9MTTA2",
+          "name": "日常使用",
+          "limit": 1
+        },
+        "copiedStartsWithBase": true,
+        "copiedMatchesSaved": true,
+        "providerDistinct": true,
+        "templateTarget": "main"
+      },
+      "actual": {
+        "status": 200,
+        "row": {
+          "id": "d2eb9cd1-a524-4c1d-9f8d-5c670bd47a32",
+          "shortId": "9MTTA2",
+          "name": "日常使用",
+          "limit": 1
+        },
+        "copiedStartsWithBase": true,
+        "copiedMatchesSaved": true,
+        "providerDistinct": true,
+        "templateTarget": "main"
+      }
+    },
+    {
+      "id": "config.multitab_two_same_name",
+      "group": "07-多标签",
+      "name": "同一模板再创建同名配置（上限 5），两份同名配置均保留、短编号与地址不同",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "formDefaults": {
+          "fileName": "single-provider.yaml",
+          "limitLabel": "每个地区最多 5 个",
+          "radioChecked": true
+        },
+        "status": 200,
+        "rows": [
+          {
+            "id": "cef7e0e3-3ffd-465f-babf-27b3d2c5fa4d",
+            "shortId": "HW9H4E",
+            "name": "日常使用",
+            "limit": 5
+          },
+          {
+            "id": "d2eb9cd1-a524-4c1d-9f8d-5c670bd47a32",
+            "shortId": "9MTTA2",
+            "name": "日常使用",
+            "limit": 1
+          }
+        ],
+        "distinctIds": true,
+        "distinctShortIds": true,
+        "distinctUrls": true,
+        "limits": [
+          1,
+          5
+        ]
+      },
+      "actual": {
+        "formDefaults": {
+          "fileName": "single-provider.yaml",
+          "limitLabel": "每个地区最多 5 个",
+          "radioChecked": true
+        },
+        "status": 200,
+        "rows": [
+          {
+            "id": "cef7e0e3-3ffd-465f-babf-27b3d2c5fa4d",
+            "shortId": "HW9H4E",
+            "name": "日常使用",
+            "limit": 5
+          },
+          {
+            "id": "d2eb9cd1-a524-4c1d-9f8d-5c670bd47a32",
+            "shortId": "9MTTA2",
+            "name": "日常使用",
+            "limit": 1
+          }
+        ],
+        "distinctIds": true,
+        "distinctShortIds": true,
+        "distinctUrls": true,
+        "limits": [
+          1,
+          5
+        ]
+      }
+    },
+    {
+      "id": "config.multitab_home_limit_isolated",
+      "group": "07-多标签",
+      "name": "标签 B 把首页上限改为 10 不影响已保存的同名配置（仍为 1 与 5），标签 A 刷新后看到首页上限 10",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "rowsB": [
+          {
+            "id": "cef7e0e3-3ffd-465f-babf-27b3d2c5fa4d",
+            "shortId": "HW9H4E",
+            "name": "日常使用",
+            "limit": 5
+          },
+          {
+            "id": "d2eb9cd1-a524-4c1d-9f8d-5c670bd47a32",
+            "shortId": "9MTTA2",
+            "name": "日常使用",
+            "limit": 1
+          }
+        ],
+        "homeAfterB": {
+          "heading": "优选节点 13",
+          "summary": "已检测 15 个节点 3 个国家和地区"
+        },
+        "configListLimits": [
+          1,
+          5
+        ],
+        "shortIdsStillBoth": true
+      },
+      "actual": {
+        "rowsB": [
+          {
+            "id": "cef7e0e3-3ffd-465f-babf-27b3d2c5fa4d",
+            "shortId": "HW9H4E",
+            "name": "日常使用",
+            "limit": 5
+          },
+          {
+            "id": "d2eb9cd1-a524-4c1d-9f8d-5c670bd47a32",
+            "shortId": "9MTTA2",
+            "name": "日常使用",
+            "limit": 1
+          }
+        ],
+        "homeAfterB": {
+          "heading": "优选节点 13",
+          "summary": "已检测 15 个节点 3 个国家和地区"
+        },
+        "configListLimits": [
+          1,
+          5
+        ],
+        "shortIdsStillBoth": true
+      }
+    },
+    {
+      "id": "config.multitab_delete_cancel_confirm",
+      "group": "07-多标签",
+      "name": "标签 A 删除一份配置：取消保留原记录并返回焦点；确认后列表只剩另一份，取消/确认语义正确",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "warningMentionsBothLinks": true,
+        "warningMentionsShortId": true,
+        "cancelFocused": true,
+        "rowsAfterCancelCount": 2,
+        "focusAfterCancel": "「日常使用」#9MTTA2 的详情和操作",
+        "deleteStatus": 200,
+        "rowsAfterDelete": [
+          {
+            "id": "cef7e0e3-3ffd-465f-babf-27b3d2c5fa4d",
+            "shortId": "HW9H4E",
+            "name": "日常使用",
+            "limit": 5
+          }
+        ],
+        "deleteNotice": "已删除订阅「日常使用」#9MTTA2"
+      },
+      "actual": {
+        "warningMentionsBothLinks": true,
+        "warningMentionsShortId": true,
+        "cancelFocused": true,
+        "rowsAfterCancelCount": 2,
+        "focusAfterCancel": "「日常使用」#9MTTA2 的详情和操作",
+        "deleteStatus": 200,
+        "rowsAfterDelete": [
+          {
+            "id": "cef7e0e3-3ffd-465f-babf-27b3d2c5fa4d",
+            "shortId": "HW9H4E",
+            "name": "日常使用",
+            "limit": 5
+          }
+        ],
+        "deleteNotice": "已删除订阅「日常使用」#9MTTA2"
+      }
+    },
+    {
+      "id": "config.multitab_no_resurrection",
+      "group": "07-多标签",
+      "name": "B 改首页上限 3 后双方刷新：删除项不复活、剩余项保留原上限 5，已删除配置及专属地址失效",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "rowsBAfter": [
+          {
+            "id": "cef7e0e3-3ffd-465f-babf-27b3d2c5fa4d",
+            "shortId": "HW9H4E",
+            "name": "日常使用",
+            "limit": 5
+          }
+        ],
+        "rowsAAfter": [
+          {
+            "id": "cef7e0e3-3ffd-465f-babf-27b3d2c5fa4d",
+            "shortId": "HW9H4E",
+            "name": "日常使用",
+            "limit": 5
+          }
+        ],
+        "homeA3": "已检测 15 个节点 3 个国家和地区",
+        "serverCount": 1,
+        "serverShortIds": [
+          "HW9H4E"
+        ],
+        "deletedSubscriptionStatus": 404,
+        "deletedProviderStatus": 404,
+        "remainingProviderStatus": 200,
+        "remainingProviderNodes": 11,
+        "remainingLimit": 5
+      },
+      "actual": {
+        "rowsBAfter": [
+          {
+            "id": "cef7e0e3-3ffd-465f-babf-27b3d2c5fa4d",
+            "shortId": "HW9H4E",
+            "name": "日常使用",
+            "limit": 5
+          }
+        ],
+        "rowsAAfter": [
+          {
+            "id": "cef7e0e3-3ffd-465f-babf-27b3d2c5fa4d",
+            "shortId": "HW9H4E",
+            "name": "日常使用",
+            "limit": 5
+          }
+        ],
+        "homeA3": "已检测 15 个节点 3 个国家和地区",
+        "serverCount": 1,
+        "serverShortIds": [
+          "HW9H4E"
+        ],
+        "deletedSubscriptionStatus": 404,
+        "deletedProviderStatus": 404,
+        "remainingProviderStatus": 200,
+        "remainingProviderNodes": 11,
+        "remainingLimit": 5
+      }
+    },
+    {
+      "id": "config.rename_keeps_link",
+      "group": "07-多标签",
+      "name": "重命名仅更新显示名称，短编号与完整配置地址保持不变；空白名称被拒绝，取消不改变原值",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "renameInitial": {
+          "value": "日常使用",
+          "focused": true
+        },
+        "renameEmptyError": "请填写订阅名称",
+        "afterCancelName": "日常使用",
+        "renameStatus": 200,
+        "renamedRow": {
+          "id": "cef7e0e3-3ffd-465f-babf-27b3d2c5fa4d",
+          "shortId": "HW9H4E",
+          "name": "日常完整版",
+          "limit": 5
+        },
+        "linkUnchanged": true,
+        "shortIdUnchanged": true
+      },
+      "actual": {
+        "renameInitial": {
+          "value": "日常使用",
+          "focused": true
+        },
+        "renameEmptyError": "请填写订阅名称",
+        "afterCancelName": "日常使用",
+        "renameStatus": 200,
+        "renamedRow": {
+          "id": "cef7e0e3-3ffd-465f-babf-27b3d2c5fa4d",
+          "shortId": "HW9H4E",
+          "name": "日常完整版",
+          "limit": 5
+        },
+        "linkUnchanged": true,
+        "shortIdUnchanged": true
+      }
+    },
+    {
+      "id": "config.duplicate_submit",
+      "group": "07-多标签",
+      "name": "快速重复点击/提交保存只产生一条记录，重复请求使用同一幂等标识",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "requestCount": 2,
+        "allSameKey": true,
+        "keysAreUuid": true,
+        "savedCount": 1,
+        "rowCountInDialog": 1
+      },
+      "actual": {
+        "requestCount": 2,
+        "allSameKey": true,
+        "keysAreUuid": true,
+        "savedCount": 1,
+        "rowCountInDialog": 1
+      }
+    },
+    {
+      "id": "config.lost_response_retry",
+      "group": "07-多标签",
+      "name": "提交后丢响应显示「正在确认保存结果」并保留输入；用同一操作标识确认保存后只新增一条并定位短编号/地址",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "confirmingState": {
+          "nameValue": "丢响应确认",
+          "nameDisabled": true,
+          "saveButtonGone": true,
+          "confirmButtonFocused": true,
+          "mentionsIdempotency": true
+        },
+        "savedBeforeConfirm": 1,
+        "retryStatus": 200,
+        "requestCount": 2,
+        "sameKey": true,
+        "sameBody": true,
+        "savedAfterConfirm": 1,
+        "rowShortIdShown": true,
+        "copiedMatchesSaved": true
+      },
+      "actual": {
+        "confirmingState": {
+          "nameValue": "丢响应确认",
+          "nameDisabled": true,
+          "saveButtonGone": true,
+          "confirmButtonFocused": true,
+          "mentionsIdempotency": true
+        },
+        "savedBeforeConfirm": 1,
+        "retryStatus": 200,
+        "requestCount": 2,
+        "sameKey": true,
+        "sameBody": true,
+        "savedAfterConfirm": 1,
+        "rowShortIdShown": true,
+        "copiedMatchesSaved": true
+      }
+    },
+    {
+      "id": "config.lost_response_reopen",
+      "group": "07-多标签",
+      "name": "丢响应后关闭重开：列表仅显示一条已保存记录，再次复制得到同一地址且不新增记录",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "reopenRows": 1,
+        "shortIdMatches": true,
+        "copiedSameUrl": true,
+        "serverCount": 1
+      },
+      "actual": {
+        "reopenRows": 1,
+        "shortIdMatches": true,
+        "copiedSameUrl": true,
+        "serverCount": 1
+      }
+    },
+    {
+      "id": "config.save_failure_form",
+      "group": "07-多标签",
+      "name": "保存返回 400 时保留输入并显示错误，不产生半条记录",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "error": "订阅名称不符合要求",
+        "inputValue": "明确失败",
+        "stillOnForm": true,
+        "savedCountDelta": 0
+      },
+      "actual": {
+        "error": "订阅名称不符合要求",
+        "inputValue": "明确失败",
+        "stillOnForm": true,
+        "savedCountDelta": 0
+      }
+    },
+    {
+      "id": "config.save_500_confirm_retry",
+      "group": "07-多标签",
+      "name": "保存返回 500 时进入「正在确认保存结果」，确认重试后只新增一条记录",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "countUnchangedOn500": 0,
+        "countAfterRetry": 1,
+        "savedOnce": 1
+      },
+      "actual": {
+        "countUnchangedOn500": 0,
+        "countAfterRetry": 1,
+        "savedOnce": 1
+      }
+    },
+    {
+      "id": "config.copy_failure_retry",
+      "group": "07-多标签",
+      "name": "保存后自动复制失败仍保留已保存订阅并提示重试；重试复制同一地址，不生成新地址或第二条记录",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "alertMentionsSavedAndFailed": true,
+        "failedButtonText": "复制失败，重试",
+        "failedAttempts": 2,
+        "allAttemptsSameUrl": true,
+        "copiedMatchesLink": true,
+        "recordDelta": 1,
+        "linkUnchanged": true
+      },
+      "actual": {
+        "alertMentionsSavedAndFailed": true,
+        "failedButtonText": "复制失败，重试",
+        "failedAttempts": 2,
+        "allAttemptsSameUrl": true,
+        "copiedMatchesLink": true,
+        "recordDelta": 1,
+        "linkUnchanged": true
+      }
+    },
+    {
+      "id": "config.name_boundaries",
+      "group": "07-多标签",
+      "name": "名称边界：全空白拒绝并聚焦；单字符与 60 字符保存成功；61 字符被拒绝且不产生半条记录",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "whitespaceError": "请填写订阅名称",
+        "focusAfterWhitespace": true,
+        "singleCharSaved": true,
+        "sixtySaved": true,
+        "sixtyLength": 60,
+        "fill61Length": 61,
+        "tooLongError": "订阅名称不能超过 60 个字符",
+        "countDeltaOn61": 0
+      },
+      "actual": {
+        "whitespaceError": "请填写订阅名称",
+        "focusAfterWhitespace": true,
+        "singleCharSaved": true,
+        "sixtySaved": true,
+        "sixtyLength": 60,
+        "fill61Length": 61,
+        "tooLongError": "订阅名称不能超过 60 个字符",
+        "countDeltaOn61": 0
+      }
+    },
+    {
+      "id": "config.local_storage_disabled",
+      "group": "07-多标签",
+      "name": "禁用本地存储时页面不崩溃、可查看并新建配置（不依赖 localStorage；未出现本地存储提示，与验收 07-B 提示要求存在文档差异）",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "blockedListCount": 8,
+        "pageErrors": [],
+        "created": 1,
+        "promptShown": null
+      },
+      "actual": {
+        "blockedListCount": 8,
+        "pageErrors": [],
+        "created": 1,
+        "promptShown": null
+      }
+    },
+    {
+      "id": "links.shadowrocket_issue_hidden",
+      "group": "10-链接",
+      "name": "上限 5 时签发第 3 名「东京 03」的小火箭链接；弹窗显示短编号与二维码，Esc 关闭焦点返回节点行",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "jpNodeNames": [
+          "东京",
+          "大阪",
+          "东京",
+          "东京",
+          "大阪"
+        ],
+        "rocketMeta": "短编号 #6Z7JDC · 来源 常用线路",
+        "shortIdPattern": true,
+        "urlStartsWithBase": true,
+        "qrVisible": true,
+        "focusAfterExport": "将东京 03导入 Shadowrocket",
+        "readStatus": 200,
+        "readCacheControl": "no-store"
+      },
+      "actual": {
+        "jpNodeNames": [
+          "东京",
+          "大阪",
+          "东京",
+          "东京",
+          "大阪"
+        ],
+        "rocketMeta": "短编号 #6Z7JDC · 来源 常用线路",
+        "shortIdPattern": true,
+        "urlStartsWithBase": true,
+        "qrVisible": true,
+        "focusAfterExport": "将东京 03导入 Shadowrocket",
+        "readStatus": 200,
+        "readCacheControl": "no-store"
+      }
+    },
+    {
+      "id": "links.hidden_manage_revoke",
+      "group": "10-链接",
+      "name": "上限 5→1 隐藏第 3 名后，管理链接仍展示该记录；复制原地址、取消无影响、确认撤销后原地址立即失效",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "jpRowsAt1Count": 1,
+        "rocketButtonStillVisible": 0,
+        "nodeRowExists": true,
+        "manageCopySame": true,
+        "revokeDetails": {
+          "hasSource": true,
+          "hasNode": true,
+          "hasShortId": true
+        },
+        "revokeCancelFocused": true,
+        "afterCancelStillListed": true,
+        "afterCancelReadStatus": 200,
+        "revokeStatus": 200,
+        "notice": "已撤销 #6Z7JDC 的链接",
+        "afterRevokeStatus": 404,
+        "afterRevokeCacheControl": "no-store"
+      },
+      "actual": {
+        "jpRowsAt1Count": 1,
+        "rocketButtonStillVisible": 0,
+        "nodeRowExists": true,
+        "manageCopySame": true,
+        "revokeDetails": {
+          "hasSource": true,
+          "hasNode": true,
+          "hasShortId": true
+        },
+        "revokeCancelFocused": true,
+        "afterCancelStillListed": true,
+        "afterCancelReadStatus": 200,
+        "revokeStatus": 200,
+        "notice": "已撤销 #6Z7JDC 的链接",
+        "afterRevokeStatus": 404,
+        "afterRevokeCacheControl": "no-store"
+      }
+    },
+    {
+      "id": "links.manage_focus_return",
+      "group": "10-链接",
+      "name": "Esc 关闭管理链接弹窗后焦点返回「管理链接」入口",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": "管理链接",
+      "actual": "管理链接"
+    },
+    {
+      "id": "links.revoked_not_resurrected",
+      "group": "10-链接",
+      "name": "上限改回 5 后旧小火箭链接仍失效；重新生成得到新地址与新短编号",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "oldStillRevokedStatus": 404,
+        "newShortDiffers": true,
+        "newUrlDiffers": true,
+        "newReadStatus": 200
+      },
+      "actual": {
+        "oldStillRevokedStatus": 404,
+        "newShortDiffers": true,
+        "newUrlDiffers": true,
+        "newReadStatus": 200
+      }
+    },
+    {
+      "id": "links.quick_reuse_and_revoke",
+      "group": "10-链接",
+      "name": "快捷地址按客户端+上限复用（1→5→1 回到原地址）；管理链接复制同一地址，撤销后旧地址失效且重新复制生成新地址，其他地址不变",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "clash1Path": true,
+        "qx1Path": true,
+        "clash5Differs": true,
+        "clash1Reused": true,
+        "quickRowTitles": [
+          "Clash Provider",
+          "Clash Provider",
+          "QX Server Remote",
+          "东京 03"
+        ],
+        "quickRowDetails": [
+          "来源：常用线路 · 短编号 #GZN9R7",
+          "每地区最多 1 个 · 短编号 #2YSSGS",
+          "每地区最多 1 个 · 短编号 #MY6NRR",
+          "每地区最多 5 个 · 短编号 #XH9DD8"
+        ],
+        "manageCopySame": true,
+        "revokedOldStatus": 404,
+        "otherQxStatus": 200,
+        "otherClash5Status": 200,
+        "newUrlDiffers": true,
+        "newStartsBase": true,
+        "clash1ShortPattern": true
+      },
+      "actual": {
+        "clash1Path": true,
+        "qx1Path": true,
+        "clash5Differs": true,
+        "clash1Reused": true,
+        "quickRowTitles": [
+          "Clash Provider",
+          "Clash Provider",
+          "QX Server Remote",
+          "东京 03"
+        ],
+        "quickRowDetails": [
+          "来源：常用线路 · 短编号 #GZN9R7",
+          "每地区最多 1 个 · 短编号 #2YSSGS",
+          "每地区最多 1 个 · 短编号 #MY6NRR",
+          "每地区最多 5 个 · 短编号 #XH9DD8"
+        ],
+        "manageCopySame": true,
+        "revokedOldStatus": 404,
+        "otherQxStatus": 200,
+        "otherClash5Status": 200,
+        "newUrlDiffers": true,
+        "newStartsBase": true,
+        "clash1ShortPattern": true
+      }
+    },
+    {
+      "id": "auth.subscription_token_isolated",
+      "group": "01-权限",
+      "name": "订阅令牌只能读取绑定资源：不能以 Bearer/查询/会话 Cookie 访问管理接口，也不能跨资源路径使用；订阅响应禁止缓存",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "providerStatus": 200,
+        "providerNodes": 11,
+        "providerCacheControl": "no-store",
+        "providerPragma": "no-cache",
+        "providerNosniff": "nosniff",
+        "subscriptionStatus": 200,
+        "subscriptionContainsProviderUrl": true,
+        "bearerStatus": 401,
+        "queryTokenStatus": 401,
+        "cookieTokenStatus": 401,
+        "crossKindStatus": 404,
+        "runsUnchanged": true,
+        "tasksUnchanged": true
+      },
+      "actual": {
+        "providerStatus": 200,
+        "providerNodes": 11,
+        "providerCacheControl": "no-store",
+        "providerPragma": "no-cache",
+        "providerNosniff": "nosniff",
+        "subscriptionStatus": 200,
+        "subscriptionContainsProviderUrl": true,
+        "bearerStatus": 401,
+        "queryTokenStatus": 401,
+        "cookieTokenStatus": 401,
+        "crossKindStatus": 404,
+        "runsUnchanged": true,
+        "tasksUnchanged": true
+      }
+    },
+    {
+      "id": "auth.admin_write_origin",
+      "group": "01-权限",
+      "name": "已登录管理写入仍校验来源：跨站 Origin 返回 403，同源写入成功",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "crossSiteStatus": 403,
+        "crossSiteCode": "CSRF_REJECTED",
+        "sameOriginStatus": 200,
+        "sameOriginLimit": 5
+      },
+      "actual": {
+        "crossSiteStatus": 403,
+        "crossSiteCode": "CSRF_REJECTED",
+        "sameOriginStatus": 200,
+        "sameOriginLimit": 5
+      }
+    },
+    {
+      "id": "auth.subscription_independent_of_admin_session",
+      "group": "01-权限",
+      "name": "退出登录或改密使管理会话失效，但有效订阅地址仍可匿名读取且内容不变；订阅读取不触发探测",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "logoutStatus": 200,
+        "adminAfterLogoutStatus": 401,
+        "providerAfterLogoutStatus": 200,
+        "subscriptionAfterLogoutStatus": 200,
+        "changePasswordStatus": 200,
+        "changePasswordChanged": true,
+        "revokedSessionCount": 3,
+        "revokedSessionCountAtLeastOne": true,
+        "oldSessionAfterPwStatus": 401,
+        "oldPasswordLoginStatus": 401,
+        "newPasswordLoginStatus": 200,
+        "providerAfterPwStatus": 200,
+        "providerContentUnchanged": true,
+        "subscriptionAfterPwStatus": 200,
+        "subscriptionContentUnchanged": true,
+        "runsUnchanged": true
+      },
+      "actual": {
+        "logoutStatus": 200,
+        "adminAfterLogoutStatus": 401,
+        "providerAfterLogoutStatus": 200,
+        "subscriptionAfterLogoutStatus": 200,
+        "changePasswordStatus": 200,
+        "changePasswordChanged": true,
+        "revokedSessionCount": 3,
+        "revokedSessionCountAtLeastOne": true,
+        "oldSessionAfterPwStatus": 401,
+        "oldPasswordLoginStatus": 401,
+        "newPasswordLoginStatus": 200,
+        "providerAfterPwStatus": 200,
+        "providerContentUnchanged": true,
+        "subscriptionAfterPwStatus": 200,
+        "subscriptionContentUnchanged": true,
+        "runsUnchanged": true
+      }
+    },
+    {
+      "id": "layout.real_390x844_first_screen",
+      "group": "08-布局",
+      "name": "390×844 真实数据首屏完整放下两个复制按钮与管理链接，以及首组 5 个节点（无横向滚动）",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "viewport": 390,
+        "scrollWidth": 390,
+        "heading": "优选节点 11",
+        "clash": {
+          "x": 30,
+          "y": 288,
+          "w": 162,
+          "h": 44,
+          "bottom": 332,
+          "bottomOk": true
+        },
+        "qx": {
+          "x": 198,
+          "y": 288,
+          "w": 162,
+          "h": 44,
+          "bottom": 332,
+          "bottomOk": true
+        },
+        "manage": {
+          "x": 30,
+          "y": 338,
+          "w": 331,
+          "h": 44,
+          "bottom": 382,
+          "bottomOk": true
+        },
+        "firstCard": {
+          "x": 16,
+          "y": 410,
+          "w": 359,
+          "h": 358,
+          "bottom": 768,
+          "bottomOk": true
+        },
+        "firstRows": [
+          {
+            "bottomOk": true
+          },
+          {
+            "bottomOk": true
+          },
+          {
+            "bottomOk": true
+          },
+          {
+            "bottomOk": true
+          },
+          {
+            "bottomOk": true
+          }
+        ]
+      },
+      "actual": {
+        "viewport": 390,
+        "scrollWidth": 390,
+        "heading": "优选节点 11",
+        "clash": {
+          "x": 30,
+          "y": 288,
+          "w": 162,
+          "h": 44,
+          "bottom": 332
+        },
+        "qx": {
+          "x": 198,
+          "y": 288,
+          "w": 162,
+          "h": 44,
+          "bottom": 332
+        },
+        "manage": {
+          "x": 30,
+          "y": 338,
+          "w": 331,
+          "h": 44,
+          "bottom": 382
+        },
+        "firstCard": {
+          "x": 16,
+          "y": 410,
+          "w": 359,
+          "h": 358,
+          "bottom": 768
+        },
+        "firstRows": [
+          {
+            "bottom": 542
+          },
+          {
+            "bottom": 587
+          },
+          {
+            "bottom": 632
+          },
+          {
+            "bottom": 677
+          },
+          {
+            "bottom": 722
+          }
+        ]
+      }
+    },
+    {
+      "id": "layout.real_desktop_two_columns",
+      "group": "08-布局",
+      "name": "桌面 1280 宽地区卡片双列排布，无横向滚动",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "columns": 2,
+        "cards": [
+          {
+            "x": 80,
+            "y": 306,
+            "w": 550,
+            "sameRow": true,
+            "sideBySide": true
+          },
+          {
+            "x": 650,
+            "y": 306,
+            "w": 550,
+            "sameRow": true,
+            "sideBySide": true
+          }
+        ],
+        "scrollWidth": 1280,
+        "viewport": 1280
+      },
+      "actual": {
+        "columns": 2,
+        "cards": [
+          {
+            "x": 80,
+            "y": 306,
+            "w": 550
+          },
+          {
+            "x": 650,
+            "y": 306,
+            "w": 550
+          }
+        ],
+        "scrollWidth": 1280,
+        "viewport": 1280
+      }
+    },
+    {
+      "id": "layout.real_320px",
+      "group": "08-布局",
+      "name": "320 像素宽首页与配置订阅弹窗无横向溢出，页头入口与弹窗完整落在视口内",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "home320": {
+          "viewport": 320,
+          "scrollWidth": 320,
+          "bodyScrollWidth": 320
+        },
+        "headerActions320": [
+          {
+            "label": "订阅源 2 个",
+            "x": 13,
+            "right": 72,
+            "fits": true
+          },
+          {
+            "label": "配置订阅",
+            "x": 74,
+            "right": 132,
+            "fits": true
+          },
+          {
+            "label": "修改密码",
+            "x": 134,
+            "right": 220,
+            "fits": true
+          },
+          {
+            "label": "退出登录",
+            "x": 222,
+            "right": 266,
+            "fits": true
+          }
+        ],
+        "config320": {
+          "viewport": 320,
+          "scrollWidth": 320,
+          "dialog": {
+            "x": 16,
+            "right": 317,
+            "w": 301,
+            "fits": true
+          }
+        }
+      },
+      "actual": {
+        "home320": {
+          "viewport": 320,
+          "scrollWidth": 320,
+          "bodyScrollWidth": 320
+        },
+        "headerActions320": [
+          {
+            "label": "订阅源 2 个",
+            "x": 13,
+            "right": 72
+          },
+          {
+            "label": "配置订阅",
+            "x": 74,
+            "right": 132
+          },
+          {
+            "label": "修改密码",
+            "x": 134,
+            "right": 220
+          },
+          {
+            "label": "退出登录",
+            "x": 222,
+            "right": 266
+          }
+        ],
+        "config320": {
+          "viewport": 320,
+          "scrollWidth": 320,
+          "dialog": {
+            "x": 16,
+            "right": 317,
+            "w": 301
+          }
+        }
+      }
+    },
+    {
+      "id": "layout.real_200_percent_zoom",
+      "group": "08-布局",
+      "name": "200% 页面缩放等价 CSS 视口（640×450）下首页无横向溢出，标题与复制按钮仍可见",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "viewport": 640,
+        "scrollWidth": 640,
+        "bodyScrollWidth": 640,
+        "headingVisible": true,
+        "copyVisible": true
+      },
+      "actual": {
+        "viewport": 640,
+        "scrollWidth": 640,
+        "bodyScrollWidth": 640,
+        "headingVisible": true,
+        "copyVisible": true
+      }
+    },
+    {
+      "id": "a11y.contrast_touch",
+      "group": "08-键盘",
+      "name": "正文对比度全部 ≥4.5:1，触控目标高度全部 ≥44px（真实首页/登录页/各弹窗 390×844，桌面首页）",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "screenCount": 12,
+        "badScreens": [],
+        "lowestAtLeast4_5": true,
+        "minTargetAtLeast44": true,
+        "screens": [
+          {
+            "screen": "真实首页 390×844",
+            "textCount": 97,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 24,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "真实首页 1280×900",
+            "textCount": 97,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 24,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "订阅源弹窗 390",
+            "textCount": 102,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 26,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "添加订阅表单 390",
+            "textCount": 103,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 29,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "配置订阅列表 390",
+            "textCount": 138,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 44,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "新建配置表单 390",
+            "textCount": 129,
+            "lowContrastCount": 0,
+            "minRatio": 4.58,
+            "targetCount": 37,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "小火箭导出与二维码 390",
+            "textCount": 110,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 27,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "管理链接 390",
+            "textCount": 119,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 33,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "撤销链接确认 390",
+            "textCount": 109,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 27,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "本轮检测结果 390",
+            "textCount": 119,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 25,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "修改密码弹窗 390",
+            "textCount": 106,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 33,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "登录页 390",
+            "textCount": 6,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 5,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          }
+        ]
+      },
+      "actual": {
+        "screenCount": 12,
+        "badScreens": [],
+        "lowestContrastRatio": 4.58,
+        "minTargetHeight": 44,
+        "screens": [
+          {
+            "screen": "真实首页 390×844",
+            "textCount": 97,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 24,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "真实首页 1280×900",
+            "textCount": 97,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 24,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "订阅源弹窗 390",
+            "textCount": 102,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 26,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "添加订阅表单 390",
+            "textCount": 103,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 29,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "配置订阅列表 390",
+            "textCount": 138,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 44,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "新建配置表单 390",
+            "textCount": 129,
+            "lowContrastCount": 0,
+            "minRatio": 4.58,
+            "targetCount": 37,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "小火箭导出与二维码 390",
+            "textCount": 110,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 27,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "管理链接 390",
+            "textCount": 119,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 33,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "撤销链接确认 390",
+            "textCount": 109,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 27,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "本轮检测结果 390",
+            "textCount": 119,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 25,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "修改密码弹窗 390",
+            "textCount": 106,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 33,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          },
+          {
+            "screen": "登录页 390",
+            "textCount": 6,
+            "lowContrastCount": 0,
+            "minRatio": 4.75,
+            "targetCount": 5,
+            "minTargetHeight": 44,
+            "badTargetCount": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "a11y.keyboard_focus_and_status",
+      "group": "08-键盘",
+      "name": "弹窗焦点陷阱与背景 inert、Esc 逐层关闭并返回入口；上限/复制/表单错误通过 status/alert 与 aria-describedby 播报",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "sourcesInitialFocus": "添加订阅",
+        "shellInert": true,
+        "focusStayedInside": true,
+        "focusBackToSources": true,
+        "nameFocused": true,
+        "limitMenuFocused": true,
+        "escClosesMenuFirst": true,
+        "focusBackToLimit": true,
+        "focusBackToConfig": "配置订阅",
+        "limitStatus": "每个地区最多 3 个，当前共入选 7 个节点",
+        "copyStatus": "复制 Clash Provider：已复制",
+        "headingLive": "polite",
+        "formErrorLinked": true,
+        "formInputInvalid": "true"
+      },
+      "actual": {
+        "sourcesInitialFocus": "添加订阅",
+        "shellInert": true,
+        "focusStayedInside": true,
+        "focusBackToSources": true,
+        "nameFocused": true,
+        "limitMenuFocused": true,
+        "escClosesMenuFirst": true,
+        "focusBackToLimit": true,
+        "focusBackToConfig": "配置订阅",
+        "limitStatus": "每个地区最多 3 个，当前共入选 7 个节点",
+        "copyStatus": "复制 Clash Provider：已复制",
+        "headingLive": "polite",
+        "formErrorLinked": true,
+        "formInputInvalid": "true"
+      }
+    },
+    {
+      "id": "home.real_all_disabled",
+      "group": "08-状态",
+      "name": "真实实例停用全部来源前显示影响范围/失效数量/重新生成；全部停用后引导启用来源，不显示复制入口或旧节点",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "impactsMentionScope": true,
+        "state": "unpublished",
+        "unpublishedReason": "all_disabled",
+        "checkedCount": 0,
+        "heading": "优选节点 0",
+        "emptyTitle": true,
+        "description": "请在「订阅源」中启用来源，系统会重新检测并发布可用节点。",
+        "action": true,
+        "copyButtons": 0,
+        "summaryDisabled": true
+      },
+      "actual": {
+        "impactsMentionScope": true,
+        "state": "unpublished",
+        "unpublishedReason": "all_disabled",
+        "checkedCount": 0,
+        "heading": "优选节点 0",
+        "emptyTitle": true,
+        "description": "请在「订阅源」中启用来源，系统会重新检测并发布可用节点。",
+        "action": true,
+        "copyButtons": 0,
+        "summaryDisabled": true
+      }
+    },
+    {
+      "id": "sources.real_create_errors",
+      "group": "08-状态",
+      "name": "添加订阅源遇到 500 与断网时显示明确错误并保留输入；恢复后可保存为「暂无可用缓存」",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "create500": {
+          "alert": "服务内部错误",
+          "nameRetained": "失效线路",
+          "urlRetained": "https://fail.sources.test/sub.yaml",
+          "stillOnForm": true
+        },
+        "createOffline": {
+          "alert": "无法连接服务器，请检查网络后重试",
+          "nameRetained": "失效线路",
+          "urlRetained": "https://fail.sources.test/sub.yaml",
+          "stillOnForm": true
+        },
+        "failedSyncText": "拉取订阅时网络连接失败 · 暂无可用缓存 暂无同步记录",
+        "failedNodeText": "失效线路 暂无缓存"
+      },
+      "actual": {
+        "create500": {
+          "alert": "服务内部错误",
+          "nameRetained": "失效线路",
+          "urlRetained": "https://fail.sources.test/sub.yaml",
+          "stillOnForm": true
+        },
+        "createOffline": {
+          "alert": "无法连接服务器，请检查网络后重试",
+          "nameRetained": "失效线路",
+          "urlRetained": "https://fail.sources.test/sub.yaml",
+          "stillOnForm": true
+        },
+        "failedSyncText": "拉取订阅时网络连接失败 · 暂无可用缓存 暂无同步记录",
+        "failedNodeText": "失效线路 暂无缓存"
+      }
+    },
+    {
+      "id": "home.real_no_cache",
+      "group": "08-状态",
+      "name": "首次拉取失败且无缓存时显示「订阅源拉取失败，暂无可用缓存」并引导更换来源重试，不显示复制入口",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "state": "unpublished",
+        "unpublishedReason": "no_cache_failed",
+        "heading": "优选节点 0",
+        "title": true,
+        "description": "请检查订阅链接或更换来源后重试；原始来源记录仍会保留。",
+        "action": true,
+        "copyButtons": 0,
+        "summaryDisabled": true
+      },
+      "actual": {
+        "state": "unpublished",
+        "unpublishedReason": "no_cache_failed",
+        "heading": "优选节点 0",
+        "title": true,
+        "description": "请检查订阅链接或更换来源后重试；原始来源记录仍会保留。",
+        "action": true,
+        "copyButtons": 0,
+        "summaryDisabled": true
+      }
+    },
+    {
+      "id": "sources.real_delete_last",
+      "group": "08-状态",
+      "name": "删除前显示影响范围/失效数量/重新生成且默认聚焦取消；取消不改变数据，确认删除最后一源后首页清空旧节点并回到「还没有订阅源」",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "impactHasScope": true,
+        "impactHasInvalidated": true,
+        "impactHasRegenerate": true,
+        "cancelFocusedDelete": true,
+        "stillHasSourceAfterCancel": true,
+        "deleteStatus": 200,
+        "emptyListText": "还没有订阅源，点击右上角添加订阅。",
+        "afterDeleteUi": {
+          "snapshotState": "unpublished",
+          "unpublishedReason": "no_sources",
+          "heading": "优选节点 0",
+          "emptyTitle": true,
+          "nodesShown": 0,
+          "sourceCountLabel": "订阅源 0 个"
+        }
+      },
+      "actual": {
+        "impactHasScope": true,
+        "impactHasInvalidated": true,
+        "impactHasRegenerate": true,
+        "cancelFocusedDelete": true,
+        "stillHasSourceAfterCancel": true,
+        "deleteStatus": 200,
+        "emptyListText": "还没有订阅源，点击右上角添加订阅。",
+        "afterDeleteUi": {
+          "snapshotState": "unpublished",
+          "unpublishedReason": "no_sources",
+          "heading": "优选节点 0",
+          "emptyTitle": true,
+          "nodesShown": 0,
+          "sourceCountLabel": "订阅源 0 个"
+        }
+      }
+    },
+    {
+      "id": "errors.real_500_offline",
+      "group": "08-状态",
+      "name": "首页 500/断网与订阅源加载断网均显示明确错误与「重试」下一步，点击重试后恢复",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "error500": "无法加载优选结果：服务内部错误 重试",
+        "retry500Visible": true,
+        "errorOffline": "无法加载优选结果：无法连接服务器，请检查网络后重试 重试",
+        "retryOfflineVisible": true,
+        "sourcesOfflineAlert": "无法加载订阅源：无法连接服务器，请检查网络后重试 重试",
+        "sourcesRetryVisible": true
+      },
+      "actual": {
+        "error500": "无法加载优选结果：服务内部错误 重试",
+        "retry500Visible": true,
+        "errorOffline": "无法加载优选结果：无法连接服务器，请检查网络后重试 重试",
+        "retryOfflineVisible": true,
+        "sourcesOfflineAlert": "无法加载订阅源：无法连接服务器，请检查网络后重试 重试",
+        "sourcesRetryVisible": true
+      }
+    },
+    {
+      "id": "home.real_all_rejected",
+      "group": "08-状态",
+      "name": "全部节点明确受限时发布空结果：显示 0 个入选、原因入口与重新检测/管理订阅源，不显示复制入口，仍可查看检测明细",
+      "classification": "real-instance",
+      "passed": true,
+      "expected": {
+        "state": "published_empty",
+        "stats": {
+          "checkedCount": 8,
+          "webAccessibleCount": 0,
+          "webRestrictedCount": 8,
+          "webUnknownCount": 0,
+          "unlocatedCount": 0,
+          "egressUnverifiableCount": 0,
+          "egressChangedCount": 0,
+          "latencyFailedCount": 0,
+          "conversionErrorCount": 0,
+          "protocolIncompatibleCount": 0,
+          "duplicateEgressCount": 0,
+          "rankedNodeCount": 0,
+          "regionCount": 0
+        },
+        "heading": "优选节点 0",
+        "emptyTitle": true,
+        "description": "8 个节点均提示 Gemini 访问受限。",
+        "devices": "原始节点已保留，设备上可能仍会显示之前导入的节点。",
+        "hasResultsButton": true,
+        "hasSourcesButton": true,
+        "copyButtons": 0,
+        "summary": "已检测 8 个节点 0 个国家和地区",
+        "resultsHasCounts": true,
+        "resultsHasLocationSection": false
+      },
+      "actual": {
+        "state": "published_empty",
+        "stats": {
+          "checkedCount": 8,
+          "webAccessibleCount": 0,
+          "webRestrictedCount": 8,
+          "webUnknownCount": 0,
+          "unlocatedCount": 0,
+          "egressUnverifiableCount": 0,
+          "egressChangedCount": 0,
+          "latencyFailedCount": 0,
+          "conversionErrorCount": 0,
+          "protocolIncompatibleCount": 0,
+          "duplicateEgressCount": 0,
+          "rankedNodeCount": 0,
+          "regionCount": 0
+        },
+        "heading": "优选节点 0",
+        "emptyTitle": true,
+        "description": "8 个节点均提示 Gemini 访问受限。",
+        "devices": "原始节点已保留，设备上可能仍会显示之前导入的节点。",
+        "hasResultsButton": true,
+        "hasSourcesButton": true,
+        "copyButtons": 0,
+        "summary": "已检测 8 个节点 0 个国家和地区",
+        "resultsHasCounts": true,
+        "resultsHasLocationSection": false
+      }
+    },
+    {
+      "id": "mock.sketch_counts",
+      "group": "08-状态",
+      "name": "草图示例（?mock= 演示）：246 检测 / 154 可访问 / 58 可排名出口；上限 5 入选 18、超出 40，原因计数与草图一致",
+      "classification": "mock-demo",
+      "passed": true,
+      "expected": {
+        "heading": "优选节点 18",
+        "summary": "已检测 246 个节点 4 个国家和地区",
+        "cards": [
+          {
+            "title": "日本 5 个出口",
+            "rows": 5,
+            "details": "查看 48 个未入选节点的原因"
+          },
+          {
+            "title": "新加坡 5 个出口",
+            "rows": 5,
+            "details": "查看 74 个未入选节点的原因"
+          },
+          {
+            "title": "美国 4 个出口",
+            "rows": 4,
+            "details": "查看 72 个未入选节点的原因"
+          },
+          {
+            "title": "德国 4 个出口",
+            "rows": 4,
+            "details": "查看 33 个未入选节点的原因"
+          }
+        ],
+        "results": {
+          "hasAccessible154": true,
+          "hasRanked58": true,
+          "restricted": "59",
+          "unknown": "33",
+          "unlocated": "1",
+          "egressChanged": "6",
+          "latencyFailed": "4",
+          "duplicate": "85",
+          "overLimit": "40"
+        }
+      },
+      "actual": {
+        "heading": "优选节点 18",
+        "summary": "已检测 246 个节点 4 个国家和地区",
+        "cards": [
+          {
+            "title": "日本 5 个出口",
+            "rows": 5,
+            "details": "查看 48 个未入选节点的原因"
+          },
+          {
+            "title": "新加坡 5 个出口",
+            "rows": 5,
+            "details": "查看 74 个未入选节点的原因"
+          },
+          {
+            "title": "美国 4 个出口",
+            "rows": 4,
+            "details": "查看 72 个未入选节点的原因"
+          },
+          {
+            "title": "德国 4 个出口",
+            "rows": 4,
+            "details": "查看 33 个未入选节点的原因"
+          }
+        ],
+        "results": {
+          "hasAccessible154": true,
+          "hasRanked58": true,
+          "restricted": "59",
+          "unknown": "33",
+          "unlocated": "1",
+          "egressChanged": "6",
+          "latencyFailed": "4",
+          "duplicate": "85",
+          "overLimit": "40"
+        }
+      }
+    },
+    {
+      "id": "mock.sketch_limits",
+      "group": "08-状态",
+      "name": "草图示例切换上限 1/10 分别入选 4/28，超出上限 54/30，地区出口数同步变化",
+      "classification": "mock-demo",
+      "passed": true,
+      "expected": {
+        "limit1": {
+          "heading": "优选节点 4",
+          "rows": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "overLimit": "54"
+        },
+        "limit10": {
+          "heading": "优选节点 28",
+          "rows": [
+            10,
+            10,
+            4,
+            4
+          ],
+          "overLimit": "30"
+        }
+      },
+      "actual": {
+        "limit1": {
+          "heading": "优选节点 4",
+          "rows": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "overLimit": "54"
+        },
+        "limit10": {
+          "heading": "优选节点 28",
+          "rows": [
+            10,
+            10,
+            4,
+            4
+          ],
+          "overLimit": "30"
+        }
+      }
+    },
+    {
+      "id": "mock.states",
+      "group": "08-状态",
+      "name": "草图演示状态：从未添加/全部停用/无缓存分别引导添加、启用、更换来源；沿用旧版、暂停、缓存复测、单源混合与空结果文案及入口正确",
+      "classification": "mock-demo",
+      "passed": true,
+      "expected": {
+        "unpublished": {
+          "title": true,
+          "copyButtons": 0,
+          "action": true
+        },
+        "disabled": {
+          "title": true,
+          "guidance": true,
+          "copyButtons": 0
+        },
+        "noCache": {
+          "title": true,
+          "guidance": true,
+          "copyButtons": 0
+        },
+        "carried": {
+          "heading": "优选节点 4",
+          "carryNote": true,
+          "hasCarriedMark": true,
+          "noCurrentMark": true
+        },
+        "suspended": {
+          "heading": "优选节点 0",
+          "title": true,
+          "scope": true,
+          "reason": true,
+          "copyButtons": 0
+        },
+        "cacheRetest": {
+          "note": true,
+          "noCarried": true
+        },
+        "singleSource": {
+          "heading": "优选节点 6",
+          "scope": true,
+          "mixed": true,
+          "carryNote": true
+        },
+        "empty": {
+          "heading": "优选节点 0",
+          "description": true,
+          "copyButtons": 0,
+          "results": true
+        }
+      },
+      "actual": {
+        "unpublished": {
+          "title": true,
+          "copyButtons": 0,
+          "action": true
+        },
+        "disabled": {
+          "title": true,
+          "guidance": true,
+          "copyButtons": 0
+        },
+        "noCache": {
+          "title": true,
+          "guidance": true,
+          "copyButtons": 0
+        },
+        "carried": {
+          "heading": "优选节点 4",
+          "carryNote": true,
+          "hasCarriedMark": true,
+          "noCurrentMark": true
+        },
+        "suspended": {
+          "heading": "优选节点 0",
+          "title": true,
+          "scope": true,
+          "reason": true,
+          "copyButtons": 0
+        },
+        "cacheRetest": {
+          "note": true,
+          "noCarried": true
+        },
+        "singleSource": {
+          "heading": "优选节点 6",
+          "scope": true,
+          "mixed": true,
+          "carryNote": true
+        },
+        "empty": {
+          "heading": "优选节点 0",
+          "description": true,
+          "copyButtons": 0,
+          "results": true
+        }
+      }
+    },
+    {
+      "id": "mock.hidden_link_management",
+      "group": "10-链接",
+      "name": "草图演示：第 3 名小火箭链接在上限 5→1 后仍可在管理链接复制/取消/撤销；改回 5 后旧短编号不复活，重新生成新地址",
+      "classification": "mock-demo",
+      "passed": true,
+      "expected": {
+        "listedInManage": true,
+        "copySameUrl": true,
+        "listedAfterCancel": true,
+        "removedAfterRevoke": true,
+        "newShortDiffers": true,
+        "newUrlDiffers": true
+      },
+      "actual": {
+        "listedInManage": true,
+        "copySameUrl": true,
+        "listedAfterCancel": true,
+        "removedAfterRevoke": true,
+        "newShortDiffers": true,
+        "newUrlDiffers": true
+      }
+    },
+    {
+      "id": "mock.layout_390x844",
+      "group": "08-布局",
+      "name": "草图数据 390×844 首屏完整放下两个复制按钮与首组 5 个节点，无横向溢出",
+      "classification": "mock-demo",
+      "passed": true,
+      "expected": {
+        "viewport": 390,
+        "scrollWidth": 390,
+        "clash": {
+          "y": 288,
+          "bottom": 332,
+          "h": 44,
+          "fits": true
+        },
+        "qx": {
+          "y": 288,
+          "bottom": 332,
+          "h": 44,
+          "fits": true
+        },
+        "firstCard": {
+          "y": 410,
+          "bottom": 768,
+          "h": 358,
+          "fits": true
+        },
+        "firstRows": [
+          844,
+          844,
+          844,
+          844,
+          844
+        ]
+      },
+      "actual": {
+        "viewport": 390,
+        "scrollWidth": 390,
+        "clash": {
+          "y": 288,
+          "bottom": 332,
+          "h": 44
+        },
+        "qx": {
+          "y": 288,
+          "bottom": 332,
+          "h": 44
+        },
+        "firstCard": {
+          "y": 410,
+          "bottom": 768,
+          "h": 358
+        },
+        "firstRows": [
+          542,
+          587,
+          632,
+          677,
+          722
+        ]
+      }
+    },
+    {
+      "id": "mock.layout_320_long_ipv6",
+      "group": "08-布局",
+      "name": "320 像素宽 + 长 IPv6：无横向滚动，出口 IP 换行增高，延迟与小火箭操作不被遮挡",
+      "classification": "mock-demo",
+      "passed": true,
+      "expected": {
+        "viewport": 320,
+        "scrollWidth": 320,
+        "bodyScrollWidth": 320,
+        "ipTextStartsWith2001": true,
+        "rowHeightAbove46": true,
+        "latencyInsideCard": true,
+        "rocketInsideCard": true
+      },
+      "actual": {
+        "viewport": 320,
+        "scrollWidth": 320,
+        "bodyScrollWidth": 320,
+        "ipText": "2001:db8:85a3:8d3:1319:8a2e:3700:7300",
+        "rowHeight": 47,
+        "card": {
+          "x": 13,
+          "right": 307
+        },
+        "latency": {
+          "x": 195,
+          "right": 242,
+          "w": 47,
+          "h": 47
+        },
+        "rocket": {
+          "x": 256,
+          "right": 296,
+          "w": 40,
+          "h": 44
+        }
+      }
+    },
+    {
+      "id": "mock.layout_320_config_dialog",
+      "group": "08-布局",
+      "name": "320 像素宽下配置订阅表单弹窗完整落在视口内且无横向溢出",
+      "classification": "mock-demo",
+      "passed": true,
+      "expected": {
+        "viewport": 320,
+        "scrollWidth": 320,
+        "dialog": {
+          "x": 16,
+          "right": 317
+        }
+      },
+      "actual": {
+        "viewport": 320,
+        "scrollWidth": 320,
+        "dialog": {
+          "x": 16,
+          "right": 317
+        }
+      }
+    },
+    {
+      "id": "mock.layout_200_percent_zoom",
+      "group": "08-布局",
+      "name": "草图数据 200% 缩放等价视口（640×450）下无横向溢出，标题与复制按钮仍可见",
+      "classification": "mock-demo",
+      "passed": true,
+      "expected": {
+        "viewport": 640,
+        "scrollWidth": 640,
+        "bodyScrollWidth": 640,
+        "headingVisible": true,
+        "copyVisible": true
+      },
+      "actual": {
+        "viewport": 640,
+        "scrollWidth": 640,
+        "bodyScrollWidth": 640,
+        "headingVisible": true,
+        "copyVisible": true
+      }
+    }
+  ],
+  "summary": {
+    "passed": 69,
+    "total": 69,
+    "failed": 0
+  },
+  "screenshots": [
+    "screenshots/01-uninitialized.png",
+    "screenshots/02-login-password-visible.png",
+    "screenshots/03-home-empty.png",
+    "screenshots/04-session-expired.png",
+    "screenshots/05-logged-out.png",
+    "screenshots/06-password-changed.png",
+    "screenshots/07-login-rate-limited.png",
+    "screenshots/08-real-home-desktop.png",
+    "screenshots/09-configs-multitab.png",
+    "screenshots/10-real-export-dialog.png",
+    "screenshots/11-config-list-real.png",
+    "screenshots/12-real-mobile-390.png",
+    "screenshots/13-real-mobile-390-full.png",
+    "screenshots/14-real-sources-dialog.png",
+    "screenshots/15-real-results-dialog.png",
+    "screenshots/16-login-mobile.png",
+    "screenshots/17-real-all-disabled.png",
+    "screenshots/18-real-no-cache.png",
+    "screenshots/19-real-home-500.png",
+    "screenshots/20-real-all-rejected.png",
+    "screenshots/21-real-all-rejected-results.png",
+    "screenshots/22-mock-desktop.png",
+    "screenshots/23-mock-results.png",
+    "screenshots/24-mock-carried-over.png",
+    "screenshots/25-mock-suspended.png",
+    "screenshots/26-mock-empty.png",
+    "screenshots/27-mock-mobile-390.png",
+    "screenshots/28-mock-mobile-320-long-ipv6.png"
+  ],
+  "verificationCommands": [
+    "pnpm build",
+    "node apps/server/verification/regression/run.ts",
+    "pnpm check",
+    "pnpm --filter @proxyhub/web run test:e2e"
+  ],
+  "defects": [
+    {
+      "id": "D-01",
+      "title": "发布后全部停用或删除最后一源时，首页仍显示「本轮没有节点入选」而非启用/添加引导",
+      "severity": "medium",
+      "discoveredBy": [
+        "home.real_all_disabled",
+        "integration-flow.test.ts"
+      ],
+      "expected": "全部停用：snapshot.state=unpublished、unpublishedReason=all_disabled，首页显示「所有订阅源已停用」并引导启用；删除最后一源：unpublished/no_sources 或对应无缓存引导",
+      "observedBeforeFix": {
+        "state": "published_empty",
+        "unpublishedReason": null,
+        "emptyTitle": "本轮没有节点入选",
+        "description": "本轮检测的 0 个节点均未通过 Gemini 访问检测或排名资格检查。"
+      },
+      "rootCause": "buildHomeSnapshot 仅在发布层 status.state === \"unpublished\" 时推导 unpublishedReason；来源在发布后被停用或删除时，发布层留下空批次且状态为 published_empty",
+      "fix": "apps/server/src/home/service.ts：当当前没有地区结果且没有来源、全部停用或启用来源均无缓存时回到 unpublished 并给出对应 unpublishedReason；apps/server/test/integration-flow.test.ts 同步断言停用最后一源与删除最后一源后的首页状态",
+      "retest": {
+        "regressionChecks": [
+          "home.real_all_disabled",
+          "home.real_no_cache",
+          "sources.real_delete_last"
+        ],
+        "result": "通过（69/69 项回归检查全部通过；修复后截图 screenshots/17-real-all-disabled.png）",
+        "unitTests": "pnpm check：后端/契约 265 通过（1 skipped），前端单元 70 通过"
+      },
+      "status": "fixed_retested"
+    },
+    {
+      "id": "D-02",
+      "title": "首页与配置表单的上限菜单打开后焦点仍停在触发按钮，未能进入菜单选项",
+      "severity": "low",
+      "discoveredBy": [
+        "a11y.keyboard_focus_and_status"
+      ],
+      "expected": "菜单打开且可见后，焦点进入选中项或首个菜单按钮，方向键与 Esc 作用于菜单层",
+      "observedBeforeFix": {
+        "menuFocused": false,
+        "activeElement": "BUTTON.limit.home-limit",
+        "note": "追踪 DOM 显示菜单项在 visibility:hidden 状态下收到 focus() 调用，聚焦失败"
+      },
+      "rootCause": "Menu 在 useEffect 中同步调用选中项 focus()，此时 useLayoutEffect 计算的位置样式尚未提交为 visibility:visible，隐藏元素不可聚焦",
+      "fix": "apps/web/src/components/Menu.tsx：将初始聚焦迁移到依赖 style.visibility 的 useEffect，仅在菜单可见后聚焦选中项/首项",
+      "retest": {
+        "regressionChecks": [
+          "a11y.keyboard_focus_and_status"
+        ],
+        "result": "通过（limitMenuFocused=true；新增 Playwright e2e 断言菜单内焦点与 Esc 返回触发按钮）",
+        "unitTests": "pnpm check：265 通过（1 skipped）+ 70 通过；e2e 18 通过"
+      },
+      "status": "fixed_retested"
+    },
+    {
+      "id": "D-03",
+      "title": "禁用本地存储时没有出现验收 07-B 所述提示（产品当前不依赖 localStorage）",
+      "severity": "info",
+      "discoveredBy": [
+        "config.local_storage_disabled"
+      ],
+      "expected": "验收 07-B 期望禁用 localStorage 时出现提示且页面不崩溃、可继续操作",
+      "observed": "页面无崩溃、无 pageerror、可正常查看并新建配置；界面没有本地存储相关提示，源码与构建产物中未使用 localStorage/sessionStorage",
+      "rootCause": "实现选择服务端持久化，未使用浏览器本地存储，因此没有对应的降级提示",
+      "resolution": "未改产品行为；建议协调者确认是否把验收 07-B 的「出现提示」调整为不要求，或另行补充说明",
+      "status": "open_for_confirmation"
+    }
+  ],
+  "documentationNotes": [
+    "验收 11-B 提到的「同名同上限确认与撤销」：当前实现按独立标识直接创建同名/同模板记录（既有测试与接口按同名独立记录设计），本次任务卡未要求新增确认弹窗，未改动，建议协调者确认是否另立任务。",
+    "本次 200% 字号/缩放以 1280×900 窗口 200% 页面缩放等价 CSS 视口 640×450 核对无横向溢出与控件可达；未使用真实屏幕阅读器，状态朗读通过 role=status/alert、aria-live、aria-describedby 与焦点轨迹验证。",
+    "第 08 组的「暂停」「沿用旧版」「缓存复测通过」「单源混合」在页面 ?mock= 演示模式核对（classification=mock-demo）；「全部停用」「无缓存」「全拒」「真实筛选计数」「隐藏链接管理」「删除最后一源」在真实 HTTP 隔离实例上核对（classification=real-instance）。"
+  ]
+}
