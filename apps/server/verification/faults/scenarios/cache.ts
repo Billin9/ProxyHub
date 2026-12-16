@@ -699,13 +699,15 @@ export async function runCacheScenario(): Promise<ScenarioResult> {
     checks.truthy(
       '04-F-delete-last',
       '删除最后一条来源：清除缓存并立即清空发布结果，引导添加订阅源',
-      '来源列表为空、缓存文件移除、发布地区 0、状态为已发布空结果且发布时间更新、不推荐可用订阅',
+      '来源列表为空、缓存文件移除、发布地区 0、首页回到未发布引导（no_sources）且发布时间更新、不推荐可用订阅',
       deleteRes.status === 200 &&
         deleteRes.data?.ok === true &&
         remainingSources.length === 0 &&
         cacheDirExists === false &&
         afterDelete.regions.length === 0 &&
-        afterDelete.distributionState === 'published_empty' &&
+        afterDelete.distributionState === 'unpublished' &&
+        homeAfterDelete.state === 'unpublished' &&
+        homeAfterDelete.unpublishedReason === 'no_sources' &&
         afterDelete.publishedAt === deleteAt &&
         afterDelete.links.every((link) => link.httpStatus === 200 || link.httpStatus === 404),
       `http=${deleteRes.status} sources=${remainingSources.length} cacheFiles=${cacheDirExists ? 'present' : 'removed'} state=${afterDelete.distributionState} publishedAt=${afterDelete.publishedAt}/${deleteAt} unpublishedReason=${homeAfterDelete.unpublishedReason}`,

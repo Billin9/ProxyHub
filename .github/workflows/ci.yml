@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: 筛选、模板、导入测试与公开内容检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: 安装 uv（校验脱敏 fixtures）
+        uses: astral-sh/setup-uv@v5
+
+      - name: 安装依赖（冻结锁文件）
+        run: pnpm install --frozen-lockfile
+
+      - name: 安装 Playwright Chromium（无头浏览器测试与 e2e）
+        run: pnpm --filter @proxyhub/web exec playwright install --with-deps chromium
+
+      - name: 构建契约、后端与前端
+        run: pnpm build
+
+      - name: 筛选、模板与导入核心测试
+        run: pnpm test:core
+
+      - name: 类型检查与全部单元/接口/界面测试
+        run: pnpm check
+
+      - name: 校验脱敏 fixtures（结构与凭据策略）
+        run: uv run fixtures/tools/validate_fixtures.py
+
+      - name: 检查公开内容与第三方许可声明
+        run: pnpm check:public
+
+      - name: 浏览器 e2e 回归（18 项）
+        run: pnpm --filter @proxyhub/web run test:e2e

@@ -14,6 +14,8 @@
     "recovery": "node apps/server/dist/recovery-cli.js",
     "typecheck": "pnpm --filter @proxyhub/contracts run build && pnpm -r run typecheck",
     "test": "pnpm build && node --test packages/contracts/test/*.test.ts apps/server/test/*.test.ts && pnpm --filter @proxyhub/web run test",
+    "test:core": "node --test apps/server/test/ranking.test.ts apps/server/test/nodes.test.ts apps/server/test/templates.test.ts apps/server/test/subscription-parse.test.ts apps/server/test/subscription-fetch.test.ts apps/server/test/sources-management.test.ts apps/server/test/sources-cache.test.ts apps/server/test/configs-http.test.ts apps/server/test/integration-flow.test.ts",
+    "check:public": "node scripts/check-public-content.mjs",
     "check": "pnpm typecheck && pnpm test"
   },
   "devDependencies": {
