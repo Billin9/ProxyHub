@@ -1,0 +1,2434 @@
+{
+  "schema_version": 1,
+  "phase": "PH11",
+  "scenarios": {
+    "interleaved_ab": {
+      "a": {
+        "nodeId": "exit-a",
+        "attribution": "verified",
+        "unknownReasons": [],
+        "egress": {
+          "state": "observed",
+          "beforeIp": "172.31.240.21",
+          "afterIp": "172.31.240.21",
+          "regionCode": "jp"
+        },
+        "latency": {
+          "state": "measured",
+          "ms": 86
+        },
+        "web": {
+          "kind": "accessible",
+          "reason": null,
+          "observedAt": "2026-12-16T18:26:49.180Z"
+        },
+        "timing": {
+          "egressBeforeMs": 109,
+          "egressAfterMs": 97,
+          "webMs": 87,
+          "latencyWallMs": 87,
+          "mihomoLatencyMs": 86,
+          "totalMs": 404
+        },
+        "egressIps": {
+          "before": "172.31.240.21",
+          "after": "172.31.240.21"
+        },
+        "binding": {
+          "leaseId": "b8fa8030-524e-4615-9fb2-92e84a5edf4a",
+          "proxyName": "phprobe_node_2",
+          "listenerName": "phprobe_in_2",
+          "listenerPort": 39445,
+          "configVersion": 4
+        },
+        "release": {
+          "leaseId": "b8fa8030-524e-4615-9fb2-92e84a5edf4a",
+          "nodeId": "exit-a",
+          "released": true,
+          "closedConnections": 0,
+          "staleConnections": 0,
+          "portQuarantined": false,
+          "configVersion": 6,
+          "error": null
+        },
+        "releaseError": null,
+        "error": null,
+        "records": [
+          {
+            "kind": "egress",
+            "phase": "before",
+            "nodeId": "exit-a",
+            "leaseId": "b8fa8030-524e-4615-9fb2-92e84a5edf4a",
+            "probeId": "ph-4e329a2e-0ae7-43eb-9e63-3867a69e2fad",
+            "proxyName": "phprobe_node_2",
+            "listenerPort": 39445,
+            "configVersion": 4,
+            "startedAt": "2026-12-16T18:26:48.983Z",
+            "finishedAt": "2026-12-16T18:26:49.092Z",
+            "durationMs": 109,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.21",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "web",
+            "phase": null,
+            "nodeId": "exit-a",
+            "leaseId": "b8fa8030-524e-4615-9fb2-92e84a5edf4a",
+            "probeId": "ph-web-ed945c54-3af9-4f8d-a1c1-4a4f801d8b47",
+            "proxyName": "phprobe_node_2",
+            "listenerPort": 39445,
+            "configVersion": 4,
+            "startedAt": "2026-12-16T18:26:49.092Z",
+            "finishedAt": "2026-12-16T18:26:49.182Z",
+            "durationMs": 87,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "egress",
+            "phase": "after",
+            "nodeId": "exit-a",
+            "leaseId": "b8fa8030-524e-4615-9fb2-92e84a5edf4a",
+            "probeId": "ph-f9c83ef1-5808-4e96-924b-ea4c01a9c419",
+            "proxyName": "phprobe_node_2",
+            "listenerPort": 39445,
+            "configVersion": 4,
+            "startedAt": "2026-12-16T18:26:49.182Z",
+            "finishedAt": "2026-12-16T18:26:49.279Z",
+            "durationMs": 97,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.21",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "latency",
+            "phase": null,
+            "nodeId": "exit-a",
+            "leaseId": "b8fa8030-524e-4615-9fb2-92e84a5edf4a",
+            "probeId": null,
+            "proxyName": "phprobe_node_2",
+            "listenerPort": 39445,
+            "configVersion": 4,
+            "startedAt": "2026-12-16T18:26:49.279Z",
+            "finishedAt": "2026-12-16T18:26:49.369Z",
+            "durationMs": 87,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": null,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": 86,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          }
+        ],
+        "latencyToken": "ph-lat-5986bbb5-abeb-40f5-a448-b68767017851",
+        "groundTruth": [
+          {
+            "probeId": "ph-4e329a2e-0ae7-43eb-9e63-3867a69e2fad",
+            "kind": "egress",
+            "phase": "before",
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/ip",
+                "probe_id": "ph-4e329a2e-0ae7-43eb-9e63-3867a69e2fad",
+                "ts_ms": 1797445609088
+              }
+            ]
+          },
+          {
+            "probeId": "ph-web-ed945c54-3af9-4f8d-a1c1-4a4f801d8b47",
+            "kind": "web",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/gemini",
+                "probe_id": "ph-web-ed945c54-3af9-4f8d-a1c1-4a4f801d8b47",
+                "ts_ms": 1797445609179
+              }
+            ]
+          },
+          {
+            "probeId": "ph-f9c83ef1-5808-4e96-924b-ea4c01a9c419",
+            "kind": "egress",
+            "phase": "after",
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/ip",
+                "probe_id": "ph-f9c83ef1-5808-4e96-924b-ea4c01a9c419",
+                "ts_ms": 1797445609276
+              }
+            ]
+          },
+          {
+            "probeId": "ph-lat-5986bbb5-abeb-40f5-a448-b68767017851",
+            "kind": "latency",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/delay",
+                "probe_id": "ph-lat-5986bbb5-abeb-40f5-a448-b68767017851",
+                "ts_ms": 1797445609366
+              }
+            ]
+          }
+        ]
+      },
+      "b": {
+        "nodeId": "exit-b",
+        "attribution": "verified",
+        "unknownReasons": [],
+        "egress": {
+          "state": "observed",
+          "beforeIp": "172.31.240.22",
+          "afterIp": "172.31.240.22",
+          "regionCode": "us"
+        },
+        "latency": {
+          "state": "measured",
+          "ms": 223
+        },
+        "web": {
+          "kind": "restricted",
+          "reason": "region_unsupported",
+          "observedAt": "2026-12-16T18:26:49.456Z"
+        },
+        "timing": {
+          "egressBeforeMs": 238,
+          "egressAfterMs": 232,
+          "webMs": 225,
+          "latencyWallMs": 224,
+          "mihomoLatencyMs": 223,
+          "totalMs": 947
+        },
+        "egressIps": {
+          "before": "172.31.240.22",
+          "after": "172.31.240.22"
+        },
+        "binding": {
+          "leaseId": "703881f1-6a59-41c3-ac8e-f274810c21e2",
+          "proxyName": "phprobe_node_3",
+          "listenerName": "phprobe_in_3",
+          "listenerPort": 37987,
+          "configVersion": 5
+        },
+        "release": {
+          "leaseId": "703881f1-6a59-41c3-ac8e-f274810c21e2",
+          "nodeId": "exit-b",
+          "released": true,
+          "closedConnections": 0,
+          "staleConnections": 0,
+          "portQuarantined": false,
+          "configVersion": 7,
+          "error": null
+        },
+        "releaseError": null,
+        "error": null,
+        "records": [
+          {
+            "kind": "egress",
+            "phase": "before",
+            "nodeId": "exit-b",
+            "leaseId": "703881f1-6a59-41c3-ac8e-f274810c21e2",
+            "probeId": "ph-6bdb615f-503b-4ddf-ac14-c830d9e4612f",
+            "proxyName": "phprobe_node_3",
+            "listenerPort": 37987,
+            "configVersion": 5,
+            "startedAt": "2026-12-16T18:26:48.992Z",
+            "finishedAt": "2026-12-16T18:26:49.230Z",
+            "durationMs": 238,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.22",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "web",
+            "phase": null,
+            "nodeId": "exit-b",
+            "leaseId": "703881f1-6a59-41c3-ac8e-f274810c21e2",
+            "probeId": "ph-web-8af6cb5d-2fb1-48b3-82a3-9efd665fa5df",
+            "proxyName": "phprobe_node_3",
+            "listenerPort": 37987,
+            "configVersion": 5,
+            "startedAt": "2026-12-16T18:26:49.230Z",
+            "finishedAt": "2026-12-16T18:26:49.458Z",
+            "durationMs": 225,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "egress",
+            "phase": "after",
+            "nodeId": "exit-b",
+            "leaseId": "703881f1-6a59-41c3-ac8e-f274810c21e2",
+            "probeId": "ph-e3540279-79e1-4464-8288-813ab6d035c1",
+            "proxyName": "phprobe_node_3",
+            "listenerPort": 37987,
+            "configVersion": 5,
+            "startedAt": "2026-12-16T18:26:49.458Z",
+            "finishedAt": "2026-12-16T18:26:49.690Z",
+            "durationMs": 232,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.22",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "latency",
+            "phase": null,
+            "nodeId": "exit-b",
+            "leaseId": "703881f1-6a59-41c3-ac8e-f274810c21e2",
+            "probeId": null,
+            "proxyName": "phprobe_node_3",
+            "listenerPort": 37987,
+            "configVersion": 5,
+            "startedAt": "2026-12-16T18:26:49.690Z",
+            "finishedAt": "2026-12-16T18:26:49.916Z",
+            "durationMs": 224,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": null,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": 223,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          }
+        ],
+        "latencyToken": "ph-lat-fafb2467-918f-477b-93ee-6ffd35eae8b6",
+        "groundTruth": [
+          {
+            "probeId": "ph-6bdb615f-503b-4ddf-ac14-c830d9e4612f",
+            "kind": "egress",
+            "phase": "before",
+            "expectedPeerIp": "172.31.240.22",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.22",
+                "path": "/stub/ip",
+                "probe_id": "ph-6bdb615f-503b-4ddf-ac14-c830d9e4612f",
+                "ts_ms": 1797445609227
+              }
+            ]
+          },
+          {
+            "probeId": "ph-web-8af6cb5d-2fb1-48b3-82a3-9efd665fa5df",
+            "kind": "web",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.22",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.22",
+                "path": "/stub/gemini",
+                "probe_id": "ph-web-8af6cb5d-2fb1-48b3-82a3-9efd665fa5df",
+                "ts_ms": 1797445609455
+              }
+            ]
+          },
+          {
+            "probeId": "ph-e3540279-79e1-4464-8288-813ab6d035c1",
+            "kind": "egress",
+            "phase": "after",
+            "expectedPeerIp": "172.31.240.22",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.22",
+                "path": "/stub/ip",
+                "probe_id": "ph-e3540279-79e1-4464-8288-813ab6d035c1",
+                "ts_ms": 1797445609687
+              }
+            ]
+          },
+          {
+            "probeId": "ph-lat-fafb2467-918f-477b-93ee-6ffd35eae8b6",
+            "kind": "latency",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.22",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.22",
+                "path": "/stub/delay",
+                "probe_id": "ph-lat-fafb2467-918f-477b-93ee-6ffd35eae8b6",
+                "ts_ms": 1797445609913
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "serial_aba": {
+      "a1": {
+        "nodeId": "exit-a",
+        "attribution": "verified",
+        "unknownReasons": [],
+        "egress": {
+          "state": "observed",
+          "beforeIp": "172.31.240.21",
+          "afterIp": "172.31.240.21",
+          "regionCode": "jp"
+        },
+        "latency": {
+          "state": "measured",
+          "ms": 90
+        },
+        "web": {
+          "kind": "accessible",
+          "reason": null,
+          "observedAt": "2026-12-16T18:26:50.161Z"
+        },
+        "timing": {
+          "egressBeforeMs": 96,
+          "egressAfterMs": 94,
+          "webMs": 87,
+          "latencyWallMs": 91,
+          "mihomoLatencyMs": 90,
+          "totalMs": 391
+        },
+        "egressIps": {
+          "before": "172.31.240.21",
+          "after": "172.31.240.21"
+        },
+        "binding": {
+          "leaseId": "00d94a21-7821-4527-b323-c845b63469f8",
+          "proxyName": "phprobe_node_4",
+          "listenerName": "phprobe_in_4",
+          "listenerPort": 38541,
+          "configVersion": 8
+        },
+        "release": {
+          "leaseId": "00d94a21-7821-4527-b323-c845b63469f8",
+          "nodeId": "exit-a",
+          "released": true,
+          "closedConnections": 0,
+          "staleConnections": 0,
+          "portQuarantined": false,
+          "configVersion": 9,
+          "error": null
+        },
+        "releaseError": null,
+        "error": null,
+        "records": [
+          {
+            "kind": "egress",
+            "phase": "before",
+            "nodeId": "exit-a",
+            "leaseId": "00d94a21-7821-4527-b323-c845b63469f8",
+            "probeId": "ph-8950dcaf-fa64-4048-918e-5b0df2258171",
+            "proxyName": "phprobe_node_4",
+            "listenerPort": 38541,
+            "configVersion": 8,
+            "startedAt": "2026-12-16T18:26:49.978Z",
+            "finishedAt": "2026-12-16T18:26:50.074Z",
+            "durationMs": 96,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.21",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "web",
+            "phase": null,
+            "nodeId": "exit-a",
+            "leaseId": "00d94a21-7821-4527-b323-c845b63469f8",
+            "probeId": "ph-web-55ed32b2-67a0-4828-8c2d-db56b8f2c3c7",
+            "proxyName": "phprobe_node_4",
+            "listenerPort": 38541,
+            "configVersion": 8,
+            "startedAt": "2026-12-16T18:26:50.074Z",
+            "finishedAt": "2026-12-16T18:26:50.162Z",
+            "durationMs": 87,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "egress",
+            "phase": "after",
+            "nodeId": "exit-a",
+            "leaseId": "00d94a21-7821-4527-b323-c845b63469f8",
+            "probeId": "ph-49a030bf-026f-4738-ae72-d9628eedce1a",
+            "proxyName": "phprobe_node_4",
+            "listenerPort": 38541,
+            "configVersion": 8,
+            "startedAt": "2026-12-16T18:26:50.162Z",
+            "finishedAt": "2026-12-16T18:26:50.256Z",
+            "durationMs": 94,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.21",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "latency",
+            "phase": null,
+            "nodeId": "exit-a",
+            "leaseId": "00d94a21-7821-4527-b323-c845b63469f8",
+            "probeId": null,
+            "proxyName": "phprobe_node_4",
+            "listenerPort": 38541,
+            "configVersion": 8,
+            "startedAt": "2026-12-16T18:26:50.256Z",
+            "finishedAt": "2026-12-16T18:26:50.349Z",
+            "durationMs": 91,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": null,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": 90,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          }
+        ],
+        "latencyToken": "ph-lat-ac3271e4-ec15-4270-a5c0-98def42f89fb",
+        "groundTruth": [
+          {
+            "probeId": "ph-8950dcaf-fa64-4048-918e-5b0df2258171",
+            "kind": "egress",
+            "phase": "before",
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/ip",
+                "probe_id": "ph-8950dcaf-fa64-4048-918e-5b0df2258171",
+                "ts_ms": 1797445610071
+              }
+            ]
+          },
+          {
+            "probeId": "ph-web-55ed32b2-67a0-4828-8c2d-db56b8f2c3c7",
+            "kind": "web",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/gemini",
+                "probe_id": "ph-web-55ed32b2-67a0-4828-8c2d-db56b8f2c3c7",
+                "ts_ms": 1797445610160
+              }
+            ]
+          },
+          {
+            "probeId": "ph-49a030bf-026f-4738-ae72-d9628eedce1a",
+            "kind": "egress",
+            "phase": "after",
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/ip",
+                "probe_id": "ph-49a030bf-026f-4738-ae72-d9628eedce1a",
+                "ts_ms": 1797445610254
+              }
+            ]
+          },
+          {
+            "probeId": "ph-lat-ac3271e4-ec15-4270-a5c0-98def42f89fb",
+            "kind": "latency",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/delay",
+                "probe_id": "ph-lat-ac3271e4-ec15-4270-a5c0-98def42f89fb",
+                "ts_ms": 1797445610348
+              }
+            ]
+          }
+        ]
+      },
+      "b": {
+        "nodeId": "exit-b",
+        "attribution": "verified",
+        "unknownReasons": [],
+        "egress": {
+          "state": "observed",
+          "beforeIp": "172.31.240.22",
+          "afterIp": "172.31.240.22",
+          "regionCode": "us"
+        },
+        "latency": {
+          "state": "measured",
+          "ms": 232
+        },
+        "web": {
+          "kind": "restricted",
+          "reason": "region_unsupported",
+          "observedAt": "2026-12-16T18:26:50.875Z"
+        },
+        "timing": {
+          "egressBeforeMs": 237,
+          "egressAfterMs": 236,
+          "webMs": 229,
+          "latencyWallMs": 233,
+          "mihomoLatencyMs": 232,
+          "totalMs": 956
+        },
+        "egressIps": {
+          "before": "172.31.240.22",
+          "after": "172.31.240.22"
+        },
+        "binding": {
+          "leaseId": "b52d5c64-a1ff-460a-ab20-3ba6d10a7a7b",
+          "proxyName": "phprobe_node_5",
+          "listenerName": "phprobe_in_5",
+          "listenerPort": 44041,
+          "configVersion": 10
+        },
+        "release": {
+          "leaseId": "b52d5c64-a1ff-460a-ab20-3ba6d10a7a7b",
+          "nodeId": "exit-b",
+          "released": true,
+          "closedConnections": 0,
+          "staleConnections": 0,
+          "portQuarantined": false,
+          "configVersion": 11,
+          "error": null
+        },
+        "releaseError": null,
+        "error": null,
+        "records": [
+          {
+            "kind": "egress",
+            "phase": "before",
+            "nodeId": "exit-b",
+            "leaseId": "b52d5c64-a1ff-460a-ab20-3ba6d10a7a7b",
+            "probeId": "ph-5b099415-a175-4db1-83ec-2f6199ffa9ef",
+            "proxyName": "phprobe_node_5",
+            "listenerPort": 44041,
+            "configVersion": 10,
+            "startedAt": "2026-12-16T18:26:50.408Z",
+            "finishedAt": "2026-12-16T18:26:50.645Z",
+            "durationMs": 237,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.22",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "web",
+            "phase": null,
+            "nodeId": "exit-b",
+            "leaseId": "b52d5c64-a1ff-460a-ab20-3ba6d10a7a7b",
+            "probeId": "ph-web-79cf674a-9e01-4c8f-a590-d86548ce0887",
+            "proxyName": "phprobe_node_5",
+            "listenerPort": 44041,
+            "configVersion": 10,
+            "startedAt": "2026-12-16T18:26:50.645Z",
+            "finishedAt": "2026-12-16T18:26:50.877Z",
+            "durationMs": 229,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "egress",
+            "phase": "after",
+            "nodeId": "exit-b",
+            "leaseId": "b52d5c64-a1ff-460a-ab20-3ba6d10a7a7b",
+            "probeId": "ph-caa4e42f-6f14-4fae-97c5-14bbfb123ba6",
+            "proxyName": "phprobe_node_5",
+            "listenerPort": 44041,
+            "configVersion": 10,
+            "startedAt": "2026-12-16T18:26:50.877Z",
+            "finishedAt": "2026-12-16T18:26:51.113Z",
+            "durationMs": 236,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.22",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "latency",
+            "phase": null,
+            "nodeId": "exit-b",
+            "leaseId": "b52d5c64-a1ff-460a-ab20-3ba6d10a7a7b",
+            "probeId": null,
+            "proxyName": "phprobe_node_5",
+            "listenerPort": 44041,
+            "configVersion": 10,
+            "startedAt": "2026-12-16T18:26:51.113Z",
+            "finishedAt": "2026-12-16T18:26:51.349Z",
+            "durationMs": 233,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": null,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": 232,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          }
+        ],
+        "latencyToken": "ph-lat-6bd2becc-feae-4ed9-b553-2e327c636630",
+        "groundTruth": [
+          {
+            "probeId": "ph-5b099415-a175-4db1-83ec-2f6199ffa9ef",
+            "kind": "egress",
+            "phase": "before",
+            "expectedPeerIp": "172.31.240.22",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.22",
+                "path": "/stub/ip",
+                "probe_id": "ph-5b099415-a175-4db1-83ec-2f6199ffa9ef",
+                "ts_ms": 1797445610642
+              }
+            ]
+          },
+          {
+            "probeId": "ph-web-79cf674a-9e01-4c8f-a590-d86548ce0887",
+            "kind": "web",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.22",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.22",
+                "path": "/stub/gemini",
+                "probe_id": "ph-web-79cf674a-9e01-4c8f-a590-d86548ce0887",
+                "ts_ms": 1797445610874
+              }
+            ]
+          },
+          {
+            "probeId": "ph-caa4e42f-6f14-4fae-97c5-14bbfb123ba6",
+            "kind": "egress",
+            "phase": "after",
+            "expectedPeerIp": "172.31.240.22",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.22",
+                "path": "/stub/ip",
+                "probe_id": "ph-caa4e42f-6f14-4fae-97c5-14bbfb123ba6",
+                "ts_ms": 1797445611110
+              }
+            ]
+          },
+          {
+            "probeId": "ph-lat-6bd2becc-feae-4ed9-b553-2e327c636630",
+            "kind": "latency",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.22",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.22",
+                "path": "/stub/delay",
+                "probe_id": "ph-lat-6bd2becc-feae-4ed9-b553-2e327c636630",
+                "ts_ms": 1797445611346
+              }
+            ]
+          }
+        ]
+      },
+      "a2": {
+        "nodeId": "exit-a",
+        "attribution": "verified",
+        "unknownReasons": [],
+        "egress": {
+          "state": "observed",
+          "beforeIp": "172.31.240.21",
+          "afterIp": "172.31.240.21",
+          "regionCode": "jp"
+        },
+        "latency": {
+          "state": "measured",
+          "ms": 92
+        },
+        "web": {
+          "kind": "accessible",
+          "reason": null,
+          "observedAt": "2026-12-16T18:26:51.593Z"
+        },
+        "timing": {
+          "egressBeforeMs": 96,
+          "egressAfterMs": 86,
+          "webMs": 83,
+          "latencyWallMs": 93,
+          "mihomoLatencyMs": 92,
+          "totalMs": 380
+        },
+        "egressIps": {
+          "before": "172.31.240.21",
+          "after": "172.31.240.21"
+        },
+        "binding": {
+          "leaseId": "f235707e-5249-4253-9749-fc9bbab9410b",
+          "proxyName": "phprobe_node_6",
+          "listenerName": "phprobe_in_6",
+          "listenerPort": 34061,
+          "configVersion": 12
+        },
+        "release": {
+          "leaseId": "f235707e-5249-4253-9749-fc9bbab9410b",
+          "nodeId": "exit-a",
+          "released": true,
+          "closedConnections": 0,
+          "staleConnections": 0,
+          "portQuarantined": false,
+          "configVersion": 13,
+          "error": null
+        },
+        "releaseError": null,
+        "error": null,
+        "records": [
+          {
+            "kind": "egress",
+            "phase": "before",
+            "nodeId": "exit-a",
+            "leaseId": "f235707e-5249-4253-9749-fc9bbab9410b",
+            "probeId": "ph-bccda5f2-2273-4122-a7e1-3b4dd772e0a0",
+            "proxyName": "phprobe_node_6",
+            "listenerPort": 34061,
+            "configVersion": 12,
+            "startedAt": "2026-12-16T18:26:51.412Z",
+            "finishedAt": "2026-12-16T18:26:51.508Z",
+            "durationMs": 96,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.21",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "web",
+            "phase": null,
+            "nodeId": "exit-a",
+            "leaseId": "f235707e-5249-4253-9749-fc9bbab9410b",
+            "probeId": "ph-web-86fb5a8c-5b99-43eb-ae6e-3e2bad3de295",
+            "proxyName": "phprobe_node_6",
+            "listenerPort": 34061,
+            "configVersion": 12,
+            "startedAt": "2026-12-16T18:26:51.508Z",
+            "finishedAt": "2026-12-16T18:26:51.594Z",
+            "durationMs": 83,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "egress",
+            "phase": "after",
+            "nodeId": "exit-a",
+            "leaseId": "f235707e-5249-4253-9749-fc9bbab9410b",
+            "probeId": "ph-43b96a25-26f0-412c-9f96-8b28b68fc13b",
+            "proxyName": "phprobe_node_6",
+            "listenerPort": 34061,
+            "configVersion": 12,
+            "startedAt": "2026-12-16T18:26:51.594Z",
+            "finishedAt": "2026-12-16T18:26:51.680Z",
+            "durationMs": 86,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.21",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "latency",
+            "phase": null,
+            "nodeId": "exit-a",
+            "leaseId": "f235707e-5249-4253-9749-fc9bbab9410b",
+            "probeId": null,
+            "proxyName": "phprobe_node_6",
+            "listenerPort": 34061,
+            "configVersion": 12,
+            "startedAt": "2026-12-16T18:26:51.680Z",
+            "finishedAt": "2026-12-16T18:26:51.776Z",
+            "durationMs": 93,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": null,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": 92,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          }
+        ],
+        "latencyToken": "ph-lat-8f81b662-9c2e-4419-a6ed-833fc0a6a3a7",
+        "groundTruth": [
+          {
+            "probeId": "ph-bccda5f2-2273-4122-a7e1-3b4dd772e0a0",
+            "kind": "egress",
+            "phase": "before",
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/ip",
+                "probe_id": "ph-bccda5f2-2273-4122-a7e1-3b4dd772e0a0",
+                "ts_ms": 1797445611505
+              }
+            ]
+          },
+          {
+            "probeId": "ph-web-86fb5a8c-5b99-43eb-ae6e-3e2bad3de295",
+            "kind": "web",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/gemini",
+                "probe_id": "ph-web-86fb5a8c-5b99-43eb-ae6e-3e2bad3de295",
+                "ts_ms": 1797445611592
+              }
+            ]
+          },
+          {
+            "probeId": "ph-43b96a25-26f0-412c-9f96-8b28b68fc13b",
+            "kind": "egress",
+            "phase": "after",
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/ip",
+                "probe_id": "ph-43b96a25-26f0-412c-9f96-8b28b68fc13b",
+                "ts_ms": 1797445611678
+              }
+            ]
+          },
+          {
+            "probeId": "ph-lat-8f81b662-9c2e-4419-a6ed-833fc0a6a3a7",
+            "kind": "latency",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/delay",
+                "probe_id": "ph-lat-8f81b662-9c2e-4419-a6ed-833fc0a6a3a7",
+                "ts_ms": 1797445611775
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "long_connection": {
+      "binding": {
+        "leaseId": "203c556b-2716-4741-8e8a-52d0b4bc95a0",
+        "nodeId": "exit-a",
+        "proxyName": "phprobe_node_7",
+        "listenerName": "phprobe_in_7",
+        "listenerPort": 45321,
+        "proxyUrl": "http://127.0.0.1:45321",
+        "configVersion": 14,
+        "createdAt": "2026-12-16T18:26:51.841Z"
+      },
+      "tunnelResponse": {
+        "status": 200,
+        "body": {
+          "simulated": true,
+          "exit_ip": "172.31.240.21",
+          "probe_id": "tunnel-1-2f9cc261-abbe-4adc-9e20-4450be9dadab",
+          "server": "ph11-target-stub",
+          "ts_ms": 1797445611936
+        }
+      },
+      "activeConnectionsBeforeRelease": 1,
+      "release": {
+        "leaseId": "203c556b-2716-4741-8e8a-52d0b4bc95a0",
+        "nodeId": "exit-a",
+        "released": true,
+        "closedConnections": 1,
+        "staleConnections": 0,
+        "portQuarantined": false,
+        "configVersion": 15,
+        "error": null
+      },
+      "tunnelClosed": true,
+      "stillMatchingAfterRelease": 0
+    },
+    "late_response": {
+      "lateProbeId": "late-5d88a1b3-db7f-4884-8b7d-bd4c13aa0dc5",
+      "timeoutResult": {
+        "ok": false,
+        "kind": "timeout",
+        "message": "请求超时",
+        "durationMs": 260,
+        "httpStatus": null
+      },
+      "timeoutElapsedMs": 260,
+      "targetEntries": [
+        {
+          "event": "target_request",
+          "peer_ip": "172.31.240.21",
+          "method": "GET",
+          "path": "/stub/ip",
+          "query": "probe_id=late-5d88a1b3-db7f-4884-8b7d-bd4c13aa0dc5&__sim_reply_delay_ms=1000",
+          "probe_id": "late-5d88a1b3-db7f-4884-8b7d-bd4c13aa0dc5",
+          "keep_alive": false,
+          "ts_ms": 1797445612233
+        }
+      ],
+      "bDuringLate": {
+        "nodeId": "exit-b",
+        "attribution": "verified",
+        "unknownReasons": [],
+        "egress": {
+          "state": "observed",
+          "beforeIp": "172.31.240.22",
+          "afterIp": "172.31.240.22",
+          "regionCode": "us"
+        },
+        "latency": {
+          "state": "measured",
+          "ms": 233
+        },
+        "web": {
+          "kind": "restricted",
+          "reason": "region_unsupported",
+          "observedAt": "2026-12-16T18:26:52.880Z"
+        },
+        "timing": {
+          "egressBeforeMs": 227,
+          "egressAfterMs": 233,
+          "webMs": 233,
+          "latencyWallMs": 234,
+          "mihomoLatencyMs": 233,
+          "totalMs": 952
+        },
+        "egressIps": {
+          "before": "172.31.240.22",
+          "after": "172.31.240.22"
+        },
+        "binding": {
+          "leaseId": "e713426b-0fbe-4986-87bc-dd5dd1481444",
+          "proxyName": "phprobe_node_9",
+          "listenerName": "phprobe_in_9",
+          "listenerPort": 42005,
+          "configVersion": 17
+        },
+        "release": {
+          "leaseId": "e713426b-0fbe-4986-87bc-dd5dd1481444",
+          "nodeId": "exit-b",
+          "released": true,
+          "closedConnections": 0,
+          "staleConnections": 0,
+          "portQuarantined": false,
+          "configVersion": 18,
+          "error": null
+        },
+        "releaseError": null,
+        "error": null,
+        "records": [
+          {
+            "kind": "egress",
+            "phase": "before",
+            "nodeId": "exit-b",
+            "leaseId": "e713426b-0fbe-4986-87bc-dd5dd1481444",
+            "probeId": "ph-3c21ff17-dff1-4b3a-a2f1-f2154b887764",
+            "proxyName": "phprobe_node_9",
+            "listenerPort": 42005,
+            "configVersion": 17,
+            "startedAt": "2026-12-16T18:26:52.419Z",
+            "finishedAt": "2026-12-16T18:26:52.646Z",
+            "durationMs": 227,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.22",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "web",
+            "phase": null,
+            "nodeId": "exit-b",
+            "leaseId": "e713426b-0fbe-4986-87bc-dd5dd1481444",
+            "probeId": "ph-web-ad772afe-50ae-4b84-821a-8cbcdaf8a119",
+            "proxyName": "phprobe_node_9",
+            "listenerPort": 42005,
+            "configVersion": 17,
+            "startedAt": "2026-12-16T18:26:52.646Z",
+            "finishedAt": "2026-12-16T18:26:52.881Z",
+            "durationMs": 233,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "egress",
+            "phase": "after",
+            "nodeId": "exit-b",
+            "leaseId": "e713426b-0fbe-4986-87bc-dd5dd1481444",
+            "probeId": "ph-2badde2c-9e45-4ea7-bf73-676f53d5f54e",
+            "proxyName": "phprobe_node_9",
+            "listenerPort": 42005,
+            "configVersion": 17,
+            "startedAt": "2026-12-16T18:26:52.881Z",
+            "finishedAt": "2026-12-16T18:26:53.114Z",
+            "durationMs": 233,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.22",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "latency",
+            "phase": null,
+            "nodeId": "exit-b",
+            "leaseId": "e713426b-0fbe-4986-87bc-dd5dd1481444",
+            "probeId": null,
+            "proxyName": "phprobe_node_9",
+            "listenerPort": 42005,
+            "configVersion": 17,
+            "startedAt": "2026-12-16T18:26:53.114Z",
+            "finishedAt": "2026-12-16T18:26:53.352Z",
+            "durationMs": 234,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": null,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": 233,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          }
+        ],
+        "latencyToken": "ph-lat-1988ac97-ff7b-40c7-ae2e-a61a33025a76",
+        "groundTruth": [
+          {
+            "probeId": "ph-3c21ff17-dff1-4b3a-a2f1-f2154b887764",
+            "kind": "egress",
+            "phase": "before",
+            "expectedPeerIp": "172.31.240.22",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.22",
+                "path": "/stub/ip",
+                "probe_id": "ph-3c21ff17-dff1-4b3a-a2f1-f2154b887764",
+                "ts_ms": 1797445612645
+              }
+            ]
+          },
+          {
+            "probeId": "ph-web-ad772afe-50ae-4b84-821a-8cbcdaf8a119",
+            "kind": "web",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.22",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.22",
+                "path": "/stub/gemini",
+                "probe_id": "ph-web-ad772afe-50ae-4b84-821a-8cbcdaf8a119",
+                "ts_ms": 1797445612879
+              }
+            ]
+          },
+          {
+            "probeId": "ph-2badde2c-9e45-4ea7-bf73-676f53d5f54e",
+            "kind": "egress",
+            "phase": "after",
+            "expectedPeerIp": "172.31.240.22",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.22",
+                "path": "/stub/ip",
+                "probe_id": "ph-2badde2c-9e45-4ea7-bf73-676f53d5f54e",
+                "ts_ms": 1797445613111
+              }
+            ]
+          },
+          {
+            "probeId": "ph-lat-1988ac97-ff7b-40c7-ae2e-a61a33025a76",
+            "kind": "latency",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.22",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.22",
+                "path": "/stub/delay",
+                "probe_id": "ph-lat-1988ac97-ff7b-40c7-ae2e-a61a33025a76",
+                "ts_ms": 1797445613349
+              }
+            ]
+          }
+        ]
+      },
+      "lateRelease": {
+        "leaseId": "ae25b928-42cd-4f6f-8873-6ac6e8aad4b4",
+        "nodeId": "exit-a",
+        "released": true,
+        "closedConnections": 0,
+        "staleConnections": 0,
+        "portQuarantined": false,
+        "configVersion": 19,
+        "error": null
+      }
+    },
+    "dns_change": {
+      "steps": [
+        {
+          "label": "a",
+          "probeId": "dyn-a-f5d49dcd-f8cf-4ced-9639-527fd48cfdd3",
+          "exitIp": "172.31.240.21"
+        },
+        {
+          "label": "b",
+          "probeId": "dyn-b-6aac9d59-1267-486e-a91a-ec1bf9509509",
+          "exitIp": "172.31.240.22"
+        },
+        {
+          "label": "private",
+          "probeId": "dyn-private-4701416a-dbc7-4854-8e8e-67d5e4dde37d",
+          "targetEntries": 0
+        },
+        {
+          "label": "mixed",
+          "probeId": "dyn-mixed-fbee3039-2021-4a85-97f2-1287a1139c87",
+          "targetEntries": 0
+        },
+        {
+          "label": "recover",
+          "probeId": "dyn-recover-1b25abfc-9c58-4ec4-be0d-4fcea99210df",
+          "exitIp": "172.31.240.21"
+        }
+      ],
+      "targetEntries": [
+        {
+          "event": "target_request",
+          "peer_ip": "172.31.240.21",
+          "method": "GET",
+          "path": "/stub/ip",
+          "query": "probe_id=dyn-a-f5d49dcd-f8cf-4ced-9639-527fd48cfdd3",
+          "probe_id": "dyn-a-f5d49dcd-f8cf-4ced-9639-527fd48cfdd3",
+          "keep_alive": false,
+          "ts_ms": 1797445614559
+        },
+        {
+          "event": "target_request",
+          "peer_ip": "172.31.240.22",
+          "method": "GET",
+          "path": "/stub/ip",
+          "query": "probe_id=dyn-b-6aac9d59-1267-486e-a91a-ec1bf9509509",
+          "probe_id": "dyn-b-6aac9d59-1267-486e-a91a-ec1bf9509509",
+          "keep_alive": false,
+          "ts_ms": 1797445614793
+        },
+        {
+          "event": "target_request",
+          "peer_ip": "172.31.240.21",
+          "method": "GET",
+          "path": "/stub/ip",
+          "query": "probe_id=dyn-recover-1b25abfc-9c58-4ec4-be0d-4fcea99210df",
+          "probe_id": "dyn-recover-1b25abfc-9c58-4ec4-be0d-4fcea99210df",
+          "keep_alive": false,
+          "ts_ms": 1797445614882
+        }
+      ],
+      "resolverCallsForDyn": [
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "172.31.240.21"
+          ],
+          "at": "2026-12-16T18:26:54.464Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "172.31.240.21"
+          ],
+          "at": "2026-12-16T18:26:54.470Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "172.31.240.21"
+          ],
+          "at": "2026-12-16T18:26:54.470Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "172.31.240.22"
+          ],
+          "at": "2026-12-16T18:26:54.560Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "172.31.240.22"
+          ],
+          "at": "2026-12-16T18:26:54.561Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "10.0.0.5"
+          ],
+          "at": "2026-12-16T18:26:54.794Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "10.0.0.5"
+          ],
+          "at": "2026-12-16T18:26:54.794Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "10.0.0.5"
+          ],
+          "at": "2026-12-16T18:26:54.794Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "10.0.0.5"
+          ],
+          "at": "2026-12-16T18:26:54.794Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "172.31.240.21",
+            "fd00:240::99"
+          ],
+          "at": "2026-12-16T18:26:54.795Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "172.31.240.21",
+            "fd00:240::99"
+          ],
+          "at": "2026-12-16T18:26:54.795Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "172.31.240.21",
+            "fd00:240::99"
+          ],
+          "at": "2026-12-16T18:26:54.795Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "172.31.240.21",
+            "fd00:240::99"
+          ],
+          "at": "2026-12-16T18:26:54.795Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "172.31.240.21"
+          ],
+          "at": "2026-12-16T18:26:54.796Z"
+        },
+        {
+          "hostname": "dyn.lab",
+          "addresses": [
+            "172.31.240.21"
+          ],
+          "at": "2026-12-16T18:26:54.796Z"
+        }
+      ],
+      "release": {
+        "leaseId": "759c3f7c-61c9-439f-8085-263124464c1a",
+        "nodeId": "dyn-node",
+        "released": true,
+        "closedConnections": 0,
+        "staleConnections": 0,
+        "portQuarantined": false,
+        "configVersion": 21,
+        "error": null
+      }
+    },
+    "dual_stack": {
+      "aaaaOnly": {
+        "binding": {
+          "leaseId": "b07c9865-f7f7-46df-8fd2-e4361884aaba",
+          "nodeId": "aaaa-node",
+          "proxyName": "phprobe_node_11",
+          "listenerName": "phprobe_in_11",
+          "listenerPort": 37533,
+          "proxyUrl": "http://127.0.0.1:37533",
+          "configVersion": 22,
+          "createdAt": "2026-12-16T18:26:54.939Z"
+        },
+        "response": {
+          "simulated": true,
+          "exit_ip": "172.31.240.21",
+          "probe_id": "aaaa-cf294a95-4baa-444c-af5d-c5550e289c16",
+          "server": "ph11-target-stub",
+          "ts_ms": 1797445615035
+        },
+        "upstreamEntries": [
+          {
+            "event": "upstream_request",
+            "client_ip": "fd00:240::30",
+            "client_port": 47858,
+            "method": "GET",
+            "target": "172.31.240.10:8080",
+            "path": "/stub/ip",
+            "probe_id": "aaaa-cf294a95-4baa-444c-af5d-c5550e289c16",
+            "ts_ms": 1797445615034,
+            "node": "a"
+          }
+        ],
+        "release": {
+          "leaseId": "b07c9865-f7f7-46df-8fd2-e4361884aaba",
+          "nodeId": "aaaa-node",
+          "released": true,
+          "closedConnections": 0,
+          "staleConnections": 0,
+          "portQuarantined": false,
+          "configVersion": 23,
+          "error": null
+        }
+      },
+      "mixedAcquireError": {
+        "code": "target_blocked",
+        "reason": "private",
+        "message": "节点服务器地址不在允许的公网范围内"
+      }
+    },
+    "dual_stack_ipv6_off": {
+      "version": "v1.19.34",
+      "result": {
+        "status": 502
+      },
+      "targetEntries": 0,
+      "release": {
+        "leaseId": "9850cfa5-d17a-4b44-95f4-c7b24547624a",
+        "nodeId": "aaaa-node-v4",
+        "released": true,
+        "closedConnections": 0,
+        "staleConnections": 0,
+        "portQuarantined": false,
+        "configVersion": 3,
+        "error": null
+      }
+    },
+    "policy_loss": {
+      "directVerify": {
+        "ok": false,
+        "reason": "policy_lost",
+        "detail": "Mihomo 兜底规则不是 MATCH,REJECT；Mihomo 存在指向上游 DIRECT 的规则"
+      },
+      "directRelease": {
+        "leaseId": "222a47e1-c0ff-42f8-bdbf-1e82cce92fe3",
+        "nodeId": "exit-a",
+        "released": true,
+        "closedConnections": 0,
+        "staleConnections": 0,
+        "portQuarantined": false,
+        "configVersion": 25,
+        "error": null
+      },
+      "removeVerify": {
+        "ok": false,
+        "reason": "proxy_missing",
+        "detail": "节点代理 phprobe_node_13 不存在"
+      },
+      "afterRemove": {
+        "result": {
+          "ok": false,
+          "kind": "network",
+          "message": "代理请求失败：connect ECONNREFUSED 127.0.0.1:43991",
+          "durationMs": 1,
+          "httpStatus": null
+        },
+        "targetEntries": 0
+      },
+      "removeRelease": {
+        "leaseId": "9f4a05ad-8172-4219-87b9-821bbec08b17",
+        "nodeId": "exit-a",
+        "released": true,
+        "closedConnections": 0,
+        "staleConnections": 0,
+        "portQuarantined": false,
+        "configVersion": 27,
+        "error": null
+      },
+      "duringProbe": {
+        "webReloadTriggered": true,
+        "webSignalAborted": true,
+        "webAbortedObserved": true,
+        "result": {
+          "nodeId": "exit-a",
+          "attribution": "unknown",
+          "unknownReasons": [
+            "proxy_missing: 节点代理 phprobe_node_14 不存在",
+            "after:binding_lost"
+          ],
+          "egress": {
+            "state": "unverifiable"
+          },
+          "latency": {
+            "state": "failed"
+          },
+          "web": {
+            "kind": "unknown",
+            "reason": "load_failed",
+            "observedAt": "2026-12-16T18:26:55.674Z"
+          },
+          "timing": {
+            "egressBeforeMs": 85,
+            "egressAfterMs": null,
+            "webMs": 224,
+            "latencyWallMs": null,
+            "mihomoLatencyMs": null,
+            "totalMs": 427
+          },
+          "egressIps": {
+            "before": "172.31.240.21",
+            "after": null
+          },
+          "binding": {
+            "leaseId": "e9041c7f-6266-47bd-b0ce-369962884595",
+            "proxyName": "phprobe_node_14",
+            "listenerName": "phprobe_in_14",
+            "listenerPort": 35971,
+            "configVersion": 28
+          },
+          "release": {
+            "leaseId": "e9041c7f-6266-47bd-b0ce-369962884595",
+            "nodeId": "exit-a",
+            "released": true,
+            "closedConnections": 1,
+            "staleConnections": 0,
+            "portQuarantined": false,
+            "configVersion": 29,
+            "error": null
+          },
+          "releaseError": null,
+          "error": null,
+          "records": [
+            {
+              "kind": "egress",
+              "phase": "before",
+              "nodeId": "exit-a",
+              "leaseId": "e9041c7f-6266-47bd-b0ce-369962884595",
+              "probeId": "ph-f8e364c1-7545-4583-8edd-7789d7cca717",
+              "proxyName": "phprobe_node_14",
+              "listenerPort": 35971,
+              "configVersion": 28,
+              "startedAt": "2026-12-16T18:26:55.253Z",
+              "finishedAt": "2026-12-16T18:26:55.338Z",
+              "durationMs": 85,
+              "attribution": "verified",
+              "unknownReasons": [],
+              "httpStatus": 200,
+              "exitIp": "172.31.240.21",
+              "probeIdEchoed": true,
+              "measuredDelayMs": null,
+              "error": null,
+              "attempts": 1,
+              "previousProbeIds": []
+            },
+            {
+              "kind": "web",
+              "phase": null,
+              "nodeId": "exit-a",
+              "leaseId": "e9041c7f-6266-47bd-b0ce-369962884595",
+              "probeId": "ph-web-7ef558ad-7646-465e-898f-934cd58a9859",
+              "proxyName": "phprobe_node_14",
+              "listenerPort": 35971,
+              "configVersion": 28,
+              "startedAt": "2026-12-16T18:26:55.338Z",
+              "finishedAt": "2026-12-16T18:26:55.563Z",
+              "durationMs": 224,
+              "attribution": "unknown",
+              "unknownReasons": [
+                "after:binding_lost",
+                "proxy_missing: 节点代理 phprobe_node_14 不存在"
+              ],
+              "httpStatus": null,
+              "exitIp": null,
+              "probeIdEchoed": null,
+              "measuredDelayMs": null,
+              "error": "proxy_missing: 节点代理 phprobe_node_14 不存在",
+              "attempts": 1,
+              "previousProbeIds": []
+            }
+          ],
+          "latencyToken": "ph-lat-af418d93-2584-4520-8958-aee62287c6cd",
+          "groundTruth": [
+            {
+              "probeId": "ph-f8e364c1-7545-4583-8edd-7789d7cca717",
+              "kind": "egress",
+              "phase": "before",
+              "expectedPeerIp": "172.31.240.21",
+              "matched": true,
+              "entries": [
+                {
+                  "peer_ip": "172.31.240.21",
+                  "path": "/stub/ip",
+                  "probe_id": "ph-f8e364c1-7545-4583-8edd-7789d7cca717",
+                  "ts_ms": 1797445615336
+                }
+              ]
+            },
+            {
+              "probeId": "ph-web-7ef558ad-7646-465e-898f-934cd58a9859",
+              "kind": "web",
+              "phase": null,
+              "expectedPeerIp": "172.31.240.21",
+              "matched": true,
+              "entries": [
+                {
+                  "peer_ip": "172.31.240.21",
+                  "path": "/stub/gemini",
+                  "probe_id": "ph-web-7ef558ad-7646-465e-898f-934cd58a9859",
+                  "ts_ms": 1797445615422
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "recovery": {
+        "nodeId": "exit-a",
+        "attribution": "verified",
+        "unknownReasons": [],
+        "egress": {
+          "state": "observed",
+          "beforeIp": "172.31.240.21",
+          "afterIp": "172.31.240.21",
+          "regionCode": "jp"
+        },
+        "latency": {
+          "state": "measured",
+          "ms": 103
+        },
+        "web": {
+          "kind": "accessible",
+          "reason": null,
+          "observedAt": "2026-12-16T18:26:56.928Z"
+        },
+        "timing": {
+          "egressBeforeMs": 121,
+          "egressAfterMs": 97,
+          "webMs": 112,
+          "latencyWallMs": 104,
+          "mihomoLatencyMs": 103,
+          "totalMs": 459
+        },
+        "egressIps": {
+          "before": "172.31.240.21",
+          "after": "172.31.240.21"
+        },
+        "binding": {
+          "leaseId": "43c6043d-40ac-4ad0-8582-a4fb14a25371",
+          "proxyName": "phprobe_node_15",
+          "listenerName": "phprobe_in_15",
+          "listenerPort": 46879,
+          "configVersion": 30
+        },
+        "release": {
+          "leaseId": "43c6043d-40ac-4ad0-8582-a4fb14a25371",
+          "nodeId": "exit-a",
+          "released": true,
+          "closedConnections": 0,
+          "staleConnections": 0,
+          "portQuarantined": false,
+          "configVersion": 31,
+          "error": null
+        },
+        "releaseError": null,
+        "error": null,
+        "records": [
+          {
+            "kind": "egress",
+            "phase": "before",
+            "nodeId": "exit-a",
+            "leaseId": "43c6043d-40ac-4ad0-8582-a4fb14a25371",
+            "probeId": "ph-07a13d7b-b8c5-45cb-911a-0a3f243e5368",
+            "proxyName": "phprobe_node_15",
+            "listenerPort": 46879,
+            "configVersion": 30,
+            "startedAt": "2026-12-16T18:26:56.694Z",
+            "finishedAt": "2026-12-16T18:26:56.815Z",
+            "durationMs": 121,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.21",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "web",
+            "phase": null,
+            "nodeId": "exit-a",
+            "leaseId": "43c6043d-40ac-4ad0-8582-a4fb14a25371",
+            "probeId": "ph-web-662dcb60-a07d-4224-8b6c-1b3d55d5681a",
+            "proxyName": "phprobe_node_15",
+            "listenerPort": 46879,
+            "configVersion": 30,
+            "startedAt": "2026-12-16T18:26:56.815Z",
+            "finishedAt": "2026-12-16T18:26:56.929Z",
+            "durationMs": 112,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "egress",
+            "phase": "after",
+            "nodeId": "exit-a",
+            "leaseId": "43c6043d-40ac-4ad0-8582-a4fb14a25371",
+            "probeId": "ph-3c19bec7-00ab-4cbc-8ce5-fecbcaf263d4",
+            "proxyName": "phprobe_node_15",
+            "listenerPort": 46879,
+            "configVersion": 30,
+            "startedAt": "2026-12-16T18:26:56.929Z",
+            "finishedAt": "2026-12-16T18:26:57.026Z",
+            "durationMs": 97,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": 200,
+            "exitIp": "172.31.240.21",
+            "probeIdEchoed": true,
+            "measuredDelayMs": null,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          },
+          {
+            "kind": "latency",
+            "phase": null,
+            "nodeId": "exit-a",
+            "leaseId": "43c6043d-40ac-4ad0-8582-a4fb14a25371",
+            "probeId": null,
+            "proxyName": "phprobe_node_15",
+            "listenerPort": 46879,
+            "configVersion": 30,
+            "startedAt": "2026-12-16T18:26:57.026Z",
+            "finishedAt": "2026-12-16T18:26:57.135Z",
+            "durationMs": 104,
+            "attribution": "verified",
+            "unknownReasons": [],
+            "httpStatus": null,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": 103,
+            "error": null,
+            "attempts": 1,
+            "previousProbeIds": []
+          }
+        ],
+        "latencyToken": "ph-lat-1f29cc20-418a-4a3f-b08d-da82526aff16",
+        "groundTruth": [
+          {
+            "probeId": "ph-07a13d7b-b8c5-45cb-911a-0a3f243e5368",
+            "kind": "egress",
+            "phase": "before",
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/ip",
+                "probe_id": "ph-07a13d7b-b8c5-45cb-911a-0a3f243e5368",
+                "ts_ms": 1797445616806
+              }
+            ]
+          },
+          {
+            "probeId": "ph-web-662dcb60-a07d-4224-8b6c-1b3d55d5681a",
+            "kind": "web",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/gemini",
+                "probe_id": "ph-web-662dcb60-a07d-4224-8b6c-1b3d55d5681a",
+                "ts_ms": 1797445616920
+              }
+            ]
+          },
+          {
+            "probeId": "ph-3c19bec7-00ab-4cbc-8ce5-fecbcaf263d4",
+            "kind": "egress",
+            "phase": "after",
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/ip",
+                "probe_id": "ph-3c19bec7-00ab-4cbc-8ce5-fecbcaf263d4",
+                "ts_ms": 1797445617019
+              }
+            ]
+          },
+          {
+            "probeId": "ph-lat-1f29cc20-418a-4a3f-b08d-da82526aff16",
+            "kind": "latency",
+            "phase": null,
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": [
+              {
+                "peer_ip": "172.31.240.21",
+                "path": "/stub/delay",
+                "probe_id": "ph-lat-1f29cc20-418a-4a3f-b08d-da82526aff16",
+                "ts_ms": 1797445617124
+              }
+            ]
+          }
+        ]
+      },
+      "deadNode": {
+        "nodeId": "dead-node",
+        "attribution": "unknown",
+        "unknownReasons": [
+          "egress_before_unverified",
+          "http_502"
+        ],
+        "egress": {
+          "state": "unverifiable"
+        },
+        "latency": {
+          "state": "failed"
+        },
+        "web": {
+          "kind": "unknown",
+          "reason": "load_failed",
+          "observedAt": "2026-12-16T18:27:00.660Z"
+        },
+        "timing": {
+          "egressBeforeMs": 3451,
+          "egressAfterMs": null,
+          "webMs": null,
+          "latencyWallMs": null,
+          "mihomoLatencyMs": null,
+          "totalMs": 3469
+        },
+        "egressIps": {
+          "before": null,
+          "after": null
+        },
+        "binding": {
+          "leaseId": "51a91492-8221-45d4-9ccb-b502655aa0e7",
+          "proxyName": "phprobe_node_16",
+          "listenerName": "phprobe_in_16",
+          "listenerPort": 41609,
+          "configVersion": 32
+        },
+        "release": {
+          "leaseId": "51a91492-8221-45d4-9ccb-b502655aa0e7",
+          "nodeId": "dead-node",
+          "released": true,
+          "closedConnections": 0,
+          "staleConnections": 0,
+          "portQuarantined": false,
+          "configVersion": 33,
+          "error": null
+        },
+        "releaseError": null,
+        "error": null,
+        "records": [
+          {
+            "kind": "egress",
+            "phase": "before",
+            "nodeId": "dead-node",
+            "leaseId": "51a91492-8221-45d4-9ccb-b502655aa0e7",
+            "probeId": "ph-536b8806-a3e6-429a-a503-9e7fa1b5fa7e",
+            "proxyName": "phprobe_node_16",
+            "listenerPort": 41609,
+            "configVersion": 32,
+            "startedAt": "2026-12-16T18:26:57.202Z",
+            "finishedAt": "2026-12-16T18:27:00.653Z",
+            "durationMs": 3451,
+            "attribution": "unknown",
+            "unknownReasons": [
+              "http_502"
+            ],
+            "httpStatus": 502,
+            "exitIp": null,
+            "probeIdEchoed": null,
+            "measuredDelayMs": null,
+            "error": "出口查询返回 HTTP 502",
+            "attempts": 1,
+            "previousProbeIds": []
+          }
+        ],
+        "latencyToken": "ph-lat-2678fd4c-8101-4b69-a995-e28b8033000c",
+        "groundTruth": [
+          {
+            "probeId": "ph-536b8806-a3e6-429a-a503-9e7fa1b5fa7e",
+            "kind": "egress",
+            "phase": "before",
+            "expectedPeerIp": "172.31.240.21",
+            "matched": true,
+            "entries": []
+          }
+        ]
+      },
+      "deadTargetEntries": 0
+    }
+  },
+  "checks": [
+    {
+      "name": "Mihomo 内核启动并读取版本",
+      "ok": true,
+      "detail": "{\"version\":\"v1.19.34\"}"
+    },
+    {
+      "name": "控制接口使用回环地址",
+      "ok": true,
+      "detail": "127.0.0.1:39513"
+    },
+    {
+      "name": "DNS 守卫使用回环地址",
+      "ok": true,
+      "detail": "udp://127.0.0.1:39450"
+    },
+    {
+      "name": "控制接口无密钥请求被拒绝（401）",
+      "ok": true,
+      "detail": "{\"status\":401}"
+    },
+    {
+      "name": "控制接口携带密钥可访问",
+      "ok": true,
+      "detail": "{\"version\":\"v1.19.34\",\"meta\":true}"
+    },
+    {
+      "name": "隔离握手期间绑定仍有效",
+      "ok": true,
+      "detail": "{\"ok\":true}"
+    },
+    {
+      "name": "隔离握手绑定释放成功",
+      "ok": true,
+      "detail": "{\"leaseId\":\"8679b1ad-3830-4170-8f4a-c17f089f3ecc\",\"nodeId\":\"held-a\",\"released\":true,\"closedConnections\":0,\"staleConnections\":0,\"portQuarantined\":false,\"configVersion\":3,\"error\":null}"
+    },
+    {
+      "name": "隔离握手报告已生成",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "容器未发布任何端口（docker port 为空）",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "同网其他容器无法访问控制/DNS/探测监听端口",
+      "ok": true,
+      "detail": "[{\"target\":\"172.31.240.30\",\"port\":39513,\"result\":\"refused\"},{\"target\":\"172.31.240.30\",\"port\":39450,\"result\":\"refused\"},{\"target\":\"172.31.240.30\",\"port\":39489,\"result\":\"refused\"}]"
+    },
+    {
+      "name": "探测监听与控制/DNS 仅绑定回环地址",
+      "ok": true,
+      "detail": "[{\"proto\":\"tcp\",\"localHex\":\"0100007F:9A41\",\"port\":39489,\"state\":\"0A\",\"raw\":\"1: 0100007F:9A41 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 24946 1 00000000e2049dc6 100 0 0 10 0\"},{\"proto\":\"tcp\",\"localHex\":\"0100007F:9A59\",\"port\":39513,\"state\":\"0A\",\"raw\":\"2: 0100007F:9A59 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 27763 1 00000000d4d3c5e2 100 0 0 10 0\"},{\"proto\":\"tcp\",\"localHex\":\"0100007F:9A1A\",\"port\":39450,\"state\":\"0A\",\"raw\":\"3: 0100007F:9A1A 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 19262 1 00000000bb3ca779 100 0 0 10 0\"},{\"proto\":\"udp\",\"localHex\":\"0100007F:9A1A\",\"port\":39450,\"state\":\"07\",\"raw\":\"1420: 0100007F:9A1A 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 19261 2 000000008d268785 0\"}]"
+    },
+    {
+      "name": "交错 A 归属已验证",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "交错 A 出口 IP 匹配",
+      "ok": true,
+      "detail": "{\"state\":\"observed\",\"beforeIp\":\"172.31.240.21\",\"afterIp\":\"172.31.240.21\",\"regionCode\":\"jp\"}"
+    },
+    {
+      "name": "交错 A 页面判定 accessible",
+      "ok": true,
+      "detail": "{\"kind\":\"accessible\",\"reason\":null,\"observedAt\":\"2026-12-16T18:26:49.180Z\"}"
+    },
+    {
+      "name": "交错 A Mihomo 延迟已测量且高于出口基础延迟",
+      "ok": true,
+      "detail": "{\"state\":\"measured\",\"ms\":86}"
+    },
+    {
+      "name": "交错 A 真值日志一致",
+      "ok": true,
+      "detail": "[{\"probeId\":\"ph-4e329a2e-0ae7-43eb-9e63-3867a69e2fad\",\"kind\":\"egress\",\"phase\":\"before\",\"expectedPeerIp\":\"172.31.240.21\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.21\",\"path\":\"/stub/ip\",\"probe_id\":\"ph-4e329a2e-0ae7-43eb-9e63-3867a69e2fad\",\"ts_ms\":1797445609088}]},{\"probeId\":\"ph-web-ed945c54-3af9-4f8d-a1c1-4a4f801d8b47\",\"kind\":\"web\",\"phase\":null,\"expectedPeerIp\":\"172.31.240.21\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.21\",\"path\":\"/stub/gemini\",\"probe_id\":\"ph-web-ed945c54-3af9-4f8d-a1c1-4a4f801d8b47\",\"ts_ms\":1797445609179}]},{\"probeId\":\"ph-f9c83ef1-5808-4e96-924b-ea4c01a9c419\",\"kind\":\"egress\",\"phase\":\"after\",\"expectedPeerIp\":\"172.31.240.21\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.21\",\"path\":\"/stub/ip\",\"probe_id\":\"ph-f9c83ef1-5808-4e96-924b-ea4c01a9c419\",\"ts_ms\":1797445609276}]},{\"probeId\":\"ph-lat-5986bbb5-abeb-40f5-a448-b68767017851\",\"kind\":\"latency\",\"phase\":null,\"expectedPeerIp\":\"172.31.240.21\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.21\",\"path\":\"/stub/delay\",\"probe_id\":\"ph-lat-5986bbb5-abeb-40f5-a448-b68767017851\",\"ts_ms\":1797445609366}]}]"
+    },
+    {
+      "name": "交错 A 计时字段分开记录",
+      "ok": true,
+      "detail": "{\"egressBeforeMs\":109,\"egressAfterMs\":97,\"webMs\":87,\"latencyWallMs\":87,\"mihomoLatencyMs\":86,\"totalMs\":404}"
+    },
+    {
+      "name": "交错 B 归属已验证",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "交错 B 出口 IP 匹配",
+      "ok": true,
+      "detail": "{\"state\":\"observed\",\"beforeIp\":\"172.31.240.22\",\"afterIp\":\"172.31.240.22\",\"regionCode\":\"us\"}"
+    },
+    {
+      "name": "交错 B 页面判定 restricted",
+      "ok": true,
+      "detail": "{\"kind\":\"restricted\",\"reason\":\"region_unsupported\",\"observedAt\":\"2026-12-16T18:26:49.456Z\"}"
+    },
+    {
+      "name": "交错 B Mihomo 延迟已测量且高于出口基础延迟",
+      "ok": true,
+      "detail": "{\"state\":\"measured\",\"ms\":223}"
+    },
+    {
+      "name": "交错 B 真值日志一致",
+      "ok": true,
+      "detail": "[{\"probeId\":\"ph-6bdb615f-503b-4ddf-ac14-c830d9e4612f\",\"kind\":\"egress\",\"phase\":\"before\",\"expectedPeerIp\":\"172.31.240.22\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.22\",\"path\":\"/stub/ip\",\"probe_id\":\"ph-6bdb615f-503b-4ddf-ac14-c830d9e4612f\",\"ts_ms\":1797445609227}]},{\"probeId\":\"ph-web-8af6cb5d-2fb1-48b3-82a3-9efd665fa5df\",\"kind\":\"web\",\"phase\":null,\"expectedPeerIp\":\"172.31.240.22\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.22\",\"path\":\"/stub/gemini\",\"probe_id\":\"ph-web-8af6cb5d-2fb1-48b3-82a3-9efd665fa5df\",\"ts_ms\":1797445609455}]},{\"probeId\":\"ph-e3540279-79e1-4464-8288-813ab6d035c1\",\"kind\":\"egress\",\"phase\":\"after\",\"expectedPeerIp\":\"172.31.240.22\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.22\",\"path\":\"/stub/ip\",\"probe_id\":\"ph-e3540279-79e1-4464-8288-813ab6d035c1\",\"ts_ms\":1797445609687}]},{\"probeId\":\"ph-lat-fafb2467-918f-477b-93ee-6ffd35eae8b6\",\"kind\":\"latency\",\"phase\":null,\"expectedPeerIp\":\"172.31.240.22\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.22\",\"path\":\"/stub/delay\",\"probe_id\":\"ph-lat-fafb2467-918f-477b-93ee-6ffd35eae8b6\",\"ts_ms\":1797445609913}]}]"
+    },
+    {
+      "name": "交错 B 计时字段分开记录",
+      "ok": true,
+      "detail": "{\"egressBeforeMs\":238,\"egressAfterMs\":232,\"webMs\":225,\"latencyWallMs\":224,\"mihomoLatencyMs\":223,\"totalMs\":947}"
+    },
+    {
+      "name": "交错 A/B 使用不同监听器与不同代理名",
+      "ok": true,
+      "detail": "{\"a\":{\"leaseId\":\"b8fa8030-524e-4615-9fb2-92e84a5edf4a\",\"proxyName\":\"phprobe_node_2\",\"listenerName\":\"phprobe_in_2\",\"listenerPort\":39445,\"configVersion\":4},\"b\":{\"leaseId\":\"703881f1-6a59-41c3-ac8e-f274810c21e2\",\"proxyName\":\"phprobe_node_3\",\"listenerName\":\"phprobe_in_3\",\"listenerPort\":37987,\"configVersion\":5}}"
+    },
+    {
+      "name": "串行 A→B→A 出口序列正确",
+      "ok": true,
+      "detail": "[{\"state\":\"observed\",\"beforeIp\":\"172.31.240.21\",\"afterIp\":\"172.31.240.21\",\"regionCode\":\"jp\"},{\"state\":\"observed\",\"beforeIp\":\"172.31.240.22\",\"afterIp\":\"172.31.240.22\",\"regionCode\":\"us\"},{\"state\":\"observed\",\"beforeIp\":\"172.31.240.21\",\"afterIp\":\"172.31.240.21\",\"regionCode\":\"jp\"}]"
+    },
+    {
+      "name": "串行 A→B→A 页面判定正确（A 可访问 / B 受限 / A 可访问）",
+      "ok": true,
+      "detail": "[{\"kind\":\"accessible\",\"reason\":null,\"observedAt\":\"2026-12-16T18:26:50.161Z\"},{\"kind\":\"restricted\",\"reason\":\"region_unsupported\",\"observedAt\":\"2026-12-16T18:26:50.875Z\"},{\"kind\":\"accessible\",\"reason\":null,\"observedAt\":\"2026-12-16T18:26:51.593Z\"}]"
+    },
+    {
+      "name": "串行 A→B→A 每次探测使用独立 probe_id",
+      "ok": true,
+      "detail": "{\"count\":9,\"unique\":9}"
+    },
+    {
+      "name": "串行 A→B→A 真值日志全部一致",
+      "ok": true,
+      "detail": "[[{\"probeId\":\"ph-8950dcaf-fa64-4048-918e-5b0df2258171\",\"kind\":\"egress\",\"phase\":\"before\",\"expectedPeerIp\":\"172.31.240.21\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.21\",\"path\":\"/stub/ip\",\"probe_id\":\"ph-8950dcaf-fa64-4048-918e-5b0df2258171\",\"ts_ms\":1797445610071}]},{\"probeId\":\"ph-web-55ed32b2-67a0-4828-8c2d-db56b8f2c3c7\",\"kind\":\"web\",\"phase\":null,\"expectedPeerIp\":\"172.31.240.21\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.21\",\"path\":\"/stub/gemini\",\"probe_id\":\"ph-web-55ed32b2-67a0-4828-8c2d-db56b8f2c3c7\",\"ts_ms\":1797445610160}]},{\"probeId\":\"ph-49a030bf-026f-4738-ae72-d9628eedce1a\",\"kind\":\"egress\",\"phase\":\"after\",\"expectedPeerIp\":\"172.31.240.21\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.21\",\"path\":\"/stub/ip\",\"probe_id\":\"ph-49a030bf-026f-4738-ae72-d9628eedce1a\",\"ts_ms\":1797445610254}]},{\"probeId\":\"ph-lat-ac3271e4-ec15-4270-a5c0-98def42f89fb\",\"kind\":\"latency\",\"phase\":null,\"expectedPeerIp\":\"172.31.240.21\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.21\",\"path\":\"/stub/delay\",\"probe_id\":\"ph-lat-ac3271e4-ec15-4270-a5c0-98def42f89fb\",\"ts_ms\":1797445610348}]}],[{\"probeId\":\"ph-5b099415-a175-4db1-83ec-2f6199ffa9ef\",\"kind\":\"egress\",\"phase\":\"before\",\"expectedPeerIp\":\"172.31.240.22\",\"matched\":true,\"entries\":[{\"peer_ip\":\"172.31.240.22\",\"path\":\"/stub/ip\",\"probe_id\":\"ph-5b099415-a175-4db1-83ec-2f6199ffa9ef\",\"ts_ms\":1797445610642}]},{\"probeId\":\"ph-web-79cf674a-9e01-4c8f-a590-d86548ce0887\",\"kind\":\"web\",\"phase\":null,\"expectedPeerIp\":\"172.31.240.22\",\"matched\":true,\"entries\":[{\""
+    },
+    {
+      "name": "长连接测试获取 A 绑定",
+      "ok": true,
+      "detail": "{\"leaseId\":\"203c556b-2716-4741-8e8a-52d0b4bc95a0\",\"nodeId\":\"exit-a\",\"proxyName\":\"phprobe_node_7\",\"listenerName\":\"phprobe_in_7\",\"listenerPort\":45321,\"proxyUrl\":\"http://127.0.0.1:45321\",\"configVersion\":14,\"createdAt\":\"2026-12-16T18:26:51.841Z\"}"
+    },
+    {
+      "name": "CONNECT 长隧道内请求经出口 A 返回",
+      "ok": true,
+      "detail": "{\"status\":200,\"body\":{\"simulated\":true,\"exit_ip\":\"172.31.240.21\",\"probe_id\":\"tunnel-1-2f9cc261-abbe-4adc-9e20-4450be9dadab\",\"server\":\"ph11-target-stub\",\"ts_ms\":1797445611936}}"
+    },
+    {
+      "name": "控制接口可见该监听器上的活动长隧道",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "释放绑定前关闭旧隧道连接",
+      "ok": true,
+      "detail": "{\"release\":{\"leaseId\":\"203c556b-2716-4741-8e8a-52d0b4bc95a0\",\"nodeId\":\"exit-a\",\"released\":true,\"closedConnections\":1,\"staleConnections\":0,\"portQuarantined\":false,\"configVersion\":15,\"error\":null},\"closed\":true,\"stillMatching\":0}"
+    },
+    {
+      "name": "迟到响应请求在超时后返回超时且未取得结果",
+      "ok": true,
+      "detail": "{\"timedOut\":{\"ok\":false,\"kind\":\"timeout\",\"message\":\"请求超时\",\"durationMs\":260,\"httpStatus\":null},\"elapsedMs\":260}"
+    },
+    {
+      "name": "目标真值日志记录迟到请求来自出口 A",
+      "ok": true,
+      "detail": "[{\"event\":\"target_request\",\"peer_ip\":\"172.31.240.21\",\"method\":\"GET\",\"path\":\"/stub/ip\",\"query\":\"probe_id=late-5d88a1b3-db7f-4884-8b7d-bd4c13aa0dc5&__sim_reply_delay_ms=1000\",\"probe_id\":\"late-5d88a1b3-db7f-4884-8b7d-bd4c13aa0dc5\",\"keep_alive\":false,\"ts_ms\":1797445612233}]"
+    },
+    {
+      "name": "迟到请求期间 B 探测仍归属 B 且不串用 A",
+      "ok": true,
+      "detail": "{\"nodeId\":\"exit-b\",\"attribution\":\"verified\",\"unknownReasons\":[],\"egress\":{\"state\":\"observed\",\"beforeIp\":\"172.31.240.22\",\"afterIp\":\"172.31.240.22\",\"regionCode\":\"us\"},\"latency\":{\"state\":\"measured\",\"ms\":233},\"web\":{\"kind\":\"restricted\",\"reason\":\"region_unsupported\",\"observedAt\":\"2026-12-16T18:26:52.880Z\"},\"timing\":{\"egressBeforeMs\":227,\"egressAfterMs\":233,\"webMs\":233,\"latencyWallMs\":234,\"mihomoLatencyMs\":233,\"totalMs\":952},\"egressIps\":{\"before\":\"172.31.240.22\",\"after\":\"172.31.240.22\"},\"binding\":{\"leaseId\":\"e713426b-0fbe-4986-87bc-dd5dd1481444\",\"proxyName\":\"phprobe_node_9\",\"listenerName\":\"phprobe_in_9\",\"listenerPort\":42005,\"configVersion\":17},\"release\":{\"leaseId\":\"e713426b-0fbe-4986-87bc-dd5dd1481444\",\"nodeId\":\"exit-b\",\"released\":true,\"closedConnections\":0,\"staleConnections\":0,\"portQuarantined\":false,\"configVersion\":18,\"error\":null},\"releaseError\":null,\"error\":null,\"records\":[{\"kind\":\"egress\",\"phase\":\"before\",\"nodeId\":\"exit-b\",\"leaseId\":\"e713426b-0fbe-4986-87bc-dd5dd1481444\",\"probeId\":\"ph-3c21ff17-dff1-4b3a-a2f1-f2154b887764\",\"proxyName\":\"phprobe_node_9\",\"listenerPort\":42005,\"configVersion\":17,\"startedAt\":\"2026-12-16T18:26:52.419Z\",\"finishedAt\":\"2026-12-16T18:26:52.646Z\",\"durationMs\":227,\"attribution\":\"verified\",\"unknownReasons\":[],\"httpStatus\":200,\"exitIp\":\"172.31.240.22\",\"probeIdEchoed\":true,\"measuredDelayMs\":null,\"error\":null,\"attempts\":1,\"previousProbeIds\":[]},{\"kind\":\"web\",\"phase\":null,\"nodeId\":\"exit-b\",\"leaseId\":\"e713426b-0fbe-4986-87bc-dd5dd1481444\",\"probeId\":\"ph-web-ad772a"
+    },
+    {
+      "name": "迟到响应场景释放绑定",
+      "ok": true,
+      "detail": "{\"leaseId\":\"ae25b928-42cd-4f6f-8873-6ac6e8aad4b4\",\"nodeId\":\"exit-a\",\"released\":true,\"closedConnections\":0,\"staleConnections\":0,\"portQuarantined\":false,\"configVersion\":19,\"error\":null}"
+    },
+    {
+      "name": "DNS 初始解析经出口 A 连接",
+      "ok": true,
+      "detail": "{\"simulated\":true,\"exit_ip\":\"172.31.240.21\",\"probe_id\":\"dyn-a-f5d49dcd-f8cf-4ced-9639-527fd48cfdd3\",\"server\":\"ph11-target-stub\",\"ts_ms\":1797445614559}"
+    },
+    {
+      "name": "DNS 变为出口 B 后新连接实际走 B（不使用旧缓存）",
+      "ok": true,
+      "detail": "{\"secondBody\":{\"simulated\":true,\"exit_ip\":\"172.31.240.22\",\"probe_id\":\"dyn-b-6aac9d59-1267-486e-a91a-ec1bf9509509\",\"server\":\"ph11-target-stub\",\"ts_ms\":1797445614793},\"result\":{\"status\":200}}"
+    },
+    {
+      "name": "DNS 变为私网地址后连接失败关闭且不产生外连",
+      "ok": true,
+      "detail": "{\"result\":{\"status\":502,\"body\":\"\"},\"targetEntries\":0}"
+    },
+    {
+      "name": "DNS 返回公网 A + 非允许 AAAA 时整体拒绝，不回退 IPv4",
+      "ok": true,
+      "detail": "{\"result\":{\"status\":502,\"body\":\"\"},\"targetEntries\":0}"
+    },
+    {
+      "name": "DNS 恢复后新连接重新走出口 A",
+      "ok": true,
+      "detail": "{\"simulated\":true,\"exit_ip\":\"172.31.240.21\",\"probe_id\":\"dyn-recover-1b25abfc-9c58-4ec4-be0d-4fcea99210df\",\"server\":\"ph11-target-stub\",\"ts_ms\":1797445614882}"
+    },
+    {
+      "name": "DNS 变化场景释放绑定",
+      "ok": true,
+      "detail": "{\"leaseId\":\"759c3f7c-61c9-439f-8085-263124464c1a\",\"nodeId\":\"dyn-node\",\"released\":true,\"closedConnections\":0,\"staleConnections\":0,\"portQuarantined\":false,\"configVersion\":21,\"error\":null}"
+    },
+    {
+      "name": "AAAA-only 节点经 IPv6 实际连接到出口 A",
+      "ok": true,
+      "detail": "{\"body\":{\"simulated\":true,\"exit_ip\":\"172.31.240.21\",\"probe_id\":\"aaaa-cf294a95-4baa-444c-af5d-c5550e289c16\",\"server\":\"ph11-target-stub\",\"ts_ms\":1797445615035},\"upstream\":[{\"event\":\"upstream_request\",\"client_ip\":\"fd00:240::30\",\"client_port\":47858,\"method\":\"GET\",\"target\":\"172.31.240.10:8080\",\"path\":\"/stub/ip\",\"probe_id\":\"aaaa-cf294a95-4baa-444c-af5d-c5550e289c16\",\"ts_ms\":1797445615034,\"node\":\"a\"}],\"result\":{\"status\":200}}"
+    },
+    {
+      "name": "混合地址节点在绑定前校验被拒绝",
+      "ok": true,
+      "detail": "{\"code\":\"target_blocked\",\"reason\":\"private\",\"message\":\"节点服务器地址不在允许的公网范围内\"}"
+    },
+    {
+      "name": "ipv6=false 时 AAAA-only 节点无法连接，失败关闭无外连",
+      "ok": true,
+      "detail": "{\"result\":{\"status\":502},\"targetEntries\":0}"
+    },
+    {
+      "name": "外部重载为 MATCH,DIRECT 后绑定校验失败（策略丢失）",
+      "ok": true,
+      "detail": "{\"ok\":false,\"reason\":\"policy_lost\",\"detail\":\"Mihomo 兜底规则不是 MATCH,REJECT；Mihomo 存在指向上游 DIRECT 的规则\"}"
+    },
+    {
+      "name": "策略丢失后释放恢复我方配置",
+      "ok": true,
+      "detail": "{\"leaseId\":\"222a47e1-c0ff-42f8-bdbf-1e82cce92fe3\",\"nodeId\":\"exit-a\",\"released\":true,\"closedConnections\":0,\"staleConnections\":0,\"portQuarantined\":false,\"configVersion\":25,\"error\":null}"
+    },
+    {
+      "name": "外部重载移除节点与监听器后绑定校验失败",
+      "ok": true,
+      "detail": "{\"ok\":false,\"reason\":\"proxy_missing\",\"detail\":\"节点代理 phprobe_node_13 不存在\"}"
+    },
+    {
+      "name": "节点与监听器被移除后旧监听器不能直连或转走其他节点",
+      "ok": true,
+      "detail": "{\"result\":{\"ok\":false,\"kind\":\"network\",\"message\":\"代理请求失败：connect ECONNREFUSED 127.0.0.1:43991\",\"durationMs\":1,\"httpStatus\":null},\"targetEntries\":0}"
+    },
+    {
+      "name": "节点移除后释放恢复配置",
+      "ok": true,
+      "detail": "{\"leaseId\":\"9f4a05ad-8172-4219-87b9-821bbec08b17\",\"nodeId\":\"exit-a\",\"released\":true,\"closedConnections\":0,\"staleConnections\":0,\"portQuarantined\":false,\"configVersion\":27,\"error\":null}"
+    },
+    {
+      "name": "探测期间外部重载触发归属失效并归未知",
+      "ok": true,
+      "detail": "{\"webReloadTriggered\":true,\"webSignalAborted\":true,\"webAbortedObserved\":true,\"result\":{\"nodeId\":\"exit-a\",\"attribution\":\"unknown\",\"unknownReasons\":[\"proxy_missing: 节点代理 phprobe_node_14 不存在\",\"after:binding_lost\"],\"egress\":{\"state\":\"unverifiable\"},\"latency\":{\"state\":\"failed\"},\"web\":{\"kind\":\"unknown\",\"reason\":\"load_failed\",\"observedAt\":\"2026-12-16T18:26:55.674Z\"},\"timing\":{\"egressBeforeMs\":85,\"egressAfterMs\":null,\"webMs\":224,\"latencyWallMs\":null,\"mihomoLatencyMs\":null,\"totalMs\":427},\"egressIps\":{\"before\":\"172.31.240.21\",\"after\":null},\"binding\":{\"leaseId\":\"e9041c7f-6266-47bd-b0ce-369962884595\",\"proxyName\":\"phprobe_node_14\",\"listenerName\":\"phprobe_in_14\",\"listenerPort\":35971,\"configVersion\":28},\"release\":{\"leaseId\":\"e9041c7f-6266-47bd-b0ce-369962884595\",\"nodeId\":\"exit-a\",\"released\":true,\"closedConnections\":1,\"staleConnections\":0,\"portQuarantined\":false,\"configVersion\":29,\"error\":null},\"releaseError\":null,\"error\":null,\"records\":[{\"kind\":\"egress\",\"phase\":\"before\",\"nodeId\":\"exit-a\",\"leaseId\":\"e9041c7f-6266-47bd-b0ce-369962884595\",\"probeId\":\"ph-f8e364c1-7545-4583-8edd-7789d7cca717\",\"proxyName\":\"phprobe_node_14\",\"listenerPort\":35971,\"configVersion\":28,\"startedAt\":\"2026-12-16T18:26:55.253Z\",\"finishedAt\":\"2026-12-16T18:26:55.338Z\",\"durationMs\":85,\"attribution\":\"verified\",\"unknownReasons\":[],\"httpStatus\":200,\"exitIp\":\"172.31.240.21\",\"probeIdEchoed\":true,\"measuredDelayMs\":null,\"error\":null,\"attempts\":1,\"previousProbeIds\":[]},{\"kind\":\"web\",\"phase\":null,\"nodeId\":\"exit-a\",\"leaseId\":\"e9041c7f-6"
+    },
+    {
+      "name": "探测期间归属失效后停止后续外连",
+      "ok": true,
+      "detail": "[[\"egress\",\"verified\"],[\"web\",\"unknown\"]]"
+    },
+    {
+      "name": "外部重载后释放恢复我方配置并可继续探测",
+      "ok": true,
+      "detail": "{\"nodeId\":\"exit-a\",\"attribution\":\"verified\",\"unknownReasons\":[],\"egress\":{\"state\":\"observed\",\"beforeIp\":\"172.31.240.21\",\"afterIp\":\"172.31.240.21\",\"regionCode\":\"jp\"},\"latency\":{\"state\":\"measured\",\"ms\":103},\"web\":{\"kind\":\"accessible\",\"reason\":null,\"observedAt\":\"2026-12-16T18:26:56.928Z\"},\"timing\":{\"egressBeforeMs\":121,\"egressAfterMs\":97,\"webMs\":112,\"latencyWallMs\":104,\"mihomoLatencyMs\":103,\"totalMs\":459},\"egressIps\":{\"before\":\"172.31.240.21\",\"after\":\"172.31.240.21\"},\"binding\":{\"leaseId\":\"43c6043d-40ac-4ad0-8582-a4fb14a25371\",\"proxyName\":\"phprobe_node_15\",\"listenerName\":\"phprobe_in_15\",\"listenerPort\":46879,\"configVersion\":30},\"release\":{\"leaseId\":\"43c6043d-40ac-4ad0-8582-a4fb14a25371\",\"nodeId\":\"exit-a\",\"released\":true,\"closedConnections\":0,\"staleConnections\":0,\"portQuarantined\":false,\"configVersion\":31,\"error\":null},\"releaseError\":null,\"error\":null,\"records\":[{\"kind\":\"egress\",\"phase\":\"before\",\"nodeId\":\"exit-a\",\"leaseId\":\"43c6043d-40ac-4ad0-8582-a4fb14a25371\",\"probeId\":\"ph-07a13d7b-b8c5-45cb-911a-0a3f243e5368\",\"proxyName\":\"phprobe_node_15\",\"listenerPort\":46879,\"configVersion\":30,\"startedAt\":\"2026-12-16T18:26:56.694Z\",\"finishedAt\":\"2026-12-16T18:26:56.815Z\",\"durationMs\":121,\"attribution\":\"verified\",\"unknownReasons\":[],\"httpStatus\":200,\"exitIp\":\"172.31.240.21\",\"probeIdEchoed\":true,\"measuredDelayMs\":null,\"error\":null,\"attempts\":1,\"previousProbeIds\":[]},{\"kind\":\"web\",\"phase\":null,\"nodeId\":\"exit-a\",\"leaseId\":\"43c6043d-40ac-4ad0-8582-a4fb14a25371\",\"probeId\":\"ph-web-662dcb60-a07d-4224-8"
+    },
+    {
+      "name": "死节点探测失败关闭（无直连、无页面探测）",
+      "ok": true,
+      "detail": "{\"nodeId\":\"dead-node\",\"attribution\":\"unknown\",\"unknownReasons\":[\"egress_before_unverified\",\"http_502\"],\"egress\":{\"state\":\"unverifiable\"},\"latency\":{\"state\":\"failed\"},\"web\":{\"kind\":\"unknown\",\"reason\":\"load_failed\",\"observedAt\":\"2026-12-16T18:27:00.660Z\"},\"timing\":{\"egressBeforeMs\":3451,\"egressAfterMs\":null,\"webMs\":null,\"latencyWallMs\":null,\"mihomoLatencyMs\":null,\"totalMs\":3469},\"egressIps\":{\"before\":null,\"after\":null},\"binding\":{\"leaseId\":\"51a91492-8221-45d4-9ccb-b502655aa0e7\",\"proxyName\":\"phprobe_node_16\",\"listenerName\":\"phprobe_in_16\",\"listenerPort\":41609,\"configVersion\":32},\"release\":{\"leaseId\":\"51a91492-8221-45d4-9ccb-b502655aa0e7\",\"nodeId\":\"dead-node\",\"released\":true,\"closedConnections\":0,\"staleConnections\":0,\"portQuarantined\":false,\"configVersion\":33,\"error\":null},\"releaseError\":null,\"error\":null,\"records\":[{\"kind\":\"egress\",\"phase\":\"before\",\"nodeId\":\"dead-node\",\"leaseId\":\"51a91492-8221-45d4-9ccb-b502655aa0e7\",\"probeId\":\"ph-536b8806-a3e6-429a-a503-9e7fa1b5fa7e\",\"proxyName\":\"phprobe_node_16\",\"listenerPort\":41609,\"configVersion\":32,\"startedAt\":\"2026-12-16T18:26:57.202Z\",\"finishedAt\":\"2026-12-16T18:27:00.653Z\",\"durationMs\":3451,\"attribution\":\"unknown\",\"unknownReasons\":[\"http_502\"],\"httpStatus\":502,\"exitIp\":null,\"probeIdEchoed\":null,\"measuredDelayMs\":null,\"error\":\"出口查询返回 HTTP 502\",\"attempts\":1,\"previousProbeIds\":[]}],\"latencyToken\":\"ph-lat-2678fd4c-8101-4b69-a995-e28b8033000c\",\"groundTruth\":[{\"probeId\":\"ph-536b8806-a3e6-429a-a503-9e7fa1b5fa7e\",\"kind\":\"egress\",\"phase\":\"before\""
+    },
+    {
+      "name": "死节点不产生目标外连",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "默认严格策略拒绝私网节点地址",
+      "ok": true,
+      "detail": "blocked:private"
+    },
+    {
+      "name": "目标真值日志中无来自本容器自身 IP 的直连请求",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "所有归属记录中的 probe_id 与目标真值日志匹配",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "所有检查项通过",
+      "ok": true,
+      "detail": "{\"failed\":[]}"
+    }
+  ],
+  "environment": {
+    "startedAt": "2026-12-16T18:26:48.420Z",
+    "finishedAt": "2026-12-16T18:27:00.923Z",
+    "platform": "linux",
+    "arch": "arm64",
+    "osRelease": {
+      "PRETTY_NAME": "Debian GNU/Linux 12 (bookworm)",
+      "NAME": "Debian GNU/Linux",
+      "VERSION_ID": "12",
+      "VERSION": "12 (bookworm)",
+      "VERSION_CODENAME": "bookworm",
+      "ID": "debian",
+      "HOME_URL": "https://www.debian.org/",
+      "SUPPORT_URL": "https://www.debian.org/support",
+      "BUG_REPORT_URL": "https://bugs.debian.org/"
+    },
+    "uname": "#1 SMP PREEMPT Thu Oct 22 22:17:17 UTC 2026",
+    "nodeVersion": "v24.24.0",
+    "mihomoVersion": "v1.19.34",
+    "uid": 0,
+    "gid": 0,
+    "capEff": "00000000a80425fb",
+    "noNewPrivs": "0",
+    "seccomp": "2",
+    "appIpv4": "172.31.240.30",
+    "appIpv6": [
+      "fd00:240::30",
+      "fe80::e459:deff:fee0:1c09"
+    ],
+    "target": "172.31.240.10:8080",
+    "exits": {
+      "a": {
+        "ipv4": "172.31.240.21",
+        "ipv6": "fd00:240::21",
+        "baseDelayMs": 80
+      },
+      "b": {
+        "ipv4": "172.31.240.22",
+        "ipv6": "fd00:240::22",
+        "baseDelayMs": 220
+      }
+    },
+    "controllerAddress": "127.0.0.1:39513",
+    "controllerPort": 39513,
+    "dnsGuardAddress": "udp://127.0.0.1:39450",
+    "guardDnsPort": 39450,
+    "controlUnauthenticatedStatus": 401,
+    "procNetListeners": [
+      {
+        "proto": "tcp",
+        "localHex": "0100007F:9A41",
+        "port": 39489,
+        "state": "0A",
+        "raw": "1: 0100007F:9A41 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 24946 1 00000000e2049dc6 100 0 0 10 0"
+      },
+      {
+        "proto": "tcp",
+        "localHex": "0100007F:9A59",
+        "port": 39513,
+        "state": "0A",
+        "raw": "2: 0100007F:9A59 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 27763 1 00000000d4d3c5e2 100 0 0 10 0"
+      },
+      {
+        "proto": "tcp",
+        "localHex": "0100007F:9A1A",
+        "port": 39450,
+        "state": "0A",
+        "raw": "3: 0100007F:9A1A 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 19262 1 00000000bb3ca779 100 0 0 10 0"
+      },
+      {
+        "proto": "udp",
+        "localHex": "0100007F:9A1A",
+        "port": 39450,
+        "state": "07",
+        "raw": "1420: 0100007F:9A1A 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 19261 2 000000008d268785 0"
+      }
+    ],
+    "isolation": {
+      "published_ports": [],
+      "sidecar_probe": [
+        {
+          "target": "172.31.240.30",
+          "port": 39513,
+          "result": "refused"
+        },
+        {
+          "target": "172.31.240.30",
+          "port": 39450,
+          "result": "refused"
+        },
+        {
+          "target": "172.31.240.30",
+          "port": 39489,
+          "result": "refused"
+        }
+      ],
+      "sidecar_image": "node:24-bookworm-slim",
+      "sidecar_network": "ph11lab"
+    }
+  },
+  "summary": {
+    "checksTotal": 59,
+    "checksPassed": 59,
+    "checksFailed": 0,
+    "attributionRecords": 31,
+    "verifiedRecords": 29,
+    "unknownRecords": 2,
+    "groundTruthChecks": 31,
+    "groundTruthMatched": 31,
+    "targetLogEntries": 36,
+    "upstreamAEntries": 46,
+    "upstreamBEntries": 26,
+    "directLeakEntries": 0,
+    "allPassed": true,
+    "failedChecks": []
+  }
+}

@@ -1,0 +1,3 @@
+FROM metacubex/mihomo:v1.19.34 AS mihomo
+FROM node:24-bookworm-slim
+COPY --from=mihomo /mihomo /usr/local/bin/mihomo
