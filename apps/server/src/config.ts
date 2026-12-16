@@ -11,6 +11,14 @@ export interface ServerConfig {
    * 订阅地址生成使用其可信 HTTPS 形式（回环 HTTP 仅用于本地来源校验，不用于生成链接）。
    */
   publicBaseUrl?: string;
+  /** 宿主机强制恢复隔离：true 时无论数据卷状态如何都拒绝全部外部请求。 */
+  recoveryIsolated?: boolean;
+}
+
+function isTruthyFlag(raw: string | undefined): boolean {
+  if (raw === undefined) return false;
+  const normalized = raw.trim().toLowerCase();
+  return normalized === '1' || normalized === 'true' || normalized === 'yes';
 }
 
 /**
@@ -53,6 +61,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const webDir = path.resolve(env[ENV_KEYS.webDir]?.trim() || defaultWebDir());
 
   const config: ServerConfig = { host, port, dataDir, webDir };
+  if (isTruthyFlag(env[ENV_KEYS.recoveryIsolated])) {
+    config.recoveryIsolated = true;
+  }
   const rawBaseUrl = env[ENV_KEYS.publicBaseUrl]?.trim();
   if (rawBaseUrl !== undefined && rawBaseUrl !== '') {
     config.publicBaseUrl = parsePublicBaseUrl(rawBaseUrl);

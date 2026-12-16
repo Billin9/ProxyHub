@@ -87,6 +87,7 @@ python3 docker/verify.py --platform linux/amd64 --build-only --output docker/rec
 - **Mihomo**：二进制位于 `/usr/local/bin/mihomo`；控制接口只绑 `127.0.0.1` 且使用独立密钥（不要写死或复用应用令牌）；探测监听器通过 `listeners[].listen: 127.0.0.1` 绑定回环；保持 `MATCH,REJECT` 兜底，禁止直连回退。
 - **浏览器**：Playwright 与 `chromium_headless_shell` 已装在镜像中，`PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`；Chromium 需要 `--no-sandbox` 与 `--disable-dev-shm-usage`（无 `--shm-size` 也可运行）。
 - **入口与用户**：`/opt/proxyhub/entrypoint.sh` 默认执行自检；PH23 可扩展为启动应用与 Mihomo 守护。容器以 `proxyhub`（uid/gid 10001）运行，挂载数据卷时需保证该用户可写。
+- **旧备份恢复入口**：镜像需同时保留 `apps/server/dist/recovery-cli.js` 与 `docker/recovery.sh` 所需的路径（默认 `/app/apps/server/dist/recovery-cli.js`）；宿主机隔离恢复流程见下节与 `apps/server/src/recovery/README.md`。
 - **环境变量**：`PROXYHUB_MIHOMO_VERSION=1.19.34`、`PROXYHUB_PLAYWRIGHT_VERSION=1.66.0` 供自检验证固定版本，升级时同步修改 Dockerfile 参数与自检预期。
 
 ## 管理密码初始化与重置（PH13 衔接）
@@ -102,6 +103,26 @@ PROXYHUB_CONTAINER=proxyhub docker/admin-password.sh reset
 ```
 
 脚本在宿主机有终端时使用 `docker exec -it`，无终端（管道输入）时使用 `docker exec -i`，密码只在容器内终端交互输入，不经过宿主机参数或日志。也可在服务停止后挂载同一数据卷启动一次性容器执行 `node /app/apps/server/dist/admin-cli.js init|reset`。本地开发等价命令为 `pnpm admin init` / `pnpm admin reset`。
+
+## 旧备份隔离恢复与链接换发（PH24 衔接）
+
+PH24 提供宿主机 CLI `apps/server/dist/recovery-cli.js`（本地 `pnpm recovery`）与宿主机 Docker 交互入口 `docker/recovery.sh`：
+
+```bash
+# 在健康实例上导出外部可信状态记录到宿主机可信位置（权限 0600，含敏感信息）
+PROXYHUB_CONTAINER=proxyhub docker/recovery.sh export-trust /secure/host/proxyhub-trusted-state.json
+
+# 挂载历史备份卷后：先隔离服务（停止原服务、不发布端口），再显式进入隔离并确认首请求被拒绝
+PROXYHUB_CONTAINER=proxyhub docker/recovery.sh isolate
+PROXYHUB_CONTAINER=proxyhub docker/recovery.sh status
+
+# 交互式恢复：可核实时按可信记录还原；无法核实时列明影响并要求确认后重设密码、清除会话、换发链接
+PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover [--trusted-record /secure/host/proxyhub-trusted-state.json]
+```
+
+- 挂载旧卷前必须先停止原服务；也可在挂载旧卷后以 `PROXYHUB_RECOVERY_ISOLATED=1` 启动隔离容器，此时所有 HTTP 请求返回 `503 RECOVERY_ISOLATED`，直到完成恢复并移除该环境变量重启。
+- 无终端或服务停止时，可挂载数据卷启动一次性容器执行 `node /app/apps/server/dist/recovery-cli.js isolate|recover|export-trust`；`recover` 交互提示与密码输入直接走容器终端。
+- 完整步骤、可信记录格式、核对规则、影响范围与换发行为见 [`apps/server/src/recovery/README.md`](../apps/server/src/recovery/README.md)。镜像需保留 `apps/server/dist/recovery-cli.js`（默认 `/app/apps/server/dist/recovery-cli.js`）。
 
 ## 范围边界与未覆盖项
 

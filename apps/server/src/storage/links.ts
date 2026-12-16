@@ -125,7 +125,7 @@ export function revokeLinkRow(
   return mapIssuedLinkRow(updated);
 }
 
-function mapRevocationRow(row: Row): RevocationRecord {
+export function mapRevocationRow(row: Row): RevocationRecord {
   const resourceType = rowString(row, 'resource_type');
   if (resourceType !== 'issued_link' && resourceType !== 'config_subscription') {
     throw corruptError('撤销记录类型无效');

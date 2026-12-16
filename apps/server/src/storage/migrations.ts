@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { StorageError } from './errors.ts';
 import { type Row } from './database.ts';
 
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 5;
 
 export interface Migration {
   version: number;
@@ -322,11 +322,28 @@ CREATE INDEX publish_candidate_outcomes_task
   ON publish_candidate_outcomes (task_id, outcome);
 `;
 
+const V5_SQL = `
+CREATE TABLE recovery_state (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  isolated INTEGER NOT NULL DEFAULT 0 CHECK (isolated IN (0, 1)),
+  isolated_at TEXT,
+  isolated_reason TEXT,
+  last_action TEXT CHECK (last_action IS NULL OR last_action IN ('reissued', 'restored')),
+  last_action_at TEXT,
+  last_summary_json TEXT,
+  updated_at TEXT NOT NULL
+);
+
+INSERT INTO recovery_state (id, isolated, updated_at)
+VALUES (1, 0, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'initial-storage-schema', sql: V1_SQL },
   { version: 2, name: 'admin-session-remember', sql: V2_SQL },
   { version: 3, name: 'scheduling-task-requests', sql: V3_SQL },
   { version: 4, name: 'publishing-records', sql: V4_SQL },
+  { version: 5, name: 'recovery-isolation', sql: V5_SQL },
 ];
 
 function readUserVersion(raw: DatabaseSync): number {

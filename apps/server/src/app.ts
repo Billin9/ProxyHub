@@ -41,6 +41,10 @@ import { registerLinkManagementRoutes } from './links/management-routes.ts';
 import { LinkService } from './links/service.ts';
 import { PublishingService } from './publishing/index.ts';
 import {
+  isRecoveryIsolationActive,
+  registerRecoveryIsolationHook,
+} from './recovery/index.ts';
+import {
   DetectionScheduler,
   registerTaskRoutes,
   type SchedulerClock,
@@ -155,6 +159,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   const storage = openStorage(config.dataDir);
   app.decorate('storage', storage);
+  const externallyIsolated = config.recoveryIsolated === true;
+  const startedIsolated = isRecoveryIsolationActive(storage, externallyIsolated);
 
   const authService = new AuthService({ storage, ...authOptions });
   app.decorate('auth', authService);
@@ -200,6 +206,33 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   app.addHook('onClose', async () => {
     scheduler.stop();
     storage.close();
+  });
+
+  // 恢复隔离守卫必须先于请求标识解析与管理鉴权执行：隔离期间任何请求都不对外开放。
+  const resumeAfterRecovery = (): void => {
+    try {
+      publishing.reconcileStartup();
+    } catch (error) {
+      console.error(
+        '恢复解除隔离后核对启动状态失败：',
+        redactSensitiveText(error instanceof Error ? error.message : String(error)),
+      );
+    }
+    if (options.scheduler?.autoStart !== false) {
+      try {
+        scheduler.start();
+      } catch (error) {
+        console.error(
+          '恢复解除隔离后启动调度失败：',
+          redactSensitiveText(error instanceof Error ? error.message : String(error)),
+        );
+      }
+    }
+  };
+  registerRecoveryIsolationHook(app, {
+    storage,
+    externallyIsolated,
+    ...(startedIsolated ? { onFirstOpen: resumeAfterRecovery } : {}),
   });
 
   app.addHook('onRequest', async (request, reply) => {
@@ -336,8 +369,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
 
   try {
-    publishing.reconcileStartup();
-    if (options.scheduler?.autoStart !== false) scheduler.start();
+    if (!startedIsolated) {
+      publishing.reconcileStartup();
+      if (options.scheduler?.autoStart !== false) scheduler.start();
+    }
     await app.ready();
   } catch (error) {
     scheduler.stop();

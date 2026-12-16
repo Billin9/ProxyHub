@@ -45,4 +45,9 @@ export const ENV_KEYS = {
    * （仅回环地址允许 http，仅用于本地来源校验；未配置 HTTPS 基址时无法签发/复制订阅链接）。
    */
   publicBaseUrl: 'PROXYHUB_PUBLIC_BASE_URL',
+  /**
+   * 宿主机强制恢复隔离开关：设置为 1/true 时，无论数据卷内状态如何，服务都拒绝全部外部请求，
+   * 直到宿主机完成恢复核对并移除该变量后重启。用于挂载旧备份卷前从宿主机隔离服务。
+   */
+  recoveryIsolated: 'PROXYHUB_RECOVERY_ISOLATED',
 } as const;

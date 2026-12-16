@@ -19,6 +19,7 @@ export const API_ERROR_CODES = [
   'BASE_URL_REQUIRED',
   'NODE_NOT_ELIGIBLE',
   'SHADOWROCKET_UNSUPPORTED',
+  'RECOVERY_ISOLATED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

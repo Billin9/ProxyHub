@@ -36,6 +36,17 @@ async function main(): Promise<void> {
   console.log(
     `ProxyHub 已启动：http://${displayHost}:${config.port}（监听 ${config.host}:${config.port}，数据目录 ${layout.root}）`,
   );
+  let isolated = config.recoveryIsolated === true;
+  if (!isolated) {
+    try {
+      isolated = app.storage.recovery.isIsolated();
+    } catch {
+      isolated = true;
+    }
+  }
+  if (isolated) {
+    console.log('服务处于恢复隔离状态：外部请求将继续返回 503，直到宿主机完成恢复确认。');
+  }
 
   let closing = false;
   const shutdown = async (signal: string): Promise<void> => {

@@ -25,7 +25,7 @@ const storage = openStorage(dataDir);       // 自动创建目录、应用迁移
 const result = migrateStorage(dataDir);     // 仅建库/升级并关闭，不启动服务
 ```
 
-- 迁移定义在 `migrations.ts` 的 `MIGRATIONS` 数组；每次迁移在一个事务中执行并记录到 `schema_migrations` 与 `PRAGMA user_version`。当前版本为 4：`2:admin-session-remember` 为 `admin_sessions` 增加 `remember` 标记；`3:scheduling-task-requests` 为 PH15 调度器新增 `task_requests` 表；`4:publishing-records` 为 PH20 发布增加来源去重前合格记录、逐任务落选结果与任务发布处理记录三张表。
+- 迁移定义在 `migrations.ts` 的 `MIGRATIONS` 数组；每次迁移在一个事务中执行并记录到 `schema_migrations` 与 `PRAGMA user_version`。当前版本为 5：`2:admin-session-remember` 为 `admin_sessions` 增加 `remember` 标记；`3:scheduling-task-requests` 为 PH15 调度器新增 `task_requests` 表；`4:publishing-records` 为 PH20 发布增加来源去重前合格记录、逐任务落选结果与任务发布处理记录三张表；`5:recovery-isolation` 为 PH24 旧备份恢复新增 `recovery_state` 单行表（隔离状态、最近恢复动作与摘要）。
 - 数据库版本高于 `CURRENT_SCHEMA_VERSION` 时抛出 `SCHEMA_TOO_NEW`，禁止降级启动。
 - `storage.meta.getInstanceId()` 提供数据卷实例标识，可用于旧备份恢复核对（实际隔离/换发策略由认证任务实现）。
 
@@ -51,6 +51,7 @@ const result = migrateStorage(dataDir);     // 仅建库/升级并关闭，不�
 | 首页偏好 | `home_preferences`（单行） | `preferences.getHomePreferences` / `setHomeRegionLimit`（只写该表） |
 | 幂等请求 | `idempotency_records` | `idempotency.saveIdempotencyRecord`（同标识同摘要返回首次结果，不同摘要冲突；撤销后保留） |
 | 元数据 | `meta` | `meta.getMeta` / `setMeta`（`instance_id`） |
+| 旧备份恢复隔离与可信快照 | `recovery_state`（迁移 v5）及既有权限/链接表 | `recovery.getRecoveryState`、`isIsolated`、`isolate`（幂等）、`release`（仅隔离中、与校验同事务）、`readTrustedPayload`、`applyTrustedPayload`（必须在写事务内；不改动来源清单、模板与发布结果） |
 
 ## 事务与并发约定
 
@@ -76,3 +77,4 @@ const result = migrateStorage(dataDir);     // 仅建库/升级并关闭，不�
 - 不包含 HTTP 路由、登录/CSRF/限流策略、模板解析、探测调度、去重排名算法与链接 URL 生成；管理认证 HTTP 接口、Argon2id、会话 Cookie、来源校验与限流位于 `src/auth/`，详见 `packages/contracts/http-api.md`。
 - `commitPublishBatch` 只校验并持久化发布决定与批次、按 CAS 切换活动版本与发布时间；`PublishDecision` 的业务判定、沿用摘要、保留池与落选记录由 `src/publishing/`（PH20）计算并在同一短事务内写入。
 - `revokeIssuedLink` 撤销完整配置链接时同步撤销同一配置的专属节点订阅链接，但不把配置订阅标记为删除；配置删除走 `deleteConfigSubscription`。
+- `RecoveryRepository` 只提供隔离状态与可信状态快照的持久化；恢复入口、可信记录校验、确认换发与 HTTP 隔离守卫位于 `src/recovery/`（PH24，说明见其 README）。

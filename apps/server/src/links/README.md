@@ -166,4 +166,4 @@ node --test apps/server/test/links.test.ts apps/server/test/links-http.test.ts
 
 - 管理端分发接口（`/api/links/*`）已由 PH21 实现（见上节）；命名配置订阅管理接口（`/api/templates*`、`/api/config-subscriptions*`）已由 PH22 在 `src/configs/` 实现，复用本模块的 `createConfigSubscriptionWithLinks`、`listLinks` 与 `SENSITIVE_RESPONSE_HEADERS`（`/api/*` 已统一 `Cache-Control: no-store`）。
 - 完整配置模板解析与目标字节范围定位由 PH08 `templates` 模块提供；本模块默认渲染器已按 `config.replacements.targetId` 调用 `replaceTemplateTarget`（并保留 `byteSpan` 兼容与 `ConfigRenderer` 注入点），模板/配置 HTTP 路由见 `src/configs/`。
-- 旧卷恢复后的全量换发流程（后续恢复任务）可按资源逐类处理：先保留并撤销旧记录，再为仍有资格资源签发新令牌；快捷地址可用 `issueQuickLink` 重新签发，小火箭链接可用 `issueShadowrocketLink` 重新签发；既有完整配置的新令牌对可在同一事务内先撤销旧链接，再用导出的 `generateLinkToken` / `generateShortId` / `buildSubscriptionUrl` 与 `storage.links.issueIssuedLink` 正常签发（旧令牌保留在 `revoked_tokens` 中）。
+- 旧卷恢复后的全量换发流程已由 PH24 的 `src/recovery/` 实现（见其 README）：先保留并撤销旧记录，再为仍有资格资源签发新令牌；快捷地址按原客户端与地区上限换发，小火箭链接按当前资格换发，既有完整配置成对换发新完整配置与专属节点地址并撤销旧链接，旧令牌保留在 `revoked_tokens` 中。配置订阅视图中优先展示当前未撤销（有效）的完整配置/专属节点链接。

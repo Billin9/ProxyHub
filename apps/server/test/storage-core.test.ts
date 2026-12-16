@@ -47,6 +47,7 @@ const EXPECTED_TABLES = [
   'probe_records',
   'publish_batches',
   'publish_candidate_outcomes',
+  'recovery_state',
   'revocation_records',
   'revoked_tokens',
   'schema_migrations',
@@ -67,6 +68,7 @@ test('建库、升级入口、版本检查与实例标识', () => {
       '2:admin-session-remember',
       '3:scheduling-task-requests',
       '4:publishing-records',
+      '5:recovery-isolation',
     ]);
     assert.equal(temp.storage.migration.fromVersion, 0);
     assert.equal(temp.storage.migration.toVersion, CURRENT_SCHEMA_VERSION);
@@ -100,6 +102,7 @@ test('建库、升级入口、版本检查与实例标识', () => {
         '2:admin-session-remember',
         '3:scheduling-task-requests',
         '4:publishing-records',
+        '5:recovery-isolation',
       ],
     });
     const freshStorage = openStorage(freshDir);
