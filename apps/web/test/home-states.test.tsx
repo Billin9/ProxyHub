@@ -74,8 +74,8 @@ describe('首页上限与检测明细', () => {
       {
         name: '日常精简版',
         client: 'clash',
-        file: '日常使用.yaml',
-        target: '主力线路',
+        template: { kind: 'stored', templateVersionId: 'tpl-clash-daily' },
+        targetId: '主力线路',
         limit: 1,
       },
       'seed-home-preference',
