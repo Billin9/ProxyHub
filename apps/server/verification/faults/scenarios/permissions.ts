@@ -842,7 +842,7 @@ export async function runPermissionsScenario(): Promise<ScenarioResult> {
         checks.truthy(
           '10-E-delete-and-last-source',
           '删除前预览影响范围；删除一条只清除该来源缓存与发布内容；删除最后一条清空发布结果',
-          '删除 B 预览 invalidatedLinkCount≥1；删除 A 后 A 缓存文件移除、B 仍在且 rocketB 200；删除 B 后来源为空、发布地区 0、状态 published_empty、完整配置专属节点地址返回空 proxies',
+          '删除 B 预览 invalidatedLinkCount≥1；删除 A 后 A 缓存文件移除、B 仍在且 rocketB 200；删除 B 后来源为空、发布地区 0、首页回到未发布引导（no_sources）、完整配置专属节点地址返回空 proxies',
           previewDelete.status === 200 &&
             previewDelete.data!.invalidatedLinkCount >= 1 &&
             deleteA.status === 200 &&
@@ -851,8 +851,9 @@ export async function runPermissionsScenario(): Promise<ScenarioResult> {
             sourceBCacheAfterDeleteA?.nodeCount === 3 &&
             deleteB.status === 200 &&
             afterDeleteAll.regions.length === 0 &&
-            afterDeleteAll.distributionState === 'published_empty' &&
-            homeAfterAll.state === 'published_empty' &&
+            afterDeleteAll.distributionState === 'unpublished' &&
+            homeAfterAll.state === 'unpublished' &&
+            homeAfterAll.unpublishedReason === 'no_sources' &&
             providerAfterAll.status === 200 &&
             nodeCountFromProviderYaml(providerAfterAll.body) === 0,
           `previewDelete=${previewDelete.data?.invalidatedLinkCount} deleteA=${deleteA.status} bNodes=${afterDeleteA.regions.flatMap((r) => r.nodes).length} BLink=${afterDeleteA.links.find((l) => l.shortId === rocketB.shortId)?.httpStatus} deleteB=${deleteB.status} regions=${afterDeleteAll.regions.length} state=${afterDeleteAll.distributionState} providerNodes=${nodeCountFromProviderYaml(providerAfterAll.body)}`,

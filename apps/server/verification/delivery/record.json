@@ -1,0 +1,788 @@
+{
+  "schemaVersion": 1,
+  "phase": "PH29",
+  "generatedAt": "2026-12-16T22:56:59.618Z",
+  "startedAt": "2026-12-16T22:56:25.076Z",
+  "durationSeconds": 34.5,
+  "branch": "Billin9/ph29-delivery",
+  "head": "1d000c7073bfe60bfbd80c48081bdc58558f9196",
+  "environment": {
+    "classification": "isolated_single_container_clean_volume_controlled_network",
+    "evidenceCategories": {
+      "controlledEnvironment": "本地受控 HTTPS 反向代理/订阅源、受控 Shadowsocks 出口、模拟 Gemini 页面与 GeoIP（全部 *.mock.test，测试 CA 自签）",
+      "cleanDataVolume": "每条恢复路径使用独立命名卷与全新容器；旧备份卷副本由备份归档恢复得到",
+      "realThirdPartyLines": "未验证（未访问真实第三方代理节点或真实 Gemini 页面）",
+      "realDevices": "未验证（未操作真实 Clash / Quantumult X / Shadowrocket 客户端）"
+    },
+    "note": "本记录只验证单容器镜像在干净环境下的启动、可信基址、数据卷、管理员初始化、订阅导入、重启/重建与旧备份恢复；真实线路、真实设备与 Firefox/Safari 等未覆盖。"
+  },
+  "versions": {
+    "host": {
+      "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "python": "3.13.10",
+      "docker": "29.8.2"
+    },
+    "image": {
+      "tag": "proxyhub/app:ph29-delivery",
+      "id": "sha256:21c479e532a61d4e2cc255ba733fabdb9ec2ddfa092bd0beaabe65e33fc13154",
+      "architecture": "arm64",
+      "sizeMiB": 859.6,
+      "user": "proxyhub",
+      "exposedPorts": [
+        "8080/tcp"
+      ],
+      "labels": {
+        "org.opencontainers.image.title": "ProxyHub V1 single-container application",
+        "proxyhub.mihomo.version": "1.19.34",
+        "proxyhub.node.version": "24.24.0",
+        "proxyhub.playwright.version": "1.66.0"
+      }
+    },
+    "build": {
+      "built": true,
+      "seconds": 24.1,
+      "noCache": true
+    }
+  },
+  "inputs": {
+    "dockerfile": {
+      "path": "docker/Dockerfile",
+      "sha256": "bccff3e02ef556ea40c870d873fb4fc92a044feee18ac2197f16f61e569af583"
+    },
+    "mockNetwork": {
+      "path": "apps/server/verification/e2e/mock-network.mjs",
+      "sha256": "14d4f4664c292535fb1b4da2ad8ba2e86e0ceb788bdedddacb02465b915aca8e"
+    },
+    "composeExample": {
+      "path": "docker/compose.example.yml",
+      "sha256": "cc1b4b552009aff417bcec39132b0910ae565352dff1b10f761a3c90ee9f3ab1"
+    },
+    "nginxExample": {
+      "path": "docker/nginx-proxy.conf.example",
+      "sha256": "e2dab971f946c5d1ca591b6c8cbee486240e21b9a2200152dc0b379f0fce6db2"
+    }
+  },
+  "checks": [
+    {
+      "id": "startup.health",
+      "name": "全新数据卷首次启动：应用经可信 HTTPS 反向代理健康检查返回 200",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "service": "proxyhub",
+        "state": "ok"
+      },
+      "actual": {
+        "status": 200,
+        "service": "proxyhub",
+        "state": "ok"
+      }
+    },
+    {
+      "id": "startup.data_volume",
+      "name": "数据卷挂载到容器 /data（命名卷）",
+      "passed": true,
+      "expected": {
+        "count": 1,
+        "type": "volume",
+        "source": "ph29-vol-24479"
+      },
+      "actual": {
+        "count": 1,
+        "type": "volume",
+        "source": "ph29-vol-24479"
+      }
+    },
+    {
+      "id": "startup.database_created",
+      "name": "空数据卷启动后自动创建 SQLite 数据库与来源目录",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "hasDb": true,
+        "hasSourcesDir": true
+      },
+      "actual": {
+        "exit": 0,
+        "hasDb": true,
+        "hasSourcesDir": true
+      }
+    },
+    {
+      "id": "startup.exposure",
+      "name": "镜像仅声明 8080/tcp，应用容器不向宿主机发布端口，以非 root 用户 proxyhub 运行",
+      "passed": true,
+      "expected": {
+        "exposedPorts": [
+          "8080/tcp"
+        ],
+        "publishedPorts": "",
+        "user": "proxyhub"
+      },
+      "actual": {
+        "exposedPorts": [
+          "8080/tcp"
+        ],
+        "publishedPorts": "",
+        "user": "proxyhub"
+      }
+    },
+    {
+      "id": "trusted_base.uninitialized",
+      "name": "可信 HTTPS 基址（测试 CA 严格校验）可访问，空数据卷初始状态为未初始化",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "state": "uninitialized"
+      },
+      "actual": {
+        "status": 200,
+        "state": "uninitialized"
+      }
+    },
+    {
+      "id": "trusted_base.csrf_rejected",
+      "name": "管理写入校验可信基址来源：跨站 Origin 被拒绝（403 CSRF_REJECTED）",
+      "passed": true,
+      "expected": {
+        "status": 403,
+        "code": "CSRF_REJECTED"
+      },
+      "actual": {
+        "status": 403,
+        "code": "CSRF_REJECTED"
+      }
+    },
+    {
+      "id": "admin.init",
+      "name": "宿主机 Docker 交互入口在空数据卷初始化管理员密码（输出不含密码）",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "message": true,
+        "leaksPassword": false
+      },
+      "actual": {
+        "exit": 0,
+        "message": true,
+        "leaksPassword": false
+      }
+    },
+    {
+      "id": "admin.anonymous_after_init",
+      "name": "初始化后未登录状态为 anonymous",
+      "passed": true,
+      "expected": "anonymous",
+      "actual": "anonymous"
+    },
+    {
+      "id": "admin.login_cookie",
+      "name": "登录成功并签发 Secure/HttpOnly/SameSite=Strict 会话 Cookie",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "state": "authenticated",
+        "cookie": {
+          "secure": true,
+          "httponly": true,
+          "samesite": true
+        }
+      },
+      "actual": {
+        "status": 200,
+        "state": "authenticated",
+        "cookie": {
+          "secure": true,
+          "httponly": true,
+          "samesite": true
+        }
+      }
+    },
+    {
+      "id": "import.add.主线路",
+      "name": "添加订阅源「主线路」立即拉取并保存脱敏清单",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "ok": true
+      },
+      "actual": {
+        "status": 200,
+        "ok": true
+      }
+    },
+    {
+      "id": "import.add.备用线路",
+      "name": "添加订阅源「备用线路」立即拉取并保存脱敏清单",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "ok": true
+      },
+      "actual": {
+        "status": 200,
+        "ok": true
+      }
+    },
+    {
+      "id": "import.cached",
+      "name": "两份订阅源均完成首次同步并缓存节点（3 + 2）",
+      "passed": true,
+      "expected": {
+        "count": 2,
+        "nodes": {
+          "主线路": 3,
+          "备用线路": 2
+        }
+      },
+      "actual": {
+        "count": 2,
+        "nodes": {
+          "主线路": 3,
+          "备用线路": 2
+        }
+      }
+    },
+    {
+      "id": "import.full_task_submitted",
+      "name": "提交全量检测任务返回 202",
+      "passed": true,
+      "expected": {
+        "status": 202
+      },
+      "actual": {
+        "status": 202
+      }
+    },
+    {
+      "id": "import.published_round",
+      "name": "全量检测完成并发布首版排名（5 检测、4 可访问、1 受限、3 排名出口）",
+      "passed": true,
+      "expected": {
+        "state": "published",
+        "checkedCount": 5,
+        "webAccessibleCount": 4,
+        "webRestrictedCount": 1,
+        "rankedNodeCount": 3,
+        "jp": [
+          "B 共享",
+          "A 大阪"
+        ],
+        "sg": [
+          "B 新加坡"
+        ]
+      },
+      "actual": {
+        "state": "published",
+        "checkedCount": 5,
+        "webAccessibleCount": 4,
+        "webRestrictedCount": 1,
+        "rankedNodeCount": 3,
+        "jp": [
+          "B 共享",
+          "A 大阪"
+        ],
+        "sg": [
+          "B 新加坡"
+        ]
+      }
+    },
+    {
+      "id": "import.quick_link_base",
+      "name": "生成的快捷订阅地址使用部署者配置的可信 HTTPS 基址",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "prefix": "https://hub.mock.test:32774/sub/clash/[REDACTED]"
+      },
+      "actual": {
+        "status": 200,
+        "prefix": "https://hub.mock.test:32774/sub/clash/[REDACTED]"
+      }
+    },
+    {
+      "id": "import.quick_link_content",
+      "name": "快捷地址经 HTTPS 返回上限 1 的 2 个合格出口，且响应禁止缓存",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "nodeCount": 2,
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "status": 200,
+        "nodeCount": 2,
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "restart.same_container",
+      "name": "同容器重启后会话、来源缓存、发布结果与既有地址保持可用（不换发）",
+      "passed": true,
+      "expected": {
+        "session": "authenticated",
+        "sources": {
+          "主线路": 3,
+          "备用线路": 2
+        },
+        "state": "published",
+        "linkStatus": 200,
+        "linkNodes": 2,
+        "reused": true,
+        "sameUrl": true,
+        "shortId": "4T36Q8"
+      },
+      "actual": {
+        "session": "authenticated",
+        "sources": {
+          "主线路": 3,
+          "备用线路": 2
+        },
+        "state": "published",
+        "linkStatus": 200,
+        "linkNodes": 2,
+        "reused": true,
+        "sameUrl": true,
+        "shortId": "4T36Q8"
+      }
+    },
+    {
+      "id": "restart.recreate_same_volume",
+      "name": "使用原数据卷重建容器后密码、会话、来源缓存、发布结果与既有地址保持可用",
+      "passed": true,
+      "expected": {
+        "session": "authenticated",
+        "sources": {
+          "主线路": 3,
+          "备用线路": 2
+        },
+        "state": "published",
+        "linkStatus": 200,
+        "linkNodes": 2,
+        "loginStatus": 200,
+        "newCookieIssued": true
+      },
+      "actual": {
+        "session": "authenticated",
+        "sources": {
+          "主线路": 3,
+          "备用线路": 2
+        },
+        "state": "published",
+        "linkStatus": 200,
+        "linkNodes": 2,
+        "loginStatus": 200,
+        "newCookieIssued": true
+      }
+    },
+    {
+      "id": "restart.not_isolated",
+      "name": "正常重启与重建容器不触发恢复隔离（docker/recovery.sh status 为正常）",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "normal": true
+      },
+      "actual": {
+        "exit": 0,
+        "normal": true
+      }
+    },
+    {
+      "id": "recovery.backup_created",
+      "name": "备份前数据卷已完整复制为独立归档（旧备份卷副本）",
+      "passed": true,
+      "expected": {
+        "exists": true,
+        "bytesPositive": true
+      },
+      "actual": {
+        "exists": true,
+        "bytesPositive": true
+      }
+    },
+    {
+      "id": "recovery.live_change_password",
+      "name": "备份后在当前实例上改密成功并撤销全部旧会话",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "changed": true
+      },
+      "actual": {
+        "status": 200,
+        "changed": true
+      }
+    },
+    {
+      "id": "recovery.live_old_password_rejected",
+      "name": "改密后旧密码登录被拒绝（401）",
+      "passed": true,
+      "expected": {
+        "status": 401
+      },
+      "actual": {
+        "status": 401
+      }
+    },
+    {
+      "id": "recovery.live_revoke_old_link",
+      "name": "备份后撤销旧快捷地址成功，旧地址立即 404",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "oldStatus": 404,
+        "revoked": true
+      },
+      "actual": {
+        "status": 200,
+        "oldStatus": 404,
+        "revoked": true
+      }
+    },
+    {
+      "id": "recovery.live_issue_new_link",
+      "name": "备份后重新签发快捷地址得到新令牌/新短编号，新地址 200",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "newUrl": true,
+        "newShortId": true,
+        "newStatus": 200,
+        "newNodes": 2
+      },
+      "actual": {
+        "status": 200,
+        "newUrl": true,
+        "newShortId": true,
+        "newStatus": 200,
+        "newNodes": 2
+      }
+    },
+    {
+      "id": "recovery.export_trust",
+      "name": "宿主机 docker/recovery.sh export-trust 导出 0600 可信状态记录（输出不含密码或令牌）",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "mode": "0o600",
+        "kind": "proxyhub-trusted-state",
+        "leaksInOutput": false
+      },
+      "actual": {
+        "exit": 0,
+        "mode": "0o600",
+        "kind": "proxyhub-trusted-state",
+        "leaksInOutput": false
+      }
+    },
+    {
+      "id": "logs.no_secrets",
+      "name": "主实例容器日志不包含管理员密码或订阅令牌，并以 [REDACTED] 脱敏订阅路径",
+      "passed": true,
+      "expected": {
+        "leaks": false,
+        "hasRedactedMarker": true
+      },
+      "actual": {
+        "leaks": false,
+        "hasRedactedMarker": true
+      }
+    },
+    {
+      "id": "recovery.trusted.isolate_volume",
+      "name": "旧备份卷副本通过一次性容器执行 recovery-cli isolate 成功置为隔离",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "isolated": true
+      },
+      "actual": {
+        "exit": 0,
+        "isolated": true
+      }
+    },
+    {
+      "id": "recovery.trusted.isolated_first_request",
+      "name": "恢复隔离期间健康检查、页面、登录、旧会话、管理接口与旧地址全部 503 RECOVERY_ISOLATED 且禁缓存、不设 Cookie",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "recovery.trusted.recover_cmd",
+      "name": "宿主机按可信状态记录恢复权限并解除隔离（输出不含密码/令牌/哈希）",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "restoredMessage": true,
+        "unisolatedMessage": true,
+        "leaks": false
+      },
+      "actual": {
+        "exit": 0,
+        "restoredMessage": true,
+        "unisolatedMessage": true,
+        "leaks": false
+      }
+    },
+    {
+      "id": "recovery.trusted.status",
+      "name": "可信记录恢复后隔离解除并记录最近恢复动作为按可信记录还原权限",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "normal": true,
+        "lastAction": true
+      },
+      "actual": {
+        "exit": 0,
+        "normal": true,
+        "lastAction": true
+      }
+    },
+    {
+      "id": "recovery.trusted.visible_state",
+      "name": "可信记录恢复后：旧备份密码/旧会话/已撤销地址保持失效，可信密码/会话/新地址有效，原始清单与发布结果保留",
+      "passed": true,
+      "expected": {
+        "oldPassword": 401,
+        "trustedPassword": 200,
+        "oldSessionSources": 401,
+        "trustedSession": "authenticated",
+        "oldLink": 404,
+        "newLink": 200,
+        "newLinkNodes": 2,
+        "sources": {
+          "主线路": 3,
+          "备用线路": 2
+        },
+        "state": "published",
+        "checkedCount": 5
+      },
+      "actual": {
+        "oldPassword": 401,
+        "trustedPassword": 200,
+        "oldSessionSources": 401,
+        "trustedSession": "authenticated",
+        "oldLink": 404,
+        "newLink": 200,
+        "newLinkNodes": 2,
+        "sources": {
+          "主线路": 3,
+          "备用线路": 2
+        },
+        "state": "published",
+        "checkedCount": 5
+      }
+    },
+    {
+      "id": "recovery.reissue.isolate_volume",
+      "name": "第二份旧备份卷副本通过一次性容器执行 recovery-cli isolate 成功置为隔离",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "isolated": true
+      },
+      "actual": {
+        "exit": 0,
+        "isolated": true
+      }
+    },
+    {
+      "id": "recovery.reissue.isolated_first_request",
+      "name": "无法核实路径的隔离旧卷：全部外部请求 503 RECOVERY_ISOLATED 且禁缓存、不设 Cookie",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "recovery.reissue.recover_cmd",
+      "name": "宿主机确认换发：重设密码、清除会话、换发链接并解除隔离（输出不含密码/令牌/哈希）",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "reissuedMessage": true,
+        "unisolatedMessage": true,
+        "leaks": false
+      },
+      "actual": {
+        "exit": 0,
+        "reissuedMessage": true,
+        "unisolatedMessage": true,
+        "leaks": false
+      }
+    },
+    {
+      "id": "recovery.reissue.status",
+      "name": "确认换发后隔离解除并记录最近恢复动作为确认后换发全部链接",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "normal": true,
+        "lastAction": true
+      },
+      "actual": {
+        "exit": 0,
+        "normal": true,
+        "lastAction": true
+      }
+    },
+    {
+      "id": "recovery.reissue.visible_state",
+      "name": "确认换发后：旧密码/旧会话/旧地址全部失效，新密码与新换发快捷地址有效，原始清单与发布结果保留",
+      "passed": true,
+      "expected": {
+        "oldPassword": 401,
+        "newPassword": 200,
+        "oldSessionSources": 401,
+        "oldLink": 404,
+        "newQuickFound": true,
+        "newUrlDiffers": true,
+        "newShortIdDiffers": true,
+        "newLinkStatus": 200,
+        "newLinkNodes": 2,
+        "sources": {
+          "主线路": 3,
+          "备用线路": 2
+        },
+        "state": "published",
+        "checkedCount": 5
+      },
+      "actual": {
+        "oldPassword": 401,
+        "newPassword": 200,
+        "oldSessionSources": 401,
+        "oldLink": 404,
+        "newQuickFound": true,
+        "newUrlDiffers": true,
+        "newShortIdDiffers": true,
+        "newLinkStatus": 200,
+        "newLinkNodes": 2,
+        "sources": {
+          "主线路": 3,
+          "备用线路": 2
+        },
+        "state": "published",
+        "checkedCount": 5
+      }
+    }
+  ],
+  "summary": {
+    "passed": 36,
+    "total": 36,
+    "allPassed": true
+  },
+  "links": {
+    "backupOldQuick": "https://hub.mock.test:32774/sub/clash/[REDACTED]",
+    "liveNewQuick": "https://hub.mock.test:32774/sub/clash/[REDACTED]",
+    "note": "令牌已在写入记录前替换为 [REDACTED]；短编号仅用于区分记录，不是鉴权凭据。"
+  },
+  "trustedRecord": {
+    "mode": "0o600",
+    "kind": "proxyhub-trusted-state",
+    "schemaVersion": 1,
+    "sha256Prefix": "666761cae5d7afde",
+    "counts": {
+      "sessions": 3,
+      "links": 2,
+      "revokedTokens": 1
+    }
+  },
+  "recoveryVisibleStates": [
+    {
+      "stage": "原实例（备份后改密/撤销/新建）",
+      "isolated": false,
+      "password": {
+        "old": 401,
+        "trusted": 200
+      },
+      "links": {
+        "old": 404,
+        "new": 200
+      }
+    },
+    {
+      "stage": "旧卷隔离后首次请求（可信记录路径）",
+      "isolated": true,
+      "health": {
+        "status": 503,
+        "code": "RECOVERY_ISOLATED"
+      },
+      "link": {
+        "status": 503,
+        "code": "RECOVERY_ISOLATED"
+      },
+      "headers": {
+        "noStore": true,
+        "noSetCookie": true
+      }
+    },
+    {
+      "stage": "按可信记录还原后（可信记录路径）",
+      "isolated": false,
+      "password": {
+        "old": 401,
+        "trusted": 200
+      },
+      "session": {
+        "old": 401,
+        "trusted": "authenticated"
+      },
+      "links": {
+        "old": 404,
+        "new": 200
+      },
+      "sources": {
+        "主线路": 3,
+        "备用线路": 2
+      }
+    },
+    {
+      "stage": "旧卷隔离后首次请求（确认换发路径）",
+      "isolated": true,
+      "health": {
+        "status": 503,
+        "code": "RECOVERY_ISOLATED"
+      },
+      "link": {
+        "status": 503,
+        "code": "RECOVERY_ISOLATED"
+      },
+      "headers": {
+        "noStore": true,
+        "noSetCookie": true
+      }
+    },
+    {
+      "stage": "确认换发后（确认换发路径）",
+      "isolated": false,
+      "password": {
+        "old": 401,
+        "new": 200
+      },
+      "session": {
+        "old": 401
+      },
+      "links": {
+        "old": 404,
+        "new": 200
+      },
+      "sources": {
+        "主线路": 3,
+        "备用线路": 2
+      }
+    }
+  ],
+  "pending": [
+    "真实第三方代理线路、真实 Gemini 页面（受限/验证码/登录拦截反例）与真实设备客户端导入/缓存行为（第 02/12 组）",
+    "真实 amd64 原生硬件运行与长时间真实负载；PH27 记录已覆盖受控环境双架构（amd64 为模拟运行）",
+    "Mihomo 分发许可与第三方声明需维护者决策并随镜像附许可证文本（见 THIRD_PARTY_NOTICES.md）",
+    "本脚本按受控网络测试开关运行，不用于生产部署"
+  ]
+}
