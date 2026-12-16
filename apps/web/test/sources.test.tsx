@@ -374,7 +374,7 @@ describe('停用、启用与删除', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
     expect(
-      await screen.findByRole('heading', { name: '还没有可用的优选结果' }),
+      await screen.findByRole('heading', { name: '还没有订阅源' }),
     ).toBeInTheDocument();
     expect(screen.queryByText('东京 01')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '复制 Clash Provider' })).not.toBeInTheDocument();

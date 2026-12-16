@@ -2007,6 +2007,247 @@ button.remove:hover {
 }
 
 /* 响应式：平板与手机 */
+
+/* 首页状态说明与链接管理（PH17） */
+.scope-note,
+.cache-note {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #cddcff;
+  background: #eef4ff;
+  color: #1d43a8;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.cache-note {
+  border-color: #bfe1d0;
+  background: #edf9f4;
+  color: #0f5c43;
+}
+
+.manage-links-button {
+  min-height: 44px;
+  padding-inline: 12px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #274576;
+  border-color: #d1dced;
+  background: #ffffffb3;
+}
+
+.region-badges {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.carried-badge {
+  font-size: 12px;
+  color: #7a4a08;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 22px;
+  padding: 1px 9px;
+  background: #fff4e0;
+  border-radius: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.carried-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c98a1c;
+}
+
+.node-name-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-origin {
+  display: block;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.node-origin.current {
+  color: var(--ok);
+}
+
+.node-origin.carried {
+  color: #7a4a08;
+}
+
+.suspension-detail {
+  max-width: 28em;
+  margin: 14px auto 0;
+  text-align: left;
+  font-size: 13px;
+}
+
+.suspension-detail div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.suspension-detail div:last-child {
+  border-bottom: none;
+}
+
+.suspension-detail dt {
+  color: var(--muted);
+}
+
+.suspension-detail dd {
+  font-weight: 550;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.result-scope-note {
+  margin-top: 6px;
+}
+
+.result-cache-note {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #edf9f4;
+  border: 1px solid #bfe1d0;
+  color: #0f5c43;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.dialog-links {
+  width: min(680px, 94vw);
+}
+
+.link-section {
+  margin-top: 18px;
+}
+
+.link-section h3 {
+  font-size: 14px;
+  font-weight: 620;
+  margin-bottom: 4px;
+}
+
+.link-section .source-empty {
+  padding-block: 10px;
+}
+
+.link-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.link-row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.link-info {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.link-info strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 570;
+  overflow-wrap: anywhere;
+}
+
+.link-info .tiny {
+  margin-top: 2px;
+}
+
+.link-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.link-actions .copy-button {
+  min-height: 44px;
+  padding-inline: 10px;
+  font-size: 13px;
+}
+
+.unlink {
+  color: var(--danger);
+  min-height: 44px;
+  padding-inline: 8px;
+}
+
+.unlink:hover {
+  background: #fff0f1;
+  color: var(--danger);
+}
+
+.link-detail {
+  margin: 10px 0 14px;
+}
+
+.link-confirm-note {
+  margin: 8px 0 0;
+  line-height: 1.65;
+}
+
+.export-meta {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.qr-panel {
+  margin: 10px 0 4px;
+  padding: 14px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.qr-code {
+  width: min(220px, 100%);
+  height: auto;
+  display: block;
+  margin: 0 auto 10px;
+  border-radius: 8px;
+}
+
+.qr-panel .tiny {
+  max-width: 26em;
+  margin-inline: auto;
+}
+
 @media (max-width: 1030px) {
   .bar,
   .app-main,
@@ -2391,6 +2632,10 @@ button.remove:hover {
     display: none;
   }
 
+  .manage-links-button {
+    flex: 1 1 100%;
+  }
+
   .feedactions .copy-button {
     font-size: 12px;
     gap: 3px;
@@ -2546,6 +2791,68 @@ button.remove:hover {
 
   .choice span {
     font-size: 11px;
+  }
+}
+
+
+@media (max-width: 725px) {
+  .manage-links-button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
+  .carried-badge {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 570px) {
+  .link-actions {
+    gap: 4px;
+  }
+
+  .link-actions .copy-button {
+    font-size: 12px;
+  }
+
+  .link-info {
+    flex-basis: 150px;
+  }
+}
+
+@media (max-width: 411px) {
+  .manage-links-button {
+    padding-inline: 6px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 370px) {
+  .manage-links-button {
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+
+  .carried-badge {
+    padding-inline: 7px;
+  }
+
+  .node-origin {
+    font-size: 10px;
+  }
+
+  .suspension-detail div {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .suspension-detail dd {
+    text-align: left;
+  }
+
+  .link-actions .copy-button {
+    padding-inline: 6px;
+    font-size: 12px;
   }
 }
 

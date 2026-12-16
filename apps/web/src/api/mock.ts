@@ -1,5 +1,8 @@
-import type { HomeApi } from '../regions/home/api.ts';
-import { createMockHomeApi, type MockHomeOptions } from '../regions/home/mock.ts';
+import {
+  createMockHomeApi,
+  type MockHomeApi,
+  type MockHomeOptions,
+} from '../regions/home/mock.ts';
 import {
   createMockSourcesApi,
   type MockSourcesApi,
@@ -22,6 +25,7 @@ export interface MockApiOptions {
 
 export interface MockProxyHubApi extends ProxyHubApi {
   auth: MockAuthApi;
+  home: MockHomeApi;
   sources: MockSourcesApi;
   /** 测试与演示控制：模拟会话到期、未初始化转为已初始化等。 */
   readonly mock: MockAuthControls;
@@ -33,7 +37,8 @@ export function createMockApi(options: MockApiOptions = {}): MockProxyHubApi {
   const auth = createMockAuthApi({ now, ...options.auth });
   const baseHome = createMockHomeApi({ now, ...options.home });
   const sources = createMockSourcesApi({ now, ...options.sources });
-  const home: HomeApi = {
+  const home: MockHomeApi = {
+    ...baseHome,
     async getSnapshot() {
       const snapshot = await baseHome.getSnapshot();
       const list = await sources.list();
@@ -55,14 +60,14 @@ export function createMockApi(options: MockApiOptions = {}): MockProxyHubApi {
           rankedNodeCount: 0,
           regionCount: 0,
         },
-        carryOverNote: null,
-        suspensionMessage: null,
+        scope: { kind: 'full' },
+        carryOver: null,
+        suspension: null,
+        cacheRetest: null,
+        unpublishedReason: 'no_sources',
+        publishedAt: null,
       };
     },
-    setLimit: (limit) => baseHome.setLimit(limit),
-    getQuickLink: (client) => baseHome.getQuickLink(client),
-    getNodeExport: (nodeId) => baseHome.getNodeExport(nodeId),
-    requestRefresh: () => baseHome.requestRefresh(),
   };
   const subscriptions = createMockSubscriptionsApi({ now, ...options.subscriptions });
   return {
