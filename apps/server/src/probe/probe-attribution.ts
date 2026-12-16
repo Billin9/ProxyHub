@@ -338,6 +338,8 @@ export interface IsolatedProbeRequest {
   monitorIntervalMs?: number;
   /** 每条归属记录生成时回调。 */
   onRecord?: (record: AttributionRecord) => void;
+  /** 外部取消信号（任务中止或单项超时）：中止后续外连、关闭绑定连接并尽快释放绑定。 */
+  signal?: AbortSignal;
   now?: () => Date;
 }
 
@@ -598,6 +600,24 @@ export async function probeNodeIsolated(
     totalMs: Date.now() - startedAtMs,
   });
 
+  if (request.signal?.aborted) {
+    return {
+      nodeId: node.nodeId,
+      attribution: 'unknown',
+      unknownReasons: ['external_abort'],
+      egress: emptyEgress,
+      latency: emptyLatency,
+      web: request.web ? unknownWebVerdict(now) : null,
+      timing: baseTiming(),
+      egressIps: { before: null, after: null },
+      records,
+      binding: null,
+      release: null,
+      releaseError: null,
+      error: { code: 'aborted', message: '探测已取消', reason: 'external_abort' },
+    };
+  }
+
   let binding: NodeBinding;
   try {
     binding = await manager.acquireNode(node);
@@ -633,6 +653,15 @@ export async function probeNodeIsolated(
     }
     if (!abortController.signal.aborted) abortController.abort();
   };
+  const onExternalAbort = (): void => {
+    halt('external_abort');
+    void manager.closeBindingConnections(binding).catch(() => undefined);
+  };
+  if (request.signal?.aborted) {
+    onExternalAbort();
+  } else {
+    request.signal?.addEventListener('abort', onExternalAbort, { once: true });
+  }
   const watcher = new BindingWatcher(
     manager,
     binding,
@@ -1010,20 +1039,44 @@ export async function probeNodeIsolated(
       } else {
         const timeoutMs = request.latency.timeoutMs ?? 5_000;
         const delayStarted = Date.now();
-        try {
-          outcome = await manager.controller.measureDelay(binding.proxyName, {
-            url: request.latency.url,
-            timeoutMs,
-            ...(request.latency.expected !== undefined ? { expected: request.latency.expected } : {}),
-          });
-        } catch (delayError) {
-          outcome = { state: 'failed', httpStatus: null, reason: 'controller_error' };
-          error = errorMessage(delayError);
-          unknownReasons.push('delay_api_error');
-        }
+        let delayFailed = false;
+        const delayPromise = manager.controller.measureDelay(binding.proxyName, {
+          url: request.latency.url,
+          timeoutMs,
+          ...(request.latency.expected !== undefined ? { expected: request.latency.expected } : {}),
+        });
+        // 外部取消或归属失效时立即结束等待；底层请求结果由 promise 自行丢弃，迟到响应不参与结果。
+        delayPromise.catch(() => undefined);
+        outcome = await new Promise<MihomoDelayOutcome>((resolveDelay) => {
+          let settled = false;
+          const finish = (value: MihomoDelayOutcome): void => {
+            if (settled) return;
+            settled = true;
+            abortController.signal.removeEventListener('abort', onAbort);
+            resolveDelay(value);
+          };
+          const onAbort = (): void =>
+            finish({ state: 'failed', httpStatus: null, reason: 'aborted' });
+          if (abortController.signal.aborted) {
+            finish({ state: 'failed', httpStatus: null, reason: 'aborted' });
+            return;
+          }
+          abortController.signal.addEventListener('abort', onAbort, { once: true });
+          delayPromise.then(
+            (value) => finish(value),
+            (delayError: unknown) => {
+              delayFailed = true;
+              error = errorMessage(delayError);
+              finish({ state: 'failed', httpStatus: null, reason: 'controller_error' });
+            },
+          );
+        });
         wallMs = Date.now() - delayStarted;
+        if (delayFailed) unknownReasons.push('delay_api_error');
         if (outcome.state === 'measured') {
           measuredMs = outcome.ms;
+        } else if (outcome.reason === 'aborted') {
+          error = '请求已取消';
         } else if (error === null) {
           error = outcome.reason;
         }
@@ -1117,6 +1170,7 @@ export async function probeNodeIsolated(
       }
     }
   } finally {
+    request.signal?.removeEventListener('abort', onExternalAbort);
     watcher.stop();
     try {
       releaseResult = await manager.releaseBinding(binding);
@@ -1176,11 +1230,6 @@ export async function probeNodeIsolated(
     if (beforeIp !== null && afterIp !== null) {
       egress = { state: 'observed', beforeIp, afterIp, regionCode };
     }
-    if (!request.web) {
-      web = null;
-    } else {
-      web = webOutcome?.verdict ?? unknownWebVerdict(now);
-    }
     if (latencyOutcome?.outcome.state === 'measured' && latencyOutcome.measuredMs !== null) {
       latency = { state: 'measured', ms: latencyOutcome.measuredMs };
     } else {
@@ -1189,7 +1238,14 @@ export async function probeNodeIsolated(
   } else {
     egress = { state: 'unverifiable' };
     latency = { state: 'failed' };
-    web = request.web ? unknownWebVerdict(now) : null;
+  }
+  if (!request.web) {
+    web = null;
+  } else if (webOutcome?.attribution === 'verified') {
+    // 网页步骤自身归属已核实时保留页面结论；后续出口查询或延迟步骤归属不明只影响排名资格。
+    web = webOutcome.verdict;
+  } else {
+    web = unknownWebVerdict(now);
   }
 
   return {
