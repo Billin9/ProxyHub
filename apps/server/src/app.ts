@@ -4,6 +4,8 @@ import path from 'node:path';
 import Fastify, {
   type FastifyError,
   type FastifyInstance,
+  type FastifyLoggerOptions,
+  type FastifyRequest,
 } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import {
@@ -17,7 +19,6 @@ import {
   SERVICE_NAME,
   isRequestId,
   type ApiErrorCode,
-  type ApiSuccess,
   type HealthData,
   type SampleData,
 } from '@proxyhub/contracts';
@@ -26,11 +27,22 @@ import type { AuthTuningOptions } from './auth/index.ts';
 import type { ServerConfig } from './config.ts';
 import { ensureDataDir } from './data-dir.ts';
 import { fail, isApiPath, ok, requestIdOf, setRequestId } from './http.ts';
+import {
+  SENSITIVE_RESPONSE_HEADERS,
+  isSubscriptionPath,
+  normalizeTrustedBaseUrl,
+  redactSensitiveText,
+  redactSensitiveUrl,
+  subscriptionBasePath,
+} from './links/base-url.ts';
+import { registerSubscriptionRoutes } from './links/routes.ts';
+import { LinkService } from './links/service.ts';
 import { openStorage, type ProxyHubStorage } from './storage/index.ts';
 
 declare module 'fastify' {
   interface FastifyInstance {
     storage: ProxyHubStorage;
+    linkService: LinkService;
   }
 }
 
@@ -41,6 +53,51 @@ export interface BuildAppOptions {
   logger?: boolean;
   /** 测试注入：认证虚拟时钟与有效期/限流参数；生产使用默认值。 */
   auth?: AuthTuningOptions;
+  /** 仅测试使用：注入日志输出流，验证日志脱敏。 */
+  loggerStream?: { write(msg: string): void };
+}
+
+export function createLoggerOptions(
+  stream?: { write(msg: string): void },
+): FastifyLoggerOptions & { redact: string[] } {
+  const options: FastifyLoggerOptions & { redact: string[] } = {
+    level: 'info',
+    redact: [
+      'req.headers.cookie',
+      'req.headers.authorization',
+      'res.headers["set-cookie"]',
+    ],
+    serializers: {
+      req(request) {
+        return {
+          method: request.method,
+          url: redactSensitiveUrl(String(request.url ?? '')),
+          host: (request as FastifyRequest).host ?? request.headers?.host,
+          remoteAddress: (request as FastifyRequest).ip ?? request.socket?.remoteAddress,
+          remotePort: request.socket?.remotePort,
+        };
+      },
+      err(error) {
+        return {
+          type: error.name,
+          message: redactSensitiveText(String(error.message ?? '')),
+          stack: error.stack ?? '',
+        };
+      },
+    },
+  };
+  if (stream !== undefined) options.stream = stream;
+  return options;
+}
+
+function linkBaseUrlFor(publicBaseUrl: string | undefined): string | undefined {
+  if (publicBaseUrl === undefined) return undefined;
+  try {
+    return normalizeTrustedBaseUrl(publicBaseUrl);
+  } catch {
+    // 回环 HTTP 基址仅用于管理写入来源校验，不用于生成需要可信 HTTPS 基址的订阅链接。
+    return undefined;
+  }
 }
 
 function missingWebPage(): string {
@@ -58,22 +115,14 @@ function missingWebPage(): string {
 }
 
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
-  const { config, logger = false, auth: authOptions } = options;
+  const { config, logger = false, auth: authOptions, loggerStream } = options;
   await ensureDataDir(config.dataDir);
 
-  const app = Fastify(
-    logger
-      ? {
-          logger: {
-            redact: [
-              'req.headers.cookie',
-              'req.headers.authorization',
-              'res.headers["set-cookie"]',
-            ],
-          },
-        }
-      : { logger: false },
-  );
+  const app = Fastify({
+    logger:
+      logger === false && loggerStream === undefined ? false : createLoggerOptions(loggerStream),
+  });
+  const subscriptionPathPrefix = subscriptionBasePath(config.publicBaseUrl);
 
   const storage = openStorage(config.dataDir);
   app.decorate('storage', storage);
@@ -83,6 +132,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   const authService = new AuthService({ storage, ...authOptions });
   app.decorate('auth', authService);
+
+  let linkService: LinkService;
+  try {
+    linkService = new LinkService(storage, {
+      baseUrl: linkBaseUrlFor(config.publicBaseUrl),
+    });
+  } catch (error) {
+    storage.close();
+    throw error;
+  }
+  app.decorate('linkService', linkService);
 
   app.addHook('onRequest', async (request, reply) => {
     const rawHeader = request.headers[REQUEST_ID_HEADER.toLowerCase()];
@@ -101,13 +161,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     const requestId = provided ?? randomUUID();
     setRequestId(request, requestId);
     reply.header(RESPONSE_REQUEST_ID_HEADER, requestId);
-    if (isApiPath(request.url)) {
+    if (isApiPath(request.url) || isSubscriptionPath(request.url, subscriptionPathPrefix)) {
       reply.header('Cache-Control', 'no-store');
     }
   });
 
   registerAuthGuard(app, authService, { publicBaseUrl: config.publicBaseUrl });
   registerAuthRoutes(app, authService);
+  registerSubscriptionRoutes(app, linkService);
 
   app.get(ROUTES.health, { config: { public: true } }, async (request) => {
     const data: HealthData = {
@@ -154,11 +215,21 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   }
 
   app.setNotFoundHandler((request, reply) => {
-    if (isApiPath(request.url)) {
-      return reply
-        .code(404)
-        .header('Cache-Control', 'no-store')
-        .send(fail(request, 'NOT_FOUND', '接口不存在'));
+    const subscriptionNotFound = isSubscriptionPath(request.url, subscriptionPathPrefix);
+    if (isApiPath(request.url) || subscriptionNotFound) {
+      const notFoundReply = reply.code(404);
+      if (subscriptionNotFound) {
+        notFoundReply.headers(SENSITIVE_RESPONSE_HEADERS);
+      } else {
+        notFoundReply.header('Cache-Control', 'no-store');
+      }
+      return notFoundReply.send(
+        fail(
+          request,
+          'NOT_FOUND',
+          isApiPath(request.url) ? '接口不存在' : '订阅地址不存在',
+        ),
+      );
     }
 
     if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -184,7 +255,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         : 500;
 
     if (statusCode >= 500) {
-      console.error(`[${requestIdOf(request)}] 请求处理失败：${error.message}`);
+      console.error(`[${requestIdOf(request)}] 请求处理失败：${redactSensitiveText(error.message)}`);
     }
 
     const code: ApiErrorCode = statusCode >= 500 ? 'INTERNAL_ERROR' : 'INVALID_REQUEST';

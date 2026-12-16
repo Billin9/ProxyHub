@@ -52,7 +52,7 @@ pnpm admin init    # 交互输入两次管理密码；忘记密码时用 pnpm ad
 | `PROXYHUB_PORT` | `8787` | 对外监听端口（管理页面、管理 API 与后续订阅地址共用）。 |
 | `PROXYHUB_DATA_DIR` | `./data`（本地） | 持久化目录；容器约定为 `/data`。启动时自动创建并检查可读写。 |
 | `PROXYHUB_WEB_DIR` | `apps/web/dist` | 前端构建产物目录；一般无需设置，仅在镜像布局不同时覆盖。 |
-| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的可信 HTTPS 基址；配置后管理写入只接受该来源，未配置时按请求 Host/代理头推导同源。 |
+| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的可信基址（HTTPS，可带路径前缀；仅回环地址允许 http 用于本地来源校验）。配置后管理写入只接受该来源；订阅地址生成使用其可信 HTTPS 形式，未配置 HTTPS 基址时不能签发/复制链接地址。 |
 
 开发时可只启动后端并另开 Vite 开发服务器：
 

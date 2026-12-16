@@ -110,6 +110,11 @@ export class ProxyHubStorage {
     return this.core.db.read(() => fn(this));
   }
 
+  /** 是否位于写事务内；用于要求“必须在调用方事务内执行”的联动撤销接口。 */
+  isInTransaction(): boolean {
+    return this.core.db.inTransaction;
+  }
+
   close(): void {
     this.core.db.close();
   }

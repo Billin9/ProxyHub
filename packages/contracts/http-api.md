@@ -5,7 +5,7 @@
 ## 基础约定
 
 - 管理 API 使用前缀 `/api/*`，请求与响应均为 JSON（UTF-8）。
-- 客户端订阅地址（快捷节点订阅、完整配置、配置专属节点订阅、Shadowrocket 单节点链接）由后续链接任务设计独立路径，使用各自独立、可撤销的随机令牌；**不得**与 `/api/*` 混用，不能通过修改查询参数改变地区上限，也不能访问管理接口。本骨架暂未实现订阅地址。
+- 客户端订阅地址（快捷节点订阅、完整配置、配置专属节点订阅、Shadowrocket 单节点链接）使用各自独立、可撤销的随机令牌，路径位于管理接口 `/api/*` 之外的 `/sub/*`：`/sub/clash/<token>`（Clash Provider）、`/sub/qx/<token>`（QX Server Remote）、`/sub/config/<token>`（完整配置）、`/sub/provider/<token>`（配置专属节点订阅）、`/sub/rocket/<token>`（Shadowrocket 单节点）。**不得**与 `/api/*` 混用，不能通过修改查询参数改变地区上限，也不能访问管理接口；所有订阅响应（含错误）禁止缓存，令牌不得写入日志。实现见 `apps/server/src/links/`。
 - 时间字段统一 ISO 8601 UTC（`Z`）。
 - `GET /api/health`、`GET /api/sample` 为骨架公开接口，只返回静态元数据与契约示例，不含真实用户数据或密钥。后续管理接口需要管理员会话；未登录时管理接口返回 `401 UNAUTHORIZED`，页面展示登录页。
 - 所有 `/api/*` 响应带 `Cache-Control: no-store`；前端入口 `index.html` 也不缓存；Vite 构建的 `/assets/*` 内容带哈希，可长时间不可变缓存。
@@ -131,7 +131,7 @@
 ### 管理接口鉴权与跨站防护
 
 - 公开接口白名单：`GET /api/health`、`GET /api/sample`、`GET /api/session`、`POST /api/sessions`。其余已匹配的 `/api/*` 路由（含后续任务新增的管理接口）统一要求有效管理会话 Cookie；未初始化、缺失、过期、已撤销或无效会话返回 `401 UNAUTHORIZED`，`error.details.reason` 为 `uninitialized` / `missing` / `expired` / `invalid`。
-- 服务端**只**从名为 `proxyhub_session` 的 Cookie 读取管理会话令牌；查询参数、`Authorization` 头或其他 Cookie 中的令牌（含订阅令牌）不会被视为管理会话，也不能访问管理接口。订阅地址与令牌不得放在 `/api/*` 下，未来订阅路由位于 `/api/*` 之外，不受管理守卫拦截。
+- 服务端**只**从名为 `proxyhub_session` 的 Cookie 读取管理会话令牌；查询参数、`Authorization` 头或其他 Cookie 中的令牌（含订阅令牌）不会被视为管理会话，也不能访问管理接口。订阅地址与令牌不得放在 `/api/*` 下，订阅路由位于 `/sub/*`（`/api/*` 之外），不受管理守卫拦截。
 - **管理写入来源校验**：所有非 `GET`/`HEAD`/`OPTIONS` 的 `/api/*` 请求（包括登录、退出、改密及后续管理写接口）必须提供 `Origin`（缺失时回退 `Referer`），且其 origin 与以下之一完全一致：
   - 配置了 `PROXYHUB_PUBLIC_BASE_URL` 时：该可信基址的 origin；
   - 未配置时：由 `X-Forwarded-Proto`（缺省取请求协议）+ `X-Forwarded-Host`（缺省取 `Host`）推导的同源 origin。
