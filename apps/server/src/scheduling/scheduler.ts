@@ -88,6 +88,7 @@ export class DetectionScheduler {
   private readonly roundTimeoutMs: number;
   private readonly itemTimeoutMs: number;
   private readonly schedule: DailyScheduleConfig;
+  private readonly onTaskFinished: ((taskId: string) => void) | undefined;
 
   private started = false;
   private stopped = false;
@@ -121,6 +122,7 @@ export class DetectionScheduler {
       '单项超时',
     );
     this.schedule = normalizeDailySchedule(options.schedule);
+    this.onTaskFinished = options.onTaskFinished;
   }
 
   /** 启动调度：恢复未完成任务、安排每日计划并派发已有等待队列。幂等。 */
@@ -599,6 +601,7 @@ export class DetectionScheduler {
           endReason: 'engine_exit',
           updatedAt: now,
         });
+        this.notifyTaskFinished(task.id);
         finishedStaleRunning = true;
       }
     }
@@ -609,6 +612,15 @@ export class DetectionScheduler {
         this.storage.tasks.getTask(distribution.status.runningTaskId)?.status !== 'running')
     ) {
       this.syncRunningTask(null);
+    }
+  }
+
+  private notifyTaskFinished(taskId: string): void {
+    if (this.onTaskFinished === undefined) return;
+    try {
+      this.onTaskFinished(taskId);
+    } catch {
+      // 发布等收尾逻辑失败不应影响任务状态收尾与后续队列派发。
     }
   }
 
@@ -813,6 +825,7 @@ export class DetectionScheduler {
         endReason: 'normal',
         updatedAt: now,
       });
+      this.notifyTaskFinished(task.id);
       return 'completed-empty';
     }
 
@@ -949,6 +962,9 @@ export class DetectionScheduler {
       });
     } catch (error) {
       finishError = error;
+    }
+    if (finishError === null) {
+      this.notifyTaskFinished(taskId);
     }
     this.syncRunningTask(null);
     if (!controller.signal.aborted) {

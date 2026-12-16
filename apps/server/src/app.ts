@@ -37,6 +37,7 @@ import {
 } from './links/base-url.ts';
 import { registerSubscriptionRoutes } from './links/routes.ts';
 import { LinkService } from './links/service.ts';
+import { PublishingService } from './publishing/index.ts';
 import {
   DetectionScheduler,
   registerTaskRoutes,
@@ -49,6 +50,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     storage: ProxyHubStorage;
     linkService: LinkService;
+    publishing: PublishingService;
     scheduler: DetectionScheduler;
   }
 }
@@ -165,6 +167,13 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   }
   app.decorate('linkService', linkService);
 
+  const schedulerClock = options.scheduler?.clock;
+  const publishing = new PublishingService({
+    storage,
+    ...(schedulerClock === undefined ? {} : { now: () => new Date(schedulerClock.now()) }),
+  });
+  app.decorate('publishing', publishing);
+
   let scheduler: DetectionScheduler;
   try {
     scheduler = new DetectionScheduler({
@@ -173,6 +182,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       clock: options.scheduler?.clock,
       roundTimeoutMs: options.scheduler?.roundTimeoutMs,
       itemTimeoutMs: options.scheduler?.itemTimeoutMs,
+      onTaskFinished: (taskId) => {
+        publishing.publishTaskResult(taskId);
+      },
     });
   } catch (error) {
     storage.close();
@@ -316,6 +328,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
 
   try {
+    publishing.reconcileStartup();
     if (options.scheduler?.autoStart !== false) scheduler.start();
     await app.ready();
   } catch (error) {

@@ -20,6 +20,7 @@
 - 待执行全量请求覆盖排队中的单源请求：被覆盖请求的 `TaskRequest.mergedIntoTaskId` 指向全量任务，`TaskRequestStatusView.mergedIntoFull=true`，全量任务仍等待时 `displayLabel` 为「已并入全量检测」。排队中的全量请求再次触发时合并到同一排队任务。
 - 运行/排队任务被取消或整轮截止后，后续队列继续派发；已中断任务的迟到回包与结果写入被忽略或拒绝（`TASK_CLOSED`）。
 - 启动时先核对未完成任务：上次进程遗留的 `running` 任务记为 `engine_exit`（整轮中断），再派发已持久化的排队任务与等待请求。
+- 可选 `onTaskFinished(taskId)` 在任务正常完成、中断或启动恢复收尾后同步调用（回调异常不影响任务状态与后续派发）；`buildApp()` 用它将任务结果交给 PH20 `PublishingService.publishTaskResult` 执行发布/回退，并在启动调度器前先运行 `publishing.reconcileStartup()`。
 
 ## 单项超时与整轮截止
 
