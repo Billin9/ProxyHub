@@ -11,7 +11,7 @@
     "build": "pnpm --filter @proxyhub/contracts run build && pnpm --filter @proxyhub/server run build && pnpm --filter @proxyhub/web run build",
     "start": "node apps/server/dist/index.js",
     "typecheck": "pnpm --filter @proxyhub/contracts run build && pnpm -r run typecheck",
-    "test": "pnpm build && node --test packages/contracts/test/*.test.ts apps/server/test/*.test.ts",
+    "test": "pnpm build && node --test packages/contracts/test/*.test.ts apps/server/test/*.test.ts && pnpm --filter @proxyhub/web run test",
     "check": "pnpm typecheck && pnpm test"
   },
   "devDependencies": {
