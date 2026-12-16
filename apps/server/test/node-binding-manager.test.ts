@@ -132,6 +132,49 @@ test('管理多个独立监听器绑定：释放只关闭该节点旧连接并�
   assert.equal(manager.activeBindings.length, 0);
 });
 
+test('校验进行中释放绑定返回 released，而非误报监听器或代理缺失', async () => {
+  const { kernel, manager } = createManager();
+  const binding = await manager.acquireNode(nodeInput('node-a'));
+  let releaseGate!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    releaseGate = resolve;
+  });
+  let markEntered!: () => void;
+  const enteredGate = new Promise<void>((resolve) => {
+    markEntered = resolve;
+  });
+  const originalGetConfigs = kernel.controller.getConfigs.bind(kernel.controller);
+  let enteredOnce = false;
+  kernel.controller.getConfigs = async () => {
+    if (!enteredOnce) {
+      enteredOnce = true;
+      markEntered();
+      await gate;
+    }
+    return originalGetConfigs();
+  };
+
+  const verifying = manager.verifyBinding(binding);
+  await enteredGate;
+  const release = await manager.releaseBinding(binding);
+  assert.equal(release.released, true);
+  releaseGate();
+  const verification = await verifying;
+  assert.deepEqual(verification, { ok: false, reason: 'released', detail: null });
+  assert.equal(manager.activeBindings.length, 0);
+});
+
+test('未释放时监听器确实缺失仍返回 listener_missing', async () => {
+  const { kernel, manager } = createManager();
+  const binding = await manager.acquireNode(nodeInput('node-a'));
+  await kernel.stopListener(binding.listenerPort);
+  const verification = await manager.verifyBinding(binding);
+  assert.deepEqual(verification, { ok: false, reason: 'listener_missing', detail: null });
+  const release = await manager.releaseBinding(binding);
+  assert.equal(release.released, true);
+  assert.equal(release.portQuarantined, false);
+});
+
 test('节点目标校验：默认拒绝私网/元数据/混合双栈/解析失败，失败时不建立绑定', async () => {
   const resolverTable = new Map<string, { address: string; family: 4 | 6 }[]>([
     ['mixed.example.com', [
