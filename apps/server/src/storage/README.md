@@ -25,7 +25,7 @@ const storage = openStorage(dataDir);       // 自动创建目录、应用迁移
 const result = migrateStorage(dataDir);     // 仅建库/升级并关闭，不启动服务
 ```
 
-- 迁移定义在 `migrations.ts` 的 `MIGRATIONS` 数组；每次迁移在一个事务中执行并记录到 `schema_migrations` 与 `PRAGMA user_version`。当前版本为 2（`2:admin-session-remember` 为 `admin_sessions` 增加 `remember` 标记）。
+- 迁移定义在 `migrations.ts` 的 `MIGRATIONS` 数组；每次迁移在一个事务中执行并记录到 `schema_migrations` 与 `PRAGMA user_version`。当前版本为 3：`2:admin-session-remember` 为 `admin_sessions` 增加 `remember` 标记；`3:scheduling-task-requests` 为 PH15 调度器新增 `task_requests` 表。
 - 数据库版本高于 `CURRENT_SCHEMA_VERSION` 时抛出 `SCHEMA_TOO_NEW`，禁止降级启动。
 - `storage.meta.getInstanceId()` 提供数据卷实例标识，可用于旧备份恢复核对（实际隔离/换发策略由认证任务实现）。
 
@@ -35,7 +35,8 @@ const result = migrateStorage(dataDir);     // 仅建库/升级并关闭，不�
 | --- | --- | --- |
 | 来源身份/版本/拉取状态 | `sources` | `sources.createSource`、`updateSourceName`（只改 name）、`setSourceEnabled`（只改 enabled）、`recordFetchFailure` |
 | 原始节点清单元数据 | `source_lists`（+ `sources/` 文件） | `sources.replaceSourceList`（校验 `expectedListVersion`/`expectedUrl` 后原子切换，可同事务换链） |
-| 检测任务 | `detection_tasks` | `tasks.createTask`、`startTask`、`finishTask`（仅允许一个 running 任务） |
+| 检测任务 | `detection_tasks` | `tasks.createTask`、`startTask`（可同事务写入启动时来源快照）、`finishTask`（仅允许一个 running 任务）、`addMergedRequestIds`、`cancelQueuedTask` |
+| 任务请求（去重/合并/视图） | `task_requests`（迁移 v3） | `taskRequests.createRequest`、`attachRequestsToTask`、`finishRequest`、`listActiveRequests`、`listRequestsByTask` |
 | 探测记录（观测） | `probe_records` | `tasks.recordProbeResults`（核对任务运行中、来源快照、清单版本、节点仍属于该清单且来源启用） |
 | 去重前候选 | `task_candidates` | 与探测记录同一事务写入，只包含 `eligibility: eligible` 的节点（完整观测、出口一致、地区已知、延迟有效）；保留历史任务候选 |
 | 发布版本 | `publish_batches` | `publishing.commitPublishBatch`（批次不可变，`seq` 单调） |

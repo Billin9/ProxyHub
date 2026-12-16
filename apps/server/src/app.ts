@@ -37,16 +37,33 @@ import {
 } from './links/base-url.ts';
 import { registerSubscriptionRoutes } from './links/routes.ts';
 import { LinkService } from './links/service.ts';
+import {
+  DetectionScheduler,
+  registerTaskRoutes,
+  type SchedulerClock,
+  type TaskExecutor,
+} from './scheduling/index.ts';
 import { openStorage, type ProxyHubStorage } from './storage/index.ts';
 
 declare module 'fastify' {
   interface FastifyInstance {
     storage: ProxyHubStorage;
     linkService: LinkService;
+    scheduler: DetectionScheduler;
   }
 }
 
 export const SERVER_VERSION = '0.1.0';
+
+export interface SchedulerAppOptions {
+  /** 执行器；PH23 接入实际探测链路前，默认占位执行器会以 engine_exit 中断任务。 */
+  executor?: TaskExecutor;
+  clock?: SchedulerClock;
+  roundTimeoutMs?: number;
+  itemTimeoutMs?: number;
+  /** 默认 true；测试可关闭自动启动，改为手动调用 scheduler.start()。 */
+  autoStart?: boolean;
+}
 
 export interface BuildAppOptions {
   config: ServerConfig;
@@ -55,7 +72,14 @@ export interface BuildAppOptions {
   auth?: AuthTuningOptions;
   /** 仅测试使用：注入日志输出流，验证日志脱敏。 */
   loggerStream?: { write(msg: string): void };
+  scheduler?: SchedulerAppOptions;
 }
+
+const unavailableExecutor: TaskExecutor = {
+  run() {
+    return { endReason: 'engine_exit' };
+  },
+};
 
 export function createLoggerOptions(
   stream?: { write(msg: string): void },
@@ -126,9 +150,6 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   const storage = openStorage(config.dataDir);
   app.decorate('storage', storage);
-  app.addHook('onClose', async () => {
-    storage.close();
-  });
 
   const authService = new AuthService({ storage, ...authOptions });
   app.decorate('auth', authService);
@@ -143,6 +164,25 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     throw error;
   }
   app.decorate('linkService', linkService);
+
+  let scheduler: DetectionScheduler;
+  try {
+    scheduler = new DetectionScheduler({
+      storage,
+      executor: options.scheduler?.executor ?? unavailableExecutor,
+      clock: options.scheduler?.clock,
+      roundTimeoutMs: options.scheduler?.roundTimeoutMs,
+      itemTimeoutMs: options.scheduler?.itemTimeoutMs,
+    });
+  } catch (error) {
+    storage.close();
+    throw error;
+  }
+  app.decorate('scheduler', scheduler);
+  app.addHook('onClose', async () => {
+    scheduler.stop();
+    storage.close();
+  });
 
   app.addHook('onRequest', async (request, reply) => {
     const rawHeader = request.headers[REQUEST_ID_HEADER.toLowerCase()];
@@ -169,6 +209,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerAuthGuard(app, authService, { publicBaseUrl: config.publicBaseUrl });
   registerAuthRoutes(app, authService);
   registerSubscriptionRoutes(app, linkService);
+  registerTaskRoutes(app, scheduler);
 
   app.get(ROUTES.health, { config: { public: true } }, async (request) => {
     const data: HealthData = {
@@ -271,12 +312,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       typeof error.code === 'string' ? parserMessages[error.code] : undefined;
     const message =
       statusCode >= 500 ? '服务内部错误' : parserMessage ?? (error.message || '请求无效');
-    return reply.code(statusCode).send(fail(request, code, message));
+      return reply.code(statusCode).send(fail(request, code, message));
   });
 
   try {
+    if (options.scheduler?.autoStart !== false) scheduler.start();
     await app.ready();
   } catch (error) {
+    scheduler.stop();
     storage.close();
     throw error;
   }

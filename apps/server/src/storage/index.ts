@@ -16,6 +16,7 @@ import { migrateDatabase, type MigrationResult } from './migrations.ts';
 import { PreferencesRepository } from './preferences.ts';
 import { PublishingRepository } from './publishing.ts';
 import { SourceRepository } from './sources.ts';
+import { TaskRequestRepository } from './task-requests.ts';
 import { TaskRepository } from './tasks.ts';
 import { TemplateRepository } from './templates.ts';
 
@@ -65,6 +66,7 @@ export class ProxyHubStorage {
   readonly migration: MigrationResult;
   readonly sources: SourceRepository;
   readonly tasks: TaskRepository;
+  readonly taskRequests: TaskRequestRepository;
   readonly publishing: PublishingRepository;
   readonly auth: AuthRepository;
   readonly templates: TemplateRepository;
@@ -79,6 +81,7 @@ export class ProxyHubStorage {
     this.migration = migration;
     this.sources = new SourceRepository(core);
     this.tasks = new TaskRepository(core);
+    this.taskRequests = new TaskRequestRepository(core);
     this.publishing = new PublishingRepository(core);
     this.auth = new AuthRepository(core);
     this.templates = new TemplateRepository(core);

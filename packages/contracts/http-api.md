@@ -138,6 +138,61 @@
 - 缺失 `Origin` 与 `Referer`、`Origin: null`、跨站 origin、`Sec-Fetch-Site: cross-site` 一律返回 `403 CSRF_REJECTED`（消息“请求来源校验失败，已拒绝跨站写入”）。浏览器同源 `fetch` 会自动携带 `Origin`；命令行与自动化测试在写请求中需显式带上匹配的 `Origin` 头。
 - 鉴权与跨站检查发生在处理请求体之前；被拒绝的写请求不改变会话、密码或任何业务数据。未匹配的 `/api/*` 路径仍按既有约定返回 `404 NOT_FOUND`（由 SPA 回退/静态通配路由命中的请求不会被误判为管理接口）。
 
+## 任务接口（PH15）
+
+任务接口提供手动全量、单源立即更新（及添加来源触发首轮）与可重复读取的任务状态。所有响应沿用统一信封；读请求可省略 `Idempotency-Key`。
+
+### `POST /api/tasks`
+
+提交手动检测请求，`Idempotency-Key`（缺省由服务端生成 UUID）作为 `TaskRequest.id`：
+
+```json
+{ "scope": { "kind": "full" } }
+```
+
+或单源（`sourceIds` 必须恰好一个元素）：
+
+```json
+{ "scope": { "kind": "sources", "sourceIds": ["<sourceId>"] } }
+```
+
+- 成功返回 `202`，`data` 为 `TaskSubmitResult`：`{ request: TaskRequestStatusView, task: TaskStatusView | null, deduplicated: boolean }`。
+- 全量请求触发方式为 `manual_full`，单源为 `manual_single`；不改变每日 03:00（UTC+8）自动计划。
+- 同请求标识重复提交、同一来源同一 `listVersion` 仍在等待/运行、以及并入已有排队任务时返回 `deduplicated: true`，不新增执行轮次。
+- 待执行全量请求覆盖排队中的单源请求：被覆盖请求的 `request.mergedIntoTaskId` 指向全量任务，`mergedIntoFull: true`；全量任务仍等待时 `displayLabel` 为「已并入全量检测」。
+- 错误：请求体/范围无效 `400 INVALID_REQUEST`；来源不存在 `404 NOT_FOUND`；来源已停用 `409 INVALID_REQUEST`。
+
+### `GET /api/tasks/current`
+
+返回 `TaskCurrentStatus`：`{ running: TaskStatusView | null, queuedRequests: TaskRequestStatusView[] }`。`running` 为当前检测中任务（检测期间继续分发上一版结果）；`queuedRequests` 含等待中的请求与已并入待执行全量任务的请求。
+
+### `GET /api/tasks`
+
+返回 `TaskListData`：`{ running, queuedRequests, tasks }`；`tasks` 为最近任务状态视图，按请求时间倒序（`TaskStatusView` 内含 `requests`）。
+
+### `GET /api/tasks/:taskId`
+
+返回指定任务的 `TaskStatusView`；不存在 `404 NOT_FOUND`。可反复读取，关闭并重新打开进度仍得到同一任务。
+
+### `GET /api/tasks/requests/:requestId`
+
+返回指定请求的 `TaskRequestStatusView`；不存在 `404 NOT_FOUND`。
+
+### `POST /api/tasks/:taskId/cancel`
+
+取消运行中任务或尚未开始的排队任务，返回 `TaskStatusView`（`endReason: 'cancelled'`、`interrupted: true`）。任务不存在 `404 NOT_FOUND`；已完成任务 `409 INVALID_REQUEST`。被取消任务的迟到回包不会覆盖结论，后续排队任务继续执行。
+
+### 状态视图语义
+
+`TaskStatusView = { task: DetectionTask, statusLabel, interrupted, endReasonLabel, requests }`：
+
+- `statusLabel` 取 `TASK_STATUS_LABELS`：`queued` 等待、`running` 检测中、`completed` 完成。
+- `interrupted`：`status === 'completed' && endReason !== 'normal'`；`endReasonLabel` 取 `TASK_END_REASON_LABELS`（`normal` 正常完成、`timeout` 超过整轮时限、`cancelled` 已取消、`engine_exit` 内核异常退出）。
+- `TaskRequestStatusView = { request: TaskRequest, taskId, status, statusLabel, displayLabel, mergedIntoFull, interrupted, endReason, endReasonLabel }`；`displayLabel` 在排队且被全量覆盖时为「已并入全量检测」，其余与 `statusLabel` 相同。
+- 单项超时由执行器按 `itemTimeoutMs` 归为该节点「暂时无法确认」，整轮仍可为 `normal`；整轮截止由调度器以 `roundTimeoutMs` 判定为 `timeout` 中断。两者不混用。
+- 管理鉴权：任务路由注册在 `/api/*` 下，由 PH13 统一守卫保护：除公开接口外均要求有效管理会话 Cookie，写请求（提交、取消）还需通过同源来源校验（`Origin`/`Referer`），否则返回 `401 UNAUTHORIZED` / `403 CSRF_REJECTED`。
+- 来源模块（PH12）接入：`SourceService` 的 `onDetectionRequest` 可使用 `createSourceDetectionHandler(app.scheduler)`，将来源添加/刷新/换链/重新启用产生的 `SourceDetectionRequest` 提交为单源任务。
+
 ## 后续接口建议（由对应任务细化，本骨架不实现）
 
 - 管理接口统一放在 `/api/` 下，按资源划分：`/api/sources`、`/api/tasks`、`/api/results`、`/api/distribution`、`/api/preferences`、`/api/config-subscriptions`、`/api/links` 等；具体路径由后续任务在 `api.ts` 与本文档登记，避免不同工作树冲突。新增的匹配 `/api/*` 路由默认受上述管理会话与来源校验保护，无需各自重复实现鉴权。

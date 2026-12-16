@@ -81,6 +81,14 @@ type TaskScope =
 - `TaskEndReason`：`normal` / `timeout` / `cancelled` / `engine_exit`；除 `normal` 外均视为**整轮中断**，不单独发布本轮部分新结果。
 - `DetectionTask.sourceSnapshots` 保存启动时来源启用状态与版本；`mergedRequestIds` 记录被并入的请求。
 
+### 任务状态视图与调度约定（PH15）
+
+- 每日 03:00（UTC+8）自动全量与首页「重新检测」覆盖任务启动时的全部启用来源；手动操作不改变自动计划。添加来源后触发该来源首轮检测（单源任务）。
+- 同一来源同一 `listVersion` 的等待/运行请求去重；多个待执行单源请求取并集；待执行全量请求覆盖排队单源请求（`TaskRequest.mergedIntoTaskId` 指向全量任务，界面显示 `MERGED_INTO_FULL_LABEL`）。
+- 状态视图（`TaskStatusView`、`TaskRequestStatusView`，定义见 `src/task.ts`）可反复读取：`status` 取等待/检测中/完成；`completed` 且 `endReason !== 'normal'` 为整轮中断；`TASK_END_REASON_LABELS` 提供结束原因标签。
+- 调度器整轮截止记为 `endReason: 'timeout'` 并中止执行；单项超时由执行器按 `itemTimeoutMs` 归为单项「暂时无法确认」，整轮可正常结束（`normal`）。过期清单版本结果与任务结束后的迟到回包均被拒收。
+- HTTP 接口见 [`http-api.md`](./http-api.md)「任务接口（PH15）」。
+
 ---
 
 ## 3. 网页判定（`WebVerdict`）

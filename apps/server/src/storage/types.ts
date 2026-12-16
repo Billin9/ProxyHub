@@ -2,6 +2,7 @@ import type {
   CarryOverReason,
   CarryOverSummary,
   DetectionTask,
+  DetectionTrigger,
   DistributionState,
   DistributionStatus,
   EgressObservation,
@@ -39,6 +40,7 @@ export type {
   CarryOverReason,
   CarryOverSummary,
   DetectionTask,
+  DetectionTrigger,
   DistributionState,
   DistributionStatus,
   EgressObservation,
@@ -226,6 +228,66 @@ export interface StoredCandidate {
 export interface StartTaskInput {
   taskId: TaskId;
   startedAt?: string;
+  /** 任务启动时读取的最新来源启用状态与清单版本；提供时与状态切换在同一事务写入。 */
+  sourceSnapshots?: SourceSnapshot[];
+}
+
+export interface AddMergedRequestIdsInput {
+  taskId: TaskId;
+  requestIds: readonly RequestId[];
+  updatedAt?: string;
+}
+
+export interface CancelQueuedTaskInput {
+  taskId: TaskId;
+  finishedAt?: string;
+  updatedAt?: string;
+}
+
+/** 单源请求提交时记录的目标来源版本，用于同源同版本去重。 */
+export interface TaskRequestTarget {
+  sourceId: SourceId;
+  listVersion: SourceListVersion;
+}
+
+/** 持久化的任务请求记录；任务状态由关联的 detection_tasks 推导。 */
+export interface TaskRequestRecord {
+  id: RequestId;
+  scope: TaskScope;
+  trigger: DetectionTrigger;
+  requestedAt: string;
+  targets: TaskRequestTarget[];
+  taskId: TaskId | null;
+  mergedIntoTaskId: TaskId | null;
+  /** 仅用于未关联任务即结束的请求（如等待期间来源被删除或停用）。 */
+  endReason: TaskEndReason | null;
+  updatedAt: string;
+}
+
+export interface CreateTaskRequestInput {
+  id?: RequestId;
+  scope: TaskScope;
+  trigger: DetectionTrigger;
+  requestedAt?: string;
+  targets?: readonly TaskRequestTarget[];
+  taskId?: TaskId | null;
+  mergedIntoTaskId?: TaskId | null;
+  endReason?: TaskEndReason | null;
+  updatedAt?: string;
+}
+
+export interface AttachTaskRequestsInput {
+  requestIds: readonly RequestId[];
+  taskId: TaskId;
+  /** 未提供时保留原值；单源请求被全量任务覆盖时传入全量任务标识。 */
+  mergedIntoTaskId?: TaskId | null;
+  updatedAt?: string;
+}
+
+export interface FinishTaskRequestInput {
+  requestId: RequestId;
+  endReason: TaskEndReason;
+  updatedAt?: string;
 }
 
 export interface FinishTaskInput {

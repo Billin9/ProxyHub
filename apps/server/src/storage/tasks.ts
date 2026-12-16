@@ -24,6 +24,8 @@ import {
 import { StorageError } from './errors.ts';
 import { SourceRepository } from './sources.ts';
 import type {
+  AddMergedRequestIdsInput,
+  CancelQueuedTaskInput,
   FinishTaskInput,
   RecordProbeInput,
   RecordProbeResultsInput,
@@ -622,6 +624,8 @@ export class TaskRepository {
   startTask(input: StartTaskInput): DetectionTask {
     const taskId = assertSafeId(input.taskId, '任务标识');
     const startedAt = normalizeIso(input.startedAt ?? nowIso(), '开始时间');
+    const sourceSnapshots =
+      input.sourceSnapshots === undefined ? null : validateSourceSnapshots(input.sourceSnapshots);
 
     return this.core.db.transaction(() => {
       const row = this.core.db.prepare('SELECT * FROM detection_tasks WHERE id = ?').get(taskId);
@@ -636,13 +640,84 @@ export class TaskRepository {
       if (running) {
         throw new StorageError('TASK_RUNNING', '已有检测任务正在运行');
       }
+      if (sourceSnapshots !== null) {
+        this.core.db
+          .prepare(
+            `UPDATE detection_tasks
+             SET status = 'running', started_at = ?, source_snapshots_json = ?, updated_at = ?
+             WHERE id = ? AND status = 'queued'`,
+          )
+          .run(
+            startedAt,
+            stringifyJson(sourceSnapshots, '来源快照'),
+            startedAt,
+            taskId,
+          );
+      } else {
+        this.core.db
+          .prepare(
+            `UPDATE detection_tasks
+             SET status = 'running', started_at = ?, updated_at = ?
+             WHERE id = ? AND status = 'queued'`,
+          )
+          .run(startedAt, startedAt, taskId);
+      }
+      return this.requireTask(taskId);
+    });
+  }
+
+  /** 将新请求并入尚未结束的任务（同任务多请求并集或待执行全量覆盖排队单源）。 */
+  addMergedRequestIds(input: AddMergedRequestIdsInput): DetectionTask {
+    const taskId = assertSafeId(input.taskId, '任务标识');
+    const added = validateRequestIds(input.requestIds);
+    const updatedAt = normalizeIso(input.updatedAt ?? nowIso(), '更新时间');
+
+    return this.core.db.transaction(() => {
+      const row = this.core.db.prepare('SELECT * FROM detection_tasks WHERE id = ?').get(taskId);
+      if (!row) throw new StorageError('NOT_FOUND', '任务不存在');
+      const task = mapTaskRow(row);
+      if (task.status === 'completed') {
+        throw new StorageError('STATE_CONFLICT', '任务已结束，无法并入新请求');
+      }
+      const merged = [...task.mergedRequestIds];
+      const seen = new Set(merged);
+      for (const requestId of added) {
+        if (!seen.has(requestId)) {
+          seen.add(requestId);
+          merged.push(requestId);
+        }
+      }
       this.core.db
         .prepare(
           `UPDATE detection_tasks
-           SET status = 'running', started_at = ?, updated_at = ?
+           SET merged_request_ids_json = ?, updated_at = ?
+           WHERE id = ?`,
+        )
+        .run(stringifyJson(merged, '请求标识列表'), updatedAt, taskId);
+      return this.requireTask(taskId);
+    });
+  }
+
+  /** 取消尚未开始的排队任务。 */
+  cancelQueuedTask(input: CancelQueuedTaskInput): DetectionTask {
+    const taskId = assertSafeId(input.taskId, '任务标识');
+    const finishedAt = normalizeIso(input.finishedAt ?? nowIso(), '完成时间');
+    const updatedAt = normalizeIso(input.updatedAt ?? finishedAt, '更新时间');
+
+    return this.core.db.transaction(() => {
+      const row = this.core.db.prepare('SELECT * FROM detection_tasks WHERE id = ?').get(taskId);
+      if (!row) throw new StorageError('NOT_FOUND', '任务不存在');
+      const task = mapTaskRow(row);
+      if (task.status !== 'queued') {
+        throw new StorageError('STATE_CONFLICT', '任务状态不允许取消排队');
+      }
+      this.core.db
+        .prepare(
+          `UPDATE detection_tasks
+           SET status = 'completed', finished_at = ?, end_reason = 'cancelled', updated_at = ?
            WHERE id = ? AND status = 'queued'`,
         )
-        .run(startedAt, startedAt, taskId);
+        .run(finishedAt, updatedAt, taskId);
       return this.requireTask(taskId);
     });
   }
