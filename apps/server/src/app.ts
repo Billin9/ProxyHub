@@ -26,6 +26,13 @@ import {
 } from '@proxyhub/contracts';
 import type { ServerConfig } from './config.ts';
 import { ensureDataDir } from './data-dir.ts';
+import { openStorage, type ProxyHubStorage } from './storage/index.ts';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    storage: ProxyHubStorage;
+  }
+}
 
 export const SERVER_VERSION = '0.1.0';
 
@@ -185,6 +192,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     return reply.code(statusCode).send(fail(request, code, message));
   });
 
-  await app.ready();
+  const storage = openStorage(config.dataDir);
+  app.decorate('storage', storage);
+  app.addHook('onClose', async () => {
+    storage.close();
+  });
+
+  try {
+    await app.ready();
+  } catch (error) {
+    storage.close();
+    throw error;
+  }
   return app;
 }
