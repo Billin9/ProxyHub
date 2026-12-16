@@ -86,10 +86,6 @@ export function Menu({ id, label, anchor, onClose, className, children }: MenuPr
       getContainer: () => menuRef.current,
     });
 
-    const selected = menu.querySelector<HTMLElement>('[aria-pressed="true"]');
-    const buttons = getAllButtons(menu);
-    (selected ?? buttons[0] ?? menu).focus({ preventScroll: true });
-
     const handleOutside = (event: MouseEvent) => {
       const target = event.target as Node | null;
       if (!target) return;
@@ -107,6 +103,16 @@ export function Menu({ id, label, anchor, onClose, className, children }: MenuPr
       if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
     };
   }, []);
+
+  // 菜单首次定位后才会从 visibility:hidden 切为可见；在可见后再聚焦选中项或首项。
+  useEffect(() => {
+    if (style.visibility !== 'visible') return;
+    const menu = menuRef.current;
+    if (!menu) return;
+    const selected = menu.querySelector<HTMLElement>('[aria-pressed="true"]');
+    const buttons = getAllButtons(menu);
+    (selected ?? buttons[0] ?? menu).focus({ preventScroll: true });
+  }, [style.visibility]);
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') {
