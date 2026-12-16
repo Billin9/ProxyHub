@@ -7,7 +7,7 @@
 | 文件 | 作用 |
 | --- | --- |
 | `clock.ts` | `SchedulerClock` 接口、`RealClock` 与测试用 `ManualClock`（虚拟时间、定时器按到期顺序触发）。 |
-| `schedule.ts` | `nextDailyRunAt`（默认 UTC+8 03:00，固定偏移）、默认整轮截止 `DEFAULT_ROUND_TIMEOUT_MS`（30 分钟，待基准测试调整）与单项超时 `DEFAULT_ITEM_TIMEOUT_MS`（30 秒）。 |
+| `schedule.ts` | `nextDailyRunAt`（默认 UTC+8 03:00，固定偏移）、默认整轮截止 `DEFAULT_ROUND_TIMEOUT_MS`（30 分钟，PH27 压测复核）与单项超时 `DEFAULT_ITEM_TIMEOUT_MS`（30 秒）。 |
 | `scheduler.ts` | `DetectionScheduler`：请求去重/并集/全量覆盖、派发、整轮截止、取消、启动恢复与状态视图。 |
 | `routes.ts` | `/api/tasks` 任务状态与提交接口（注册在 `app.ts`，挂到 `app.scheduler`；受 PH13 管理会话与写入来源校验保护）。 |
 | `source-hook.ts` | `createSourceDetectionHandler`：适配 PH12 `SourceService.onDetectionRequest`，把来源操作的 `SourceDetectionRequest` 提交为单源任务。 |

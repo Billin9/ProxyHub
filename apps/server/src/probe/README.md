@@ -53,7 +53,7 @@ await isolator.stop();
 - **释放与复用**：`releaseBinding` 先通过 `/connections` 按 `inboundPort` / `inboundName` / `chains` 找到该监听器连接并 `DELETE /connections/{id}`，轮询确认清空；再重载移除监听器与节点并确认端口已关闭。仍有连接或监听器未确认关闭时端口进入隔离集合，后续永不复用。
 - **归属不明即未知**：出口请求使用唯一 `probe_id`（请求头与响应回显可选核对），超时/取消会销毁连接并丢弃迟到响应。绑定失效、策略丢失、节点被移除、目标校验失败、`probe_id` 不匹配、解析失败或请求失败时：`attribution = 'unknown'`，`egress = { state: 'unverifiable' }`，`latency = { state: 'failed' }`，网页判定统一记为 `{ kind: 'unknown', reason: 'load_failed' }`（不新增契约枚举，避免误报为受限）；并停止后续步骤。页面已可访问但前后出口 IP 漂移、地区未知或延迟失败时归属仍为已验证，保留网页结论，由 `ranking/eligibility.ts` 产出 `egress_changed` / `region_unknown` / `latency_failed`。网页步骤自身归属已验证时（即使之后的出口后查询或延迟步骤归属不明），仍保留该页面结论，后续步骤失败只体现为出口/延迟无法核实（由 PH19 流水线产出 `egress_unverifiable` 等）。
 - **外部取消**：`IsolatedProbeRequest.signal`（PH19 单项超时/任务取消注入）中止时立即停止后续步骤、取消进行中的请求/延迟等待、关闭该绑定连接并尽快释放绑定；已取消的探测不会发起新外连。
-- **配置重载竞态**：其他节点绑定/释放会触发 Mihomo 配置重载。探测步骤发起前调用 `waitForIdle()` 等待排队的变更完成；若请求恰在重载窗口内出现瞬时 502/503/网络失败，且配置版本在此期间变化、绑定仍通过校验、未取消，则自动重试一次（新 `probe_id`，原 `probe_id` 记入 `previousProbeIds`）。策略丢失、节点移除、取消、`probe_id` 异常绝不重试。
+- **配置重载竞态**：其他节点绑定/释放会触发 Mihomo 配置重载。探测步骤发起前调用 `waitForIdle()` 等待排队的变更完成；出口观测若在重载窗口内出现瞬时 `request_network` 或 502/503/504，且未取消、绑定仍有效，则等待配置队列稳定、确认配置版本已变化后重试（最多 10 次尝试，每次使用新 `probe_id`，旧 `probe_id` 记入 `previousProbeIds`）；页面步骤若返回 `unknown/load_failed`（可能由重载窗口的连接失败引起）、延迟步骤若非超时失败，也会在等待配置队列稳定并确认发生过重载后重试（最多 4 次尝试，新 `probe_id`）；验证码、空白页等确定性未知结论与真实超时（如慢页面、延迟失败节点）不重试。`verifyBinding` 对校验期间其他绑定并发释放造成的过期缺失代理不判为策略丢失。PH27 压测确认上述处理可消除 2,000 候选与高并发切换下的瞬时归属失败（`apps/server/verification/load/RECORD.md`）。策略丢失、节点移除、取消、`probe_id` 异常绝不重试。
 - **浏览器探测**：`GeminiBrowserProbeOptions` 新增可选 `signal`；绑定失效时 `probeNodeIsolated` 通过 `AbortController` 关闭浏览器并停止本次外连。
 - **默认严格策略**：`outbound/index.ts` 的 `OutboundValidationOptions` 新增可选 `allowedAddresses`，仅用于隔离验证环境放行精确的实验出口地址；生产不设置，仍只允许公网地址，`blockedAddresses` 优先。
 
@@ -75,4 +75,4 @@ node --test apps/server/test/target-guard.test.ts \
 - 实测出口使用 `type: http` 受控代理节点与本地 stub 页面，不代表真实第三方线路与真实 Gemini；真实 Chromium 需要接入 PH19/容器浏览器环境另行验证。
 - 目标校验实测使用注入解析器与 TTL=0 DNS 守卫；生产默认解析器基于系统 DNS，不同宿主系统缓存策略（如 macOS mDNSResponder）仍需在部署环境验证。
 - `requestViaHttpProxy` 的 HTTPS（CONNECT + TLS）分支未在自动化测试中真实握手；Mihomo 自身的 HTTPS 连接由真实内核处理。
-- 200/2,000 候选、长时并发与内存上限属于 PH13。
+- 200/2,000 候选、并发/订阅数矩阵、超时与内存上限已由 PH27 在受控环境压测（`apps/server/verification/load/RECORD.md`）；真实第三方线路与长期负载仍待获准环境验证。

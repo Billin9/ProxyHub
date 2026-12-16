@@ -1,0 +1,5632 @@
+{
+  "schemaVersion": 1,
+  "phase": "PH27",
+  "generatedAt": "2026-12-16T21:48:15.963Z",
+  "startedAt": "2026-12-16T21:44:56.507Z",
+  "branch": "Billin9/ph27-load",
+  "head": "db238a65d6e01fbfcc90bd23b17c20398a42595f",
+  "platform": "linux/arm64",
+  "environment": {
+    "classification": "isolated_single_container_controlled_network",
+    "evidenceCategories": {
+      "simulatedEnvironment": "受控 HTTPS 反向代理、受控订阅源、按节点行为配置的 Shadowsocks 出口、模拟 Gemini 页面与 GeoIP；全部主机名为 *.mock.test，仅存在于隔离 Docker 网络",
+      "syntheticData": "200/2,000 候选与 10,000 行渲染数据由规模夹具同规则合成，凭据与地址均为虚构占位值",
+      "realThirdPartyLines": "未验证（本记录不使用真实第三方代理线路、真实 Gemini 页面或真实设备）"
+    },
+    "host": {
+      "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "pythonVersion": "3.13.10",
+      "hostUname": "Darwin bogon 27.0.0 Darwin Kernel Version 27.0.0: Tue Aug 11 21:05:48 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6041 arm64",
+      "dockerClientVersion": "29.8.2",
+      "dockerServerVersion": "29.8.2",
+      "dockerEngineArch": "arm64",
+      "dockerInfo": {
+        "driver": "overlay2",
+        "cgroupVersion": "2",
+        "cgroupDriver": "cgroupfs",
+        "operatingSystem": "OrbStack",
+        "architecture": "aarch64",
+        "nCPU": 14,
+        "memTotal": 12598894592,
+        "kernels": "7.2.12-orbstack-00394-gbecdd6130068"
+      }
+    }
+  },
+  "scenarios": {
+    "matrix": {
+      "startup": {
+        "platform": "linux/arm64",
+        "image": "proxyhub/app:ph27-arm64",
+        "startupMs": 544.1,
+        "memoryLimit": "1g",
+        "idleMemoryPeakBytes": 124010496,
+        "idleMemoryCurrentBytes": 120201216,
+        "browser": {
+          "exitCode": 0,
+          "output": {
+            "ok": true,
+            "browserVersion": "160.0.8195.19",
+            "durationMs": 314.5,
+            "typedOk": true,
+            "clearedOk": true
+          },
+          "stderrTail": ""
+        },
+        "inspect": {
+          "status": "running",
+          "running": true,
+          "oomKilled": false,
+          "exitCode": 0,
+          "memoryBytes": 1073741824,
+          "memorySwapBytes": 1073741824,
+          "nanoCpus": 0
+        }
+      },
+      "cases": [
+        {
+          "id": "c200-b2-s1",
+          "platform": "linux/arm64",
+          "candidates": 200,
+          "browserConcurrency": 2,
+          "lightweightConcurrency": 12,
+          "pageTimeoutMs": 30000,
+          "subscriptionCount": 1,
+          "configCreation": {
+            "count": 1,
+            "durationMs": 14.7
+          },
+          "task": {
+            "id": "58205381-0bff-4e21-930b-1549de14f8e9",
+            "trigger": "manual_full",
+            "scope": {
+              "kind": "full"
+            },
+            "status": "completed",
+            "endReason": "normal",
+            "interrupted": false,
+            "startedAt": "2026-12-16T21:07:30.266Z",
+            "finishedAt": "2026-12-16T21:08:10.857Z",
+            "requestedAt": "2026-12-16T21:07:30.238Z"
+          },
+          "bootstrapMs": 625.0,
+          "durationMs": 40591.0,
+          "wallMs": 40630.2,
+          "memory": {
+            "limitBytes": 1073741824,
+            "baselinePeakBytes": 221102080,
+            "peakBytes": 399499264,
+            "peakMiB": 381.0,
+            "currentBytes": 256380928,
+            "baselineCurrentBytes": 159707136,
+            "oomKillEvents": 0
+          },
+          "queue": {
+            "samples": 200,
+            "webAccessible": 140,
+            "webRestricted": 40,
+            "webUnknown": 20,
+            "rankedEligible": 130,
+            "jobCount": 200,
+            "completedJobs": 200,
+            "maxActiveJobsObserved": 12,
+            "maxActivePagesObserved": 2,
+            "maxActivePerNodeObserved": 1,
+            "maxQueuedWaitersObserved": 10,
+            "browserTotalAcquired": 201,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "unknownReasons": "-"
+          },
+          "expected": {
+            "checked": 200,
+            "accessible": 140,
+            "restricted": 40,
+            "unknown": 20,
+            "rankedExits": 120,
+            "duplicateExit": 10,
+            "latencyFailed": 10,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40
+          },
+          "actual": {
+            "checked": 200,
+            "accessible": 140,
+            "restricted": 40,
+            "unknown": 20,
+            "rankedExits": 120,
+            "duplicateExit": 10,
+            "latencyFailed": 10,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "regionCount": 4,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40,
+            "regions": [
+              {
+                "regionCode": "de",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 10,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "jp",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 10,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "sg",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 10,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "us",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 10
+                }
+              }
+            ]
+          },
+          "fullStats": {
+            "checkedCount": 200,
+            "webAccessibleCount": 140,
+            "webRestrictedCount": 40,
+            "webUnknownCount": 20,
+            "unlocatedCount": 0,
+            "egressUnverifiableCount": 0,
+            "egressChangedCount": 0,
+            "latencyFailedCount": 10,
+            "conversionErrorCount": 0,
+            "protocolIncompatibleCount": 0,
+            "duplicateEgressCount": 10,
+            "rankedNodeCount": 120,
+            "regionCount": 4
+          },
+          "probes": {
+            "geminiDocumentRequests": 200,
+            "geminiRequestsIncludingAssets": 200,
+            "candidateNodesWithPageRequest": 200,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 200
+            },
+            "egressRequests": 400,
+            "latencyRequests": 200,
+            "geoipRequests": 189,
+            "ssConnectionsTotal": 800,
+            "sourceFetches": {
+              "/s-a.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 200
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 200
+            },
+            "geminiMaxActiveObserved": 1
+          },
+          "failureRate": {
+            "jobCount": 200,
+            "completedJobs": 200,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "probeFailureRate": 0.0,
+            "verdictRates": {
+              "unknownPerChecked": 0.1,
+              "restrictedPerChecked": 0.2,
+              "note": "受控模拟节点中未知/受限为本轮预期判定，不是探测请求失败；probeFailureRate 为未完成探测项占比。"
+            }
+          },
+          "configReads": {
+            "requests": 1,
+            "concurrency": 1,
+            "totalMs": 4.9,
+            "p50Ms": 3.0,
+            "p95Ms": 3.0,
+            "maxMs": 3.0,
+            "errors": [],
+            "nodeCounts": [
+              20
+            ],
+            "allNodeCountsMatch": true
+          },
+          "concurrentReads": {
+            "taskId": "58205381-0bff-4e21-930b-1549de14f8e9",
+            "workers": 4,
+            "iterationsPerWorker": 12,
+            "requests": 48,
+            "totalMs": 497.7,
+            "p50Ms": 3.9,
+            "p95Ms": 10.3,
+            "maxMs": 11.3,
+            "errors": [],
+            "statuses": [
+              200
+            ],
+            "snapshotStatesObserved": [
+              "{\"checkedCount\": 0, \"regionCount\": 1, \"state\": \"carried_over\"}"
+            ],
+            "expectedSnapshotCheckedCount": null
+          },
+          "revokeLatency": {
+            "linkId": "637a338e-65cc-4890-a8a9-3edc1c5ef671",
+            "revokeApiMs": 7.3,
+            "revokeResponseMs": 7.2,
+            "alreadyRevoked": false,
+            "firstReadAfterRevokeStatus": 404,
+            "visible404Ms": 6.7,
+            "cacheControl": "no-store"
+          },
+          "inspect": {
+            "status": "running",
+            "running": true,
+            "oomKilled": false,
+            "exitCode": 0,
+            "memoryBytes": 1073741824,
+            "memorySwapBytes": 1073741824,
+            "nanoCpus": 0
+          },
+          "checks": [
+            {
+              "id": "matrix.configs.created",
+              "name": "创建 1 份命名配置订阅",
+              "passed": true,
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "id": "matrix.bootstrap.published",
+              "name": "bootstrap 单节点发布成功",
+              "passed": true,
+              "expected": {
+                "state": "published",
+                "checkedCount": 1
+              },
+              "actual": {
+                "state": "published",
+                "checkedCount": 1
+              }
+            },
+            {
+              "id": "matrix.round.stats",
+              "name": "200 候选基线计数与排名符合规模夹具预期",
+              "passed": true,
+              "expected": {
+                "checked": 200,
+                "accessible": 140,
+                "restricted": 40,
+                "unknown": 20,
+                "rankedExits": 120,
+                "duplicateExit": 10,
+                "latencyFailed": 10,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              },
+              "actual": {
+                "checked": 200,
+                "accessible": 140,
+                "restricted": 40,
+                "unknown": 20,
+                "rankedExits": 120,
+                "duplicateExit": 10,
+                "latencyFailed": 10,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              }
+            },
+            {
+              "id": "matrix.round.normal",
+              "name": "整轮正常完成且未中断",
+              "passed": true,
+              "expected": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              },
+              "actual": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              }
+            },
+            {
+              "id": "matrix.probes.unique-candidates",
+              "name": "每个候选至少一次页面文档请求（重试重复请求单独计数且有界）",
+              "passed": true,
+              "expected": {
+                "candidateNodesWithPageRequest": 200,
+                "maxPageRequestsPerNode": 4
+              },
+              "actual": {
+                "candidateNodesWithPageRequest": 200,
+                "maxPageRequestsPerNode": 1,
+                "repeatedPageRequests": 0
+              }
+            },
+            {
+              "id": "matrix.probes.not-scaled-by-subscriptions",
+              "name": "检测请求数仅随候选数变化，不随订阅数增加",
+              "passed": true,
+              "expected": {
+                "subscriptionCount": 1,
+                "candidateNodesWithPageRequest": 200,
+                "readsAddProbes": false
+              },
+              "actual": {
+                "subscriptionCount": 1,
+                "geminiDocumentRequests": 200,
+                "readsAddProbes": false
+              }
+            },
+            {
+              "id": "matrix.configs.read",
+              "name": "所有配置专属节点地址可读且按各自上限（5）返回节点，读取不新增探测",
+              "passed": true,
+              "expected": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              },
+              "actual": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              }
+            },
+            {
+              "id": "matrix.memory.limit",
+              "name": "1 GiB 内存限制下容器未 OOM 且健康",
+              "passed": true,
+              "expected": {
+                "healthy": true,
+                "oomKill": 0
+              },
+              "actual": {
+                "healthy": true,
+                "oomKill": 0
+              }
+            },
+            {
+              "id": "matrix.log.stats",
+              "name": "应用日志包含本轮脱敏执行统计（活跃/页面并发/排队/超时）",
+              "passed": true,
+              "expected": "存在统计",
+              "actual": {
+                "samples": 200,
+                "webAccessible": 140,
+                "webRestricted": 40,
+                "webUnknown": 20,
+                "rankedEligible": 130,
+                "jobCount": 200,
+                "completedJobs": 200,
+                "maxActiveJobsObserved": 12,
+                "maxActivePagesObserved": 2,
+                "maxActivePerNodeObserved": 1,
+                "maxQueuedWaitersObserved": 10,
+                "browserTotalAcquired": 201,
+                "itemTimeouts": 0,
+                "pageTimeouts": 0,
+                "droppedStaleResults": 0,
+                "unknownReasons": "-"
+              }
+            },
+            {
+              "id": "matrix.concurrent-reads",
+              "name": "检测期间并发读取快照/来源/订阅全部成功且无半成品",
+              "passed": true,
+              "expected": {
+                "errors": [],
+                "statuses": [
+                  200
+                ]
+              },
+              "actual": {
+                "errors": [],
+                "statuses": [
+                  200
+                ],
+                "requests": 48
+              }
+            },
+            {
+              "id": "matrix.revoke.latency",
+              "name": "检测期间撤销快捷地址立即生效：API 成功、订阅地址随后 404、仍禁缓存",
+              "passed": true,
+              "expected": {
+                "status": 404,
+                "cacheControl": "no-store"
+              },
+              "actual": {
+                "status": 404,
+                "cacheControl": "no-store"
+              }
+            },
+            {
+              "id": "matrix.revoke.persistent",
+              "name": "撤销后旧地址在新一轮发布完成后仍保持 404、未撤销地址继续可用且历史标记 revoked",
+              "passed": true,
+              "expected": {
+                "oldStatus": 404,
+                "otherLinkStatus": 200,
+                "historyStatus": "revoked"
+              },
+              "actual": {
+                "oldStatus": 404,
+                "otherLinkStatus": 200,
+                "historyStatus": "revoked"
+              }
+            }
+          ],
+          "passed": true
+        },
+        {
+          "id": "c200-b1-s1",
+          "platform": "linux/arm64",
+          "candidates": 200,
+          "browserConcurrency": 1,
+          "lightweightConcurrency": 12,
+          "pageTimeoutMs": 30000,
+          "subscriptionCount": 1,
+          "configCreation": {
+            "count": 1,
+            "durationMs": 13.8
+          },
+          "task": {
+            "id": "ea1776d0-04c7-43dc-bf97-bcca70a8d703",
+            "trigger": "manual_full",
+            "scope": {
+              "kind": "full"
+            },
+            "status": "completed",
+            "endReason": "normal",
+            "interrupted": false,
+            "startedAt": "2026-12-16T21:08:13.232Z",
+            "finishedAt": "2026-12-16T21:09:30.984Z",
+            "requestedAt": "2026-12-16T21:08:13.206Z"
+          },
+          "bootstrapMs": 728.0,
+          "durationMs": 77752.0,
+          "wallMs": 77923.6,
+          "memory": {
+            "limitBytes": 1073741824,
+            "baselinePeakBytes": 226168832,
+            "peakBytes": 385191936,
+            "peakMiB": 367.3,
+            "currentBytes": 243912704,
+            "baselineCurrentBytes": 166641664,
+            "oomKillEvents": 0
+          },
+          "queue": {
+            "samples": 200,
+            "webAccessible": 140,
+            "webRestricted": 40,
+            "webUnknown": 20,
+            "rankedEligible": 130,
+            "jobCount": 200,
+            "completedJobs": 200,
+            "maxActiveJobsObserved": 12,
+            "maxActivePagesObserved": 1,
+            "maxActivePerNodeObserved": 1,
+            "maxQueuedWaitersObserved": 11,
+            "browserTotalAcquired": 201,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "unknownReasons": "-"
+          },
+          "expected": {
+            "checked": 200,
+            "accessible": 140,
+            "restricted": 40,
+            "unknown": 20,
+            "rankedExits": 120,
+            "duplicateExit": 10,
+            "latencyFailed": 10,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40
+          },
+          "actual": {
+            "checked": 200,
+            "accessible": 140,
+            "restricted": 40,
+            "unknown": 20,
+            "rankedExits": 120,
+            "duplicateExit": 10,
+            "latencyFailed": 10,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "regionCount": 4,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40,
+            "regions": [
+              {
+                "regionCode": "de",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 10,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "jp",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 10,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "sg",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 10,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "us",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 10
+                }
+              }
+            ]
+          },
+          "fullStats": {
+            "checkedCount": 200,
+            "webAccessibleCount": 140,
+            "webRestrictedCount": 40,
+            "webUnknownCount": 20,
+            "unlocatedCount": 0,
+            "egressUnverifiableCount": 0,
+            "egressChangedCount": 0,
+            "latencyFailedCount": 10,
+            "conversionErrorCount": 0,
+            "protocolIncompatibleCount": 0,
+            "duplicateEgressCount": 10,
+            "rankedNodeCount": 120,
+            "regionCount": 4
+          },
+          "probes": {
+            "geminiDocumentRequests": 200,
+            "geminiRequestsIncludingAssets": 200,
+            "candidateNodesWithPageRequest": 200,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 200
+            },
+            "egressRequests": 400,
+            "latencyRequests": 200,
+            "geoipRequests": 189,
+            "ssConnectionsTotal": 800,
+            "sourceFetches": {
+              "/s-a.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 200
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 200
+            },
+            "geminiMaxActiveObserved": 1
+          },
+          "failureRate": {
+            "jobCount": 200,
+            "completedJobs": 200,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "probeFailureRate": 0.0,
+            "verdictRates": {
+              "unknownPerChecked": 0.1,
+              "restrictedPerChecked": 0.2,
+              "note": "受控模拟节点中未知/受限为本轮预期判定，不是探测请求失败；probeFailureRate 为未完成探测项占比。"
+            }
+          },
+          "configReads": {
+            "requests": 1,
+            "concurrency": 1,
+            "totalMs": 4.5,
+            "p50Ms": 4.0,
+            "p95Ms": 4.0,
+            "maxMs": 4.0,
+            "errors": [],
+            "nodeCounts": [
+              20
+            ],
+            "allNodeCountsMatch": true
+          },
+          "concurrentReads": null,
+          "revokeLatency": null,
+          "inspect": {
+            "status": "running",
+            "running": true,
+            "oomKilled": false,
+            "exitCode": 0,
+            "memoryBytes": 1073741824,
+            "memorySwapBytes": 1073741824,
+            "nanoCpus": 0
+          },
+          "checks": [
+            {
+              "id": "matrix.configs.created",
+              "name": "创建 1 份命名配置订阅",
+              "passed": true,
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "id": "matrix.bootstrap.published",
+              "name": "bootstrap 单节点发布成功",
+              "passed": true,
+              "expected": {
+                "state": "published",
+                "checkedCount": 1
+              },
+              "actual": {
+                "state": "published",
+                "checkedCount": 1
+              }
+            },
+            {
+              "id": "matrix.round.stats",
+              "name": "200 候选基线计数与排名符合规模夹具预期",
+              "passed": true,
+              "expected": {
+                "checked": 200,
+                "accessible": 140,
+                "restricted": 40,
+                "unknown": 20,
+                "rankedExits": 120,
+                "duplicateExit": 10,
+                "latencyFailed": 10,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              },
+              "actual": {
+                "checked": 200,
+                "accessible": 140,
+                "restricted": 40,
+                "unknown": 20,
+                "rankedExits": 120,
+                "duplicateExit": 10,
+                "latencyFailed": 10,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              }
+            },
+            {
+              "id": "matrix.round.normal",
+              "name": "整轮正常完成且未中断",
+              "passed": true,
+              "expected": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              },
+              "actual": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              }
+            },
+            {
+              "id": "matrix.probes.unique-candidates",
+              "name": "每个候选至少一次页面文档请求（重试重复请求单独计数且有界）",
+              "passed": true,
+              "expected": {
+                "candidateNodesWithPageRequest": 200,
+                "maxPageRequestsPerNode": 4
+              },
+              "actual": {
+                "candidateNodesWithPageRequest": 200,
+                "maxPageRequestsPerNode": 1,
+                "repeatedPageRequests": 0
+              }
+            },
+            {
+              "id": "matrix.probes.not-scaled-by-subscriptions",
+              "name": "检测请求数仅随候选数变化，不随订阅数增加",
+              "passed": true,
+              "expected": {
+                "subscriptionCount": 1,
+                "candidateNodesWithPageRequest": 200,
+                "readsAddProbes": false
+              },
+              "actual": {
+                "subscriptionCount": 1,
+                "geminiDocumentRequests": 200,
+                "readsAddProbes": false
+              }
+            },
+            {
+              "id": "matrix.configs.read",
+              "name": "所有配置专属节点地址可读且按各自上限（5）返回节点，读取不新增探测",
+              "passed": true,
+              "expected": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              },
+              "actual": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              }
+            },
+            {
+              "id": "matrix.memory.limit",
+              "name": "1 GiB 内存限制下容器未 OOM 且健康",
+              "passed": true,
+              "expected": {
+                "healthy": true,
+                "oomKill": 0
+              },
+              "actual": {
+                "healthy": true,
+                "oomKill": 0
+              }
+            },
+            {
+              "id": "matrix.log.stats",
+              "name": "应用日志包含本轮脱敏执行统计（活跃/页面并发/排队/超时）",
+              "passed": true,
+              "expected": "存在统计",
+              "actual": {
+                "samples": 200,
+                "webAccessible": 140,
+                "webRestricted": 40,
+                "webUnknown": 20,
+                "rankedEligible": 130,
+                "jobCount": 200,
+                "completedJobs": 200,
+                "maxActiveJobsObserved": 12,
+                "maxActivePagesObserved": 1,
+                "maxActivePerNodeObserved": 1,
+                "maxQueuedWaitersObserved": 11,
+                "browserTotalAcquired": 201,
+                "itemTimeouts": 0,
+                "pageTimeouts": 0,
+                "droppedStaleResults": 0,
+                "unknownReasons": "-"
+              }
+            }
+          ],
+          "passed": true
+        },
+        {
+          "id": "c200-b4-s1",
+          "platform": "linux/arm64",
+          "candidates": 200,
+          "browserConcurrency": 4,
+          "lightweightConcurrency": 12,
+          "pageTimeoutMs": 30000,
+          "subscriptionCount": 1,
+          "configCreation": {
+            "count": 1,
+            "durationMs": 14.2
+          },
+          "task": {
+            "id": "3e1a0a1a-5c29-4f4c-ae19-cfc9c8c9aac1",
+            "trigger": "manual_full",
+            "scope": {
+              "kind": "full"
+            },
+            "status": "completed",
+            "endReason": "normal",
+            "interrupted": false,
+            "startedAt": "2026-12-16T21:09:33.492Z",
+            "finishedAt": "2026-12-16T21:09:57.110Z",
+            "requestedAt": "2026-12-16T21:09:33.462Z"
+          },
+          "bootstrapMs": 706.0,
+          "durationMs": 23618.0,
+          "wallMs": 23759.0,
+          "memory": {
+            "limitBytes": 1073741824,
+            "baselinePeakBytes": 259788800,
+            "peakBytes": 536141824,
+            "peakMiB": 511.3,
+            "currentBytes": 258076672,
+            "baselineCurrentBytes": 197738496,
+            "oomKillEvents": 0
+          },
+          "queue": {
+            "samples": 200,
+            "webAccessible": 140,
+            "webRestricted": 40,
+            "webUnknown": 20,
+            "rankedEligible": 130,
+            "jobCount": 200,
+            "completedJobs": 200,
+            "maxActiveJobsObserved": 12,
+            "maxActivePagesObserved": 4,
+            "maxActivePerNodeObserved": 1,
+            "maxQueuedWaitersObserved": 8,
+            "browserTotalAcquired": 215,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "unknownReasons": "-"
+          },
+          "expected": {
+            "checked": 200,
+            "accessible": 140,
+            "restricted": 40,
+            "unknown": 20,
+            "rankedExits": 120,
+            "duplicateExit": 10,
+            "latencyFailed": 10,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40
+          },
+          "actual": {
+            "checked": 200,
+            "accessible": 140,
+            "restricted": 40,
+            "unknown": 20,
+            "rankedExits": 120,
+            "duplicateExit": 10,
+            "latencyFailed": 10,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "regionCount": 4,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40,
+            "regions": [
+              {
+                "regionCode": "de",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 10,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "jp",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 10,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "sg",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 10,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "us",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 10
+                }
+              }
+            ]
+          },
+          "fullStats": {
+            "checkedCount": 200,
+            "webAccessibleCount": 140,
+            "webRestrictedCount": 40,
+            "webUnknownCount": 20,
+            "unlocatedCount": 0,
+            "egressUnverifiableCount": 0,
+            "egressChangedCount": 0,
+            "latencyFailedCount": 10,
+            "conversionErrorCount": 0,
+            "protocolIncompatibleCount": 0,
+            "duplicateEgressCount": 10,
+            "rankedNodeCount": 120,
+            "regionCount": 4
+          },
+          "probes": {
+            "geminiDocumentRequests": 200,
+            "geminiRequestsIncludingAssets": 200,
+            "candidateNodesWithPageRequest": 200,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 200
+            },
+            "egressRequests": 400,
+            "latencyRequests": 200,
+            "geoipRequests": 189,
+            "ssConnectionsTotal": 800,
+            "sourceFetches": {
+              "/s-a.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 200
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 200
+            },
+            "geminiMaxActiveObserved": 2
+          },
+          "failureRate": {
+            "jobCount": 200,
+            "completedJobs": 200,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "probeFailureRate": 0.0,
+            "verdictRates": {
+              "unknownPerChecked": 0.1,
+              "restrictedPerChecked": 0.2,
+              "note": "受控模拟节点中未知/受限为本轮预期判定，不是探测请求失败；probeFailureRate 为未完成探测项占比。"
+            }
+          },
+          "configReads": {
+            "requests": 1,
+            "concurrency": 1,
+            "totalMs": 4.3,
+            "p50Ms": 4.0,
+            "p95Ms": 4.0,
+            "maxMs": 4.0,
+            "errors": [],
+            "nodeCounts": [
+              20
+            ],
+            "allNodeCountsMatch": true
+          },
+          "concurrentReads": null,
+          "revokeLatency": null,
+          "inspect": {
+            "status": "running",
+            "running": true,
+            "oomKilled": false,
+            "exitCode": 0,
+            "memoryBytes": 1073741824,
+            "memorySwapBytes": 1073741824,
+            "nanoCpus": 0
+          },
+          "checks": [
+            {
+              "id": "matrix.configs.created",
+              "name": "创建 1 份命名配置订阅",
+              "passed": true,
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "id": "matrix.bootstrap.published",
+              "name": "bootstrap 单节点发布成功",
+              "passed": true,
+              "expected": {
+                "state": "published",
+                "checkedCount": 1
+              },
+              "actual": {
+                "state": "published",
+                "checkedCount": 1
+              }
+            },
+            {
+              "id": "matrix.round.stats",
+              "name": "200 候选基线计数与排名符合规模夹具预期",
+              "passed": true,
+              "expected": {
+                "checked": 200,
+                "accessible": 140,
+                "restricted": 40,
+                "unknown": 20,
+                "rankedExits": 120,
+                "duplicateExit": 10,
+                "latencyFailed": 10,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              },
+              "actual": {
+                "checked": 200,
+                "accessible": 140,
+                "restricted": 40,
+                "unknown": 20,
+                "rankedExits": 120,
+                "duplicateExit": 10,
+                "latencyFailed": 10,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              }
+            },
+            {
+              "id": "matrix.round.normal",
+              "name": "整轮正常完成且未中断",
+              "passed": true,
+              "expected": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              },
+              "actual": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              }
+            },
+            {
+              "id": "matrix.probes.unique-candidates",
+              "name": "每个候选至少一次页面文档请求（重试重复请求单独计数且有界）",
+              "passed": true,
+              "expected": {
+                "candidateNodesWithPageRequest": 200,
+                "maxPageRequestsPerNode": 4
+              },
+              "actual": {
+                "candidateNodesWithPageRequest": 200,
+                "maxPageRequestsPerNode": 1,
+                "repeatedPageRequests": 0
+              }
+            },
+            {
+              "id": "matrix.probes.not-scaled-by-subscriptions",
+              "name": "检测请求数仅随候选数变化，不随订阅数增加",
+              "passed": true,
+              "expected": {
+                "subscriptionCount": 1,
+                "candidateNodesWithPageRequest": 200,
+                "readsAddProbes": false
+              },
+              "actual": {
+                "subscriptionCount": 1,
+                "geminiDocumentRequests": 200,
+                "readsAddProbes": false
+              }
+            },
+            {
+              "id": "matrix.configs.read",
+              "name": "所有配置专属节点地址可读且按各自上限（5）返回节点，读取不新增探测",
+              "passed": true,
+              "expected": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              },
+              "actual": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              }
+            },
+            {
+              "id": "matrix.memory.limit",
+              "name": "1 GiB 内存限制下容器未 OOM 且健康",
+              "passed": true,
+              "expected": {
+                "healthy": true,
+                "oomKill": 0
+              },
+              "actual": {
+                "healthy": true,
+                "oomKill": 0
+              }
+            },
+            {
+              "id": "matrix.log.stats",
+              "name": "应用日志包含本轮脱敏执行统计（活跃/页面并发/排队/超时）",
+              "passed": true,
+              "expected": "存在统计",
+              "actual": {
+                "samples": 200,
+                "webAccessible": 140,
+                "webRestricted": 40,
+                "webUnknown": 20,
+                "rankedEligible": 130,
+                "jobCount": 200,
+                "completedJobs": 200,
+                "maxActiveJobsObserved": 12,
+                "maxActivePagesObserved": 4,
+                "maxActivePerNodeObserved": 1,
+                "maxQueuedWaitersObserved": 8,
+                "browserTotalAcquired": 215,
+                "itemTimeouts": 0,
+                "pageTimeouts": 0,
+                "droppedStaleResults": 0,
+                "unknownReasons": "-"
+              }
+            }
+          ],
+          "passed": true
+        },
+        {
+          "id": "c200-b2-s10",
+          "platform": "linux/arm64",
+          "candidates": 200,
+          "browserConcurrency": 2,
+          "lightweightConcurrency": 12,
+          "pageTimeoutMs": 30000,
+          "subscriptionCount": 10,
+          "configCreation": {
+            "count": 10,
+            "durationMs": 63.2
+          },
+          "task": {
+            "id": "9768608d-9d3b-40a6-b7b4-aad4e9069ef5",
+            "trigger": "manual_full",
+            "scope": {
+              "kind": "full"
+            },
+            "status": "completed",
+            "endReason": "normal",
+            "interrupted": false,
+            "startedAt": "2026-12-16T21:09:59.620Z",
+            "finishedAt": "2026-12-16T21:10:40.587Z",
+            "requestedAt": "2026-12-16T21:09:59.595Z"
+          },
+          "bootstrapMs": 730.0,
+          "durationMs": 40967.0,
+          "wallMs": 41142.6,
+          "memory": {
+            "limitBytes": 1073741824,
+            "baselinePeakBytes": 230232064,
+            "peakBytes": 399990784,
+            "peakMiB": 381.5,
+            "currentBytes": 252633088,
+            "baselineCurrentBytes": 161554432,
+            "oomKillEvents": 0
+          },
+          "queue": {
+            "samples": 200,
+            "webAccessible": 140,
+            "webRestricted": 40,
+            "webUnknown": 20,
+            "rankedEligible": 130,
+            "jobCount": 200,
+            "completedJobs": 200,
+            "maxActiveJobsObserved": 12,
+            "maxActivePagesObserved": 2,
+            "maxActivePerNodeObserved": 1,
+            "maxQueuedWaitersObserved": 10,
+            "browserTotalAcquired": 205,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "unknownReasons": "-"
+          },
+          "expected": {
+            "checked": 200,
+            "accessible": 140,
+            "restricted": 40,
+            "unknown": 20,
+            "rankedExits": 120,
+            "duplicateExit": 10,
+            "latencyFailed": 10,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40
+          },
+          "actual": {
+            "checked": 200,
+            "accessible": 140,
+            "restricted": 40,
+            "unknown": 20,
+            "rankedExits": 120,
+            "duplicateExit": 10,
+            "latencyFailed": 10,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "regionCount": 4,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40,
+            "regions": [
+              {
+                "regionCode": "de",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 10,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "jp",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 10,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "sg",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 10,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "us",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 10
+                }
+              }
+            ]
+          },
+          "fullStats": {
+            "checkedCount": 200,
+            "webAccessibleCount": 140,
+            "webRestrictedCount": 40,
+            "webUnknownCount": 20,
+            "unlocatedCount": 0,
+            "egressUnverifiableCount": 0,
+            "egressChangedCount": 0,
+            "latencyFailedCount": 10,
+            "conversionErrorCount": 0,
+            "protocolIncompatibleCount": 0,
+            "duplicateEgressCount": 10,
+            "rankedNodeCount": 120,
+            "regionCount": 4
+          },
+          "probes": {
+            "geminiDocumentRequests": 200,
+            "geminiRequestsIncludingAssets": 200,
+            "candidateNodesWithPageRequest": 200,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 200
+            },
+            "egressRequests": 400,
+            "latencyRequests": 200,
+            "geoipRequests": 189,
+            "ssConnectionsTotal": 800,
+            "sourceFetches": {
+              "/s-a.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 200
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 200
+            },
+            "geminiMaxActiveObserved": 1
+          },
+          "failureRate": {
+            "jobCount": 200,
+            "completedJobs": 200,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "probeFailureRate": 0.0,
+            "verdictRates": {
+              "unknownPerChecked": 0.1,
+              "restrictedPerChecked": 0.2,
+              "note": "受控模拟节点中未知/受限为本轮预期判定，不是探测请求失败；probeFailureRate 为未完成探测项占比。"
+            }
+          },
+          "configReads": {
+            "requests": 10,
+            "concurrency": 8,
+            "totalMs": 21.0,
+            "p50Ms": 11.0,
+            "p95Ms": 19.0,
+            "maxMs": 19.0,
+            "errors": [],
+            "nodeCounts": [
+              20
+            ],
+            "allNodeCountsMatch": true
+          },
+          "concurrentReads": null,
+          "revokeLatency": null,
+          "inspect": {
+            "status": "running",
+            "running": true,
+            "oomKilled": false,
+            "exitCode": 0,
+            "memoryBytes": 1073741824,
+            "memorySwapBytes": 1073741824,
+            "nanoCpus": 0
+          },
+          "checks": [
+            {
+              "id": "matrix.configs.created",
+              "name": "创建 10 份命名配置订阅",
+              "passed": true,
+              "expected": 10,
+              "actual": 10
+            },
+            {
+              "id": "matrix.bootstrap.published",
+              "name": "bootstrap 单节点发布成功",
+              "passed": true,
+              "expected": {
+                "state": "published",
+                "checkedCount": 1
+              },
+              "actual": {
+                "state": "published",
+                "checkedCount": 1
+              }
+            },
+            {
+              "id": "matrix.round.stats",
+              "name": "200 候选基线计数与排名符合规模夹具预期",
+              "passed": true,
+              "expected": {
+                "checked": 200,
+                "accessible": 140,
+                "restricted": 40,
+                "unknown": 20,
+                "rankedExits": 120,
+                "duplicateExit": 10,
+                "latencyFailed": 10,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              },
+              "actual": {
+                "checked": 200,
+                "accessible": 140,
+                "restricted": 40,
+                "unknown": 20,
+                "rankedExits": 120,
+                "duplicateExit": 10,
+                "latencyFailed": 10,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              }
+            },
+            {
+              "id": "matrix.round.normal",
+              "name": "整轮正常完成且未中断",
+              "passed": true,
+              "expected": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              },
+              "actual": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              }
+            },
+            {
+              "id": "matrix.probes.unique-candidates",
+              "name": "每个候选至少一次页面文档请求（重试重复请求单独计数且有界）",
+              "passed": true,
+              "expected": {
+                "candidateNodesWithPageRequest": 200,
+                "maxPageRequestsPerNode": 4
+              },
+              "actual": {
+                "candidateNodesWithPageRequest": 200,
+                "maxPageRequestsPerNode": 1,
+                "repeatedPageRequests": 0
+              }
+            },
+            {
+              "id": "matrix.probes.not-scaled-by-subscriptions",
+              "name": "检测请求数仅随候选数变化，不随订阅数增加",
+              "passed": true,
+              "expected": {
+                "subscriptionCount": 10,
+                "candidateNodesWithPageRequest": 200,
+                "readsAddProbes": false
+              },
+              "actual": {
+                "subscriptionCount": 10,
+                "geminiDocumentRequests": 200,
+                "readsAddProbes": false
+              }
+            },
+            {
+              "id": "matrix.configs.read",
+              "name": "所有配置专属节点地址可读且按各自上限（5）返回节点，读取不新增探测",
+              "passed": true,
+              "expected": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              },
+              "actual": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              }
+            },
+            {
+              "id": "matrix.memory.limit",
+              "name": "1 GiB 内存限制下容器未 OOM 且健康",
+              "passed": true,
+              "expected": {
+                "healthy": true,
+                "oomKill": 0
+              },
+              "actual": {
+                "healthy": true,
+                "oomKill": 0
+              }
+            },
+            {
+              "id": "matrix.log.stats",
+              "name": "应用日志包含本轮脱敏执行统计（活跃/页面并发/排队/超时）",
+              "passed": true,
+              "expected": "存在统计",
+              "actual": {
+                "samples": 200,
+                "webAccessible": 140,
+                "webRestricted": 40,
+                "webUnknown": 20,
+                "rankedEligible": 130,
+                "jobCount": 200,
+                "completedJobs": 200,
+                "maxActiveJobsObserved": 12,
+                "maxActivePagesObserved": 2,
+                "maxActivePerNodeObserved": 1,
+                "maxQueuedWaitersObserved": 10,
+                "browserTotalAcquired": 205,
+                "itemTimeouts": 0,
+                "pageTimeouts": 0,
+                "droppedStaleResults": 0,
+                "unknownReasons": "-"
+              }
+            }
+          ],
+          "passed": true
+        },
+        {
+          "id": "c200-b2-s100",
+          "platform": "linux/arm64",
+          "candidates": 200,
+          "browserConcurrency": 2,
+          "lightweightConcurrency": 12,
+          "pageTimeoutMs": 30000,
+          "subscriptionCount": 100,
+          "configCreation": {
+            "count": 100,
+            "durationMs": 516.4
+          },
+          "task": {
+            "id": "2fe9396e-9a8a-4d2b-bdbc-25e3a11f47b4",
+            "trigger": "manual_full",
+            "scope": {
+              "kind": "full"
+            },
+            "status": "completed",
+            "endReason": "normal",
+            "interrupted": false,
+            "startedAt": "2026-12-16T21:10:43.608Z",
+            "finishedAt": "2026-12-16T21:11:24.563Z",
+            "requestedAt": "2026-12-16T21:10:43.581Z"
+          },
+          "bootstrapMs": 725.0,
+          "durationMs": 40955.0,
+          "wallMs": 41124.3,
+          "memory": {
+            "limitBytes": 1073741824,
+            "baselinePeakBytes": 251916288,
+            "peakBytes": 413941760,
+            "peakMiB": 394.8,
+            "currentBytes": 270286848,
+            "baselineCurrentBytes": 185044992,
+            "oomKillEvents": 0
+          },
+          "queue": {
+            "samples": 200,
+            "webAccessible": 140,
+            "webRestricted": 40,
+            "webUnknown": 20,
+            "rankedEligible": 130,
+            "jobCount": 200,
+            "completedJobs": 200,
+            "maxActiveJobsObserved": 12,
+            "maxActivePagesObserved": 2,
+            "maxActivePerNodeObserved": 1,
+            "maxQueuedWaitersObserved": 10,
+            "browserTotalAcquired": 205,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "unknownReasons": "-"
+          },
+          "expected": {
+            "checked": 200,
+            "accessible": 140,
+            "restricted": 40,
+            "unknown": 20,
+            "rankedExits": 120,
+            "duplicateExit": 10,
+            "latencyFailed": 10,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40
+          },
+          "actual": {
+            "checked": 200,
+            "accessible": 140,
+            "restricted": 40,
+            "unknown": 20,
+            "rankedExits": 120,
+            "duplicateExit": 10,
+            "latencyFailed": 10,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "regionCount": 4,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40,
+            "regions": [
+              {
+                "regionCode": "de",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 10,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "jp",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 10,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "sg",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 10,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "us",
+                "ranked": 30,
+                "rejected": {
+                  "restricted": 10,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 10
+                }
+              }
+            ]
+          },
+          "fullStats": {
+            "checkedCount": 200,
+            "webAccessibleCount": 140,
+            "webRestrictedCount": 40,
+            "webUnknownCount": 20,
+            "unlocatedCount": 0,
+            "egressUnverifiableCount": 0,
+            "egressChangedCount": 0,
+            "latencyFailedCount": 10,
+            "conversionErrorCount": 0,
+            "protocolIncompatibleCount": 0,
+            "duplicateEgressCount": 10,
+            "rankedNodeCount": 120,
+            "regionCount": 4
+          },
+          "probes": {
+            "geminiDocumentRequests": 200,
+            "geminiRequestsIncludingAssets": 200,
+            "candidateNodesWithPageRequest": 200,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 200
+            },
+            "egressRequests": 400,
+            "latencyRequests": 200,
+            "geoipRequests": 189,
+            "ssConnectionsTotal": 800,
+            "sourceFetches": {
+              "/s-a.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 200
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 200
+            },
+            "geminiMaxActiveObserved": 1
+          },
+          "failureRate": {
+            "jobCount": 200,
+            "completedJobs": 200,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "probeFailureRate": 0.0,
+            "verdictRates": {
+              "unknownPerChecked": 0.1,
+              "restrictedPerChecked": 0.2,
+              "note": "受控模拟节点中未知/受限为本轮预期判定，不是探测请求失败；probeFailureRate 为未完成探测项占比。"
+            }
+          },
+          "configReads": {
+            "requests": 100,
+            "concurrency": 8,
+            "totalMs": 131.9,
+            "p50Ms": 9.0,
+            "p95Ms": 13.0,
+            "maxMs": 18.0,
+            "errors": [],
+            "nodeCounts": [
+              20
+            ],
+            "allNodeCountsMatch": true
+          },
+          "concurrentReads": null,
+          "revokeLatency": null,
+          "inspect": {
+            "status": "running",
+            "running": true,
+            "oomKilled": false,
+            "exitCode": 0,
+            "memoryBytes": 1073741824,
+            "memorySwapBytes": 1073741824,
+            "nanoCpus": 0
+          },
+          "checks": [
+            {
+              "id": "matrix.configs.created",
+              "name": "创建 100 份命名配置订阅",
+              "passed": true,
+              "expected": 100,
+              "actual": 100
+            },
+            {
+              "id": "matrix.bootstrap.published",
+              "name": "bootstrap 单节点发布成功",
+              "passed": true,
+              "expected": {
+                "state": "published",
+                "checkedCount": 1
+              },
+              "actual": {
+                "state": "published",
+                "checkedCount": 1
+              }
+            },
+            {
+              "id": "matrix.round.stats",
+              "name": "200 候选基线计数与排名符合规模夹具预期",
+              "passed": true,
+              "expected": {
+                "checked": 200,
+                "accessible": 140,
+                "restricted": 40,
+                "unknown": 20,
+                "rankedExits": 120,
+                "duplicateExit": 10,
+                "latencyFailed": 10,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              },
+              "actual": {
+                "checked": 200,
+                "accessible": 140,
+                "restricted": 40,
+                "unknown": 20,
+                "rankedExits": 120,
+                "duplicateExit": 10,
+                "latencyFailed": 10,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              }
+            },
+            {
+              "id": "matrix.round.normal",
+              "name": "整轮正常完成且未中断",
+              "passed": true,
+              "expected": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              },
+              "actual": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              }
+            },
+            {
+              "id": "matrix.probes.unique-candidates",
+              "name": "每个候选至少一次页面文档请求（重试重复请求单独计数且有界）",
+              "passed": true,
+              "expected": {
+                "candidateNodesWithPageRequest": 200,
+                "maxPageRequestsPerNode": 4
+              },
+              "actual": {
+                "candidateNodesWithPageRequest": 200,
+                "maxPageRequestsPerNode": 1,
+                "repeatedPageRequests": 0
+              }
+            },
+            {
+              "id": "matrix.probes.not-scaled-by-subscriptions",
+              "name": "检测请求数仅随候选数变化，不随订阅数增加",
+              "passed": true,
+              "expected": {
+                "subscriptionCount": 100,
+                "candidateNodesWithPageRequest": 200,
+                "readsAddProbes": false
+              },
+              "actual": {
+                "subscriptionCount": 100,
+                "geminiDocumentRequests": 200,
+                "readsAddProbes": false
+              }
+            },
+            {
+              "id": "matrix.configs.read",
+              "name": "所有配置专属节点地址可读且按各自上限（5）返回节点，读取不新增探测",
+              "passed": true,
+              "expected": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              },
+              "actual": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              }
+            },
+            {
+              "id": "matrix.memory.limit",
+              "name": "1 GiB 内存限制下容器未 OOM 且健康",
+              "passed": true,
+              "expected": {
+                "healthy": true,
+                "oomKill": 0
+              },
+              "actual": {
+                "healthy": true,
+                "oomKill": 0
+              }
+            },
+            {
+              "id": "matrix.log.stats",
+              "name": "应用日志包含本轮脱敏执行统计（活跃/页面并发/排队/超时）",
+              "passed": true,
+              "expected": "存在统计",
+              "actual": {
+                "samples": 200,
+                "webAccessible": 140,
+                "webRestricted": 40,
+                "webUnknown": 20,
+                "rankedEligible": 130,
+                "jobCount": 200,
+                "completedJobs": 200,
+                "maxActiveJobsObserved": 12,
+                "maxActivePagesObserved": 2,
+                "maxActivePerNodeObserved": 1,
+                "maxQueuedWaitersObserved": 10,
+                "browserTotalAcquired": 205,
+                "itemTimeouts": 0,
+                "pageTimeouts": 0,
+                "droppedStaleResults": 0,
+                "unknownReasons": "-"
+              }
+            }
+          ],
+          "passed": true
+        },
+        {
+          "id": "c2000-b2-s1",
+          "platform": "linux/arm64",
+          "candidates": 2000,
+          "browserConcurrency": 2,
+          "lightweightConcurrency": 12,
+          "pageTimeoutMs": 30000,
+          "subscriptionCount": 1,
+          "configCreation": {
+            "count": 1,
+            "durationMs": 14.9
+          },
+          "task": {
+            "id": "729bfdd9-5e6c-4289-a3c5-2ba8573f1c2a",
+            "trigger": "manual_full",
+            "scope": {
+              "kind": "full"
+            },
+            "status": "completed",
+            "endReason": "normal",
+            "interrupted": false,
+            "startedAt": "2026-12-16T21:32:54.359Z",
+            "finishedAt": "2026-12-16T21:38:52.847Z",
+            "requestedAt": "2026-12-16T21:32:54.257Z"
+          },
+          "bootstrapMs": 723.0,
+          "durationMs": 358488.0,
+          "wallMs": 358732.7,
+          "memory": {
+            "limitBytes": 1073741824,
+            "baselinePeakBytes": 279957504,
+            "peakBytes": 449126400,
+            "peakMiB": 428.3,
+            "currentBytes": 297308160,
+            "baselineCurrentBytes": 220704768,
+            "oomKillEvents": 0
+          },
+          "queue": {
+            "samples": 2000,
+            "webAccessible": 1400,
+            "webRestricted": 400,
+            "webUnknown": 200,
+            "rankedEligible": 1300,
+            "jobCount": 2000,
+            "completedJobs": 2000,
+            "maxActiveJobsObserved": 12,
+            "maxActivePagesObserved": 2,
+            "maxActivePerNodeObserved": 1,
+            "maxQueuedWaitersObserved": 10,
+            "browserTotalAcquired": 2069,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "unknownReasons": "-"
+          },
+          "expected": {
+            "checked": 2000,
+            "accessible": 1400,
+            "restricted": 400,
+            "unknown": 200,
+            "rankedExits": 1200,
+            "duplicateExit": 100,
+            "latencyFailed": 100,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40
+          },
+          "actual": {
+            "checked": 2000,
+            "accessible": 1400,
+            "restricted": 400,
+            "unknown": 200,
+            "rankedExits": 1200,
+            "duplicateExit": 100,
+            "latencyFailed": 100,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "regionCount": 4,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40,
+            "regions": [
+              {
+                "regionCode": "de",
+                "ranked": 300,
+                "rejected": {
+                  "restricted": 100,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 100,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "jp",
+                "ranked": 300,
+                "rejected": {
+                  "restricted": 100,
+                  "unknown": 100,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "sg",
+                "ranked": 300,
+                "rejected": {
+                  "restricted": 100,
+                  "unknown": 100,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "us",
+                "ranked": 300,
+                "rejected": {
+                  "restricted": 100,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 100
+                }
+              }
+            ]
+          },
+          "fullStats": {
+            "checkedCount": 2000,
+            "webAccessibleCount": 1400,
+            "webRestrictedCount": 400,
+            "webUnknownCount": 200,
+            "unlocatedCount": 0,
+            "egressUnverifiableCount": 0,
+            "egressChangedCount": 0,
+            "latencyFailedCount": 100,
+            "conversionErrorCount": 0,
+            "protocolIncompatibleCount": 0,
+            "duplicateEgressCount": 100,
+            "rankedNodeCount": 1200,
+            "regionCount": 4
+          },
+          "probes": {
+            "geminiDocumentRequests": 2000,
+            "geminiRequestsIncludingAssets": 2000,
+            "candidateNodesWithPageRequest": 2000,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 2000
+            },
+            "egressRequests": 4000,
+            "latencyRequests": 2000,
+            "geoipRequests": 1899,
+            "ssConnectionsTotal": 8000,
+            "sourceFetches": {
+              "/s-a.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 2000
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 2000
+            },
+            "geminiMaxActiveObserved": 2
+          },
+          "failureRate": {
+            "jobCount": 2000,
+            "completedJobs": 2000,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "probeFailureRate": 0.0,
+            "verdictRates": {
+              "unknownPerChecked": 0.1,
+              "restrictedPerChecked": 0.2,
+              "note": "受控模拟节点中未知/受限为本轮预期判定，不是探测请求失败；probeFailureRate 为未完成探测项占比。"
+            }
+          },
+          "configReads": {
+            "requests": 1,
+            "concurrency": 1,
+            "totalMs": 12.8,
+            "p50Ms": 10.0,
+            "p95Ms": 10.0,
+            "maxMs": 10.0,
+            "errors": [],
+            "nodeCounts": [
+              20
+            ],
+            "allNodeCountsMatch": true
+          },
+          "concurrentReads": null,
+          "revokeLatency": null,
+          "inspect": {
+            "status": "running",
+            "running": true,
+            "oomKilled": false,
+            "exitCode": 0,
+            "memoryBytes": 1073741824,
+            "memorySwapBytes": 1073741824,
+            "nanoCpus": 0
+          },
+          "checks": [
+            {
+              "id": "matrix.configs.created",
+              "name": "创建 1 份命名配置订阅",
+              "passed": true,
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "id": "matrix.bootstrap.published",
+              "name": "bootstrap 单节点发布成功",
+              "passed": true,
+              "expected": {
+                "state": "published",
+                "checkedCount": 1
+              },
+              "actual": {
+                "state": "published",
+                "checkedCount": 1
+              }
+            },
+            {
+              "id": "matrix.round.stats",
+              "name": "2000 候选基线计数与排名符合规模夹具预期",
+              "passed": true,
+              "expected": {
+                "checked": 2000,
+                "accessible": 1400,
+                "restricted": 400,
+                "unknown": 200,
+                "rankedExits": 1200,
+                "duplicateExit": 100,
+                "latencyFailed": 100,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              },
+              "actual": {
+                "checked": 2000,
+                "accessible": 1400,
+                "restricted": 400,
+                "unknown": 200,
+                "rankedExits": 1200,
+                "duplicateExit": 100,
+                "latencyFailed": 100,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              }
+            },
+            {
+              "id": "matrix.round.normal",
+              "name": "整轮正常完成且未中断",
+              "passed": true,
+              "expected": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              },
+              "actual": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              }
+            },
+            {
+              "id": "matrix.probes.unique-candidates",
+              "name": "每个候选至少一次页面文档请求（重试重复请求单独计数且有界）",
+              "passed": true,
+              "expected": {
+                "candidateNodesWithPageRequest": 2000,
+                "maxPageRequestsPerNode": 4
+              },
+              "actual": {
+                "candidateNodesWithPageRequest": 2000,
+                "maxPageRequestsPerNode": 1,
+                "repeatedPageRequests": 0
+              }
+            },
+            {
+              "id": "matrix.probes.not-scaled-by-subscriptions",
+              "name": "检测请求数仅随候选数变化，不随订阅数增加",
+              "passed": true,
+              "expected": {
+                "subscriptionCount": 1,
+                "candidateNodesWithPageRequest": 2000,
+                "readsAddProbes": false
+              },
+              "actual": {
+                "subscriptionCount": 1,
+                "geminiDocumentRequests": 2000,
+                "readsAddProbes": false
+              }
+            },
+            {
+              "id": "matrix.configs.read",
+              "name": "所有配置专属节点地址可读且按各自上限（5）返回节点，读取不新增探测",
+              "passed": true,
+              "expected": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              },
+              "actual": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              }
+            },
+            {
+              "id": "matrix.memory.limit",
+              "name": "1 GiB 内存限制下容器未 OOM 且健康",
+              "passed": true,
+              "expected": {
+                "healthy": true,
+                "oomKill": 0
+              },
+              "actual": {
+                "healthy": true,
+                "oomKill": 0
+              }
+            },
+            {
+              "id": "matrix.log.stats",
+              "name": "应用日志包含本轮脱敏执行统计（活跃/页面并发/排队/超时）",
+              "passed": true,
+              "expected": "存在统计",
+              "actual": {
+                "samples": 2000,
+                "webAccessible": 1400,
+                "webRestricted": 400,
+                "webUnknown": 200,
+                "rankedEligible": 1300,
+                "jobCount": 2000,
+                "completedJobs": 2000,
+                "maxActiveJobsObserved": 12,
+                "maxActivePagesObserved": 2,
+                "maxActivePerNodeObserved": 1,
+                "maxQueuedWaitersObserved": 10,
+                "browserTotalAcquired": 2069,
+                "itemTimeouts": 0,
+                "pageTimeouts": 0,
+                "droppedStaleResults": 0,
+                "unknownReasons": "-"
+              }
+            }
+          ],
+          "passed": true
+        },
+        {
+          "id": "c2000-b2-s100",
+          "platform": "linux/arm64",
+          "candidates": 2000,
+          "browserConcurrency": 2,
+          "lightweightConcurrency": 12,
+          "pageTimeoutMs": 30000,
+          "subscriptionCount": 100,
+          "configCreation": {
+            "count": 100,
+            "durationMs": 540.1
+          },
+          "task": {
+            "id": "0dc29689-4f96-4fc9-b51d-e6e74dde0282",
+            "trigger": "manual_full",
+            "scope": {
+              "kind": "full"
+            },
+            "status": "completed",
+            "endReason": "normal",
+            "interrupted": false,
+            "startedAt": "2026-12-16T21:38:56.222Z",
+            "finishedAt": "2026-12-16T21:44:52.222Z",
+            "requestedAt": "2026-12-16T21:38:56.122Z"
+          },
+          "bootstrapMs": 738.0,
+          "durationMs": 356000.0,
+          "wallMs": 356243.2,
+          "memory": {
+            "limitBytes": 1073741824,
+            "baselinePeakBytes": 322539520,
+            "peakBytes": 451268608,
+            "peakMiB": 430.4,
+            "currentBytes": 268337152,
+            "baselineCurrentBytes": 255885312,
+            "oomKillEvents": 0
+          },
+          "queue": {
+            "samples": 2000,
+            "webAccessible": 1400,
+            "webRestricted": 400,
+            "webUnknown": 200,
+            "rankedEligible": 1300,
+            "jobCount": 2000,
+            "completedJobs": 2000,
+            "maxActiveJobsObserved": 12,
+            "maxActivePagesObserved": 2,
+            "maxActivePerNodeObserved": 1,
+            "maxQueuedWaitersObserved": 10,
+            "browserTotalAcquired": 2037,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "unknownReasons": "-"
+          },
+          "expected": {
+            "checked": 2000,
+            "accessible": 1400,
+            "restricted": 400,
+            "unknown": 200,
+            "rankedExits": 1200,
+            "duplicateExit": 100,
+            "latencyFailed": 100,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40
+          },
+          "actual": {
+            "checked": 2000,
+            "accessible": 1400,
+            "restricted": 400,
+            "unknown": 200,
+            "rankedExits": 1200,
+            "duplicateExit": 100,
+            "latencyFailed": 100,
+            "unlocated": 0,
+            "egressUnverifiable": 0,
+            "egressChanged": 0,
+            "protocolIncompatible": 0,
+            "conversionError": 0,
+            "regionCount": 4,
+            "selectedAtLimit5": 20,
+            "selectedAtLimit10": 40,
+            "regions": [
+              {
+                "regionCode": "de",
+                "ranked": 300,
+                "rejected": {
+                  "restricted": 100,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 100,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "jp",
+                "ranked": 300,
+                "rejected": {
+                  "restricted": 100,
+                  "unknown": 100,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "sg",
+                "ranked": 300,
+                "rejected": {
+                  "restricted": 100,
+                  "unknown": 100,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 0
+                }
+              },
+              {
+                "regionCode": "us",
+                "ranked": 300,
+                "rejected": {
+                  "restricted": 100,
+                  "unknown": 0,
+                  "egressUnverifiable": 0,
+                  "egressChanged": 0,
+                  "latencyFailed": 0,
+                  "conversionError": 0,
+                  "duplicate": 100
+                }
+              }
+            ]
+          },
+          "fullStats": {
+            "checkedCount": 2000,
+            "webAccessibleCount": 1400,
+            "webRestrictedCount": 400,
+            "webUnknownCount": 200,
+            "unlocatedCount": 0,
+            "egressUnverifiableCount": 0,
+            "egressChangedCount": 0,
+            "latencyFailedCount": 100,
+            "conversionErrorCount": 0,
+            "protocolIncompatibleCount": 0,
+            "duplicateEgressCount": 100,
+            "rankedNodeCount": 1200,
+            "regionCount": 4
+          },
+          "probes": {
+            "geminiDocumentRequests": 2000,
+            "geminiRequestsIncludingAssets": 2000,
+            "candidateNodesWithPageRequest": 2000,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 2000
+            },
+            "egressRequests": 4000,
+            "latencyRequests": 2000,
+            "geoipRequests": 1899,
+            "ssConnectionsTotal": 8000,
+            "sourceFetches": {
+              "/s-a.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 2000
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 2000
+            },
+            "geminiMaxActiveObserved": 2
+          },
+          "failureRate": {
+            "jobCount": 2000,
+            "completedJobs": 2000,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "probeFailureRate": 0.0,
+            "verdictRates": {
+              "unknownPerChecked": 0.1,
+              "restrictedPerChecked": 0.2,
+              "note": "受控模拟节点中未知/受限为本轮预期判定，不是探测请求失败；probeFailureRate 为未完成探测项占比。"
+            }
+          },
+          "configReads": {
+            "requests": 100,
+            "concurrency": 8,
+            "totalMs": 666.1,
+            "p50Ms": 50.0,
+            "p95Ms": 62.0,
+            "maxMs": 65.0,
+            "errors": [],
+            "nodeCounts": [
+              20
+            ],
+            "allNodeCountsMatch": true
+          },
+          "concurrentReads": null,
+          "revokeLatency": null,
+          "inspect": {
+            "status": "running",
+            "running": true,
+            "oomKilled": false,
+            "exitCode": 0,
+            "memoryBytes": 1073741824,
+            "memorySwapBytes": 1073741824,
+            "nanoCpus": 0
+          },
+          "checks": [
+            {
+              "id": "matrix.configs.created",
+              "name": "创建 100 份命名配置订阅",
+              "passed": true,
+              "expected": 100,
+              "actual": 100
+            },
+            {
+              "id": "matrix.bootstrap.published",
+              "name": "bootstrap 单节点发布成功",
+              "passed": true,
+              "expected": {
+                "state": "published",
+                "checkedCount": 1
+              },
+              "actual": {
+                "state": "published",
+                "checkedCount": 1
+              }
+            },
+            {
+              "id": "matrix.round.stats",
+              "name": "2000 候选基线计数与排名符合规模夹具预期",
+              "passed": true,
+              "expected": {
+                "checked": 2000,
+                "accessible": 1400,
+                "restricted": 400,
+                "unknown": 200,
+                "rankedExits": 1200,
+                "duplicateExit": 100,
+                "latencyFailed": 100,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              },
+              "actual": {
+                "checked": 2000,
+                "accessible": 1400,
+                "restricted": 400,
+                "unknown": 200,
+                "rankedExits": 1200,
+                "duplicateExit": 100,
+                "latencyFailed": 100,
+                "unlocated": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "protocolIncompatible": 0,
+                "conversionError": 0,
+                "selectedAtLimit5": 20,
+                "selectedAtLimit10": 40
+              }
+            },
+            {
+              "id": "matrix.round.normal",
+              "name": "整轮正常完成且未中断",
+              "passed": true,
+              "expected": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              },
+              "actual": {
+                "status": "completed",
+                "endReason": "normal",
+                "interrupted": false
+              }
+            },
+            {
+              "id": "matrix.probes.unique-candidates",
+              "name": "每个候选至少一次页面文档请求（重试重复请求单独计数且有界）",
+              "passed": true,
+              "expected": {
+                "candidateNodesWithPageRequest": 2000,
+                "maxPageRequestsPerNode": 4
+              },
+              "actual": {
+                "candidateNodesWithPageRequest": 2000,
+                "maxPageRequestsPerNode": 1,
+                "repeatedPageRequests": 0
+              }
+            },
+            {
+              "id": "matrix.probes.not-scaled-by-subscriptions",
+              "name": "检测请求数仅随候选数变化，不随订阅数增加",
+              "passed": true,
+              "expected": {
+                "subscriptionCount": 100,
+                "candidateNodesWithPageRequest": 2000,
+                "readsAddProbes": false
+              },
+              "actual": {
+                "subscriptionCount": 100,
+                "geminiDocumentRequests": 2000,
+                "readsAddProbes": false
+              }
+            },
+            {
+              "id": "matrix.configs.read",
+              "name": "所有配置专属节点地址可读且按各自上限（5）返回节点，读取不新增探测",
+              "passed": true,
+              "expected": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              },
+              "actual": {
+                "errors": [],
+                "nodeCounts": [
+                  20
+                ]
+              }
+            },
+            {
+              "id": "matrix.memory.limit",
+              "name": "1 GiB 内存限制下容器未 OOM 且健康",
+              "passed": true,
+              "expected": {
+                "healthy": true,
+                "oomKill": 0
+              },
+              "actual": {
+                "healthy": true,
+                "oomKill": 0
+              }
+            },
+            {
+              "id": "matrix.log.stats",
+              "name": "应用日志包含本轮脱敏执行统计（活跃/页面并发/排队/超时）",
+              "passed": true,
+              "expected": "存在统计",
+              "actual": {
+                "samples": 2000,
+                "webAccessible": 1400,
+                "webRestricted": 400,
+                "webUnknown": 200,
+                "rankedEligible": 1300,
+                "jobCount": 2000,
+                "completedJobs": 2000,
+                "maxActiveJobsObserved": 12,
+                "maxActivePagesObserved": 2,
+                "maxActivePerNodeObserved": 1,
+                "maxQueuedWaitersObserved": 10,
+                "browserTotalAcquired": 2037,
+                "itemTimeouts": 0,
+                "pageTimeouts": 0,
+                "droppedStaleResults": 0,
+                "unknownReasons": "-"
+              }
+            }
+          ],
+          "passed": true
+        }
+      ],
+      "render": {
+        "exitCode": 0,
+        "wallMs": 1482.0,
+        "stdoutTail": "{\"rows\": 10000, \"regions\": 4, \"requestedLimit\": 10000, \"ok\": true, \"renderMs\": 249.6, \"rowElements\": 10000, \"tables\": 4, \"domNodes\": 120199, \"jsHeapBytes\": 68000000, \"textLength\": 472469, \"interactionQueryMs\": 24.2, \"browserVersion\": \"160.0.8195.19\", \"screenshot\": \"/tmp/render-10000-linux-arm64.png\"}\n",
+        "stderrTail": "",
+        "output": {
+          "rows": 10000,
+          "regions": 4,
+          "requestedLimit": 10000,
+          "ok": true,
+          "renderMs": 249.6,
+          "rowElements": 10000,
+          "tables": 4,
+          "domNodes": 120199,
+          "jsHeapBytes": 68000000,
+          "textLength": 472469,
+          "interactionQueryMs": 24.2,
+          "browserVersion": "160.0.8195.19",
+          "screenshot": "/tmp/render-10000-linux-arm64.png"
+        },
+        "screenshot": {
+          "file": "render-10000-linux-arm64.png",
+          "copied": true,
+          "bytes": 107089
+        },
+        "memoryLimit": "2g",
+        "memoryPeakBytes": 1080348672,
+        "memoryCurrentBytes": 313712640,
+        "oomKilled": 0,
+        "memoryEvents": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+        "inspect": {
+          "status": "running",
+          "running": true,
+          "oomKilled": false,
+          "exitCode": 0,
+          "memoryBytes": 2147483648,
+          "memorySwapBytes": 2147483648,
+          "nanoCpus": 0
+        }
+      }
+    },
+    "faults": {
+      "platform": "linux/arm64",
+      "setup": {
+        "sources": {
+          "a": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "url": "https://sources.mock.test:8443/s-a.yaml",
+            "domain": "sources.mock.test",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          },
+          "b": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "url": "https://sources.mock.test:8443/s-b.yaml",
+            "domain": "sources.mock.test",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "c5ea453b-861e-4cdc-a164-c390864af056",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:31.335Z",
+              "startedAt": "2026-12-16T21:23:31.350Z",
+              "finishedAt": "2026-12-16T21:23:32.465Z"
+            }
+          }
+        },
+        "snapshot": {
+          "state": "published",
+          "publishedAt": "2026-12-16T21:23:32.467Z",
+          "stats": {
+            "checkedCount": 3,
+            "webAccessibleCount": 3,
+            "webRestrictedCount": 0,
+            "webUnknownCount": 0,
+            "unlocatedCount": 0,
+            "egressUnverifiableCount": 0,
+            "egressChangedCount": 0,
+            "latencyFailedCount": 0,
+            "conversionErrorCount": 0,
+            "protocolIncompatibleCount": 0,
+            "duplicateEgressCount": 0,
+            "rankedNodeCount": 6,
+            "regionCount": 2
+          },
+          "cacheRetest": null,
+          "carryOver": {
+            "count": 3,
+            "sourceIds": [
+              "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33"
+            ],
+            "sourceNames": [
+              "故障对照线路 A"
+            ],
+            "earliestConfirmedAt": "2026-12-16T21:23:30.662Z",
+            "reasons": [
+              "out_of_scope"
+            ]
+          },
+          "regions": [
+            {
+              "regionCode": "jp",
+              "nodes": [
+                "故障测试节点 00001",
+                "故障测试节点 00002",
+                "故障测试节点 00003"
+              ],
+              "rejected": {
+                "restricted": 0,
+                "unknown": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "latencyFailed": 0,
+                "conversionError": 0,
+                "duplicate": 0
+              }
+            },
+            {
+              "regionCode": "us",
+              "nodes": [
+                "故障测试节点 00004",
+                "故障测试节点 00005",
+                "故障测试节点 00006"
+              ],
+              "rejected": {
+                "restricted": 0,
+                "unknown": 0,
+                "egressUnverifiable": 0,
+                "egressChanged": 0,
+                "latencyFailed": 0,
+                "conversionError": 0,
+                "duplicate": 0
+              }
+            }
+          ],
+          "nodeNames": [
+            "故障测试节点 00001",
+            "故障测试节点 00002",
+            "故障测试节点 00003",
+            "故障测试节点 00004",
+            "故障测试节点 00005",
+            "故障测试节点 00006"
+          ]
+        }
+      },
+      "faults": [
+        {
+          "mode": "bad-gzip",
+          "keyword": "解压失败",
+          "taskId": "463ce8ff-981e-44b4-9f60-e73235fe4ffb",
+          "wallMs": 1318.9,
+          "beforeSourceB": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "c5ea453b-861e-4cdc-a164-c390864af056",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:31.335Z",
+              "startedAt": "2026-12-16T21:23:31.350Z",
+              "finishedAt": "2026-12-16T21:23:32.465Z"
+            }
+          },
+          "afterSourceB": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "failed_using_cache",
+            "syncMessage": "订阅内容解压失败 · 正在使用缓存",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅内容解压失败",
+            "enabled": true,
+            "updateTask": {
+              "id": "463ce8ff-981e-44b4-9f60-e73235fe4ffb",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "拉取失败，正在使用缓存复测（3 个节点）：订阅内容解压失败",
+              "outcome": "failed_using_cache",
+              "requestedAt": "2026-12-16T21:23:32.720Z",
+              "startedAt": "2026-12-16T21:23:32.734Z",
+              "finishedAt": "2026-12-16T21:23:33.802Z"
+            }
+          },
+          "beforeSnapshot": {
+            "state": "published",
+            "publishedAt": "2026-12-16T21:23:32.467Z",
+            "checkedCount": 3,
+            "nodeNames": [
+              "故障测试节点 00001",
+              "故障测试节点 00002",
+              "故障测试节点 00003",
+              "故障测试节点 00004",
+              "故障测试节点 00005",
+              "故障测试节点 00006"
+            ]
+          },
+          "afterSnapshot": {
+            "state": "published",
+            "publishedAt": "2026-12-16T21:23:33.804Z",
+            "checkedCount": 3,
+            "cacheRetest": {
+              "sourceIds": [
+                "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc"
+              ],
+              "sourceNames": [
+                "故障注入线路 B"
+              ],
+              "failedReason": "订阅内容解压失败",
+              "passed": true
+            },
+            "nodeNames": [
+              "故障测试节点 00001",
+              "故障测试节点 00002",
+              "故障测试节点 00003",
+              "故障测试节点 00004",
+              "故障测试节点 00005",
+              "故障测试节点 00006"
+            ]
+          },
+          "cachedProbeCounts": {
+            "fault-00004": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            },
+            "fault-00005": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            },
+            "fault-00006": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            }
+          },
+          "sourceFetches": {
+            "/s-b.yaml": 1
+          },
+          "mockProbeSummary": {
+            "geminiDocumentRequests": 3,
+            "geminiRequestsIncludingAssets": 3,
+            "candidateNodesWithPageRequest": 3,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 3
+            },
+            "egressRequests": 6,
+            "latencyRequests": 3,
+            "geoipRequests": 0,
+            "ssConnectionsTotal": 12,
+            "sourceFetches": {
+              "/s-b.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 3
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 3
+            },
+            "geminiMaxActiveObserved": 2
+          },
+          "concurrentReads": null
+        },
+        {
+          "mode": "entries-over",
+          "keyword": "条目数超过上限",
+          "taskId": "f5c54a19-03eb-4b08-bed4-60c998ffba59",
+          "wallMs": 1505.0,
+          "beforeSourceB": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "failed_using_cache",
+            "syncMessage": "订阅内容解压失败 · 正在使用缓存",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅内容解压失败",
+            "enabled": true,
+            "updateTask": {
+              "id": "463ce8ff-981e-44b4-9f60-e73235fe4ffb",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "拉取失败，正在使用缓存复测（3 个节点）：订阅内容解压失败",
+              "outcome": "failed_using_cache",
+              "requestedAt": "2026-12-16T21:23:32.720Z",
+              "startedAt": "2026-12-16T21:23:32.734Z",
+              "finishedAt": "2026-12-16T21:23:33.802Z"
+            }
+          },
+          "afterSourceB": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "failed_using_cache",
+            "syncMessage": "订阅清单条目数超过上限 · 正在使用缓存",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅清单条目数超过上限",
+            "enabled": true,
+            "updateTask": {
+              "id": "f5c54a19-03eb-4b08-bed4-60c998ffba59",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "拉取失败，正在使用缓存复测（3 个节点）：订阅清单条目数超过上限",
+              "outcome": "failed_using_cache",
+              "requestedAt": "2026-12-16T21:23:34.078Z",
+              "startedAt": "2026-12-16T21:23:34.250Z",
+              "finishedAt": "2026-12-16T21:23:35.329Z"
+            }
+          },
+          "beforeSnapshot": {
+            "state": "published",
+            "publishedAt": "2026-12-16T21:23:33.804Z",
+            "checkedCount": 3,
+            "nodeNames": [
+              "故障测试节点 00001",
+              "故障测试节点 00002",
+              "故障测试节点 00003",
+              "故障测试节点 00004",
+              "故障测试节点 00005",
+              "故障测试节点 00006"
+            ]
+          },
+          "afterSnapshot": {
+            "state": "published",
+            "publishedAt": "2026-12-16T21:23:35.332Z",
+            "checkedCount": 3,
+            "cacheRetest": {
+              "sourceIds": [
+                "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc"
+              ],
+              "sourceNames": [
+                "故障注入线路 B"
+              ],
+              "failedReason": "订阅清单条目数超过上限",
+              "passed": true
+            },
+            "nodeNames": [
+              "故障测试节点 00001",
+              "故障测试节点 00002",
+              "故障测试节点 00003",
+              "故障测试节点 00004",
+              "故障测试节点 00005",
+              "故障测试节点 00006"
+            ]
+          },
+          "cachedProbeCounts": {
+            "fault-00004": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            },
+            "fault-00005": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            },
+            "fault-00006": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            }
+          },
+          "sourceFetches": {
+            "/s-b.yaml": 1
+          },
+          "mockProbeSummary": {
+            "geminiDocumentRequests": 3,
+            "geminiRequestsIncludingAssets": 3,
+            "candidateNodesWithPageRequest": 3,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 3
+            },
+            "egressRequests": 6,
+            "latencyRequests": 3,
+            "geoipRequests": 0,
+            "ssConnectionsTotal": 12,
+            "sourceFetches": {
+              "/s-b.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 3
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 3
+            },
+            "geminiMaxActiveObserved": 1
+          },
+          "concurrentReads": null
+        },
+        {
+          "mode": "bytes-over",
+          "keyword": "下载体积上限",
+          "taskId": "74ddc0dc-7f92-4f08-9ced-565aebb52a8c",
+          "wallMs": 1342.0,
+          "beforeSourceB": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "failed_using_cache",
+            "syncMessage": "订阅清单条目数超过上限 · 正在使用缓存",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅清单条目数超过上限",
+            "enabled": true,
+            "updateTask": {
+              "id": "f5c54a19-03eb-4b08-bed4-60c998ffba59",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "拉取失败，正在使用缓存复测（3 个节点）：订阅清单条目数超过上限",
+              "outcome": "failed_using_cache",
+              "requestedAt": "2026-12-16T21:23:34.078Z",
+              "startedAt": "2026-12-16T21:23:34.250Z",
+              "finishedAt": "2026-12-16T21:23:35.329Z"
+            }
+          },
+          "afterSourceB": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "failed_using_cache",
+            "syncMessage": "订阅内容超过下载体积上限 · 正在使用缓存",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅内容超过下载体积上限",
+            "enabled": true,
+            "updateTask": {
+              "id": "74ddc0dc-7f92-4f08-9ced-565aebb52a8c",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "拉取失败，正在使用缓存复测（3 个节点）：订阅内容超过下载体积上限",
+              "outcome": "failed_using_cache",
+              "requestedAt": "2026-12-16T21:23:35.621Z",
+              "startedAt": "2026-12-16T21:23:35.643Z",
+              "finishedAt": "2026-12-16T21:23:36.761Z"
+            }
+          },
+          "beforeSnapshot": {
+            "state": "published",
+            "publishedAt": "2026-12-16T21:23:35.332Z",
+            "checkedCount": 3,
+            "nodeNames": [
+              "故障测试节点 00001",
+              "故障测试节点 00002",
+              "故障测试节点 00003",
+              "故障测试节点 00004",
+              "故障测试节点 00005",
+              "故障测试节点 00006"
+            ]
+          },
+          "afterSnapshot": {
+            "state": "published",
+            "publishedAt": "2026-12-16T21:23:36.764Z",
+            "checkedCount": 3,
+            "cacheRetest": {
+              "sourceIds": [
+                "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc"
+              ],
+              "sourceNames": [
+                "故障注入线路 B"
+              ],
+              "failedReason": "订阅内容超过下载体积上限",
+              "passed": true
+            },
+            "nodeNames": [
+              "故障测试节点 00001",
+              "故障测试节点 00002",
+              "故障测试节点 00003",
+              "故障测试节点 00004",
+              "故障测试节点 00005",
+              "故障测试节点 00006"
+            ]
+          },
+          "cachedProbeCounts": {
+            "fault-00004": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            },
+            "fault-00005": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            },
+            "fault-00006": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            }
+          },
+          "sourceFetches": {
+            "/s-b.yaml": 1
+          },
+          "mockProbeSummary": {
+            "geminiDocumentRequests": 3,
+            "geminiRequestsIncludingAssets": 3,
+            "candidateNodesWithPageRequest": 3,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 3
+            },
+            "egressRequests": 6,
+            "latencyRequests": 3,
+            "geoipRequests": 0,
+            "ssConnectionsTotal": 12,
+            "sourceFetches": {
+              "/s-b.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 3
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 3
+            },
+            "geminiMaxActiveObserved": 1
+          },
+          "concurrentReads": null
+        },
+        {
+          "mode": "decompressed-over",
+          "keyword": "解压后超过体积上限",
+          "taskId": "80bddeb5-687b-416e-a995-9c8e4f7c58f9",
+          "wallMs": 1333.7,
+          "beforeSourceB": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "failed_using_cache",
+            "syncMessage": "订阅内容超过下载体积上限 · 正在使用缓存",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅内容超过下载体积上限",
+            "enabled": true,
+            "updateTask": {
+              "id": "74ddc0dc-7f92-4f08-9ced-565aebb52a8c",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "拉取失败，正在使用缓存复测（3 个节点）：订阅内容超过下载体积上限",
+              "outcome": "failed_using_cache",
+              "requestedAt": "2026-12-16T21:23:35.621Z",
+              "startedAt": "2026-12-16T21:23:35.643Z",
+              "finishedAt": "2026-12-16T21:23:36.761Z"
+            }
+          },
+          "afterSourceB": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "failed_using_cache",
+            "syncMessage": "订阅内容解压后超过体积上限 · 正在使用缓存",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅内容解压后超过体积上限",
+            "enabled": true,
+            "updateTask": {
+              "id": "80bddeb5-687b-416e-a995-9c8e4f7c58f9",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "拉取失败，正在使用缓存复测（3 个节点）：订阅内容解压后超过体积上限",
+              "outcome": "failed_using_cache",
+              "requestedAt": "2026-12-16T21:23:37.004Z",
+              "startedAt": "2026-12-16T21:23:37.046Z",
+              "finishedAt": "2026-12-16T21:23:38.168Z"
+            }
+          },
+          "beforeSnapshot": {
+            "state": "published",
+            "publishedAt": "2026-12-16T21:23:36.764Z",
+            "checkedCount": 3,
+            "nodeNames": [
+              "故障测试节点 00001",
+              "故障测试节点 00002",
+              "故障测试节点 00003",
+              "故障测试节点 00004",
+              "故障测试节点 00005",
+              "故障测试节点 00006"
+            ]
+          },
+          "afterSnapshot": {
+            "state": "published",
+            "publishedAt": "2026-12-16T21:23:38.170Z",
+            "checkedCount": 3,
+            "cacheRetest": {
+              "sourceIds": [
+                "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc"
+              ],
+              "sourceNames": [
+                "故障注入线路 B"
+              ],
+              "failedReason": "订阅内容解压后超过体积上限",
+              "passed": true
+            },
+            "nodeNames": [
+              "故障测试节点 00001",
+              "故障测试节点 00002",
+              "故障测试节点 00003",
+              "故障测试节点 00004",
+              "故障测试节点 00005",
+              "故障测试节点 00006"
+            ]
+          },
+          "cachedProbeCounts": {
+            "fault-00004": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            },
+            "fault-00005": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            },
+            "fault-00006": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            }
+          },
+          "sourceFetches": {
+            "/s-b.yaml": 1
+          },
+          "mockProbeSummary": {
+            "geminiDocumentRequests": 3,
+            "geminiRequestsIncludingAssets": 3,
+            "candidateNodesWithPageRequest": 3,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 3
+            },
+            "egressRequests": 6,
+            "latencyRequests": 3,
+            "geoipRequests": 0,
+            "ssConnectionsTotal": 12,
+            "sourceFetches": {
+              "/s-b.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 3
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 3
+            },
+            "geminiMaxActiveObserved": 1
+          },
+          "concurrentReads": null
+        },
+        {
+          "mode": "corrupt",
+          "keyword": "YAML",
+          "taskId": "6be0ffc9-a074-4d5b-b732-cad26a032dd7",
+          "wallMs": 1078.1,
+          "beforeSourceB": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "failed_using_cache",
+            "syncMessage": "订阅内容解压后超过体积上限 · 正在使用缓存",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅内容解压后超过体积上限",
+            "enabled": true,
+            "updateTask": {
+              "id": "80bddeb5-687b-416e-a995-9c8e4f7c58f9",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "拉取失败，正在使用缓存复测（3 个节点）：订阅内容解压后超过体积上限",
+              "outcome": "failed_using_cache",
+              "requestedAt": "2026-12-16T21:23:37.004Z",
+              "startedAt": "2026-12-16T21:23:37.046Z",
+              "finishedAt": "2026-12-16T21:23:38.168Z"
+            }
+          },
+          "afterSourceB": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "failed_using_cache",
+            "syncMessage": "订阅内容不是有效的 YAML · 正在使用缓存",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅内容不是有效的 YAML",
+            "enabled": true,
+            "updateTask": {
+              "id": "6be0ffc9-a074-4d5b-b732-cad26a032dd7",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "拉取失败，正在使用缓存复测（3 个节点）：订阅内容不是有效的 YAML",
+              "outcome": "failed_using_cache",
+              "requestedAt": "2026-12-16T21:23:38.376Z",
+              "startedAt": "2026-12-16T21:23:38.389Z",
+              "finishedAt": "2026-12-16T21:23:39.445Z"
+            }
+          },
+          "beforeSnapshot": {
+            "state": "published",
+            "publishedAt": "2026-12-16T21:23:38.170Z",
+            "checkedCount": 3,
+            "nodeNames": [
+              "故障测试节点 00001",
+              "故障测试节点 00002",
+              "故障测试节点 00003",
+              "故障测试节点 00004",
+              "故障测试节点 00005",
+              "故障测试节点 00006"
+            ]
+          },
+          "afterSnapshot": {
+            "state": "published",
+            "publishedAt": "2026-12-16T21:23:39.447Z",
+            "checkedCount": 3,
+            "cacheRetest": {
+              "sourceIds": [
+                "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc"
+              ],
+              "sourceNames": [
+                "故障注入线路 B"
+              ],
+              "failedReason": "订阅内容不是有效的 YAML",
+              "passed": true
+            },
+            "nodeNames": [
+              "故障测试节点 00001",
+              "故障测试节点 00002",
+              "故障测试节点 00003",
+              "故障测试节点 00004",
+              "故障测试节点 00005",
+              "故障测试节点 00006"
+            ]
+          },
+          "cachedProbeCounts": {
+            "fault-00004": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            },
+            "fault-00005": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            },
+            "fault-00006": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            }
+          },
+          "sourceFetches": {
+            "/s-b.yaml": 1
+          },
+          "mockProbeSummary": {
+            "geminiDocumentRequests": 3,
+            "geminiRequestsIncludingAssets": 3,
+            "candidateNodesWithPageRequest": 3,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 3
+            },
+            "egressRequests": 6,
+            "latencyRequests": 3,
+            "geoipRequests": 0,
+            "ssConnectionsTotal": 12,
+            "sourceFetches": {
+              "/s-b.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 3
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 3
+            },
+            "geminiMaxActiveObserved": 1
+          },
+          "concurrentReads": null
+        },
+        {
+          "mode": "slow",
+          "keyword": "超时",
+          "taskId": "a62aff48-0c83-4a79-a21d-4b15f0a163ff",
+          "wallMs": 31277.0,
+          "beforeSourceB": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "failed_using_cache",
+            "syncMessage": "订阅内容不是有效的 YAML · 正在使用缓存",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅内容不是有效的 YAML",
+            "enabled": true,
+            "updateTask": {
+              "id": "6be0ffc9-a074-4d5b-b732-cad26a032dd7",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "拉取失败，正在使用缓存复测（3 个节点）：订阅内容不是有效的 YAML",
+              "outcome": "failed_using_cache",
+              "requestedAt": "2026-12-16T21:23:38.376Z",
+              "startedAt": "2026-12-16T21:23:38.389Z",
+              "finishedAt": "2026-12-16T21:23:39.445Z"
+            }
+          },
+          "afterSourceB": {
+            "id": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+            "name": "故障注入线路 B",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "failed_using_cache",
+            "syncMessage": "拉取订阅超时 · 正在使用缓存",
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "拉取订阅超时",
+            "enabled": true,
+            "updateTask": {
+              "id": "a62aff48-0c83-4a79-a21d-4b15f0a163ff",
+              "sourceId": "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "拉取失败，正在使用缓存复测（3 个节点）：拉取订阅超时",
+              "outcome": "failed_using_cache",
+              "requestedAt": "2026-12-16T21:23:39.472Z",
+              "startedAt": "2026-12-16T21:24:09.490Z",
+              "finishedAt": "2026-12-16T21:24:10.634Z"
+            }
+          },
+          "beforeSnapshot": {
+            "state": "published",
+            "publishedAt": "2026-12-16T21:23:39.447Z",
+            "checkedCount": 3,
+            "nodeNames": [
+              "故障测试节点 00001",
+              "故障测试节点 00002",
+              "故障测试节点 00003",
+              "故障测试节点 00004",
+              "故障测试节点 00005",
+              "故障测试节点 00006"
+            ]
+          },
+          "afterSnapshot": {
+            "state": "published",
+            "publishedAt": "2026-12-16T21:24:10.637Z",
+            "checkedCount": 3,
+            "cacheRetest": {
+              "sourceIds": [
+                "9758a1f8-cec6-4c28-95c0-70ec23e6e7dc"
+              ],
+              "sourceNames": [
+                "故障注入线路 B"
+              ],
+              "failedReason": "拉取订阅超时",
+              "passed": true
+            },
+            "nodeNames": [
+              "故障测试节点 00001",
+              "故障测试节点 00002",
+              "故障测试节点 00003",
+              "故障测试节点 00004",
+              "故障测试节点 00005",
+              "故障测试节点 00006"
+            ]
+          },
+          "cachedProbeCounts": {
+            "fault-00004": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            },
+            "fault-00005": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            },
+            "fault-00006": {
+              "pageDocuments": 1,
+              "egress": 2,
+              "latency": 1
+            }
+          },
+          "sourceFetches": {
+            "/s-b.yaml": 1
+          },
+          "mockProbeSummary": {
+            "geminiDocumentRequests": 3,
+            "geminiRequestsIncludingAssets": 3,
+            "candidateNodesWithPageRequest": 3,
+            "repeatedPageRequests": 0,
+            "maxPageRequestsPerNode": 1,
+            "pageRequestDistribution": {
+              "1": 3
+            },
+            "egressRequests": 6,
+            "latencyRequests": 3,
+            "geoipRequests": 0,
+            "ssConnectionsTotal": 12,
+            "sourceFetches": {
+              "/s-b.yaml": 1
+            },
+            "egressRequestsPerNodeDistribution": {
+              "2": 3
+            },
+            "latencyRequestsPerNodeDistribution": {
+              "1": 3
+            },
+            "geminiMaxActiveObserved": 1
+          },
+          "concurrentReads": {
+            "taskId": "a62aff48-0c83-4a79-a21d-4b15f0a163ff",
+            "workers": 4,
+            "iterationsPerWorker": 12,
+            "requests": 48,
+            "totalMs": 940.1,
+            "p50Ms": 13.7,
+            "p95Ms": 28.7,
+            "maxMs": 32.7,
+            "errors": [],
+            "statuses": [
+              200
+            ],
+            "snapshotStatesObserved": [
+              "{\"checkedCount\": 3, \"regionCount\": 2, \"state\": \"published\"}"
+            ],
+            "expectedSnapshotCheckedCount": 3
+          }
+        }
+      ],
+      "revocation": {
+        "quick": {
+          "beforeStatus": 200,
+          "afterStatus": 404,
+          "apiMs": 8.6,
+          "visible404Ms": 8.6,
+          "cacheControl": "no-store",
+          "status": "revoked"
+        },
+        "rocket": {
+          "beforeStatus": 200,
+          "afterStatus": 404,
+          "apiMs": 5.3,
+          "status": "revoked"
+        }
+      },
+      "memoryPeakBytes": 385830912,
+      "inspect": {
+        "status": "running",
+        "running": true,
+        "oomKilled": false,
+        "exitCode": 0,
+        "memoryBytes": 1073741824,
+        "memorySwapBytes": 1073741824,
+        "nanoCpus": 0
+      },
+      "checks": [
+        {
+          "id": "faults.setup",
+          "name": "两个来源各 3 个节点完成首轮发布",
+          "passed": true,
+          "expected": {
+            "state": "published",
+            "checkedCount": 3,
+            "publishedNodes": 6,
+            "bNodeCount": 3
+          },
+          "actual": {
+            "state": "published",
+            "checkedCount": 3,
+            "publishedNodes": 6,
+            "bNodeCount": 3
+          }
+        },
+        {
+          "id": "faults.bad-gzip.rejected-with-cache",
+          "name": "bad-gzip：整源拒收并保留旧缓存与成功时间",
+          "passed": true,
+          "expected": {
+            "syncState": "failed_using_cache",
+            "listVersion": 1,
+            "nodeCount": 3,
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorContains": "解压失败"
+          },
+          "actual": {
+            "syncState": "failed_using_cache",
+            "listVersion": 1,
+            "nodeCount": 3,
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅内容解压失败",
+            "syncMessage": "订阅内容解压失败 · 正在使用缓存"
+          }
+        },
+        {
+          "id": "faults.bad-gzip.other-source-unaffected",
+          "name": "bad-gzip：另一来源的拉取时间、版本与缓存不受影响",
+          "passed": true,
+          "expected": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          },
+          "actual": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          }
+        },
+        {
+          "id": "faults.bad-gzip.cached-probe",
+          "name": "bad-gzip：使用缓存清单复测并在整轮正常结束后保留已发布节点",
+          "passed": true,
+          "expected": {
+            "endReason": "normal",
+            "outcome": "failed_using_cache",
+            "state": "published",
+            "checkedCount": 3
+          },
+          "actual": {
+            "endReason": "normal",
+            "outcome": "failed_using_cache",
+            "state": "published",
+            "checkedCount": 3
+          }
+        },
+        {
+          "id": "faults.bad-gzip.cache-used",
+          "name": "bad-gzip：复测使用旧缓存中的 3 个节点（未接受新清单任何条目）",
+          "passed": true,
+          "expected": {
+            "allCachedNodesProbed": true,
+            "bFetchCount": 1
+          },
+          "actual": {
+            "cachedProbeCounts": {
+              "fault-00004": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              },
+              "fault-00005": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              },
+              "fault-00006": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              }
+            },
+            "sourceFetches": {
+              "/s-b.yaml": 1
+            }
+          }
+        },
+        {
+          "id": "faults.entries-over.rejected-with-cache",
+          "name": "entries-over：整源拒收并保留旧缓存与成功时间",
+          "passed": true,
+          "expected": {
+            "syncState": "failed_using_cache",
+            "listVersion": 1,
+            "nodeCount": 3,
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorContains": "条目数超过上限"
+          },
+          "actual": {
+            "syncState": "failed_using_cache",
+            "listVersion": 1,
+            "nodeCount": 3,
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅清单条目数超过上限",
+            "syncMessage": "订阅清单条目数超过上限 · 正在使用缓存"
+          }
+        },
+        {
+          "id": "faults.entries-over.other-source-unaffected",
+          "name": "entries-over：另一来源的拉取时间、版本与缓存不受影响",
+          "passed": true,
+          "expected": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          },
+          "actual": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          }
+        },
+        {
+          "id": "faults.entries-over.cached-probe",
+          "name": "entries-over：使用缓存清单复测并在整轮正常结束后保留已发布节点",
+          "passed": true,
+          "expected": {
+            "endReason": "normal",
+            "outcome": "failed_using_cache",
+            "state": "published",
+            "checkedCount": 3
+          },
+          "actual": {
+            "endReason": "normal",
+            "outcome": "failed_using_cache",
+            "state": "published",
+            "checkedCount": 3
+          }
+        },
+        {
+          "id": "faults.entries-over.cache-used",
+          "name": "entries-over：复测使用旧缓存中的 3 个节点（未接受新清单任何条目）",
+          "passed": true,
+          "expected": {
+            "allCachedNodesProbed": true,
+            "bFetchCount": 1
+          },
+          "actual": {
+            "cachedProbeCounts": {
+              "fault-00004": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              },
+              "fault-00005": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              },
+              "fault-00006": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              }
+            },
+            "sourceFetches": {
+              "/s-b.yaml": 1
+            }
+          }
+        },
+        {
+          "id": "faults.bytes-over.rejected-with-cache",
+          "name": "bytes-over：整源拒收并保留旧缓存与成功时间",
+          "passed": true,
+          "expected": {
+            "syncState": "failed_using_cache",
+            "listVersion": 1,
+            "nodeCount": 3,
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorContains": "下载体积上限"
+          },
+          "actual": {
+            "syncState": "failed_using_cache",
+            "listVersion": 1,
+            "nodeCount": 3,
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅内容超过下载体积上限",
+            "syncMessage": "订阅内容超过下载体积上限 · 正在使用缓存"
+          }
+        },
+        {
+          "id": "faults.bytes-over.other-source-unaffected",
+          "name": "bytes-over：另一来源的拉取时间、版本与缓存不受影响",
+          "passed": true,
+          "expected": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          },
+          "actual": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          }
+        },
+        {
+          "id": "faults.bytes-over.cached-probe",
+          "name": "bytes-over：使用缓存清单复测并在整轮正常结束后保留已发布节点",
+          "passed": true,
+          "expected": {
+            "endReason": "normal",
+            "outcome": "failed_using_cache",
+            "state": "published",
+            "checkedCount": 3
+          },
+          "actual": {
+            "endReason": "normal",
+            "outcome": "failed_using_cache",
+            "state": "published",
+            "checkedCount": 3
+          }
+        },
+        {
+          "id": "faults.bytes-over.cache-used",
+          "name": "bytes-over：复测使用旧缓存中的 3 个节点（未接受新清单任何条目）",
+          "passed": true,
+          "expected": {
+            "allCachedNodesProbed": true,
+            "bFetchCount": 1
+          },
+          "actual": {
+            "cachedProbeCounts": {
+              "fault-00004": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              },
+              "fault-00005": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              },
+              "fault-00006": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              }
+            },
+            "sourceFetches": {
+              "/s-b.yaml": 1
+            }
+          }
+        },
+        {
+          "id": "faults.decompressed-over.rejected-with-cache",
+          "name": "decompressed-over：整源拒收并保留旧缓存与成功时间",
+          "passed": true,
+          "expected": {
+            "syncState": "failed_using_cache",
+            "listVersion": 1,
+            "nodeCount": 3,
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorContains": "解压后超过体积上限"
+          },
+          "actual": {
+            "syncState": "failed_using_cache",
+            "listVersion": 1,
+            "nodeCount": 3,
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅内容解压后超过体积上限",
+            "syncMessage": "订阅内容解压后超过体积上限 · 正在使用缓存"
+          }
+        },
+        {
+          "id": "faults.decompressed-over.other-source-unaffected",
+          "name": "decompressed-over：另一来源的拉取时间、版本与缓存不受影响",
+          "passed": true,
+          "expected": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          },
+          "actual": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          }
+        },
+        {
+          "id": "faults.decompressed-over.cached-probe",
+          "name": "decompressed-over：使用缓存清单复测并在整轮正常结束后保留已发布节点",
+          "passed": true,
+          "expected": {
+            "endReason": "normal",
+            "outcome": "failed_using_cache",
+            "state": "published",
+            "checkedCount": 3
+          },
+          "actual": {
+            "endReason": "normal",
+            "outcome": "failed_using_cache",
+            "state": "published",
+            "checkedCount": 3
+          }
+        },
+        {
+          "id": "faults.decompressed-over.cache-used",
+          "name": "decompressed-over：复测使用旧缓存中的 3 个节点（未接受新清单任何条目）",
+          "passed": true,
+          "expected": {
+            "allCachedNodesProbed": true,
+            "bFetchCount": 1
+          },
+          "actual": {
+            "cachedProbeCounts": {
+              "fault-00004": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              },
+              "fault-00005": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              },
+              "fault-00006": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              }
+            },
+            "sourceFetches": {
+              "/s-b.yaml": 1
+            }
+          }
+        },
+        {
+          "id": "faults.corrupt.rejected-with-cache",
+          "name": "corrupt：整源拒收并保留旧缓存与成功时间",
+          "passed": true,
+          "expected": {
+            "syncState": "failed_using_cache",
+            "listVersion": 1,
+            "nodeCount": 3,
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorContains": "YAML"
+          },
+          "actual": {
+            "syncState": "failed_using_cache",
+            "listVersion": 1,
+            "nodeCount": 3,
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "订阅内容不是有效的 YAML",
+            "syncMessage": "订阅内容不是有效的 YAML · 正在使用缓存"
+          }
+        },
+        {
+          "id": "faults.corrupt.other-source-unaffected",
+          "name": "corrupt：另一来源的拉取时间、版本与缓存不受影响",
+          "passed": true,
+          "expected": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          },
+          "actual": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          }
+        },
+        {
+          "id": "faults.corrupt.cached-probe",
+          "name": "corrupt：使用缓存清单复测并在整轮正常结束后保留已发布节点",
+          "passed": true,
+          "expected": {
+            "endReason": "normal",
+            "outcome": "failed_using_cache",
+            "state": "published",
+            "checkedCount": 3
+          },
+          "actual": {
+            "endReason": "normal",
+            "outcome": "failed_using_cache",
+            "state": "published",
+            "checkedCount": 3
+          }
+        },
+        {
+          "id": "faults.corrupt.cache-used",
+          "name": "corrupt：复测使用旧缓存中的 3 个节点（未接受新清单任何条目）",
+          "passed": true,
+          "expected": {
+            "allCachedNodesProbed": true,
+            "bFetchCount": 1
+          },
+          "actual": {
+            "cachedProbeCounts": {
+              "fault-00004": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              },
+              "fault-00005": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              },
+              "fault-00006": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              }
+            },
+            "sourceFetches": {
+              "/s-b.yaml": 1
+            }
+          }
+        },
+        {
+          "id": "faults.slow.rejected-with-cache",
+          "name": "slow：整源拒收并保留旧缓存与成功时间",
+          "passed": true,
+          "expected": {
+            "syncState": "failed_using_cache",
+            "listVersion": 1,
+            "nodeCount": 3,
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorContains": "超时"
+          },
+          "actual": {
+            "syncState": "failed_using_cache",
+            "listVersion": 1,
+            "nodeCount": 3,
+            "lastSuccessAt": "2026-12-16T21:23:31.335Z",
+            "errorMessage": "拉取订阅超时",
+            "syncMessage": "拉取订阅超时 · 正在使用缓存"
+          }
+        },
+        {
+          "id": "faults.slow.other-source-unaffected",
+          "name": "slow：另一来源的拉取时间、版本与缓存不受影响",
+          "passed": true,
+          "expected": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          },
+          "actual": {
+            "id": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+            "name": "故障对照线路 A",
+            "nodeCount": 3,
+            "listVersion": 1,
+            "syncState": "ok",
+            "syncMessage": "已同步",
+            "lastSuccessAt": "2026-12-16T21:23:30.013Z",
+            "errorMessage": null,
+            "enabled": true,
+            "updateTask": {
+              "id": "bbbdafc3-395c-4585-adb4-2ce4a6fe6991",
+              "sourceId": "2455fc02-0fa4-4ffa-91db-ec2a9fdd9d33",
+              "status": "completed",
+              "mergedIntoFull": false,
+              "scope": "single",
+              "message": "更新完成，已保存 3 个节点并重新检测。",
+              "outcome": "updated",
+              "requestedAt": "2026-12-16T21:23:30.013Z",
+              "startedAt": "2026-12-16T21:23:30.024Z",
+              "finishedAt": "2026-12-16T21:23:31.176Z"
+            }
+          }
+        },
+        {
+          "id": "faults.slow.cached-probe",
+          "name": "slow：使用缓存清单复测并在整轮正常结束后保留已发布节点",
+          "passed": true,
+          "expected": {
+            "endReason": "normal",
+            "outcome": "failed_using_cache",
+            "state": "published",
+            "checkedCount": 3
+          },
+          "actual": {
+            "endReason": "normal",
+            "outcome": "failed_using_cache",
+            "state": "published",
+            "checkedCount": 3
+          }
+        },
+        {
+          "id": "faults.slow.cache-used",
+          "name": "slow：复测使用旧缓存中的 3 个节点（未接受新清单任何条目）",
+          "passed": true,
+          "expected": {
+            "allCachedNodesProbed": true,
+            "bFetchCount": 1
+          },
+          "actual": {
+            "cachedProbeCounts": {
+              "fault-00004": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              },
+              "fault-00005": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              },
+              "fault-00006": {
+                "pageDocuments": 1,
+                "egress": 2,
+                "latency": 1
+              }
+            },
+            "sourceFetches": {
+              "/s-b.yaml": 1
+            }
+          }
+        },
+        {
+          "id": "faults.slow.timeout-budget",
+          "name": "慢源（35 秒延迟）在 30 秒拉取超时内失败，未等待完整 35 秒",
+          "passed": true,
+          "expected": {
+            "errorContains": "超时",
+            "wallMsRange": [
+              30000,
+              40000
+            ]
+          },
+          "actual": {
+            "errorText": "拉取订阅超时 拉取订阅超时 · 正在使用缓存",
+            "wallMs": 31277.0
+          }
+        },
+        {
+          "id": "faults.slow.concurrent-reads",
+          "name": "慢源期间并发读取成功、响应一致且旧发布结果保留",
+          "passed": true,
+          "expected": {
+            "errors": [],
+            "statuses": [
+              200
+            ],
+            "singleOldSnapshotState": true
+          },
+          "actual": {
+            "errors": [],
+            "statuses": [
+              200
+            ],
+            "snapshotStatesObserved": [
+              "{\"checkedCount\": 3, \"regionCount\": 2, \"state\": \"published\"}"
+            ]
+          }
+        },
+        {
+          "id": "faults.revoke.visible",
+          "name": "故障/超限后撤销快捷与小火箭链接立即生效（订阅 404、界面历史标记 revoked、禁缓存）",
+          "passed": true,
+          "expected": {
+            "before": [
+              200,
+              200
+            ],
+            "after": [
+              404,
+              404
+            ],
+            "cacheControl": "no-store",
+            "historyStatus": [
+              "revoked",
+              "revoked"
+            ]
+          },
+          "actual": {
+            "before": [
+              200,
+              200
+            ],
+            "after": [
+              404,
+              404
+            ],
+            "cacheControl": "no-store",
+            "historyStatus": [
+              "revoked",
+              "revoked"
+            ]
+          }
+        }
+      ],
+      "passed": true
+    },
+    "early": {
+      "normalEarlyPass": {
+        "platform": "linux/arm64",
+        "task": {
+          "id": "ff26a106-cba8-4b52-a4f1-d13439718b42",
+          "status": "completed",
+          "endReason": "normal",
+          "interrupted": false,
+          "startedAt": "2026-12-16T21:44:58.697Z",
+          "finishedAt": "2026-12-16T21:47:53.295Z"
+        },
+        "durationMs": 174598.0,
+        "wallMs": 174733.8,
+        "publishedAt": "2026-12-16T21:47:53.296Z",
+        "oldPublishedAt": "2026-12-16T21:44:58.449Z",
+        "publishedNames": [
+          "早到通过节点"
+        ],
+        "stats": {
+          "checkedCount": 2000,
+          "webAccessibleCount": 1,
+          "webRestrictedCount": 0,
+          "webUnknownCount": 1999,
+          "unlocatedCount": 0,
+          "egressUnverifiableCount": 0,
+          "egressChangedCount": 0,
+          "latencyFailedCount": 0,
+          "conversionErrorCount": 0,
+          "protocolIncompatibleCount": 0,
+          "duplicateEgressCount": 0,
+          "rankedNodeCount": 1,
+          "regionCount": 1
+        },
+        "old": {
+          "oldPublishedAt": "2026-12-16T21:44:58.449Z",
+          "oldLinksStatusBefore": {
+            "keep": 200,
+            "lose": 200
+          },
+          "oldLinksStatusAfter": {
+            "keep": 404,
+            "lose": 404
+          }
+        },
+        "probeLogStats": {
+          "samples": 2000,
+          "webAccessible": 1,
+          "webRestricted": 0,
+          "webUnknown": 1999,
+          "rankedEligible": 1,
+          "jobCount": 2000,
+          "completedJobs": 2000,
+          "maxActiveJobsObserved": 12,
+          "maxActivePagesObserved": 2,
+          "maxActivePerNodeObserved": 1,
+          "maxQueuedWaitersObserved": 0,
+          "browserTotalAcquired": 1,
+          "itemTimeouts": 1999,
+          "pageTimeouts": 0,
+          "droppedStaleResults": 0,
+          "unknownReasons": "item_timeout=1999"
+        },
+        "mockDocumentRequests": 1,
+        "memoryPeakBytes": 338124800,
+        "inspect": {
+          "status": "running",
+          "running": true,
+          "oomKilled": false,
+          "exitCode": 0,
+          "memoryBytes": 1073741824,
+          "memorySwapBytes": 1073741824,
+          "nanoCpus": 0
+        },
+        "checks": [
+          {
+            "id": "early.normal.end",
+            "name": "2,000 候选早到通过、其余单项超时后整轮正常结束",
+            "passed": true,
+            "expected": {
+              "status": "completed",
+              "endReason": "normal",
+              "interrupted": false
+            },
+            "actual": {
+              "status": "completed",
+              "endReason": "normal",
+              "interrupted": false
+            }
+          },
+          {
+            "id": "early.normal.publish-one",
+            "name": "按全量规则仅发布早到通过的 1 条，其余 1,999 条归为无法确认",
+            "passed": true,
+            "expected": {
+              "checked": 2000,
+              "accessible": 1,
+              "unknown": 1999,
+              "ranked": 1,
+              "published": [
+                "早到通过节点"
+              ]
+            },
+            "actual": {
+              "checked": 2000,
+              "accessible": 1,
+              "unknown": 1999,
+              "ranked": 1,
+              "published": [
+                "早到通过节点"
+              ],
+              "earlyOrigin": "current_round"
+            }
+          },
+          {
+            "id": "early.normal.old-withdrawn",
+            "name": "旧版未在本轮通过的节点撤下并撤销其小火箭链接",
+            "passed": true,
+            "expected": {
+              "oldLinks": [
+                404,
+                404
+              ],
+              "publishedAtChanged": true
+            },
+            "actual": {
+              "oldLinks": [
+                404,
+                404
+              ],
+              "publishedAtChanged": true
+            }
+          },
+          {
+            "id": "early.normal.timeouts",
+            "name": "执行统计记录 1,999 次单项/页面超时且无迟到丢弃",
+            "passed": true,
+            "expected": {
+              "jobCount": 2000,
+              "completedJobs": 2000,
+              "timeouts": 1999,
+              "dropped": 0
+            },
+            "actual": {
+              "samples": 2000,
+              "webAccessible": 1,
+              "webRestricted": 0,
+              "webUnknown": 1999,
+              "rankedEligible": 1,
+              "jobCount": 2000,
+              "completedJobs": 2000,
+              "maxActiveJobsObserved": 12,
+              "maxActivePagesObserved": 2,
+              "maxActivePerNodeObserved": 1,
+              "maxQueuedWaitersObserved": 0,
+              "browserTotalAcquired": 1,
+              "itemTimeouts": 1999,
+              "pageTimeouts": 0,
+              "droppedStaleResults": 0,
+              "unknownReasons": "item_timeout=1999"
+            }
+          }
+        ],
+        "passed": true
+      },
+      "interrupted": [
+        {
+          "platform": "linux/arm64",
+          "interrupt": "deadline",
+          "task": {
+            "id": "ac9f1fc0-ad57-40e4-96c7-e865328f6a5f",
+            "status": "completed",
+            "endReason": "timeout",
+            "interrupted": true,
+            "startedAt": "2026-12-16T21:47:55.657Z",
+            "finishedAt": "2026-12-16T21:48:00.667Z"
+          },
+          "durationMs": 5010.0,
+          "probedBeforeInterrupt": {
+            "latency": {
+              "old-lose": 1,
+              "early-pass": 1
+            },
+            "documents": {
+              "old-lose": 1,
+              "early-pass": 1
+            }
+          },
+          "interruptInfo": {
+            "kind": "deadline"
+          },
+          "old": {
+            "oldPublishedAt": "2026-12-16T21:47:55.473Z",
+            "oldKeepConfirmedAt": "2026-12-16T21:47:55.359Z",
+            "oldLinksStatusBefore": {
+              "keep": 200,
+              "lose": 200
+            }
+          },
+          "after": {
+            "snapshot": {
+              "state": "carried_over",
+              "publishedAt": "2026-12-16T21:47:55.473Z",
+              "stats": {
+                "checkedCount": 2,
+                "webAccessibleCount": 1,
+                "webRestrictedCount": 1,
+                "webUnknownCount": 0,
+                "unlocatedCount": 0,
+                "egressUnverifiableCount": 0,
+                "egressChangedCount": 0,
+                "latencyFailedCount": 0,
+                "conversionErrorCount": 0,
+                "protocolIncompatibleCount": 0,
+                "duplicateEgressCount": 0,
+                "rankedNodeCount": 1,
+                "regionCount": 1
+              },
+              "carryOver": {
+                "count": 1,
+                "sourceIds": [
+                  "3c12e630-3af6-4a3f-9680-3d9f5b2ef2f1"
+                ],
+                "sourceNames": [
+                  "早到/中断测试线路"
+                ],
+                "earliestConfirmedAt": "2026-12-16T21:47:55.359Z",
+                "reasons": [
+                  "interrupted"
+                ]
+              },
+              "cacheRetest": null,
+              "regions": [
+                {
+                  "regionCode": "jp",
+                  "nodes": [
+                    {
+                      "id": "3c12e630-3af6-4a3f-9680-3d9f5b2ef2f1:507bbcd94af0eced4bcb756a9beaa174503c284223b24991cb8696d927a8146b",
+                      "name": "旧版保留节点",
+                      "origin": "carried_over",
+                      "confirmedAt": "2026-12-16T21:47:55.359Z"
+                    }
+                  ]
+                }
+              ],
+              "nodeNames": [
+                "旧版保留节点"
+              ]
+            },
+            "oldKeepLink": 200,
+            "oldLoseLink": 404,
+            "earlyPublished": false
+          },
+          "probeLogStats": {
+            "samples": 2,
+            "webAccessible": 1,
+            "webRestricted": 1,
+            "webUnknown": 0,
+            "rankedEligible": 1,
+            "jobCount": 2000,
+            "completedJobs": 2,
+            "maxActiveJobsObserved": 12,
+            "maxActivePagesObserved": 2,
+            "maxActivePerNodeObserved": 1,
+            "maxQueuedWaitersObserved": 10,
+            "browserTotalAcquired": 10,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "unknownReasons": "-"
+          },
+          "restart": null,
+          "memoryPeakBytes": 670900224,
+          "checks": [
+            {
+              "id": "interrupt.deadline.end",
+              "name": "deadline：任务整轮中断（endReason=timeout）",
+              "passed": true,
+              "expected": {
+                "status": "completed",
+                "endReason": "timeout",
+                "interrupted": true
+              },
+              "actual": {
+                "status": "completed",
+                "endReason": "timeout",
+                "interrupted": true
+              }
+            },
+            {
+              "id": "interrupt.deadline.no-partial-publish",
+              "name": "deadline：早到通过项不发布，旧版保留且保持原发布时间",
+              "passed": true,
+              "expected": {
+                "earlyPublished": false,
+                "oldKeepOrigin": "carried_over",
+                "publishedAt": "2026-12-16T21:47:55.473Z"
+              },
+              "actual": {
+                "earlyPublished": false,
+                "oldKeepOrigin": "carried_over",
+                "oldKeepConfirmedAt": "2026-12-16T21:47:55.359Z",
+                "publishedAt": "2026-12-16T21:47:55.473Z"
+              }
+            },
+            {
+              "id": "interrupt.deadline.withdraw-loser",
+              "name": "deadline：明确落选的旧节点撤下且其小火箭链接永久失效，保留节点链接仍有效",
+              "passed": true,
+              "expected": {
+                "losePublished": false,
+                "keepLink": 200,
+                "loseLink": 404
+              },
+              "actual": {
+                "losePublished": false,
+                "keepLink": 200,
+                "loseLink": 404
+              }
+            },
+            {
+              "id": "interrupt.deadline.late-response",
+              "name": "deadline：迟到响应未污染保留的旧版结果",
+              "passed": true,
+              "expected": "快照前后一致",
+              "actual": "一致"
+            }
+          ],
+          "passed": true
+        },
+        {
+          "platform": "linux/arm64",
+          "interrupt": "cancel",
+          "task": {
+            "id": "d22c2218-153e-43b8-9c7a-b0eaaa4e9989",
+            "status": "completed",
+            "endReason": "cancelled",
+            "interrupted": true,
+            "startedAt": "2026-12-16T21:48:05.179Z",
+            "finishedAt": "2026-12-16T21:48:06.481Z"
+          },
+          "durationMs": 1302.0,
+          "probedBeforeInterrupt": {
+            "latency": {
+              "old-lose": 1,
+              "early-pass": 1
+            },
+            "documents": {
+              "early-pass": 1,
+              "old-lose": 1
+            }
+          },
+          "interruptInfo": {
+            "kind": "cancel",
+            "apiMs": 48.1,
+            "cancelStatus": 200,
+            "returnedEndReason": "cancelled"
+          },
+          "old": {
+            "oldPublishedAt": "2026-12-16T21:48:04.911Z",
+            "oldKeepConfirmedAt": "2026-12-16T21:48:04.798Z",
+            "oldLinksStatusBefore": {
+              "keep": 200,
+              "lose": 200
+            }
+          },
+          "after": {
+            "snapshot": {
+              "state": "carried_over",
+              "publishedAt": "2026-12-16T21:48:04.911Z",
+              "stats": {
+                "checkedCount": 2,
+                "webAccessibleCount": 1,
+                "webRestrictedCount": 1,
+                "webUnknownCount": 0,
+                "unlocatedCount": 0,
+                "egressUnverifiableCount": 0,
+                "egressChangedCount": 0,
+                "latencyFailedCount": 0,
+                "conversionErrorCount": 0,
+                "protocolIncompatibleCount": 0,
+                "duplicateEgressCount": 0,
+                "rankedNodeCount": 1,
+                "regionCount": 1
+              },
+              "carryOver": {
+                "count": 1,
+                "sourceIds": [
+                  "3d7277a9-387f-44a1-9ba8-9ad7cd2e81bf"
+                ],
+                "sourceNames": [
+                  "早到/中断测试线路"
+                ],
+                "earliestConfirmedAt": "2026-12-16T21:48:04.798Z",
+                "reasons": [
+                  "interrupted"
+                ]
+              },
+              "cacheRetest": null,
+              "regions": [
+                {
+                  "regionCode": "jp",
+                  "nodes": [
+                    {
+                      "id": "3d7277a9-387f-44a1-9ba8-9ad7cd2e81bf:88edcf0342cead9cb9518bd2ee68764acca094dce829957c3e8278eeef2190e0",
+                      "name": "旧版保留节点",
+                      "origin": "carried_over",
+                      "confirmedAt": "2026-12-16T21:48:04.798Z"
+                    }
+                  ]
+                }
+              ],
+              "nodeNames": [
+                "旧版保留节点"
+              ]
+            },
+            "oldKeepLink": 200,
+            "oldLoseLink": 404,
+            "earlyPublished": false
+          },
+          "probeLogStats": {
+            "samples": 2,
+            "webAccessible": 1,
+            "webRestricted": 1,
+            "webUnknown": 0,
+            "rankedEligible": 1,
+            "jobCount": 2000,
+            "completedJobs": 2,
+            "maxActiveJobsObserved": 12,
+            "maxActivePagesObserved": 2,
+            "maxActivePerNodeObserved": 1,
+            "maxQueuedWaitersObserved": 0,
+            "browserTotalAcquired": 2,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "unknownReasons": "-"
+          },
+          "restart": {
+            "snapshot": {
+              "state": "carried_over",
+              "publishedAt": "2026-12-16T21:48:04.911Z",
+              "stats": {
+                "checkedCount": 2,
+                "webAccessibleCount": 1,
+                "webRestrictedCount": 1,
+                "webUnknownCount": 0,
+                "unlocatedCount": 0,
+                "egressUnverifiableCount": 0,
+                "egressChangedCount": 0,
+                "latencyFailedCount": 0,
+                "conversionErrorCount": 0,
+                "protocolIncompatibleCount": 0,
+                "duplicateEgressCount": 0,
+                "rankedNodeCount": 1,
+                "regionCount": 1
+              },
+              "carryOver": {
+                "count": 1,
+                "sourceIds": [
+                  "3d7277a9-387f-44a1-9ba8-9ad7cd2e81bf"
+                ],
+                "sourceNames": [
+                  "早到/中断测试线路"
+                ],
+                "earliestConfirmedAt": "2026-12-16T21:48:04.798Z",
+                "reasons": [
+                  "interrupted"
+                ]
+              },
+              "cacheRetest": null,
+              "regions": [
+                {
+                  "regionCode": "jp",
+                  "nodes": [
+                    {
+                      "id": "3d7277a9-387f-44a1-9ba8-9ad7cd2e81bf:88edcf0342cead9cb9518bd2ee68764acca094dce829957c3e8278eeef2190e0",
+                      "name": "旧版保留节点",
+                      "origin": "carried_over",
+                      "confirmedAt": "2026-12-16T21:48:04.798Z"
+                    }
+                  ]
+                }
+              ],
+              "nodeNames": [
+                "旧版保留节点"
+              ]
+            },
+            "links": {
+              "keep": 200,
+              "lose": 404
+            },
+            "running": null,
+            "startupMs": 540.1
+          },
+          "memoryPeakBytes": null,
+          "checks": [
+            {
+              "id": "interrupt.cancel.end",
+              "name": "cancel：任务整轮中断（endReason=cancelled）",
+              "passed": true,
+              "expected": {
+                "status": "completed",
+                "endReason": "cancelled",
+                "interrupted": true
+              },
+              "actual": {
+                "status": "completed",
+                "endReason": "cancelled",
+                "interrupted": true
+              }
+            },
+            {
+              "id": "interrupt.cancel.no-partial-publish",
+              "name": "cancel：早到通过项不发布，旧版保留且保持原发布时间",
+              "passed": true,
+              "expected": {
+                "earlyPublished": false,
+                "oldKeepOrigin": "carried_over",
+                "publishedAt": "2026-12-16T21:48:04.911Z"
+              },
+              "actual": {
+                "earlyPublished": false,
+                "oldKeepOrigin": "carried_over",
+                "oldKeepConfirmedAt": "2026-12-16T21:48:04.798Z",
+                "publishedAt": "2026-12-16T21:48:04.911Z"
+              }
+            },
+            {
+              "id": "interrupt.cancel.withdraw-loser",
+              "name": "cancel：明确落选的旧节点撤下且其小火箭链接永久失效，保留节点链接仍有效",
+              "passed": true,
+              "expected": {
+                "losePublished": false,
+                "keepLink": 200,
+                "loseLink": 404
+              },
+              "actual": {
+                "losePublished": false,
+                "keepLink": 200,
+                "loseLink": 404
+              }
+            },
+            {
+              "id": "interrupt.cancel.late-response",
+              "name": "cancel：迟到响应未污染保留的旧版结果",
+              "passed": true,
+              "expected": "快照前后一致",
+              "actual": "一致"
+            },
+            {
+              "id": "interrupt.cancel.restart-eligibility",
+              "name": "cancel：原卷重启后旧版资格、发布时间与链接状态保持一致，早到通过项仍未发布",
+              "passed": true,
+              "expected": {
+                "earlyPublished": false,
+                "oldKeepOrigin": "carried_over",
+                "publishedAt": "2026-12-16T21:48:04.911Z",
+                "links": [
+                  200,
+                  404
+                ],
+                "running": null
+              },
+              "actual": {
+                "earlyPublished": false,
+                "oldKeepOrigin": "carried_over",
+                "oldKeepConfirmedAt": "2026-12-16T21:48:04.798Z",
+                "losePublished": false,
+                "publishedAt": "2026-12-16T21:48:04.911Z",
+                "links": [
+                  200,
+                  404
+                ],
+                "running": null
+              }
+            }
+          ],
+          "passed": true
+        },
+        {
+          "platform": "linux/arm64",
+          "interrupt": "kernel",
+          "task": {
+            "id": "efbed1de-d09b-4c51-90a0-82e00009fe40",
+            "status": "completed",
+            "endReason": "engine_exit",
+            "interrupted": true,
+            "startedAt": "2026-12-16T21:48:11.609Z",
+            "finishedAt": "2026-12-16T21:48:12.897Z"
+          },
+          "durationMs": 1288.0,
+          "probedBeforeInterrupt": {
+            "latency": {
+              "old-lose": 1,
+              "early-pass": 1
+            },
+            "documents": {
+              "old-lose": 1,
+              "early-pass": 1
+            }
+          },
+          "interruptInfo": {
+            "kind": "kernel",
+            "killMs": 82.2,
+            "killOutput": "done"
+          },
+          "old": {
+            "oldPublishedAt": "2026-12-16T21:48:11.357Z",
+            "oldKeepConfirmedAt": "2026-12-16T21:48:11.236Z",
+            "oldLinksStatusBefore": {
+              "keep": 200,
+              "lose": 200
+            }
+          },
+          "after": {
+            "snapshot": {
+              "state": "carried_over",
+              "publishedAt": "2026-12-16T21:48:11.357Z",
+              "stats": {
+                "checkedCount": 2,
+                "webAccessibleCount": 1,
+                "webRestrictedCount": 1,
+                "webUnknownCount": 0,
+                "unlocatedCount": 0,
+                "egressUnverifiableCount": 0,
+                "egressChangedCount": 0,
+                "latencyFailedCount": 0,
+                "conversionErrorCount": 0,
+                "protocolIncompatibleCount": 0,
+                "duplicateEgressCount": 0,
+                "rankedNodeCount": 1,
+                "regionCount": 1
+              },
+              "carryOver": {
+                "count": 1,
+                "sourceIds": [
+                  "22bcf70b-1689-45d6-9a72-c2780fab4354"
+                ],
+                "sourceNames": [
+                  "早到/中断测试线路"
+                ],
+                "earliestConfirmedAt": "2026-12-16T21:48:11.236Z",
+                "reasons": [
+                  "interrupted"
+                ]
+              },
+              "cacheRetest": null,
+              "regions": [
+                {
+                  "regionCode": "jp",
+                  "nodes": [
+                    {
+                      "id": "22bcf70b-1689-45d6-9a72-c2780fab4354:cff81bbf989c49aa2d3bd48564fd620b60dc36d32ac437a6c3b92c7e3e4c184a",
+                      "name": "旧版保留节点",
+                      "origin": "carried_over",
+                      "confirmedAt": "2026-12-16T21:48:11.236Z"
+                    }
+                  ]
+                }
+              ],
+              "nodeNames": [
+                "旧版保留节点"
+              ]
+            },
+            "oldKeepLink": 200,
+            "oldLoseLink": 404,
+            "earlyPublished": false
+          },
+          "probeLogStats": {
+            "samples": 2,
+            "webAccessible": 1,
+            "webRestricted": 1,
+            "webUnknown": 0,
+            "rankedEligible": 1,
+            "jobCount": 2000,
+            "completedJobs": 2,
+            "maxActiveJobsObserved": 12,
+            "maxActivePagesObserved": 2,
+            "maxActivePerNodeObserved": 1,
+            "maxQueuedWaitersObserved": 0,
+            "browserTotalAcquired": 2,
+            "itemTimeouts": 0,
+            "pageTimeouts": 0,
+            "droppedStaleResults": 0,
+            "unknownReasons": "-"
+          },
+          "restart": null,
+          "memoryPeakBytes": 329445376,
+          "checks": [
+            {
+              "id": "interrupt.kernel.end",
+              "name": "kernel：任务整轮中断（endReason=engine_exit）",
+              "passed": true,
+              "expected": {
+                "status": "completed",
+                "endReason": "engine_exit",
+                "interrupted": true
+              },
+              "actual": {
+                "status": "completed",
+                "endReason": "engine_exit",
+                "interrupted": true
+              }
+            },
+            {
+              "id": "interrupt.kernel.no-partial-publish",
+              "name": "kernel：早到通过项不发布，旧版保留且保持原发布时间",
+              "passed": true,
+              "expected": {
+                "earlyPublished": false,
+                "oldKeepOrigin": "carried_over",
+                "publishedAt": "2026-12-16T21:48:11.357Z"
+              },
+              "actual": {
+                "earlyPublished": false,
+                "oldKeepOrigin": "carried_over",
+                "oldKeepConfirmedAt": "2026-12-16T21:48:11.236Z",
+                "publishedAt": "2026-12-16T21:48:11.357Z"
+              }
+            },
+            {
+              "id": "interrupt.kernel.withdraw-loser",
+              "name": "kernel：明确落选的旧节点撤下且其小火箭链接永久失效，保留节点链接仍有效",
+              "passed": true,
+              "expected": {
+                "losePublished": false,
+                "keepLink": 200,
+                "loseLink": 404
+              },
+              "actual": {
+                "losePublished": false,
+                "keepLink": 200,
+                "loseLink": 404
+              }
+            },
+            {
+              "id": "interrupt.kernel.late-response",
+              "name": "kernel：迟到响应未污染保留的旧版结果",
+              "passed": true,
+              "expected": "快照前后一致",
+              "actual": "一致"
+            }
+          ],
+          "passed": true
+        }
+      ]
+    },
+    "timeout30": {
+      "platform": "linux/arm64",
+      "task": {
+        "id": "146b5041-2a6c-4086-8dca-d73652de70cf",
+        "status": "completed",
+        "endReason": "normal",
+        "startedAt": "2026-12-16T21:27:30.850Z",
+        "finishedAt": "2026-12-16T21:28:01.034Z"
+      },
+      "durationMs": 30184.0,
+      "wallMs": 30382.1,
+      "pageTimeoutMs": 30000,
+      "itemTimeoutMs": 30000,
+      "probeLogStats": {
+        "samples": 3,
+        "webAccessible": 1,
+        "webRestricted": 1,
+        "webUnknown": 1,
+        "rankedEligible": 1,
+        "jobCount": 3,
+        "completedJobs": 3,
+        "maxActiveJobsObserved": 3,
+        "maxActivePagesObserved": 2,
+        "maxActivePerNodeObserved": 1,
+        "maxQueuedWaitersObserved": 1,
+        "browserTotalAcquired": 3,
+        "itemTimeouts": 1,
+        "pageTimeouts": 0,
+        "droppedStaleResults": 0,
+        "unknownReasons": "item_timeout=1"
+      },
+      "probingSummary": {
+        "slow": {
+          "nodeName": "慢页面节点",
+          "webKind": "unknown",
+          "webReason": "timeout",
+          "egressState": "unverifiable",
+          "latencyState": "failed",
+          "eligibilityState": "unconfirmed",
+          "eligibilityReason": "egress_unverifiable"
+        },
+        "fast": {
+          "nodeName": "快速通过节点",
+          "webKind": "accessible",
+          "webReason": null,
+          "egressState": "observed",
+          "latencyState": "measured",
+          "eligibilityState": "eligible",
+          "eligibilityReason": null
+        },
+        "restricted": {
+          "nodeName": "明确受限节点",
+          "webKind": "restricted",
+          "webReason": "region_unsupported",
+          "egressState": "observed",
+          "latencyState": "measured",
+          "eligibilityState": "unconfirmed",
+          "eligibilityReason": "egress_unverifiable"
+        }
+      },
+      "snapshot": {
+        "state": "published",
+        "stats": {
+          "checkedCount": 3,
+          "webAccessibleCount": 1,
+          "webRestrictedCount": 1,
+          "webUnknownCount": 1,
+          "unlocatedCount": 0,
+          "egressUnverifiableCount": 0,
+          "egressChangedCount": 0,
+          "latencyFailedCount": 0,
+          "conversionErrorCount": 0,
+          "protocolIncompatibleCount": 0,
+          "duplicateEgressCount": 0,
+          "rankedNodeCount": 1,
+          "regionCount": 1
+        },
+        "published": [
+          "快速通过节点"
+        ]
+      },
+      "mock": {
+        "geminiDocumentRequestsByNode": {
+          "timeout-restricted": 1,
+          "timeout-slow": 1,
+          "timeout-fast": 1
+        },
+        "latencyRequestsByNode": {
+          "timeout-restricted": 1,
+          "timeout-fast": 1
+        }
+      },
+      "memoryPeakBytes": 288980992,
+      "inspect": {
+        "status": "running",
+        "running": true,
+        "oomKilled": false,
+        "exitCode": 0,
+        "memoryBytes": 1073741824,
+        "memorySwapBytes": 1073741824,
+        "nanoCpus": 0
+      },
+      "checks": [
+        {
+          "id": "timeout30.round",
+          "name": "慢页面单项在 30 秒超时后整轮正常结束且耗时接近 30 秒（未等待 35 秒）",
+          "passed": true,
+          "expected": {
+            "endReason": "normal",
+            "durationMs": "29000–35000",
+            "slowPageRequested": true
+          },
+          "actual": {
+            "endReason": "normal",
+            "durationMs": 30184.0,
+            "slowPageRequested": true
+          }
+        },
+        {
+          "id": "timeout30.verdict",
+          "name": "慢页面节点归为暂时无法确认（timeout），快速节点可访问、受限节点明确受限",
+          "passed": true,
+          "expected": {
+            "slow": {
+              "webKind": "unknown",
+              "webReason": "timeout"
+            },
+            "fast": {
+              "webKind": "accessible"
+            },
+            "restricted": {
+              "webKind": "restricted"
+            }
+          },
+          "actual": {
+            "slow": {
+              "nodeName": "慢页面节点",
+              "webKind": "unknown",
+              "webReason": "timeout",
+              "egressState": "unverifiable",
+              "latencyState": "failed",
+              "eligibilityState": "unconfirmed",
+              "eligibilityReason": "egress_unverifiable"
+            },
+            "fast": {
+              "nodeName": "快速通过节点",
+              "webKind": "accessible",
+              "webReason": null,
+              "egressState": "observed",
+              "latencyState": "measured",
+              "eligibilityState": "eligible",
+              "eligibilityReason": null
+            },
+            "restricted": {
+              "nodeName": "明确受限节点",
+              "webKind": "restricted",
+              "webReason": "region_unsupported",
+              "egressState": "observed",
+              "latencyState": "measured",
+              "eligibilityState": "unconfirmed",
+              "eligibilityReason": "egress_unverifiable"
+            }
+          }
+        },
+        {
+          "id": "timeout30.publish",
+          "name": "只发布快速通过节点，慢页面与受限节点不进入排名",
+          "passed": true,
+          "expected": {
+            "checked": 3,
+            "accessible": 1,
+            "restricted": 1,
+            "unknown": 1,
+            "ranked": 1,
+            "published": [
+              "快速通过节点"
+            ]
+          },
+          "actual": {
+            "state": "published",
+            "stats": {
+              "checkedCount": 3,
+              "webAccessibleCount": 1,
+              "webRestrictedCount": 1,
+              "webUnknownCount": 1,
+              "unlocatedCount": 0,
+              "egressUnverifiableCount": 0,
+              "egressChangedCount": 0,
+              "latencyFailedCount": 0,
+              "conversionErrorCount": 0,
+              "protocolIncompatibleCount": 0,
+              "duplicateEgressCount": 0,
+              "rankedNodeCount": 1,
+              "regionCount": 1
+            },
+            "published": [
+              "快速通过节点"
+            ]
+          }
+        }
+      ],
+      "passed": true
+    }
+  },
+  "errors": [],
+  "build": {
+    "reused": true,
+    "image": "proxyhub/app:ph27-arm64"
+  },
+  "image": {
+    "tag": "proxyhub/app:ph27-arm64",
+    "id": "sha256:cd9d10ba73aba427d590eec7b52c1eabcf279cc3e421a53a0bc4be7e199be65a",
+    "sizeBytes": 901362025,
+    "sizeMiB": 859.6,
+    "architecture": "arm64",
+    "os": "linux",
+    "exposedPorts": [
+      "8080/tcp"
+    ],
+    "entrypoint": [
+      "/opt/proxyhub/entrypoint.sh"
+    ],
+    "cmd": [
+      "app"
+    ],
+    "createdAt": "2026-12-17T05:32:27.13162471+08:00"
+  },
+  "durationSeconds": 199.5,
+  "mergedAt": "2026-12-16T21:48:15.963Z",
+  "originalStartedAt": "2026-12-16T21:32:50.368Z",
+  "inputs": {
+    "runPy": {
+      "path": "apps/server/verification/load/run.py",
+      "sha256": "b9542cba081ccb25464d37653d121e9c4fbb15ff5f8f3f1ac29868832e04652f"
+    },
+    "harness": {
+      "path": "apps/server/verification/load/harness.py",
+      "sha256": "4a32dd0afd911ea7073cd15eeed1fb33124b13ffa1104ce96851d568921abb00"
+    },
+    "mockNetwork": {
+      "path": "apps/server/verification/load/mock-load-network.mjs",
+      "sha256": "a0bf57c66bea9f3ca0e2b1c2118bde1216f76bd53bb99b23c2ed2a64bde4e58c"
+    },
+    "renderBenchmark": {
+      "path": "apps/server/verification/load/render_benchmark.py",
+      "sha256": "4081c25d5d48d0e5eaa3ee73338ee48aeaf23f4b33e5878e6332acc2409b9412"
+    },
+    "template": {
+      "path": "fixtures/templates/clash/single-provider.yaml",
+      "sha256": "51fabeacdfc400a90d91f38edc5e8fe17758fdb2f77d1c9cd2b3f97404734d29"
+    },
+    "scenarioMatrix": {
+      "path": "apps/server/verification/load/scenario_matrix.py",
+      "sha256": "6eb3382dfa30d04a06c54a127b309b543393be087375b2e784f202678f627467"
+    },
+    "scenarioFaults": {
+      "path": "apps/server/verification/load/scenario_faults.py",
+      "sha256": "f9f56476e9ad6f0c90de8f944cb1be78977e71ad720d1458fbbbfd159d86ef37"
+    },
+    "scenarioEarly": {
+      "path": "apps/server/verification/load/scenario_early.py",
+      "sha256": "bc0715b10763eee020ba7ecb0dbfbc7b2579ec46da16a7cddc49531157ff64de"
+    },
+    "scenarioTimeout": {
+      "path": "apps/server/verification/load/scenario_timeout.py",
+      "sha256": "fdd4a4642a2a9937c8a88df29ac54834ad7dee3c1f220525b7917e3b97516ac8"
+    }
+  },
+  "summary": {
+    "passed": 116,
+    "total": 116,
+    "allPassed": true,
+    "scenarioStatus": {
+      "matrix": true,
+      "faults": true,
+      "timeout30": true,
+      "early": true
+    },
+    "failedChecks": [],
+    "errors": []
+  },
+  "inputsUpdatedAt": "2026-12-16T21:48:15.963Z",
+  "runNote": "arm64 记录由同一分支两次构建合并：首次构建 sha256:853ae9769299cb9f… 完成 200 候选矩阵、故障、超时与首轮早到；修复归属/重试竞态后的最终构建 sha256:cd9d10ba73aba427… 补跑 2,000 候选用例与早到场景并覆盖镜像元字段。合并后全部检查通过。"
+}
