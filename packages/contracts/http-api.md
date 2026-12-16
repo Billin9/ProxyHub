@@ -289,6 +289,96 @@
 
 `LinkService` 错误转换为统一错误信封：`INVALID_REQUEST`（400）、`INVALID_LIMIT`（400）、`REQUEST_ID_CONFLICT`（409）、`NOT_FOUND`（404）、`RESOURCE_REVOKED`（410）、`NODE_NOT_ELIGIBLE`（409）、`SHADOWROCKET_UNSUPPORTED`（409）、`BASE_URL_REQUIRED`（503）、`DISTRIBUTION_SUSPENDED`（503）、`INTERNAL_ERROR`（500/503）。错误消息与 `details` 不包含令牌、完整订阅地址或节点凭据。
 
+## 模板与命名配置订阅接口（PH22）
+
+管理端模板与命名配置订阅接口均位于 `/api/*` 下，由 PH13 统一守卫保护（管理员会话 Cookie；写操作需通过同源来源校验）。响应类型见 `packages/contracts/src/api.ts`（`ApiTemplateCatalog`、`ApiTemplatePreview`、`ApiConfigTemplateSummary`、`ConfigSubscriptionApiView`、`ConfigSubscriptionMutationData`、`ConfigSubscriptionDeleteData`）。管理响应不包含内部令牌字段，可复制地址在 `subscriptionUrl` / `providerUrl`（及 `links`）中；未配置可信 HTTPS 基址时为 `null`。路径常量：`ROUTES.templates`（`/api/templates`）、`ROUTES.templatesPreview`（`/api/templates/preview`）、`ROUTES.configSubscriptions`（`/api/config-subscriptions`）。
+
+上传模板的预览与创建请求体上限为 16 MiB（模板本身仍按 PH08 限制 4 MiB）；模板解析只解析文本，不执行模板脚本、不访问模板中的外部资源。
+
+### `GET /api/templates`
+
+返回按客户端分组的已保存模板目录 `ApiTemplateCatalog`：`{ clash: { templates: ApiStoredTemplate[] }, qx: { templates: ApiStoredTemplate[] } }`。每个客户端内按创建时间倒序（最近保存的在前）；每项含 `templateVersionId`、`filename`、`sha256`、`createdAt` 与脱敏 `preview`。上传模板在创建配置订阅成功时保存为不可变版本并立即出现在对应客户端目录中；同客户端新建订阅可复用该 `templateVersionId`。
+
+### `POST /api/templates/preview`
+
+预览上传文件或已保存模板，不保存上传文件，不访问外部资源：
+
+```json
+{ "kind": "stored", "client": "clash", "templateVersionId": "…", "targetId": "daily" }
+```
+
+或
+
+```json
+{ "kind": "upload", "client": "qx", "filename": "日常使用.conf", "content": "…", "targetId": "line:9" }
+```
+
+成功 `data` 为 `ApiTemplatePreview`（脱敏目标标签/行号、脱敏域名、来源数量、BOM 与换行风格、`version` 等；不包含完整 URL、参数、令牌或凭据）。
+
+- 仅一个可替换目标时 `selectionMode: "auto_select"` 且自动选中；多个目标时必须传 `targetId` 才能得到 `selectedTarget`（单选）；省略 `targetId` 时返回全部 `targets` 且 `selectedTargetId` / `selectedTarget` 为 `null`，不自动选中任何项。
+- 阻止保存或解析失败返回 `400 INVALID_REQUEST`，`error.details.reason` 取 PH08 错误码（`no_target`、`duplicate_key`、`shared_reference_ambiguity`、`sensitive_headers`、`target_required`、`unknown_target`、`invalid_template`、`invalid_encoding`、`too_large` 等）；错误消息与 `details` 不回显模板 URL、参数或凭据。
+- 已保存模板不存在返回 `404 NOT_FOUND`；请求客户端与模板版本客户端不一致返回 `400 INVALID_REQUEST`。未配置可信基址也可预览。
+
+### `POST /api/config-subscriptions`
+
+新建命名配置订阅，并在同一数据库事务内保存（如有）新模板版本、配置记录与两枚互相独立的令牌（完整配置 `config_subscription` + 专属节点 `config_provider`）：
+
+```json
+{
+  "name": "日常精简版",
+  "client": "clash",
+  "template": { "kind": "upload", "filename": "日常使用.yaml", "content": "…" },
+  "targetId": "primary",
+  "regionLimit": 1
+}
+```
+
+- `name` 去除首尾空格后不得为空，最长 60 个字符，不得含控制字符；否则 `400 INVALID_REQUEST`。
+- `regionLimit` 必须为正的安全整数（与首页、快捷地址各自独立保存）；否则 `400 INVALID_LIMIT`。
+- `template` 可为 `{ "kind": "stored", "templateVersionId" }` 或 `{ "kind": "upload", "filename", "content" }`。省略 `template` 时按 `client` 复用最近一份未删除配置的模板与替换项；没有配置时复用该客户端最近保存的模板（此时 `targetId` 需可确定）。无可用模板返回 `400 INVALID_REQUEST`（`details.reason: "template_required"`）。
+- 模板只有一个目标时可省略 `targetId` 自动选中；多个目标未选返回 `400 INVALID_REQUEST`（`details.reason: "target_required"`）；未知目标 `unknown_target`。上传模板解析失败时阻止保存，不留下模板版本、配置或链接。
+- 保存的 `replacements` 至少包含不可变的 `targetId`；模板版本只追加不覆盖，已有配置始终引用原模板版本。
+- 写操作按 `(Idempotency-Key, POST, /api/config-subscriptions)` 幂等：相同请求标识与相同内容重试返回同一配置、短编号、两枚令牌与地址（`replayed: true`），不新增记录或模板版本；不同内容返回 `409 REQUEST_ID_CONFLICT`。配置及其链接被删除后，迟到的相同重试返回 `410 RESOURCE_REVOKED`，不重建配置或令牌。
+- 未配置可信 HTTPS 基址时返回 `503 BASE_URL_REQUIRED`，事务整体回滚（不保存模板版本或配置）。成功返回 `ConfigSubscriptionMutationData`：`{ config: ConfigSubscriptionApiView, replayed: boolean }`。
+
+### `GET /api/config-subscriptions`
+
+返回未删除的命名配置订阅列表，最近创建的在前 (`ConfigSubscriptionApiView[]`)。每项含名称、`shortId`、客户端、`templateVersionId`、不可变模板摘要、`replacements` 与解析出的 `target`（标签、行号、脱敏域名）、`regionLimit`、`subscriptionUrl`、`providerUrl` 与两条 `links` 视图（含当前撤销/暂停状态）。列表不读取首页偏好，也不触发检测。
+
+### `GET /api/config-subscriptions/:configId`
+
+返回单个未删除配置订阅详情（`ConfigSubscriptionApiView`）；不存在或已删除返回 `404 NOT_FOUND`。
+
+### `POST /api/config-subscriptions/:configId/rename`
+
+请求体 `{ "name": string }`。只修改显示名称并更新 `updatedAt`；模板版本、替换项、地区上限、`shortId` 与两个地址（令牌）保持不变。校验规则同创建名称。成功返回 `ConfigSubscriptionMutationData`。不存在 `404 NOT_FOUND`；已删除 `410 RESOURCE_REVOKED`。写操作按 `(Idempotency-Key, POST, /api/config-subscriptions/:configId/rename)` 幂等。
+
+### `DELETE /api/config-subscriptions/:configId`
+
+请求体可省略或为 `{ "reason": "…" }`（默认 `user_deleted`）。在同一事务内将配置标记删除，并撤销该配置的完整配置链接及其专属节点链接；其他配置、快捷地址与小火箭链接不受影响。记录与撤销记录保留。成功返回 `ConfigSubscriptionDeleteData`：
+
+```json
+{
+  "config": { "…": "…", "deletedAt": "2026-12-17T02:00:00.000Z", "deletedReason": "user_deleted" },
+  "revokedLinkIds": ["<config link id>", "<provider link id>"],
+  "alreadyDeleted": false,
+  "replayed": false
+}
+```
+
+- 重复删除（新的请求标识）幂等：返回 `alreadyDeleted: true`、`revokedLinkIds: []`，撤销时间不变；已删除后再次使用相同操作标识重放返回首次撤销结果（`replayed: true`）。未知配置 `404 NOT_FOUND`。
+- 删除后 `/sub/config/<token>` 与 `/sub/provider/<token>` 均返回 `404`；其他配置的地址继续按各自上限刷新。
+
+### 读取与刷新约定
+
+- 完整配置读取仍为 `GET /sub/config/<token>`，按已保存模板版本只替换选中目标 URL 为该配置专属节点订阅地址，其余字节逐字保留；专属节点刷新为 `GET /sub/provider/<token>`，按该配置绑定的地区上限从当前活动排名取值。
+- 两份订阅即使同名同模板也各有独立配置标识、短编号、完整配置地址与专属节点地址；修改首页地区上限、上传更换新模板、重命名或重启均不改变既有配置的模板、上限与地址。新排名发布后，各专属节点地址按各自上限返回新节点，不触发任何检测任务。
+- 令牌与资源绑定：完整配置令牌与专属节点令牌不可互换，也不能访问 `/api/*`；查询参数不能改变上限或客户端。
+
+### 配置订阅错误映射
+
+`INVALID_REQUEST`（400，含模板错误 `details.reason`）、`INVALID_LIMIT`（400）、`INVALID_REQUEST_ID`（400）、`NOT_FOUND`（404）、`REQUEST_ID_CONFLICT`（409）、`RESOURCE_REVOKED`（410）、`BASE_URL_REQUIRED`（503）、`INTERNAL_ERROR`（500）。错误消息、`details` 与日志不包含模板原文、模板完整 URL/凭据或订阅令牌。
+
 ## 后续接口建议（由对应任务细化，本骨架不实现）
 
 - 管理接口统一放在 `/api/` 下，按资源划分：`/api/sources`、`/api/tasks`、`/api/results`、`/api/distribution`、`/api/preferences`、`/api/config-subscriptions`、`/api/links` 等；具体路径由后续任务在 `api.ts` 与本文档登记，避免不同工作树冲突。新增的匹配 `/api/*` 路由默认受上述管理会话与来源校验保护，无需各自重复实现鉴权。

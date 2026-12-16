@@ -25,6 +25,7 @@ import {
 import { AuthService, registerAuthGuard, registerAuthRoutes } from './auth/index.ts';
 import type { AuthTuningOptions } from './auth/index.ts';
 import type { ServerConfig } from './config.ts';
+import { ConfigSubscriptionService, registerConfigRoutes } from './configs/index.ts';
 import { ensureDataDir } from './data-dir.ts';
 import { fail, isApiPath, ok, requestIdOf, setRequestId } from './http.ts';
 import {
@@ -51,6 +52,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     storage: ProxyHubStorage;
     linkService: LinkService;
+    configService: ConfigSubscriptionService;
     publishing: PublishingService;
     scheduler: DetectionScheduler;
   }
@@ -168,6 +170,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   }
   app.decorate('linkService', linkService);
 
+  const configService = new ConfigSubscriptionService({ storage, linkService });
+  app.decorate('configService', configService);
+
   const schedulerClock = options.scheduler?.clock;
   const publishing = new PublishingService({
     storage,
@@ -223,6 +228,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerAuthRoutes(app, authService);
   registerSubscriptionRoutes(app, linkService);
   registerLinkManagementRoutes(app, linkService);
+  registerConfigRoutes(app, configService);
   registerTaskRoutes(app, scheduler);
 
   app.get(ROUTES.health, { config: { public: true } }, async (request) => {

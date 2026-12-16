@@ -85,6 +85,8 @@ export interface CreateConfigLinksInput {
   regionLimit: RegionLimit;
   requestId?: RequestId | null;
   idempotency?: IdempotencyKey;
+  /** 可选：调用方提供的语义请求摘要（例如上传模板内容的摘要）；用于相同请求标识的幂等核对。 */
+  idempotencyHash?: string;
   createdAt?: string;
 }
 
