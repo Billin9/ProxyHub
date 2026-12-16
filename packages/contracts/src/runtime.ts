@@ -9,6 +9,9 @@ export const ROUTES = {
   sessions: '/api/sessions',
   currentSession: '/api/sessions/current',
   password: '/api/password',
+  tasks: '/api/tasks',
+  tasksCurrent: '/api/tasks/current',
+  taskRequests: '/api/tasks/requests',
 } as const;
 
 /** 对外监听默认值：容器内监听所有接口，由反向代理提供 HTTPS。 */

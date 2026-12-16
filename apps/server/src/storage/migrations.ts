@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { StorageError } from './errors.ts';
 import { type Row } from './database.ts';
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 export interface Migration {
   version: number;
@@ -250,9 +250,27 @@ ALTER TABLE admin_sessions
   ADD COLUMN remember INTEGER NOT NULL DEFAULT 0 CHECK (remember IN (0, 1));
 `;
 
+const V3_SQL = `
+CREATE TABLE task_requests (
+  id TEXT PRIMARY KEY,
+  scope_json TEXT NOT NULL,
+  trigger TEXT NOT NULL CHECK (trigger IN ('scheduled_full', 'manual_full', 'manual_single')),
+  requested_at TEXT NOT NULL,
+  targets_json TEXT NOT NULL,
+  task_id TEXT REFERENCES detection_tasks(id),
+  merged_into_task_id TEXT REFERENCES detection_tasks(id),
+  end_reason TEXT CHECK (end_reason IS NULL OR end_reason IN ('normal', 'timeout', 'cancelled', 'engine_exit')),
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX task_requests_task ON task_requests (task_id);
+CREATE INDEX task_requests_active ON task_requests (task_id, end_reason, requested_at);
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'initial-storage-schema', sql: V1_SQL },
   { version: 2, name: 'admin-session-remember', sql: V2_SQL },
+  { version: 3, name: 'scheduling-task-requests', sql: V3_SQL },
 ];
 
 function readUserVersion(raw: DatabaseSync): number {
