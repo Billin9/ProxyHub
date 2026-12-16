@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en-US" data-fixture="restricted-occluded-input">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="fixture-page" content="restricted-http-200-with-occluded-input">
+<title>Google Gemini</title>
+<style>
+  :root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f1f1f; background: #fff; }
+  body { margin: 0; min-height: 100vh; }
+  .underlay { padding: 48px 24px; filter: blur(1px); }
+  .ql-editor { border: 1px solid #d9d9d9; border-radius: 12px; padding: 12px; min-height: 24px; }
+  .blocker {
+    position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
+    background: rgba(255, 255, 255, 0.97); text-align: center; padding: 24px;
+  }
+  .blocker-inner { width: min(680px, 92vw); }
+  .brand { font-size: 22px; font-weight: 600; display: block; margin-bottom: 32px; }
+  h1 { font-size: 26px; font-weight: 500; margin: 0 0 12px; }
+  p { color: #5f6368; font-size: 15px; line-height: 1.6; margin: 0; }
+</style>
+</head>
+<body>
+<!-- 离线模拟页：HTTP 200 的明确受限页，DOM 中仍残留被遮罩挡住的输入框。
+     预期：仍判定 Gemini 访问受限并明确落选，不能因为存在内容可编辑元素而误判通过。 -->
+<div class="underlay" aria-hidden="true" inert>
+  <div id="prompt" class="ql-editor" contenteditable="true" role="textbox" aria-label="Enter a prompt for Gemini"></div>
+</div>
+<div class="blocker" role="alertdialog" aria-modal="true" aria-labelledby="restricted-title">
+  <div class="blocker-inner">
+    <span class="brand">Gemini</span>
+    <h1 id="restricted-title">Gemini isn't available in your country</h1>
+    <p>Gemini 当前无法在您所在的国家或地区使用。This service is not supported in your region.</p>
+  </div>
+</div>
+</body>
+</html>

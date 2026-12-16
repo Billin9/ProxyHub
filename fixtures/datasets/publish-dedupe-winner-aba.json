@@ -1,0 +1,329 @@
+{
+  "schema_version": 1,
+  "fixture_id": "05-dedupe-winner-aba",
+  "title": "同一出口去重胜者 A→B→A：旧单节点地址永久失效，A 再次胜出须重新生成",
+  "acceptance_groups": [
+    "05"
+  ],
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "shared_exit_ip": "203.0.113.110",
+  "sources": {
+    "A": {
+      "source_id": "src-pub-dedupe-a",
+      "clash_subscription": "sources/subscriptions/publish-dedupe-a.yaml",
+      "node_ids": [
+        "wa-1"
+      ]
+    },
+    "B": {
+      "source_id": "src-pub-dedupe-b",
+      "clash_subscription": "sources/subscriptions/publish-dedupe-b.yaml",
+      "node_ids": [
+        "wb-1"
+      ]
+    }
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "overrides": {
+        "wa-1": {
+          "latency_ms": 20
+        },
+        "wb-1": {
+          "latency_ms": 50
+        }
+      },
+      "expected_winner": "wa-1",
+      "expected_node_ids_at_limit_5": [
+        "wa-1"
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 2,
+          "accessible": 2,
+          "restricted": 0,
+          "unknown": 0,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 0,
+            "exit_geo_unknown": 0,
+            "delay_failed": 0,
+            "duplicate_exit": 1,
+            "ranked": 1
+          },
+          "ranked_exits": 1,
+          "region_count": 1,
+          "regions": {
+            "JP": {
+              "candidates": 2,
+              "accessible": 2,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 1,
+                "duplicate_exit": 1
+              },
+              "ranked": 1
+            }
+          },
+          "zero_pass_regions": {}
+        },
+        "ranking": {
+          "JP": [
+            {
+              "rank": 1,
+              "node_id": "wa-1",
+              "source_id": "src-pub-dedupe-a",
+              "name": "共享出口 A 01",
+              "exit_ip": "203.0.113.110",
+              "latency_ms": 20,
+              "page_region": "JP"
+            }
+          ]
+        },
+        "at_limits": {
+          "1": {
+            "selected_count": 1,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "wa-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "wa-1"
+            ]
+          },
+          "5": {
+            "selected_count": 1,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "wa-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "wa-1"
+            ]
+          }
+        }
+      },
+      "previous_a_single_node_link": null
+    },
+    {
+      "round": 2,
+      "overrides": {
+        "wa-1": {
+          "latency_ms": 60
+        },
+        "wb-1": {
+          "latency_ms": 30
+        }
+      },
+      "expected_winner": "wb-1",
+      "expected_node_ids_at_limit_5": [
+        "wb-1"
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 2,
+          "accessible": 2,
+          "restricted": 0,
+          "unknown": 0,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 0,
+            "exit_geo_unknown": 0,
+            "delay_failed": 0,
+            "duplicate_exit": 1,
+            "ranked": 1
+          },
+          "ranked_exits": 1,
+          "region_count": 1,
+          "regions": {
+            "JP": {
+              "candidates": 2,
+              "accessible": 2,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "duplicate_exit": 1,
+                "ranked": 1
+              },
+              "ranked": 1
+            }
+          },
+          "zero_pass_regions": {}
+        },
+        "ranking": {
+          "JP": [
+            {
+              "rank": 1,
+              "node_id": "wb-1",
+              "source_id": "src-pub-dedupe-b",
+              "name": "共享出口 B 01",
+              "exit_ip": "203.0.113.110",
+              "latency_ms": 30,
+              "page_region": "JP"
+            }
+          ]
+        },
+        "at_limits": {
+          "1": {
+            "selected_count": 1,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "wb-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "wb-1"
+            ]
+          },
+          "5": {
+            "selected_count": 1,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "wb-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "wb-1"
+            ]
+          }
+        }
+      },
+      "previous_a_single_node_link": "valid_then_invalidated"
+    },
+    {
+      "round": 3,
+      "overrides": {
+        "wa-1": {
+          "latency_ms": 10
+        },
+        "wb-1": {
+          "latency_ms": 40
+        }
+      },
+      "expected_winner": "wa-1",
+      "expected_node_ids_at_limit_5": [
+        "wa-1"
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 2,
+          "accessible": 2,
+          "restricted": 0,
+          "unknown": 0,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 0,
+            "exit_geo_unknown": 0,
+            "delay_failed": 0,
+            "duplicate_exit": 1,
+            "ranked": 1
+          },
+          "ranked_exits": 1,
+          "region_count": 1,
+          "regions": {
+            "JP": {
+              "candidates": 2,
+              "accessible": 2,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 1,
+                "duplicate_exit": 1
+              },
+              "ranked": 1
+            }
+          },
+          "zero_pass_regions": {}
+        },
+        "ranking": {
+          "JP": [
+            {
+              "rank": 1,
+              "node_id": "wa-1",
+              "source_id": "src-pub-dedupe-a",
+              "name": "共享出口 A 01",
+              "exit_ip": "203.0.113.110",
+              "latency_ms": 10,
+              "page_region": "JP"
+            }
+          ]
+        },
+        "at_limits": {
+          "1": {
+            "selected_count": 1,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "wa-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "wa-1"
+            ]
+          },
+          "5": {
+            "selected_count": 1,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "wa-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "wa-1"
+            ]
+          }
+        }
+      },
+      "previous_a_single_node_link": "permanently_invalid"
+    }
+  ],
+  "expected": {
+    "winner_sequence": [
+      "wa-1",
+      "wb-1",
+      "wa-1"
+    ],
+    "round2_invalidates_round1_a_link": true,
+    "round3_old_a_link_remains_invalid": true,
+    "round3_requires_new_a_link": true
+  }
+}

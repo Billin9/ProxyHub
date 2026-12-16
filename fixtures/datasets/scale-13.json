@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "fixture_id": "13-scale-resources",
+  "title": "资源退化：200/2,000 候选、慢源、超限、异常压缩、并发读取、10,000 行渲染、并发与订阅数压测",
+  "acceptance_groups": [
+    "13"
+  ],
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "scales": {
+    "2000-candidates": {
+      "generated_by": "fixtures/tools/build_fixtures.py --scale-out <DIR>",
+      "generator_profile": "candidates-2000",
+      "expected_counts": {
+        "checked": 2000,
+        "accessible": 1400,
+        "restricted": 400,
+        "unknown": 200,
+        "duplicate_exit": 100,
+        "delay_failed": 100,
+        "ranked_exits": 1200,
+        "regions_ranked": {
+          "JP": 300,
+          "SG": 300,
+          "US": 300,
+          "DE": 300
+        },
+        "selected_limit_5": 20,
+        "selected_limit_10": 40
+      }
+    },
+    "10000-render-rows": {
+      "generated_by": "fixtures/tools/build_fixtures.py --scale-out <DIR>",
+      "generator_profile": "render-rows-10000",
+      "expected": "页面可渲染 10,000 行合成数据，交互不崩溃、无明显卡死；记录耗时与内存"
+    },
+    "one-early-pass-2000": {
+      "description": "2,000 个候选中仅一条早到通过，其余单项超时，但整轮正常结束",
+      "expected_normal_completion": {
+        "published_node_ids": [
+          "scale-early-1"
+        ],
+        "rule": "按全量规则发布该条通过节点；其余未测归未知"
+      },
+      "expected_interrupted": {
+        "published_early_pass": false,
+        "retain_old_qualified_version": true,
+        "retain_original_publish_time": true,
+        "withdraw_explicitly_rejected": true,
+        "check_restart_and_late_responses": true
+      }
+    }
+  },
+  "fault_scenarios": [
+    {
+      "id": "slow-source",
+      "injection": "上游延迟超过拉取超时",
+      "expected": "该源失败保留旧缓存；请求不中断；其他来源继续"
+    },
+    {
+      "id": "over-limit",
+      "injection": "候选条目数/下载体积超上限（生成器 --scale-out 可加 --oversize）",
+      "expected": "超限整源拒收，旧缓存不丢，不部分接收"
+    },
+    {
+      "id": "abnormal-compression",
+      "injection": "Content-Encoding: gzip + 损坏 gzip 响应体",
+      "body_fixture": "sources/responses/bad-gzip.bin",
+      "expected": "解压异常整源拒收，旧缓存不丢"
+    },
+    {
+      "id": "concurrent-reads",
+      "injection": "并发读取发布结果与订阅地址",
+      "expected": "读取不阻塞检测；结果一致，不泄露半成品"
+    },
+    {
+      "id": "round-deadline",
+      "injection": "整轮截止时间到达",
+      "expected": "当前轮有截止；未测归未知；按中断规则不发布新通过项"
+    },
+    {
+      "id": "revoke-visible",
+      "injection": "超限/截止后撤销链接",
+      "expected": "撤销在界面与订阅响应中立即可见"
+    },
+    {
+      "id": "late-response",
+      "injection": "超时后迟到响应",
+      "expected": "只接收属于当前任务版本的写回；迟到响应不得污染当前排名"
+    }
+  ],
+  "performance_matrix": {
+    "container_builds": [
+      "arm64 精简单容器",
+      "amd64 精简单容器"
+    ],
+    "browser_concurrency_baseline": 2,
+    "browser_concurrency_compare": [
+      1,
+      2,
+      4
+    ],
+    "light_probe_concurrency_baseline": 12,
+    "page_timeout_seconds": 30,
+    "subscription_counts": [
+      1,
+      10,
+      100
+    ],
+    "metrics": [
+      "整轮耗时",
+      "内存峰值",
+      "失败率",
+      "排队/撤销延迟"
+    ],
+    "distinguish": "不同候选数 vs 同一节点重复请求数"
+  },
+  "existing_reference_only": {
+    "arm_browser_report": "既有实验：浏览器并发 1/2/4 耗时约 23.80/11.94/6.56 秒，内存峰值约 0.54/1.00/1.67 GiB；仅作参考，精简单容器构建与长期负载待测。"
+  }
+}

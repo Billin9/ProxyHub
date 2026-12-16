@@ -1,0 +1,23 @@
+# ProxyHub 脱敏 Clash 模板：共享引用歧义（验收 03 阻止保存）
+# mirror 通过 YAML 别名引用 primary 的完整定义；替换 primary.url 可能同时影响 mirror，
+# 或使字节范围替换的边界不再唯一。期望：提示共享引用歧义并阻止保存。
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+external-controller: 127.0.0.1:9090
+proxy-providers:
+  primary: &shared_provider
+    type: http
+    url: "https://subs.proxyhub-fixture.invalid/clash/shared-primary.yaml?token=fixture-shared-ref"
+    interval: 3600
+    proxy: DIRECT
+  mirror: *shared_provider
+proxy-groups:
+  - name: PROXY
+    type: select
+    use:
+      - primary
+      - mirror
+rules:
+  - MATCH,PROXY

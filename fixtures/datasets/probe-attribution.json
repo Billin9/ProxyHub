@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "fixture_id": "09-probe-attribution",
+  "title": "隔离环境探测归属：可控出口 A/B、迟到响应、DNS/双栈/策略丢失与控制面隔离",
+  "acceptance_groups": [
+    "09",
+    "02"
+  ],
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "environment": {
+    "classification": [
+      "mock_service",
+      "real_line_optional"
+    ],
+    "requires": [
+      "isolated network",
+      "Mihomo kernel",
+      "two controlled upstream exits",
+      "controlled target stub",
+      "Chromium"
+    ],
+    "record": [
+      "内核版本",
+      "平台",
+      "权限",
+      "容器发布端口列表",
+      "实际连接地址"
+    ]
+  },
+  "controlled_exits": [
+    {
+      "exit_id": "exit-a",
+      "internal_peer": "172.31.250.21",
+      "fake_public_ip": "203.0.113.210",
+      "base_delay_ms": 80,
+      "gemini_page": "pages/accessible.html",
+      "expected_verdict": "accessible"
+    },
+    {
+      "exit_id": "exit-b",
+      "internal_peer": "172.31.250.22",
+      "fake_public_ip": "203.0.113.211",
+      "base_delay_ms": 220,
+      "gemini_page": "pages/restricted-occluded-input.html",
+      "expected_verdict": "restricted"
+    }
+  ],
+  "target_stub": {
+    "routes": {
+      "/stub/ip": "返回真实对端 IP 与 probe_id",
+      "/stub/gemini": "按出口返回页面样例并记录 probe_id 对端 IP"
+    },
+    "ground_truth_log_fields": [
+      "probe_id",
+      "peer_ip",
+      "route",
+      "received_at_ms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "interleaved-attribution",
+      "description": "两个可控出口交错探测并故意延迟，核对同一候选的出口、页面和毫秒数",
+      "expected": "每条记录的 probe_id、响应出口、页面判定、延迟与目标日志对端完全一致"
+    },
+    {
+      "id": "serial-aba-long-connection",
+      "description": "串行 A→B→A，复用长连接并延迟上次响应",
+      "expected": "调用端和内核不串用出口；旧隧道保持旧出口；归属不明一律归未知"
+    },
+    {
+      "id": "dns-ttl-change",
+      "description": "DNS TTL 变化后验证新旧连接实际地址",
+      "expected": "记录缓存滞后、实际连接地址与失败关闭行为，不把旧地址结果记到新地址"
+    },
+    {
+      "id": "dual-stack-target",
+      "description": "A-only/AAAA-only/双栈目标不可达与限制",
+      "expected": "IPv4 与 IPv6 目标都受限制；不可达或归属不明归未知，不得直连回退"
+    },
+    {
+      "id": "policy-loss",
+      "description": "节点失效、绑定丢失、配置重载或规则变为 DIRECT/空",
+      "expected": "按节点绑定失败关闭；不能直连或切换到其他候选；MATCH,REJECT 兜底"
+    },
+    {
+      "id": "control-port-isolation",
+      "description": "检查容器控制端口与探测监听器",
+      "expected": "仅容器内回环可达，未向宿主机发布；内部控制请求需要鉴权"
+    },
+    {
+      "id": "page-accessible-but-ranking-invalid",
+      "description": "页面可访问但出口漂移、地区不足或延迟无效",
+      "expected": "仅影响排名资格，保留网页可访问结论，不得误报为访问受限"
+    },
+    {
+      "id": "timing-fields",
+      "description": "记录出口查询时长、网页耗时和 Mihomo 延迟",
+      "expected": "只有 Mihomo 延迟用于排名；其余仅记录"
+    }
+  ],
+  "existing_reference_only": {
+    "docker_probe_report": "既有实验观察到按节点监听器归属一致、共享选择器错配、策略丢失与双栈风险；仅作参考，产品实现仍待验收。",
+    "arm_real_nodes_reports": "既有实验含 6 个 AnyTLS 节点与 4 个节点浏览器补测；仅作参考，不勾选第 09 组。"
+  }
+}

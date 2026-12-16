@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en-US" data-fixture="http200-unrendered" data-render-state="not-rendered">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="fixture-page" content="http200-unrendered">
+<title>Google Gemini</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #5f6368; padding: 32px; }
+</style>
+</head>
+<body>
+<!-- 离线模拟页：HTTP 200 但未渲染出提问界面的页面。
+     原始 HTML 源码里故意包含一段 contenteditable 标记（位于 template 中，不会渲染），
+     用来验证仅匹配 HTTP 200、标题或静态源码的探测会误判；实际渲染后没有可见输入框。
+     预期：暂时无法确认（未渲染页面），不得判为可访问或明确受限。 -->
+<div id="root"><p>页面壳已返回，但应用脚本未渲染提问界面。</p></div>
+<template id="pending-prompt">
+  <div class="ql-editor" contenteditable="true" role="textbox" aria-label="Enter a prompt for Gemini">Hi, I'm Gemini. Where should we start?</div>
+</template>
+<noscript>Google Gemini</noscript>
+<script>
+// 故意不把 template 内容挂载到页面；仅在文档上记录未渲染状态。
+document.documentElement.dataset.renderState = 'not-rendered';
+</script>
+</body>
+</html>

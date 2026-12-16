@@ -1,0 +1,22 @@
+# ProxyHub 脱敏 Clash 模板：重复键（验收 03 阻止保存）
+# 同一集合内出现两个 url 键。普通 YAML 解析器会静默取最后一个值，必须显式识别重复键。
+# 期望：提示重复键并阻止保存，不影响原有订阅。
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+external-controller: 127.0.0.1:9090
+proxy-providers:
+  main:
+    type: http
+    url: "https://subs.proxyhub-fixture.invalid/clash/duplicate-first.yaml?token=fixture-duplicate-first"
+    url: "https://subs.proxyhub-fixture.invalid/clash/duplicate-second.yaml?token=fixture-duplicate-second"
+    interval: 3600
+    proxy: DIRECT
+proxy-groups:
+  - name: PROXY
+    type: select
+    use:
+      - main
+rules:
+  - MATCH,PROXY

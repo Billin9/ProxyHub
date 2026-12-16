@@ -1,0 +1,10 @@
+# ProxyHub 脱敏来源订阅：验收 05：去重胜者切换 A→B→A（来源 B）
+# 来源名称：共享出口 B；链接：https://b.example.com/sub?token=fixture-publish-dedupe-b
+# 候选数：1；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: 共享出口 B 01
+  type: ss
+  server: edge-wb-1.proxyhub-fixture.invalid
+  port: 25102
+  cipher: aes-128-gcm
+  password: fixture-ss-wb-1-not-real

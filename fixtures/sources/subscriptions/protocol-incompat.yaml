@@ -1,0 +1,27 @@
+# ProxyHub 脱敏来源订阅：验收 09：协议不兼容与转换异常
+# 来源名称：协议兼容性样例；链接：https://sources.proxyhub-fixture.invalid/sub/protocol-incompat.yaml
+# 候选数：3；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: 不兼容 Hysteria2 01
+  type: hysteria2
+  server: edge-hy2.proxyhub-fixture.invalid
+  port: 8443
+  password: fixture-hy2-password-not-real
+  sni: edge-hy2.proxyhub-fixture.invalid
+  skip-cert-verify: true
+- name: 不兼容 WireGuard 01
+  type: wireguard
+  server: edge-wg.proxyhub-fixture.invalid
+  port: 51820
+  private-key: fixture-wg-private-key-not-real
+  public-key: fixture-wg-public-key-not-real
+  ip: 172.16.0.2/32
+- name: 转换异常 VMess 01
+  type: vmess
+  server: edge-vmess.proxyhub-fixture.invalid
+  port: 443
+  uuid: 00000000-0000-4000-8000-000000000001
+  alterId: 0
+  cipher: auto
+  tls: true
+  servername: edge-vmess.proxyhub-fixture.invalid

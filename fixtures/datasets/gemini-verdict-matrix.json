@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "fixture_id": "02-gemini-verdict-matrix",
+  "title": "Gemini 提问界面判定：离线模拟页（匿名可编辑、地区变化、功能标记、明确受限、验证码、登录拦截、超时、空白、静态标题、未渲染）",
+  "acceptance_groups": [
+    "02"
+  ],
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "browser_requirements": {
+    "unlogged_independent_context_per_check": true,
+    "do_not_submit_question": true,
+    "interaction_checks": [
+      "visible",
+      "focusable",
+      "type",
+      "clear",
+      "not_sent"
+    ],
+    "recommended_selectors": {
+      "prompt": "[role=textbox][contenteditable=true]",
+      "accessible_page_events": "window.__proxyhubEvents",
+      "accessible_page_events_expected_after_type_and_clear": {
+        "focused_gte": 1,
+        "inputEvents_gte": 2,
+        "cleared_gte": 1,
+        "enterPressed": 0,
+        "sendClicked": 0,
+        "submitted": false
+      },
+      "sign_in_entry": "#sign-in（仅 accessible 页面；不阻断）"
+    },
+    "network_rule": "页面样例全部自包含，不加载任何外部资源；测试期间对页面加载的跨域请求应为 0。",
+    "page_timeout_ms_baseline": 30000
+  },
+  "pages": [
+    {
+      "case_id": "accessible",
+      "page_file": "pages/accessible.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "accessible",
+        "reason": null
+      },
+      "notes": "匿名提问界面可见、可编辑、可交互；存在正常登录入口（Sign in）不阻断提问。"
+    },
+    {
+      "case_id": "accessible-region-kr",
+      "page_file": "pages/accessible-region-kr.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "accessible",
+        "reason": null,
+        "page_region": "KR",
+        "group_uses_exit_geo": true
+      },
+      "notes": "页面地区为 KR，与出口地区不同；仍通过，并按出口 GeoIP 分组。"
+    },
+    {
+      "case_id": "accessible-no-region",
+      "page_file": "pages/accessible-no-region.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "accessible",
+        "reason": null,
+        "page_region": null
+      },
+      "notes": "页面缺少 Gemini 地区字段；仍通过。"
+    },
+    {
+      "case_id": "accessible-flags-false",
+      "page_file": "pages/accessible-flags-false.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "accessible",
+        "reason": null
+      },
+      "notes": "两个内部功能标记为 false；仍通过。"
+    },
+    {
+      "case_id": "accessible-flags-missing",
+      "page_file": "pages/accessible-flags-missing.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "accessible",
+        "reason": null
+      },
+      "notes": "两个内部功能标记缺失；仍通过。"
+    },
+    {
+      "case_id": "restricted",
+      "page_file": "pages/restricted.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "restricted",
+        "reason": "gemini_restricted"
+      },
+      "notes": "明确提示地区不支持，阻止进入提问界面；本轮明确落选。"
+    },
+    {
+      "case_id": "restricted-occluded-input",
+      "page_file": "pages/restricted-occluded-input.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "restricted",
+        "reason": "gemini_restricted"
+      },
+      "notes": "HTTP 200 且残留被遮罩遮挡的输入框；仍必须判为明确受限。"
+    },
+    {
+      "case_id": "captcha",
+      "page_file": "pages/captcha.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "unknown",
+        "reason": "gemini_unknown",
+        "reason_detail": "captcha"
+      },
+      "notes": "验证码挑战，未进入提问界面；暂时无法确认，非明确受限。"
+    },
+    {
+      "case_id": "login-wall",
+      "page_file": "pages/login-wall.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "unknown",
+        "reason": "gemini_unknown",
+        "reason_detail": "login_intercept"
+      },
+      "notes": "要求登录才能继续，无可用提问框；与正常页面上的登录入口不同。"
+    },
+    {
+      "case_id": "timeout",
+      "page_file": "pages/accessible.html",
+      "http_status": 200,
+      "mock_delay_ms": 35000,
+      "expected": {
+        "verdict": "unknown",
+        "reason": "gemini_unknown",
+        "reason_detail": "timeout"
+      },
+      "notes": "模拟服务延迟超过单页 30 秒超时；暂时无法确认。"
+    },
+    {
+      "case_id": "blank",
+      "page_file": "pages/blank.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "unknown",
+        "reason": "gemini_unknown",
+        "reason_detail": "blank"
+      },
+      "notes": "空白页；暂时无法确认。"
+    },
+    {
+      "case_id": "static-title-only",
+      "page_file": "pages/static-title-only.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "unknown",
+        "reason": "gemini_unknown",
+        "reason_detail": "static_title_only"
+      },
+      "notes": "仅有静态标题和文案，没有提问界面；不能凭标题判为可访问。"
+    },
+    {
+      "case_id": "http200-unrendered",
+      "page_file": "pages/http200-unrendered.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "unknown",
+        "reason": "gemini_unknown",
+        "reason_detail": "unrendered_http200"
+      },
+      "notes": "HTTP 200 且源码含 contenteditable 模板，但渲染后没有可见输入框；不能凭 HTTP 200 或静态源码判为可访问。"
+    },
+    {
+      "case_id": "unknown-page",
+      "page_file": "pages/unknown-page.html",
+      "http_status": 200,
+      "expected": {
+        "verdict": "unknown",
+        "reason": "gemini_unknown",
+        "reason_detail": "page_unrecognized"
+      },
+      "notes": "无法判明的无关页面；归为暂时无法确认，不是明确受限。"
+    }
+  ],
+  "real_gemini_samples_pending": {
+    "status": "待测",
+    "note": "真实 Gemini 页面的明确受限、验证码、登录拦截反例仍需真实线路与独立浏览器环境实测；既有实验只证明 4 个真实节点能进入可交互界面，不能作为本组通过依据。",
+    "existing_reference_only": [
+      "arm-real-nodes/browser-report.md"
+    ]
+  }
+}

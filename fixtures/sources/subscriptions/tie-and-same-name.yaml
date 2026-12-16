@@ -1,0 +1,22 @@
+# ProxyHub 脱敏来源订阅：验收 01：同延迟稳定排序与同名节点
+# 来源名称：同延迟与同名样例；链接：https://sources.proxyhub-fixture.invalid/sub/tie-same-name.yaml
+# 候选数：3；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: 同名东京
+  type: ss
+  server: edge-id-a.proxyhub-fixture.invalid
+  port: 21201
+  cipher: aes-128-gcm
+  password: fixture-ss-id-a-not-real
+- name: 同名东京
+  type: ss
+  server: edge-id-b.proxyhub-fixture.invalid
+  port: 21202
+  cipher: aes-128-gcm
+  password: fixture-ss-id-b-not-real
+- name: 大阪 并列
+  type: ss
+  server: edge-id-c.proxyhub-fixture.invalid
+  port: 21203
+  cipher: aes-128-gcm
+  password: fixture-ss-id-c-not-real

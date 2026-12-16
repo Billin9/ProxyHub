@@ -1,0 +1,494 @@
+{
+  "schema_version": 1,
+  "fixture_id": "03-template-index",
+  "title": "Clash/QX 模板索引：目标、拒绝类别、BOM/换行与 URL 精确字节范围",
+  "acceptance_groups": [
+    "03",
+    "12"
+  ],
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "byte_replacement_rule": "生成完整配置时只能替换选中 target 的 byte_span 范围（URL 内容本身，不含引号/逗号/参数）；范围之外所有字节必须逐字不变。",
+  "clash_path_rules": {
+    "explicit": "path 原样保留",
+    "repeated": "重复使用 path 原样保留",
+    "omitted": "缺省时不补写 path",
+    "ui": "不出现路径冲突检测或提示"
+  },
+  "qx_rules": {
+    "target_scope": "仅 [server_remote] 中未注释的有效远程节点订阅行；[filter_remote]/[rewrite_remote] 不是目标",
+    "selection_identity": "按原文件物理行号单选，同域名/无标签/重复标签均可区分",
+    "preserved_lines": "选中行只替换 URL 字节；参数与其他行逐字保留"
+  },
+  "format_specific_rejections": {
+    "duplicate_key": "Clash 重复键 + QX 同一 server_remote 行内重复键",
+    "no_target": "Clash + QX",
+    "shared_reference_ambiguity": "仅 Clash（YAML 锚点/别名共享）",
+    "sensitive_headers": "仅 Clash（HTTP provider headers）；QX 当前支持语法无请求头字段"
+  },
+  "preview_rules": {
+    "no_external_access": true,
+    "show": [
+      "脱敏域名",
+      "模板版本",
+      "保留来源数量"
+    ],
+    "hide": [
+      "凭据",
+      "完整 URL",
+      "参数与令牌"
+    ]
+  },
+  "templates": [
+    {
+      "file": "templates/clash/single-provider.yaml",
+      "format": "clash",
+      "mode": "auto_select",
+      "reject_reason": null,
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 800,
+      "sha256": "51fabeacdfc400a90d91f38edc5e8fe17758fdb2f77d1c9cd2b3f97404734d29",
+      "target_count": 1,
+      "targets": [
+        {
+          "target_id": "main",
+          "label": "main",
+          "provider": "main",
+          "url": "https://subs.proxyhub-fixture.invalid/clash/main.yaml?token=fixture-single-token-001",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "line": 14,
+          "byte_span": {
+            "start": 415,
+            "length": 84
+          }
+        }
+      ]
+    },
+    {
+      "file": "templates/clash/multi-provider.yaml",
+      "format": "clash",
+      "mode": "multi_select",
+      "reject_reason": null,
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 1059,
+      "sha256": "ea692b564609d85082f4d0d3c74e8bb77443e2360963528552dfa69b9cde8b1c",
+      "target_count": 2,
+      "targets": [
+        {
+          "target_id": "daily",
+          "label": "daily",
+          "provider": "daily",
+          "url": "https://subs.proxyhub-fixture.invalid/clash/daily.yaml?token=fixture-multi-daily-001",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "line": 10,
+          "byte_span": {
+            "start": 409,
+            "length": 84
+          }
+        },
+        {
+          "target_id": "backup",
+          "label": "backup",
+          "provider": "backup",
+          "url": "https://subs.proxyhub-fixture.invalid/clash/backup.yaml?token=fixture-multi-backup-001",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "line": 19,
+          "byte_span": {
+            "start": 688,
+            "length": 86
+          }
+        }
+      ]
+    },
+    {
+      "file": "templates/clash/fidelity-bom-crlf.yaml",
+      "format": "clash",
+      "mode": "multi_select",
+      "reject_reason": null,
+      "bom": true,
+      "line_endings": "crlf",
+      "size_bytes": 1021,
+      "sha256": "8e493475a7582c6f50a26f625e441dc4e31ddd0733ed865d6a952df18352def8",
+      "target_count": 2,
+      "targets": [
+        {
+          "target_id": "primary",
+          "label": "primary",
+          "provider": "primary",
+          "url": "https://subs.proxyhub-fixture.invalid/clash/fidelity-primary.yaml?token=fixture-fidelity-primary",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "line": 13,
+          "byte_span": {
+            "start": 387,
+            "length": 96
+          }
+        },
+        {
+          "target_id": "backup",
+          "label": "backup",
+          "provider": "backup",
+          "url": "https://subs.proxyhub-fixture.invalid/clash/fidelity-backup.yaml?token=fixture-fidelity-backup",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "line": 22,
+          "byte_span": {
+            "start": 716,
+            "length": 94
+          }
+        }
+      ],
+      "expected_selected_provider": "primary"
+    },
+    {
+      "file": "templates/clash/path-explicit.yaml",
+      "format": "clash",
+      "mode": "auto_select",
+      "reject_reason": null,
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 610,
+      "sha256": "23f13d5e28380568045c363551c4e72c00dbb25dc56bdf9903eb3cab29779850",
+      "target_count": 1,
+      "targets": [
+        {
+          "target_id": "main",
+          "label": "main",
+          "provider": "main",
+          "url": "https://subs.proxyhub-fixture.invalid/clash/path-explicit.yaml?token=fixture-path-explicit-001",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "line": 9,
+          "byte_span": {
+            "start": 345,
+            "length": 94
+          }
+        }
+      ],
+      "path_expectation": "explicit path 逐字保留，不显示路径冲突提示"
+    },
+    {
+      "file": "templates/clash/path-repeated.yaml",
+      "format": "clash",
+      "mode": "multi_select",
+      "reject_reason": null,
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 942,
+      "sha256": "b060f79918b909246599b995fe74d0514f615782e4b79cfc8098b6e747cf50a6",
+      "target_count": 2,
+      "targets": [
+        {
+          "target_id": "first",
+          "label": "first",
+          "provider": "first",
+          "url": "https://subs.proxyhub-fixture.invalid/clash/path-repeated-first.yaml?token=fixture-path-repeated-first",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "line": 10,
+          "byte_span": {
+            "start": 435,
+            "length": 102
+          }
+        },
+        {
+          "target_id": "second",
+          "label": "second",
+          "provider": "second",
+          "url": "https://subs.proxyhub-fixture.invalid/clash/path-repeated-second.yaml?token=fixture-path-repeated-second",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "line": 16,
+          "byte_span": {
+            "start": 651,
+            "length": 104
+          }
+        }
+      ],
+      "path_expectation": "多个集合重复 path 逐字保留，不显示路径冲突提示"
+    },
+    {
+      "file": "templates/clash/path-omitted.yaml",
+      "format": "clash",
+      "mode": "auto_select",
+      "reject_reason": null,
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 575,
+      "sha256": "f531398d708e14fca323049081c43f5fb8798439a24e661cbd90349cf7d640ee",
+      "target_count": 1,
+      "targets": [
+        {
+          "target_id": "main",
+          "label": "main",
+          "provider": "main",
+          "url": "https://subs.proxyhub-fixture.invalid/clash/path-omitted.yaml?token=fixture-path-omitted-001",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "line": 9,
+          "byte_span": {
+            "start": 352,
+            "length": 92
+          }
+        }
+      ],
+      "path_expectation": "缺省不补写 path"
+    },
+    {
+      "file": "templates/clash/reject-no-target.yaml",
+      "format": "clash",
+      "mode": "reject_save",
+      "reject_reason": "no_target",
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 526,
+      "sha256": "76c4129516798af7682bbae2359aa9f9e33c8fbbca0fa7a50f144d9a66abeb26",
+      "target_count": 0,
+      "targets": []
+    },
+    {
+      "file": "templates/clash/reject-duplicate-key.yaml",
+      "format": "clash",
+      "mode": "reject_save",
+      "reject_reason": "duplicate_key",
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 742,
+      "sha256": "12a44aa5fb34a6c932841612c1be3e0dc8b89b3bfab4b4ef82ccde46613bef1b",
+      "target_count": 0,
+      "targets": []
+    },
+    {
+      "file": "templates/clash/reject-shared-reference.yaml",
+      "format": "clash",
+      "mode": "reject_save",
+      "reject_reason": "shared_reference_ambiguity",
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 721,
+      "sha256": "fda0f78813048b4d1e2d05d31756469a72a4d5042cb799afe502ca10923247b7",
+      "target_count": 0,
+      "targets": []
+    },
+    {
+      "file": "templates/clash/reject-sensitive-headers.yaml",
+      "format": "clash",
+      "mode": "reject_save",
+      "reject_reason": "sensitive_headers",
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 859,
+      "sha256": "eae1fafcb136827870f6e47cbad9d6876c124ac85215623dcbdca0dde32a1463",
+      "target_count": 0,
+      "targets": []
+    },
+    {
+      "file": "templates/qx/single-remote.conf",
+      "format": "qx",
+      "mode": "auto_select",
+      "reject_reason": null,
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 968,
+      "sha256": "669c111c2d9e5d329b1c4e2973371ae3d625b33c319cbf1f9e0e8707f5c9cd3d",
+      "target_count": 1,
+      "targets": [
+        {
+          "target_id": "line:9",
+          "label": "主力线路 · 第 9 行",
+          "tag": "主力线路",
+          "line": 9,
+          "url": "https://subs.proxyhub-fixture.invalid/qx/single.snippet?token=fixture-qx-single-001",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "params": {
+            "tag": "主力线路",
+            "update-interval": "86400",
+            "opt-parser": "false",
+            "enabled": "true"
+          },
+          "duplicate_keys": [],
+          "byte_span": {
+            "start": 541,
+            "length": 83
+          }
+        }
+      ]
+    },
+    {
+      "file": "templates/qx/multi-remote-same-domain.conf",
+      "format": "qx",
+      "mode": "multi_select",
+      "reject_reason": null,
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 1178,
+      "sha256": "71435ee840cb6a2bf90771e29ed558712fb34dab97bfc0a14484c538b44ccb81",
+      "target_count": 4,
+      "targets": [
+        {
+          "target_id": "line:9",
+          "label": "主力线路 · 第 9 行",
+          "tag": "主力线路",
+          "line": 9,
+          "url": "https://subs.proxyhub-fixture.invalid/qx/multi-a.snippet?token=fixture-qx-multi-a",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "params": {
+            "tag": "主力线路",
+            "update-interval": "86400",
+            "opt-parser": "false",
+            "enabled": "true"
+          },
+          "duplicate_keys": [],
+          "byte_span": {
+            "start": 460,
+            "length": 81
+          }
+        },
+        {
+          "target_id": "line:10",
+          "label": "（无标签） · 第 10 行",
+          "tag": null,
+          "line": 10,
+          "url": "https://subs.proxyhub-fixture.invalid/qx/multi-b.snippet?token=fixture-qx-multi-b",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "params": {
+            "update-interval": "86400",
+            "enabled": "true"
+          },
+          "duplicate_keys": [],
+          "byte_span": {
+            "start": 615,
+            "length": 81
+          }
+        },
+        {
+          "target_id": "line:11",
+          "label": "主力线路 · 第 11 行",
+          "tag": "主力线路",
+          "line": 11,
+          "url": "https://subs.proxyhub-fixture.invalid/qx/multi-c.snippet?token=fixture-qx-multi-c",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "params": {
+            "tag": "主力线路",
+            "update-interval": "86400",
+            "enabled": "true"
+          },
+          "duplicate_keys": [],
+          "byte_span": {
+            "start": 734,
+            "length": 81
+          }
+        },
+        {
+          "target_id": "line:12",
+          "label": "备用线路 · 第 12 行",
+          "tag": "备用线路",
+          "line": 12,
+          "url": "https://subs.proxyhub-fixture.invalid/qx/multi-d.snippet?token=fixture-qx-multi-d",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "params": {
+            "tag": "备用线路",
+            "update-interval": "-1",
+            "enabled": "true"
+          },
+          "duplicate_keys": [],
+          "byte_span": {
+            "start": 871,
+            "length": 81
+          }
+        }
+      ],
+      "same_domain": "subs.proxyhub-fixture.invalid",
+      "selection_identity": "original_line_number"
+    },
+    {
+      "file": "templates/qx/fidelity-bom-crlf.conf",
+      "format": "qx",
+      "mode": "multi_select",
+      "reject_reason": null,
+      "bom": true,
+      "line_endings": "crlf",
+      "size_bytes": 907,
+      "sha256": "5da541f14c5534a37fe4c479e7f00f5a35372c2c65a9992ee6f09f62a9dc7c36",
+      "target_count": 2,
+      "targets": [
+        {
+          "target_id": "line:7",
+          "label": "主力线路 · 第 7 行",
+          "tag": "主力线路",
+          "line": 7,
+          "url": "https://subs.proxyhub-fixture.invalid/qx/fidelity-primary.snippet?token=fixture-qx-fidelity-primary&opt=1",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "params": {
+            "tag": "主力线路",
+            "update-interval": "86400",
+            "opt-parser": "false",
+            "enabled": "true"
+          },
+          "duplicate_keys": [],
+          "byte_span": {
+            "start": 269,
+            "length": 105
+          }
+        },
+        {
+          "target_id": "line:9",
+          "label": "备用线路 · 第 9 行",
+          "tag": "备用线路",
+          "line": 9,
+          "url": "https://subs.proxyhub-fixture.invalid/qx/fidelity-backup.snippet?token=fixture-qx-fidelity-backup",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "params": {
+            "tag": "备用线路",
+            "update-interval": "-1",
+            "enabled": "true"
+          },
+          "duplicate_keys": [],
+          "byte_span": {
+            "start": 477,
+            "length": 97
+          }
+        }
+      ],
+      "expected_selected_line": 7
+    },
+    {
+      "file": "templates/qx/reject-no-target.conf",
+      "format": "qx",
+      "mode": "reject_save",
+      "reject_reason": "no_target",
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 587,
+      "sha256": "0a39f42166c3e6bf068b6b7263628a22424e5bc316b046be9eba859fb2376cdd",
+      "target_count": 0,
+      "targets": []
+    },
+    {
+      "file": "templates/qx/reject-duplicate-key.conf",
+      "format": "qx",
+      "mode": "reject_save",
+      "reject_reason": "duplicate_key",
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 714,
+      "sha256": "a45c93b8416fd8ad6c67c050871f01fd489fcd467979b2edaac07a534e32ff15",
+      "target_count": 0,
+      "targets": [],
+      "duplicate_key_lines": [
+        8
+      ]
+    }
+  ]
+}

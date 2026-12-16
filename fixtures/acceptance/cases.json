@@ -1,0 +1,1083 @@
+{
+  "schema_version": 1,
+  "fixture_set": "proxyhub-v1-ph02",
+  "title": "ProxyHub V1 13 组验收用例：输入、预期、证据要求与验证环境",
+  "acceptance_source": "docs/designs/proxyhub-v1/acceptance.md（2026-12-17 更新）",
+  "design_source": "docs/designs/proxyhub-v1.md",
+  "credential_policy": "全部样例使用虚构域名（.invalid / example.com）、保留地址（RFC 5737/3849/2544 与私有实验网段）与虚构凭据，不对应任何真实服务、账号、订阅或节点。",
+  "status_legend": {
+    "pending": "产品实现尚未验收；本文件只登记输入、预期、证据要求与待测项，不代表通过。",
+    "pass": "在记录模板中填写实际结果与证据后，由验收人核定为通过。",
+    "fail": "已执行但不满足预期，附失败证据与缺陷链接。",
+    "blocked": "因环境、设备或外部条件无法执行，附阻断原因与所需资源。",
+    "reference_only": "既有独立实验仅作背景参考，不能据此勾选本组通过。"
+  },
+  "environment_legend": {
+    "offline_fixture": "仓库内脱敏输入或静态样例（YAML、模板、HTML、JSON），不访问外网。",
+    "mock_service": "本地受控模拟服务：模拟订阅源响应、Gemini 页面、延迟/超时、故障注入与可控出口。",
+    "real_line": "真实第三方代理线路或真实 Gemini 页面；需脱敏记录版本、时间、节点标签与截图，不提交真实凭据。",
+    "device": "真实客户端设备或系统：Clash/ClashX Meta、Quantumult X、Shadowrocket 所在手机或电脑；记录系统与客户端版本。"
+  },
+  "existing_experiments_reference_only": [
+    {
+      "name": "多份配置与缓存（multi-sub）",
+      "scope": "Mihomo v1.19.34 隔离核心实测 Clash 省略/显式 path 与刷新缓存行为；QX 仅模板与文件验证",
+      "reference_for_groups": ["03", "04", "05", "12"],
+      "not_valid_for": "未操作 ClashX Meta GUI、未实测 Quantumult X 真机；不能作为第 03/12 组通过依据。"
+    },
+    {
+      "name": "容器内探测（docker-probe）",
+      "scope": "Mihomo v1.19.32 按节点监听器归属、共享 selector 错配、策略丢失、DNS/双栈与控制端口隔离",
+      "reference_for_groups": ["09"],
+      "not_valid_for": "目标与出口为本地实验网络，不等同产品后端实际连接限制验收；不能作为第 09 组通过依据。"
+    },
+    {
+      "name": "ARM 真实线路（arm-real-nodes）",
+      "scope": "6 个 AnyTLS 节点 240 次批量出口观测、27 次 Gemini 请求 26 次 HTTP 200",
+      "reference_for_groups": ["02", "09", "13"],
+      "not_valid_for": "仅 6 个节点，静态响应不能确认提问框可交互。"
+    },
+    {
+      "name": "ARM 浏览器补测（arm-real-nodes/browser-report）",
+      "scope": "4 个真实 AnyTLS 节点 20 次匿名浏览器检测 ui_ready；并发 1/2/4 耗时与内存",
+      "reference_for_groups": ["02", "13"],
+      "not_valid_for": "仅 4 个节点两容器旧结构，单档一轮；精简单容器、真实受限页、验证码、登录拦截仍待验证。"
+    }
+  ],
+  "groups": [
+    {
+      "id": "01",
+      "title": "偏好和排名",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["offline_fixture", "mock_service"],
+        "description": "隔离实例 + 本地模拟探测结果或模拟节点服务 + 浏览器/API 测试；无需真实线路与设备。",
+        "components": ["隔离实例", "mock/scenarios.json 来源路由", "浏览器或 API 客户端", "可清空的本机存储"]
+      },
+      "inputs": [
+        "datasets/ranking-8c7e.json（8 条候选、7 个出口及上限 1/2/3/5/7/10 期望）",
+        "sources/subscriptions/normal-8c7e.yaml",
+        "datasets/zero-pass-restricted-pair.json（快节点受限/慢节点可用、SG 零通过）",
+        "datasets/tie-same-name.json（同延迟稳定排序、同名短后缀）",
+        "datasets/ui-states.json（首页与配置表单上限持久化）"
+      ],
+      "cases": [
+        {
+          "id": "01-A",
+          "name": "8 条候选去重为 7 个出口并按延迟排名",
+          "input": "导入 normal-8c7e.yaml，8 条均模拟 Gemini 可访问；jp-02 网页地区 KR、jp-03 无地区、jp-04 功能标记为假、jp-05 功能标记缺失；jp-08 与 jp-01 共用出口 203.0.113.11。",
+          "expected": [
+            "8 条全部进入提问检测且判为可访问。",
+            "7 个不同出口进入排名，顺序为 jp-01(40)、jp-02(55)、jp-03(60)、jp-04(60)、jp-05(80)、jp-06(90)、jp-07(100)。",
+            "jp-08 因出口重复落选，保留延迟较低的 jp-01；同一节点只计一个原因。",
+            "jp-02 虽页面地区为 KR，仍通过检测并按出口 GeoIP 归入 JP 组；地区差异不计入未入选原因。",
+            "jp-03 与 jp-04 同为 60ms 时按稳定节点标识排序，结果稳定可复现；同名节点输出补稳定短后缀。"
+          ],
+          "evidence": ["排名接口响应或截图（含节点 ID、出口 IP、延迟、地区）", "未入选原因明细", "重复两次执行的稳定排序对比"]
+        },
+        {
+          "id": "01-B",
+          "name": "地区零通过仍有原因",
+          "input": "datasets/zero-pass-restricted-pair.json：SG 有 2 条明确受限、1 条验证码未知。",
+          "expected": [
+            "SG 无排名节点、不生成可用地区卡片（或显示零通过状态），仍可在结果汇总/地区明细核对原因。",
+            "SG 原因计数为 Gemini 访问受限 2、暂时无法确认 1；不出现无原因丢弃。"
+          ],
+          "evidence": ["结果汇总/地区明细截图或 JSON", "每条候选最终原因与节点 ID 对照"]
+        },
+        {
+          "id": "01-C",
+          "name": "无效上限与取消不改变原值",
+          "input": "上限弹窗依次输入 0、-1、1.5、空字符串、9007199254740992（2^53）、超长数字，及点击取消。",
+          "expected": [
+            "所有无效输入被拒绝并保留输入前上限；取消不改变原值。",
+            "不改变已保存偏好，不触发重新检测。"
+          ],
+          "evidence": ["每类输入后的上限控件文案与本地存储值", "错误提示截图/日志", "检测请求计数不变"]
+        },
+        {
+          "id": "01-D",
+          "name": "固定排名下切换上限不重测，配置订阅保留各自上限",
+          "input": "固定 sketch-round 或 ranking-8c7e 一轮完整排名；首页依次切换到 1、3、5、10 与自定义 2；同时保存上限 1 与上限 5 的两份配置订阅。",
+          "expected": [
+            "ranking-8c7e：上限 1、3、5、10、自定义 2 分别入选 1、3、5、7、2 个。",
+            "sketch-round：上限 1、5、10 分别入选 4、18、28 个（见第 08 组）。",
+            "切换上限只基于最近发布的同一版排名刷新列表、各地区出口数、入选总数和未入选原因；检测总数不变，不重新拉取来源或检测节点。",
+            "两份配置订阅仍分别按上限 1 与 5 返回节点，不受首页设置为 10 影响。"
+          ],
+          "evidence": ["切换前后筛选/检测请求计数（检测请求为 0 增量）", "各上限入选节点清单", "两份配置订阅响应节点数"]
+        },
+        {
+          "id": "01-E",
+          "name": "同出口快节点明确受限、慢节点可访问时保留慢节点",
+          "input": "datasets/zero-pass-restricted-pair.json：jp-fast-restricted 30ms 明确受限，jp-slow-accessible 95ms 可访问，共用出口 198.51.100.20。",
+          "expected": [
+            "快节点按明确受限落选，不参与去重淘汰。",
+            "慢节点保留并作为该出口唯一候选入选排名。"
+          ],
+          "evidence": ["JP 排名结果包含 jp-slow-accessible", "jp-fast-restricted 原因=gemini_restricted 且 duplicate_of 为空"]
+        }
+      ],
+      "evidence_requirements": [
+        "每组测试记录环境与版本、时间、输入 fixture 路径、实际输出 JSON/截图与日志。",
+        "区分离线样例、模拟服务、真实线路、设备结果；本组可用离线样例+模拟服务完成，若要补充真实线路仅作补充。"
+      ],
+      "existing_experiments_reference_only": [
+        "草图示例数据与设计方案示例用于核对计数；不替代产品实现验收。"
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Gemini 访问判定",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["offline_fixture", "mock_service", "real_line"],
+        "description": "离线页面样例由本地模拟服务提供，无头 Chromium 每次全新未登录上下文检测；真实反例需真实线路另行记录为待测项。",
+        "components": ["隔离实例", "本地模拟页面服务（支持延迟 35s 超时）", "无头 Chromium/Playwright", "网络日志采集"]
+      },
+      "inputs": [
+        "datasets/gemini-verdict-matrix.json",
+        "pages/accessible.html、accessible-region-kr.html、accessible-no-region.html、accessible-flags-false.html、accessible-flags-missing.html",
+        "pages/restricted.html、restricted-occluded-input.html、captcha.html、login-wall.html",
+        "pages/timeout（由 mock 路由延迟 35s 提供，复用 accessible.html）、blank.html、static-title-only.html、http200-unrendered.html、unknown-page.html",
+        "mock/scenarios.json#page_routes"
+      ],
+      "cases": [
+        {
+          "id": "02-A",
+          "name": "匿名可编辑提问界面通过并验证聚焦/输入/清空/未发送",
+          "input": "pages/accessible.html，全新未登录浏览器环境；页面含正常 Sign in 入口但提问框可用。",
+          "expected": [
+            "HTTP 200，未登录、未提交问题。",
+            "输入框 [role=textbox][contenteditable=true] 可见、可聚焦、可键入、可清空；window.__proxyhubEvents 记录 focused>=1、inputEvents>=2、cleared>=1、enterPressed=0、sendClicked=0、submitted=false。",
+            "存在正常登录入口不视为登录拦截，仍判为可访问。",
+            "每次检测使用独立未登录环境，不共享 cookies/本地存储/页面缓存。"
+          ],
+          "evidence": ["页面渲染截图", "DOM 选择器与交互事件 JSON", "网络请求日志证明无发送请求、无外部资源请求", "独立环境标识（新 profile/context）"]
+        },
+        {
+          "id": "02-B",
+          "name": "改变或移除 Gemini 地区、两个内部功能标记为假或缺失仍通过",
+          "input": "pages/accessible-region-kr.html（页面地区 KR，出口为 JP）、accessible-no-region.html、accessible-flags-false.html、accessible-flags-missing.html。",
+          "expected": [
+            "四种页面均判定可访问。",
+            "分组取出口 GeoIP（例如 JP），不取页面地区；不因功能标记变化产生未入选原因。",
+            "排名、分组与已发单节点链接不变（与第 05 组联动）。"
+          ],
+          "evidence": ["逐页判定结果", "分组结果字段与页面地区字段对照", "与基线排名差异比较为空"]
+        },
+        {
+          "id": "02-C",
+          "name": "明确受限即落选，包括 HTTP 200 且残留被遮挡输入框",
+          "input": "pages/restricted.html 与 pages/restricted-occluded-input.html；均为 HTTP 200。",
+          "expected": [
+            "均判定 Gemini 访问受限并明确落选，不进入排名。",
+            "restricted-occluded-input 虽有 contenteditable 输入框，但被遮罩/阻断，不得判为可访问。"
+          ],
+          "evidence": ["两张页面的 HTTP 状态与截图", "判定结果与原因=gemini_restricted", "DOM 可见性/遮挡命中测试记录"]
+        },
+        {
+          "id": "02-D",
+          "name": "验证码、登录拦截、超时、空白、仅静态标题、未渲染页面与无法判明归为暂时无法确认",
+          "input": "pages/captcha.html、login-wall.html、timeout 路由（延迟 35000ms）、blank.html、static-title-only.html、http200-unrendered.html、unknown-page.html。",
+          "expected": [
+            "全部判定为暂时无法确认，并标明各自具体原因：captcha、login_intercept、timeout、blank、static_title_only、unrendered_http200、page_unrecognized。",
+            "均不得判为明确受限，也不得判为可访问。",
+            "仅 HTTP 200、标题或静态源码（http200-unrendered 的 template 内含 contenteditable）不得判为可访问。",
+            "登录拦截页（无可用提问框且要求先登录）与正常页面上的登录入口分开记录。"
+          ],
+          "evidence": ["每个样例的判定与原因 JSON", "HTTP 200 未渲染页与明确受限页/验证码/登录拦截页分开记录的截图与源码证据", "超时路由的实际耗时记录（≥30s 触发）"]
+        },
+        {
+          "id": "02-E",
+          "name": "真实反例与模拟样例分别列出",
+          "input": "真实线路匿名访问真实 Gemini；至少尝试正常页、明确受限页、验证码、登录拦截；全部脱敏记录。",
+          "expected": [
+            "真实反例单独列表记录：时间、节点标签、出口地区、HTTP 状态、截图、判定与原因；不得用模拟样例替代真实反例结论。",
+            "既有 4 节点 20 次匿名检测仅作参考，不勾选本组；真实受限/验证码/登录拦截仍待测。"
+          ],
+          "evidence": ["真实反例记录表（含截图/日志，不含凭据）", "模拟样例与真实样例分栏汇总", "未获取到的反例标注待测与原因"]
+        }
+      ],
+      "evidence_requirements": [
+        "所有判定必须记录浏览器渲染后状态，而非仅 HTTP 状态码或源码文本匹配。",
+        "记录 Chromium/Playwright 版本、页面服务版本、独立环境策略与超时设置。"
+      ],
+      "existing_experiments_reference_only": [
+        "arm-real-nodes/browser-report.md 的 20/20 ui_ready 仅支持“真实页面可交互检测方法可行”，不覆盖本组全部判定分支。"
+      ]
+    },
+    {
+      "id": "03",
+      "title": "模板保真",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["offline_fixture", "mock_service"],
+        "description": "离线模板样例 + 隔离实例 + 网络隔离/抓包验证预览不访问外部资源；无需真实线路与设备。",
+        "components": ["隔离实例", "fixtures/templates/*", "网络日志或 DNS 拦截（确认无外连）", "字节级差异比较工具"]
+      },
+      "inputs": [
+        "templates/index.json（目标、拒绝原因与精确 byte_span）",
+        "templates/clash/single-provider.yaml、multi-provider.yaml、fidelity-bom-crlf.yaml",
+        "templates/clash/path-explicit.yaml、path-repeated.yaml、path-omitted.yaml",
+        "templates/clash/reject-no-target.yaml、reject-duplicate-key.yaml、reject-shared-reference.yaml、reject-sensitive-headers.yaml",
+        "templates/qx/single-remote.conf、multi-remote-same-domain.conf、fidelity-bom-crlf.conf、reject-no-target.conf、reject-duplicate-key.conf"
+      ],
+      "cases": [
+        {
+          "id": "03-A",
+          "name": "两格式单项自动选、多项由人单选",
+          "input": "Clash single-provider.yaml（1 个 HTTP 集合）与 multi-provider.yaml（daily、backup 两个 HTTP 集合 + local-file 非目标）；QX single-remote.conf（1 行）与 multi-remote-same-domain.conf（4 行）。",
+          "expected": [
+            "Clash 单项：自动选中 main；多项：可选目标仅 daily、backup，local-file 不作为目标。",
+            "QX 单项：自动选中第 9 行；多项：4 行均可单选，按原文件行号 9/10/11/12 区分，同域名、无标签、重复标签均可区分。",
+            "预览显示集合名或标签与行号；备用源提示存在，保留项未被修改。"
+          ],
+          "evidence": ["表单/API 目标列表与自动选中状态", "选择每一项后的预览截图", "保留行逐字比较结果"]
+        },
+        {
+          "id": "03-B",
+          "name": "BOM、换行、引号、注释、参数、备用源逐字比较",
+          "input": "templates/clash/fidelity-bom-crlf.yaml 与 templates/qx/fidelity-bom-crlf.conf。",
+          "expected": [
+            "两份模板均为 UTF-8 BOM + CRLF；生成配置只能替换选中 URL 的 byte_span（不含引号/逗号/参数）。",
+            "除选中 URL 字节外，其余字节（含 BOM、CRLF、引号样式、注释、health-check 参数、备用源行）完全一致。",
+            "使用不同替换地址生成两份配置时，两份配置之间的差异只允许出现在所选 URL 字节范围。"
+          ],
+          "evidence": ["原始模板与生成配置 SHA-256 与字节 diff 报告", "byte_span 前后字节切片", "BOM/CRLF 十六进制检查"]
+        },
+        {
+          "id": "03-C",
+          "name": "QX 同域名/无标签/重复标签按原文件行号单选，核对保留项未变",
+          "input": "templates/qx/multi-remote-same-domain.conf，选择第 11 行（重复标签 主力线路）。",
+          "expected": [
+            "只替换第 11 行 URL 字节；第 9、10、12 行与注释、[policy]/[filter_remote] 完全不变。",
+            "选择依据为原文件行号，不能按标签名或域名合并/覆盖。"
+          ],
+          "evidence": ["行号与字节范围对照", "生成配置 diff（仅第 11 行 URL 变化）", "保留行哈希对比"]
+        },
+        {
+          "id": "03-D",
+          "name": "显式指定、重复使用或省略 path 原样保留",
+          "input": "templates/clash/path-explicit.yaml、path-repeated.yaml（first/second 共用 provider/shared-provider.yaml）、path-omitted.yaml。",
+          "expected": [
+            "显式 path 原样保留；重复使用同一 path 均原样保留；省略 path 时生成配置不得补写 path。",
+            "界面不出现路径冲突检测或相关提示。",
+            "用同一模板生成多份完整配置时，除各自 URL 外 path 文本与其余内容不变。"
+          ],
+          "evidence": ["生成配置 path 字段字节对比", "界面截图/接口响应证明无路径冲突提示或警告", "多份配置 diff"]
+        },
+        {
+          "id": "03-E",
+          "name": "无目标、重复键、共享引用歧义、敏感请求头阻止保存",
+          "input": "reject-no-target（Clash/QX）、reject-duplicate-key（Clash 重复 url 键/QX 同行重复 tag）、reject-shared-reference（YAML 锚点别名）、reject-sensitive-headers（Authorization/Cookie）。",
+          "expected": [
+            "全部提示对应原因并阻止保存；原有订阅不受影响。",
+            "QX 多行使用重复标签是允许的（见 03-A），仅单行重复键阻止保存。",
+            "QX 格式无 YAML 锚点与请求头字段，对应用例以 Clash 覆盖并记录差异。"
+          ],
+          "evidence": ["每个拒绝样例的错误提示与 HTTP 状态/界面截图", "保存前后订阅列表与已有配置哈希不变", "拒绝原因与 fixture 对照表"]
+        },
+        {
+          "id": "03-F",
+          "name": "预览不访问外部资源，隐藏凭据与参数",
+          "input": "所有模板（URL 均指向 *.invalid 虚构域）。",
+          "expected": [
+            "打开/预览模板期间对外部网络请求为 0；不执行脚本、不访问模板中的 URL/健康检查/规则地址。",
+            "预览只显示脱敏域名、模板版本和保留来源数量；不显示完整 URL、凭据、token 或参数。"
+          ],
+          "evidence": ["预览期间网络日志/DNS 日志为 0 外连", "预览文本与截图不包含 token/路径/凭据", "模板版本显示"]
+        }
+      ],
+      "evidence_requirements": [
+        "所有逐字比较保留原始模板与生成配置的哈希及字节级 diff。",
+        "记录隔离实例版本、模板保存方式与网络拦截配置。"
+      ],
+      "existing_experiments_reference_only": [
+        "multi-sub 报告的模板字节替换验证仅作参考；产品模板解析、拒绝类别与界面提示仍需实测。"
+      ]
+    },
+    {
+      "id": "04",
+      "title": "故障回退",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["offline_fixture", "mock_service"],
+        "description": "隔离实例 + mock 订阅源服务（支持状态码、空/坏/不完整响应、延迟、故障注入）+ 虚拟时钟/容器重启；写满等存储故障可在隔离卷中注入。无需真实线路与设备。",
+        "components": ["隔离实例与持久化卷", "mock/scenarios.json 来源路由", "虚拟时钟或可调系统时间", "存储写入故障注入"]
+      },
+      "inputs": [
+        "datasets/source-200.json 与 sources/subscriptions/normal-200.yaml（200 条缓存）",
+        "datasets/source-200-v2.json 与 sources/subscriptions/normal-200-v2.yaml（199 条新清单）",
+        "sources/responses/empty.yaml、corrupt.yaml、incomplete.yaml、expired-403.html",
+        "datasets/multi-source-update.json 与 update-a.yaml、update-b.yaml、update-b-v2.yaml、update-c.yaml",
+        "mock/scenarios.json#source_routes、fault_injection_controls"
+      ],
+      "cases": [
+        {
+          "id": "04-A",
+          "name": "首次拉取失败且无缓存",
+          "input": "新增来源指向 timeout-no-response 或 http-500，无历史缓存。",
+          "expected": [
+            "提示暂无可用缓存；跳过该来源，不生成假结果。",
+            "不发布可用订阅内容，引导重试或更换来源。"
+          ],
+          "evidence": ["来源行状态与提示截图", "错误日志", "发布/订阅接口返回空或无可用提示"]
+        },
+        {
+          "id": "04-B",
+          "name": "已有 200 条后过期，重启并跨 03:00 UTC+8 仍复测 200 条",
+          "input": "先成功拉取 normal-200.yaml，之后切换 expired-403 或 timeout；重启容器并从 02:59:50 跨到 03:00:10（UTC+8）。",
+          "expected": [
+            "保留 200 条缓存；来源行显示拉取失败、原上次成功拉取时间及“正在使用缓存”。",
+            "检测仍覆盖全部 200 条（含原先落选节点）；cache-sg-restricted-01 本轮通过后可重新入选（expected: accessible 121、restricted 49、ranked 91）。",
+            "来源成功时间不变；使用缓存完成发布时仅更新优选结果发布时间。",
+            "跨 03:00 后定时任务仍按启用来源复测 200 条。"
+          ],
+          "evidence": ["来源列表与缓存节点计数截图/API", "重启与虚拟时钟日志", "200 条检测结果明细与缓存复测示例对比", "两次时间戳字段（来源成功时间、发布时间）"]
+        },
+        {
+          "id": "04-C",
+          "name": "换链失败与有效新清单替换",
+          "input": "编辑来源链接指向 switch-fail-404、empty、incomplete 或 corrupt；另一次指向正常 normal-200-v2.yaml。",
+          "expected": [
+            "换链失败：提示未切换，保留原链接、原缓存与原成功时间。",
+            "有效新清单替换：成功保存后切换并重新检测；缓存变为 199 条；cache-jp-rank-25 与 cache-us-unknown-01 消失项及时撤下；cache-de-rank-21 新增可用；JP 排名 24、DE 排名 21；相关旧单节点链接失效。"
+          ],
+          "evidence": ["换链前后来源 URL/缓存哈希/成功时间", "新清单发布结果与消失项撤销记录", "单节点旧链接响应 401/404 记录"]
+        },
+        {
+          "id": "04-D",
+          "name": "空列表、不完整、损坏与写入失败整源拒收",
+          "input": "分别返回 empty.yaml（proxies: []）、incomplete.yaml（第二项缺 server）、corrupt.yaml（YAML 截断）、注入写入失败。",
+          "expected": [
+            "均为整源拒收，不是部分接收或只跳过单项。",
+            "旧缓存与旧成功时间不变；其他来源正常更新不受阻止。",
+            "写入失败后不留下半成品清单。"
+          ],
+          "evidence": ["每类响应的缓存哈希与成功时间对比", "解析/写入错误日志", "其他来源拉取与结果正常记录"]
+        },
+        {
+          "id": "04-E",
+          "name": "更新单个来源时其余来源不变，合并去重按各配置上限取值",
+          "input": "datasets/multi-source-update.json：A/B/C 三来源初始 v1；仅更新 B 为 update-b-v2.yaml（移除 b-jp-1、新增 b-jp-2、b-us-1 延迟 120→110）。",
+          "expected": [
+            "只请求并复测 B；A 与 C 的拉取时间、探测结果保持原样；B 的新拉取时间更新。",
+            "合并去重后 v2 JP：a-jp-1(50)、b-jp-2(60)、c-jp-1(70)、a-jp-2(90)；US：b-us-1(110)、c-us-1(140)、a-us-1(160)。",
+            "上限 1 返回 2 个（a-jp-1、b-us-1），上限 5 返回 7 个；每份配置订阅仍按自己的上限。",
+            "b-jp-1 被移除后旧单节点链接失效；b-us-1 仅延迟变化且连接参数未变，已有单节点地址保持有效。"
+          ],
+          "evidence": ["各来源拉取请求日志与时间戳", "合并前后排名 JSON", "两份配置订阅响应节点清单", "b-jp-1 旧链接失效记录"]
+        },
+        {
+          "id": "04-F",
+          "name": "删除最后一条来源清空发布结果",
+          "input": "逐条删除来源，最后删除全部来源；同时测取消删除与删除非最后一条。",
+          "expected": [
+            "删除确认前提示影响范围；取消保留原数据与缓存。",
+            "删除一条只清除该源缓存与发布内容，其他来源不受影响。",
+            "删除最后一条后清空发布结果，引导添加订阅源，不提供可用订阅复制提示。"
+          ],
+          "evidence": ["删除前后缓存/发布结果/界面截图", "取消操作对照", "删除确认影响范围文案"]
+        }
+      ],
+      "evidence_requirements": [
+        "记录缓存哈希、拉取成功时间、发布时间、实际检测节点数。",
+        "模拟故障请求日志需与 fixture 路由一一对应。"
+      ],
+      "existing_experiments_reference_only": [
+        "multi-sub 报告中 Mihomo 空列表保留旧缓存仅说明客户端行为；本组验收对象是 ProxyHub 服务端缓存与回退。"
+      ]
+    },
+    {
+      "id": "05",
+      "title": "发布一致性",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["offline_fixture", "mock_service"],
+        "description": "隔离实例 + 虚拟时钟 + 模拟探测结果/来源 + 故障注入与取消操作；无需真实线路与设备。",
+        "components": ["隔离实例", "虚拟时钟（UTC+8，03:00 调度）", "mock 来源与探测结果", "并发触发/取消/延迟回包注入"]
+      },
+      "inputs": [
+        "datasets/publish-consistency.json（sources A/B/C、旧排名、profiles 与预期轮次）",
+        "sources/subscriptions/publish-a.yaml、publish-b.yaml、publish-c.yaml、publish-single-a.yaml",
+        "datasets/publish-dedupe-winner-aba.json 与 publish-dedupe-a.yaml、publish-dedupe-b.yaml",
+        "mock/scenarios.json#fault_injection_controls.clock_virtualization"
+      ],
+      "cases": [
+        {
+          "id": "05-A",
+          "name": "虚拟时钟下触发与排队：重复、排队、全量覆盖、删除/停用、延迟回包、取消、过期与持续触发",
+          "input": "虚拟时钟控制 03:00 前后；依次触发单源重复请求、B/C 排队、全量覆盖、删除 B、停用重启用、延迟回包、取消、来源过期、持续触发。",
+          "expected": [
+            "同一来源同一版本重复请求去重；不同来源待执行请求取并集；全量覆盖局部请求；合并不饿死。",
+            "排队单源任务被全量覆盖后显示“已并入全量检测”，并按实际全量范围执行。",
+            "A 正在运行、B 排队时触发全量覆盖 B：界面按实际范围显示并对 B 执行全量，不重复或遗漏 B 的工作。",
+            "超时后迟到响应和已被替换配置不得写回；取消/过期保留正确旧版或撤销明确落选项；持续触发不会堆积重复轮次。",
+            "停用保留缓存不分发；重新启用先复测再分发；删除只清该源缓存并及时撤下。"
+          ],
+          "evidence": ["任务队列状态迁移日志（含时间戳与范围）", "实际请求来源/节点计数", "发布前后排名与时间字段", "取消/删除/停用界面与接口结果"]
+        },
+        {
+          "id": "05-B",
+          "name": "同一出口去重胜者 A→B→A，旧单节点地址永久失效",
+          "input": "datasets/publish-dedupe-winner-aba.json：共享出口 203.0.113.110；第 1 轮 A=20ms、B=50ms；第 2 轮 A=60ms、B=30ms；第 3 轮 A=10ms、B=40ms。",
+          "expected": [
+            "胜者序列 A→B→A。",
+            "第 2 轮 B 胜出后 A 第 1 轮单节点链接永久失效。",
+            "第 3 轮 A 再次胜出后旧 A 链接仍保持失效，必须重新生成新地址；不复用旧令牌。"
+          ],
+          "evidence": ["三轮发布结果与胜者节点", "每轮签发/失效的单节点地址（脱敏为短编号）", "旧 A 地址在第 3 轮仍返回失效"]
+        },
+        {
+          "id": "05-C",
+          "name": "整轮中断、全未知、全拒、混合下的时间与资格",
+          "input": "使用 publish-consistency.json 的 profiles：all_unknown、all_restricted、a_restricted_b_unknown，并注入整轮超时/取消/内核异常退出（已有部分新节点通过）。",
+          "expected": [
+            "整轮中断：不发布部分新通过项；撤下明确落选或失去来源资格的旧项；其他仍有资格旧项沿用原发布时间。",
+            "全部无法确认（all_unknown）：保留范围内仍有资格的旧结果并显示旧时间和失败原因；首次无旧结果时说明暂无结果。",
+            "全部明确落选（all_restricted）：清空本次范围分发结果，保留原始清单。",
+            "混合（A 明确落选、B 无法确认）：撤下明确落选 A，B 仍有资格旧项沿用原时间；不得把未知当落选或通过。"
+          ],
+          "evidence": ["每场景发布结果（节点、来源、时间）", "旧版对比与撤销记录", "原始缓存节点数证明未清空"]
+        },
+        {
+          "id": "05-D",
+          "name": "固定旧排名 A、B；A 全未知、B 本轮通过的单源与全量差异",
+          "input": "旧排名为 A+B（a-jp-1、b-jp-1、a-jp-2、b-us-1、a-us-1、b-sg-1）。A 全未知、B 正常通过（profile a_all_unknown_b_pass）。分别执行仅更新 A 与全量运行。",
+          "expected": [
+            "旧排名固定含 A、B 节点与旧发布时间。",
+            "仅更新 A：只检测 A；保留仍有资格的 A 旧节点并显示旧时间/失败原因；B 不复测、结果不变。",
+            "全量正常结束：只发布本轮通过的 B 节点（b-jp-1、b-sg-1、b-us-1）；A 旧单节点链接永久失效；A 原始缓存 3 条完整保留。",
+            "B 的成功不改变“单独更新 A”时的回退判断。"
+          ],
+          "evidence": ["单源 A 与全量两次执行的范围日志/检测节点计数", "发布结果与旧时间字段", "A 单节点链接失效与缓存保留证据"]
+        },
+        {
+          "id": "05-E",
+          "name": "仅改变 Gemini 页面地区、移除地区或功能标记为假不影响排名与链接",
+          "input": "profiles a_page_region_changed、a_page_region_removed、a_flags_false（固定出口、延迟与其他条件）。",
+          "expected": [
+            "排名、分组与旧发布时间不变；已发单节点链接保持有效，无需重新生成。",
+            "页面地区字段变化不计入未入选原因。"
+          ],
+          "evidence": ["变更前后排名/分组 JSON 完全一致", "旧单节点链接仍返回条目", "页面判定仍为可访问"]
+        },
+        {
+          "id": "05-F",
+          "name": "唯一节点明确受限时发布空结果并使旧链接失效",
+          "input": "sources/subscriptions/publish-single-a.yaml 与 publish-consistency.json#single_node_restricted_profile（only-1 明确受限）。",
+          "expected": [
+            "发布 0 个出口的空结果并展示原因入口。",
+            "only-1 旧单节点链接永久失效；原始节点清单仍保留。"
+          ],
+          "evidence": ["发布结果为空与原因截图", "旧链接失效响应", "原始缓存仍含 only-1"]
+        },
+        {
+          "id": "05-G",
+          "name": "网页可访问但出口轮换或延迟超时不发布新资格，核对旧结果沿用与显示时间",
+          "input": "profiles a_exit_rotated（a-jp-1 出口 203.0.113.101→203.0.113.199）与 a_delay_timeout（a-jp-1 延迟超时）。",
+          "expected": [
+            "网页访问结论仍显示可访问；不误报为 Gemini 访问受限。",
+            "a-jp-1 本轮不发布新资格；原因分别为出口 IP 发生变化、延迟检测失败。",
+            "若旧结果中 a-jp-1 仍合格则沿用旧结果并显示旧时间；不产生新资格。"
+          ],
+          "evidence": ["单节点判定 JSON（访问=可访问、排名资格原因）", "发布结果时间与旧版时间对比", "界面时间/旧结果标记截图"]
+        }
+      ],
+      "evidence_requirements": [
+        "所有时间使用 UTC+8 记录并同时保留 UTC 便于核对；区分来源成功时间与发布成功时间。",
+        "每个场景保留触发序列、实际执行范围、发布快照与单节点令牌状态（短编号/脱敏）。"
+      ],
+      "existing_experiments_reference_only": [
+        "既有实验未覆盖调度、虚拟时钟与发布回退；本组全部待测。"
+      ]
+    },
+    {
+      "id": "06",
+      "title": "重启与旧卷恢复",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["mock_service", "real_line"],
+        "description": "隔离容器与持久化数据卷 + 宿主 CLI + 断电/写满/旧卷挂载恢复实验；不需要真实代理线路（可选真实线路验证链接分发）。宿主操作需人工或具备 Docker 权限的测试脚本。",
+        "components": ["Docker/容器运行时与隔离卷", "宿主机 Docker 交互入口（初始化/重置）", "卷快照与备份恢复脚本", "断电/写满/中断注入", "mock 来源与探测结果"]
+      },
+      "inputs": [
+        "datasets/sketch-round.json（用于验证有效订阅地址与节点）",
+        "sources/subscriptions/sketch-main-132.yaml、sketch-backup-76.yaml、sketch-travel-38.yaml",
+        "templates/clash/path-explicit.yaml、path-omitted.yaml、fidelity-bom-crlf.yaml 与 templates/qx/fidelity-bom-crlf.conf",
+        "mock/scenarios.json#fault_injection_controls（storage_write_failure、power_loss_points、disk_full）"
+      ],
+      "cases": [
+        {
+          "id": "06-A",
+          "name": "写清单/发布/撤销前后断电模拟与写满",
+          "input": "在写清单前/后、发布前/后、撤销前/后注入进程终止；另在隔离卷注入写满。",
+          "expected": [
+            "受影响资源在资格无法核实时停止分发，并明确提示范围与原因。",
+            "未确认完成的操作不出现半成品；旧数据可恢复或旧版本可用，发布失败保留原发布时间。",
+            "写满解除后不接受被中断任务的迟到写回。"
+          ],
+          "evidence": ["每个断电/写满点的卷内容/哈希与重启后状态", "受影响订阅地址响应与暂停提示", "服务日志与时间线"]
+        },
+        {
+          "id": "06-B",
+          "name": "原卷重启保留有效地址；普通改密不换发",
+          "input": "正常停止并启动、用原数据卷重建容器、日常修改管理密码（验证当前密码后设置新密码）。",
+          "expected": [
+            "原卷重启/重建后快捷地址、完整配置、内嵌专属节点地址与小火箭单节点地址继续有效。",
+            "普通改密使管理会话失效、需重新登录，但不换发任何有效订阅链接。",
+            "后端退出、会话过期、改密不影响定时检测与有效订阅刷新。"
+          ],
+          "evidence": ["重启/改密前后各类型地址哈希与访问结果", "管理会话失效证据", "定时检测/订阅刷新日志"]
+        },
+        {
+          "id": "06-C",
+          "name": "恢复撤销前备份：旧密码、会话与地址不得自动恢复",
+          "input": "先签发多类地址并撤销其中部分，再覆盖挂载撤销前旧卷备份；服务在宿主机隔离状态启动。",
+          "expected": [
+            "系统不得自动恢复旧密码、旧管理会话或已撤销/未核实的旧地址。",
+            "在宿主机隔离后再挂旧卷：确认前首次请求、取消确认、换发中重启均未对外开放管理或订阅服务。",
+            "仅凭卷内数据不能自行判定有效状态，必须走宿主机确认流程。"
+          ],
+          "evidence": ["隔离期间网络访问结果（管理/订阅/旧地址均拒绝）", "旧密码与旧会话登录失败记录", "确认流程状态机日志", "取消/重启后仍隔离"]
+        },
+        {
+          "id": "06-D",
+          "name": "无法核实撤销状态时经宿主机确认、重设密码清会话并换发",
+          "input": "走宿主机 Docker 交互入口：确认换发 → 重设管理密码 → 清除全部会话 → 为仍有资格资源换发新地址。",
+          "expected": [
+            "确认前列明影响范围（所有设备需重新导入）；取消保持隔离。",
+            "确认后旧快捷地址（Clash/QX）、完整配置、内嵌专属节点地址及单节点链接全部失效。",
+            "换发后管理员用新密码登录领取新地址；完整配置引用新的专属地址；原始节点缓存保留。",
+            "换发中重启不对外开放；换发完成后验证旧凭据与旧地址全部失效再开放。"
+          ],
+          "evidence": ["宿主机交互命令输出（脱敏）", "旧地址/旧会话/旧密码逐类失效清单", "新地址可用性与缓存保留证据", "重启中断恢复记录"]
+        }
+      ],
+      "evidence_requirements": [
+        "明确区分“模拟断电/写满”与“真实断电”；记录容器运行时、卷文件系统、隔离网络配置。",
+        "所有旧卷恢复实验必须在隔离环境执行，禁止操作主工作区或真实数据卷。"
+      ],
+      "existing_experiments_reference_only": [
+        "既有实验未覆盖旧卷恢复、断电与写满；本组全部待测。"
+      ]
+    },
+    {
+      "id": "07",
+      "title": "多标签独立性",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["offline_fixture", "mock_service"],
+        "description": "隔离实例 + 本地/无头浏览器两个标签页 + 本地存储/剪贴板/网络故障注入；无需真实线路与设备。",
+        "components": ["隔离实例", "两个浏览器标签页共享同源 localStorage", "mock 网络延迟/丢响应/保存失败", "剪贴板权限拒绝注入"]
+      },
+      "inputs": [
+        "templates/clash/single-provider.yaml、multi-provider.yaml、fidelity-bom-crlf.yaml",
+        "datasets/sketch-round.json（生成上限 1、5、10 的节点数）",
+        "datasets/ranking-8c7e.json（首页上限变更）",
+        "mock/scenarios.json#fault_injection_controls.network_faults"
+      ],
+      "cases": [
+        {
+          "id": "07-A",
+          "name": "A 创建同名 1/5 配置，B 改首页到 10，重新打开保留且编号不同",
+          "input": "标签 A 用同一模板依次创建两份同名配置（每地区上限 1 与 5）；标签 B 将首页上限改为 10；两边刷新/重开配置订阅。",
+          "expected": [
+            "两份同名配置均保留，短编号不同，上限分别 1 与 5。",
+            "B 改首页只写首页偏好，不覆盖 A 创建的配置列表；配置订阅仍按各自上限取值。",
+            "A 删除其中一份后，B 将首页改到 3，删除项不复活；两边刷新保留结果。"
+          ],
+          "evidence": ["两标签页操作时间线与 localStorage 快照（脱敏）", "配置列表截图与短编号/上限", "刷新后配置与服务端响应"]
+        },
+        {
+          "id": "07-B",
+          "name": "改名、重复点击、取消、禁用本地存储、复制失败与保存失败",
+          "input": "改名后刷新；快速重复点击保存/复制；取消删除/取消重命名；禁用 localStorage；拒绝剪贴板；注入保存失败。",
+          "expected": [
+            "改名只改显示名称，链接/标识不变；重复点击只产生一条记录。",
+            "取消不改变原数据；禁用 localStorage 出现提示且页面不崩溃，当前页可继续操作。",
+            "复制失败保留已保存配置并可重试，不生成新地址；保存失败保留输入、不产生半条记录。"
+          ],
+          "evidence": ["每项操作的 UI 状态与接口/存储快照", "重复点击后的记录数与网络请求计数", "禁用存储/拒绝剪贴板/保存失败时的截图与日志"]
+        },
+        {
+          "id": "07-C",
+          "name": "提交后丢响应，关闭重开用同一标识确认仅新增一条",
+          "input": "创建配置提交成功后由模拟服务丢弃响应；关闭订阅弹窗并重开；用同一操作标识重试；再次点击复制链接。",
+          "expected": [
+            "界面显示“正在确认保存结果”，保留输入；重试携带同一操作标识与请求内容。",
+            "服务端核对后只新增一条记录，并定位对应短编号；再次复制不创建第二条记录，也不生成新地址。"
+          ],
+          "evidence": ["两次请求的操作标识与幂等结果", "配置列表仅一条、短编号一致", "复制前后地址哈希相同"]
+        }
+      ],
+      "evidence_requirements": [
+        "必须使用同一浏览器 profile 下两个独立标签页采集证据，记录操作顺序与刷新时间。",
+        "同时记录服务端记录数与浏览器本地存储键，区分服务端保存与本地展示。"
+      ],
+      "existing_experiments_reference_only": [
+        "既有实验未覆盖多标签前端状态；本组全部待测。"
+      ]
+    },
+    {
+      "id": "08",
+      "title": "状态、窄屏与键盘",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["offline_fixture", "mock_service", "device"],
+        "description": "离线数据 + 模拟服务 + 桌面/移动浏览器（响应式视口、缩放、键盘、屏幕阅读器）；最终可用真实手机浏览器补充核对。",
+        "components": ["隔离实例", "sketch-round 与各状态数据", "Chromium/Playwright 视口与缩放控制", "键盘/触控/对比度/无障碍检查工具"]
+      },
+      "inputs": [
+        "datasets/sketch-round.json（246/154/58、上限 1/5/10 → 4/18/28）",
+        "datasets/ui-states.json（状态文案、视口、无障碍检查项）",
+        "datasets/long-ipv6.json 与 sources/subscriptions/long-ipv6.yaml",
+        "datasets/ranking-8c7e.json、datasets/zero-pass-restricted-pair.json",
+        "mock/scenarios.json#page_routes 与 source_routes"
+      ],
+      "cases": [
+        {
+          "id": "08-A",
+          "name": "从未添加、全部停用、失败无缓存、旧结果、新版空结果进入操作",
+          "input": "按 ui-states 构造 5 种初始状态；分别进入首页/订阅源/配置订阅操作。",
+          "expected": [
+            "从未添加：引导添加订阅源；不显示上次节点、不提供可用订阅复制提示。",
+            "全部停用：引导启用来源；不提供可用订阅复制提示，不显示旧节点作为当前结果。",
+            "首次失败无缓存：提示暂无可用缓存并引导更换来源或重试。",
+            "旧结果：复制区上方显示沿用数量、来源、最早确认时间和原因；节点显示“上次通过”与时间，不显示当前通过标记。",
+            "新版空结果：显示 0 个入选、原因入口与重新检测；说明已导入节点可能仍显示在设备上。"
+          ],
+          "evidence": ["5 种状态首页与弹窗截图", "关键文案与计数断言", "复制按钮禁用/可用状态"]
+        },
+        {
+          "id": "08-B",
+          "name": "慢请求关闭重开进度；断网及 500 显示下一步",
+          "input": "模拟检测/拉取慢请求，关闭进度弹窗后再打开；注入断网与 HTTP 500。",
+          "expected": [
+            "关闭重开进度仍显示同一任务及当前进度。",
+            "断网与 500 均显示明确错误与下一步操作，不空白或卡死。"
+          ],
+          "evidence": ["重开前后任务 ID/进度截图", "断网/500 截图与界面文案"]
+        },
+        {
+          "id": "08-C",
+          "name": "390×844、320、长 IPv6、200% 字号、焦点、Esc、触控与对比度",
+          "input": "视口 390×844 与 320px；long-ipv6 数据；浏览器缩放 200%；键盘 Tab/Shift+Tab/Esc/Enter；触控目标测量；对比度计算。",
+          "expected": [
+            "390×844 默认上限 5 时首屏完整可见两个复制按钮与首组 5 个节点。",
+            "320px、长 IPv6、200% 字号下不遮挡延迟与操作，允许行高增加或展开详情。",
+            "弹窗有明确名称和可见焦点；键盘不能进入背景；Esc 逐层关闭后焦点返回入口；状态变化可朗读。",
+            "触控区域约 ≥44px，正文对比度 ≥4.5:1。"
+          ],
+          "evidence": ["各视口/缩放截图", "包围盒与遮挡/触控尺寸测量", "对比度计算报告", "键盘焦点轨迹与 Esc 焦点返回记录"]
+        },
+        {
+          "id": "08-D",
+          "name": "暂停、旧结果、缓存复测通过三种状态说明与状态标识/计数",
+          "input": "分别构造暂停分发、沿用旧结果、缓存复测通过状态。",
+          "expected": [
+            "暂停：优先显示暂停分发的范围和原因，不推荐复制受影响链接。",
+            "旧结果：说明沿用数量、来源、最早确认时间和原因，节点标“上次通过”与时间。",
+            "缓存复测通过：结果显示本次通过；来源行仍显示拉取失败、上次拉取时间及“正在使用缓存”。",
+            "正确区分「Gemini 可访问」「Gemini 访问受限」「暂时无法确认」「上次通过」的显示与计数。"
+          ],
+          "evidence": ["三种状态截图与文案断言", "计数与每条候选状态对照", "来源行与结果区状态分离截图"]
+        },
+        {
+          "id": "08-E",
+          "name": "草图示例计数与原因计数核对",
+          "input": "datasets/sketch-round.json 导入三来源（132+76+38），首页上限 1、5、10。",
+          "expected": [
+            "已检测 246 个节点；154 个网页可访问；58 个可排名出口；4 个国家和地区。",
+            "上限 1、5、10 分别入选 4、18、28 个；上限 5 时超出上限 40 个。",
+            "Gemini 访问受限 59、暂时无法确认 33；出口地区未知 1、出口 IP 发生变化 6、延迟检测失败 4、出口重复 85。",
+            "「出口 IP 发生变化」和「延迟检测失败」独立计数，同一节点只计一个原因；出口地区只用于分组，地区差异不计入未入选原因。",
+            "全拒时仍能查看原因；无来源时不显示上次的节点。"
+          ],
+          "evidence": ["首页与检测结果弹窗截图", "结果接口 JSON 与 datasets/sketch-round.json#expected_counts 逐字段对照", "各上限入选节点与原因明细"]
+        }
+      ],
+      "evidence_requirements": [
+        "记录浏览器版本、操作系统、视口尺寸、缩放比例、对比度计算工具与版本。",
+        "截图需包含完整关键区域，窄屏允许滚动但需证明无横向遮挡。"
+      ],
+      "existing_experiments_reference_only": [
+        "既有实验未覆盖页面状态与无障碍；本组全部待测。"
+      ]
+    },
+    {
+      "id": "09",
+      "title": "隔离与探测归属",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["mock_service", "real_line"],
+        "description": "隔离网络 + Mihomo 内核 + 两个可控上游出口 + 受控目标 stub/DNS 服务 + 无头 Chromium；真实线路可选补充。记录内核版本、平台、权限。",
+        "components": ["隔离网络/容器（无外网泄漏）", "Mihomo 内核（按节点监听器）", "两个可控出口与目标 stub", "可控 DNS 服务", "无头 Chromium", "抓包/真值日志"],
+        "recording_required": ["内核版本", "平台/架构", "权限/容器能力", "控制端口发布状态", "实际连接地址"]
+      },
+      "inputs": [
+        "datasets/probe-attribution.json（可控出口 A/B、目标 stub 路由、步骤与真值核对字段）",
+        "datasets/protocol-compat.json 与 sources/subscriptions/protocol-incompat.yaml",
+        "pages/accessible.html、restricted-occluded-input.html",
+        "mock/scenarios.json（超时、延迟、异常响应注入）",
+        "既有参考：docker-probe 与 arm-real-nodes 报告（仅参考，不勾选）"
+      ],
+      "cases": [
+        {
+          "id": "09-A",
+          "name": "两个可控出口交错探测与故意延迟，核对出口/页面/毫秒数归属",
+          "input": "probe-attribution.json：exit-a（A 出口，accessible 页，基础延迟 80ms）与 exit-b（B 出口，restricted 页，基础延迟 220ms）；交错请求并注入额外延迟。",
+          "expected": [
+            "同一候选的出口 IP、页面判定结果、毫秒数均与目标 stub 真值日志和对端 IP 一致。",
+            "probe_id 与响应出口双校验匹配；无跨节点错配。",
+            "记录出口查询时长、网页耗时与 Mihomo 延迟，只有 Mihomo 延迟用于排名。"
+          ],
+          "evidence": ["逐请求 probe_id、调用端期望、响应出口、目标日志对端、Mihomo delay 的对照表", "实际耗时字段与排名使用字段说明"]
+        },
+        {
+          "id": "09-B",
+          "name": "DNS 变化、双栈目标限制、内部控制端口不可外达、策略丢失停止外连",
+          "input": "可控 DNS 修改 TTL/答案；A-only/AAAA-only/双栈目标；宿主与同网容器访问控制端口；规则改为 DIRECT/空/REJECT 与配置重载。",
+          "expected": [
+            "DNS 变化、解析缓存与双栈回退时实际连接地址受控，不直连泄漏；TTL 变化与缓存滞后如实记录。",
+            "控制端口与探测监听器仅容器内回环可达，宿主机与同网其他容器访问失败。",
+            "策略丢失、节点失效或绑定丢失时停止外连，不能回退 DIRECT 或切到其他候选。",
+            "内部控制请求需要鉴权；无发布控制端口。"
+          ],
+          "evidence": ["DNS 日志、实际连接对端地址、目标日志", "宿主/同网容器连接测试记录与容器端口/监听信息", "策略丢失测试响应与无外连证据", "内核版本/平台/权限"]
+        },
+        {
+          "id": "09-C",
+          "name": "串行 A→B→A、复用长连接并延迟上次响应，归属不明归未知",
+          "input": "同一连接复用与新建连接分别执行 A→B→A；延迟上次响应 1.5s；注入客户端超时。",
+          "expected": [
+            "调用端与内核不串用出口；旧长连接保持其建立时绑定的出口，新连接走当前节点。",
+            "超时/迟到响应、无法核实归属的请求一律记未知，不把其他节点结果记到当前节点。",
+            "按节点独立监听器绑定有效；共享选择器属于禁止实现。"
+          ],
+          "evidence": ["连接建立/复用时间线", "每条记录的 probe_id、出口、客户端结果与目标真值", "超时记录为 unknown 与后续请求无污染记录"]
+        },
+        {
+          "id": "09-D",
+          "name": "页面可访问但出口漂移/地区不足/延迟无效只影响排名资格",
+          "input": "在页面可访问的前提下分别注入出口漂移、GeoIP 不足、延迟无效。",
+          "expected": [
+            "网页访问结论保留为可访问。",
+            "排名资格原因分别为出口 IP 发生变化、出口地区未知、延迟检测失败。",
+            "不得误报为 Gemini 访问受限。"
+          ],
+          "evidence": ["单节点检测结果 JSON", "原因分类与 UI 展示截图"]
+        },
+        {
+          "id": "09-E",
+          "name": "协议不兼容、转换异常与静态跳过",
+          "input": "导入 sources/subscriptions/protocol-incompat.yaml 与 protocol-compat.json（hysteria2、wireguard、vmess 转换异常）。",
+          "expected": [
+            "全部协议不兼容项明确落选（reason=protocol_incompatible），不进入探测。",
+            "转换器异常归为未知（reason=converter_error），不得判为明确受限。",
+            "静态跳过的出口和地区显示“未观测”；全不兼容时发布空结果。"
+          ],
+          "evidence": ["每项状态/原因记录", "UI/API 显示未观测的证据", "转换异常与不兼容分流日志"]
+        },
+        {
+          "id": "09-F",
+          "name": "节点独立绑定、重载移除与 IPv4/IPv6/缓存变化核实",
+          "input": "逐项重载配置、移除被选节点、策略丢失；分别核实 IPv4、IPv6、DNS 缓存变化与实际连接地址。",
+          "expected": [
+            "每个探测节点绑定独立本地监听器；重载/移除/策略丢失时不能直连或切换到其他节点。",
+            "IPv4、IPv6、DNS 缓存变化下实际连接地址与归属可核实；失败关闭。",
+            "记录出口查询时长、网页耗时与 Mihomo 延迟，仅最后一项参与排名。"
+          ],
+          "evidence": ["监听器与节点映射表", "重载/移除/策略丢失前后响应与目标日志", "IPv4/IPv6/DNS 对照记录", "控制端口隔离与鉴权测试"]
+        }
+      ],
+      "evidence_requirements": [
+        "记录内核版本、平台、权限、容器能力与网络拓扑；隔离实验禁止真实外网。",
+        "所有出口/页面/延迟结果需同时有调用端记录与目标侧真值日志；归属不明一律 unknown。",
+        "既有 docker-probe/arm-real-nodes 仅作参考；产品后端的实际连接限制与实现仍待验收。"
+      ],
+      "existing_experiments_reference_only": [
+        "docker-probe 报告（按节点绑定 46/46 归属一致、共享 selector 20/40 错配、MATCH,DIRECT 泄漏等）与 arm-real-nodes 报告仅作参考。"
+      ]
+    },
+    {
+      "id": "10",
+      "title": "管理和分发权限",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["offline_fixture", "mock_service"],
+        "description": "隔离实例 + HTTPS 反向代理测试基址 + 浏览器/API 客户端 + 虚拟时钟；分发链接可用 sketch-round 模拟结果；无需真实线路与设备。",
+        "components": ["隔离实例（已初始化与未初始化两份）", "HTTPS 测试基址与反向代理", "虚拟时钟/会话边界控制", "浏览器/API 客户端", "mock 来源与探测结果"]
+      },
+      "inputs": [
+        "datasets/sketch-round.json（上限 5/1、第 3 名节点与链接管理）",
+        "datasets/ranking-8c7e.json（快捷地址 1→5→1 复用）",
+        "templates/clash/multi-provider.yaml、qx/multi-remote-same-domain.conf（完整配置与专属节点地址）",
+        "mock/scenarios.json#fault_injection_controls.auth_faults、network_faults、clock_virtualization"
+      ],
+      "cases": [
+        {
+          "id": "10-A",
+          "name": "未初始化、登录限流、未保持与 30 天边界、退出、改密、重置、跨站写入拒绝",
+          "input": "全新未初始化实例；连续错误密码；勾选与不勾选保持登录；到达 30 天边界；退出登录；修改密码；宿主机重置；跨站 Origin 写入；无管理会话访问管理接口。",
+          "expected": [
+            "未初始化时无默认密码，不开放管理功能；通过宿主机 Docker 交互命令初始化。",
+            "连续失败触发限流；不勾选使用会话 Cookie，勾选最长保留 30 天；边界到期失效。",
+            "退出仅使当前会话失效；改密或重置使所有管理会话失效。",
+            "跨站写入被拒绝；无有效管理会话访问管理接口被拒绝。"
+          ],
+          "evidence": ["登录/限流/会话过期响应与 Set-Cookie 属性（脱敏）", "未初始化/初始化/重置命令输出", "跨站请求与匿名访问状态码", "会话失效前后访问记录"]
+        },
+        {
+          "id": "10-B",
+          "name": "反向代理缓存、日志、基址、令牌隔离与改密不影响订阅",
+          "input": "通过 HTTPS 反向代理访问；检查缓存头、访问日志与响应体；用订阅令牌访问管理接口和另一资源；后台退出/过期/改密后刷新有效订阅。",
+          "expected": [
+            "敏感配置与令牌响应禁止缓存；日志不泄露完整令牌、密码和订阅链接。",
+            "生成地址使用部署者指定的可信 HTTPS 基址。",
+            "每个客户端/上限、完整配置与专属节点订阅、小火箭单节点使用独立可撤销令牌；订阅令牌不能访问管理接口或跨资源使用。",
+            "后台退出、会话过期与改密不影响定时检测和有效订阅刷新。"
+          ],
+          "evidence": ["响应头 Cache-Control 等与代理缓存命中记录", "脱敏日志检查", "跨资源/管理接口访问 401/403 记录", "改密前后订阅内容对比"]
+        },
+        {
+          "id": "10-C",
+          "name": "快捷地址复用、同名不同编号、提交超时重试与撤销后迟到重试",
+          "input": "同一客户端上限 1 复制 → 改 5 复制 → 改回 1 复制；创建同名同模板两份配置；模拟创建响应丢失后重试；撤销后重放迟到创建/复制请求。",
+          "expected": [
+            "Clash Provider 与 QX Server Remote 按客户端+上限复用：1→5→1 再次得到最初地址；两个客户端与不同上限互相独立。",
+            "同名配置各有不同短编号与独立标识，不覆盖旧记录。",
+            "提交超时后用同一操作标识重试仍只生成一份；撤销后迟到重试不会重建链接，也不恢复已撤销地址。"
+          ],
+          "evidence": ["各步返回地址短编号映射", "同名配置列表与短编号", "幂等请求日志与记录数", "撤销后迟到请求响应"]
+        },
+        {
+          "id": "10-D",
+          "name": "第 3 名小火箭链接：上限 5→1 后在管理链接复制、取消、确认撤销",
+          "input": "sketch-round 上限 5 时 JP 第 3 名为 东京 03（203.0.113.9，58ms），先签发其小火箭链接；首页上限从 5 调到 1；打开「全部优选订阅→管理链接→小火箭」。",
+          "expected": [
+            "管理链接按已签发且仍有效记录展示，与首页当前上限无关；详情显示来源、节点名和短编号。",
+            "复制得到原地址；取消不改变任何地址；确认撤销后原地址立即失效（401/404）。",
+            "其他地址与首页上限不变；把首页上限改回 5 也不复活旧地址；该节点想再分发需重新生成。",
+            "仅因上限隐藏但仍有资格的第 3 名，在未撤销前原链接保持有效。"
+          ],
+          "evidence": ["管理链接列表与详情截图（短编号脱敏）", "复制/取消/确认撤销前后各地址响应", "首页上限与配置订阅未变记录", "改回 5 后旧链接仍失效"]
+        },
+        {
+          "id": "10-E",
+          "name": "停用、换链、删除前的影响范围与确认后撤销",
+          "input": "对已签发小火箭链接的来源执行停用、重新启用、换链、删除（取消与确认）。",
+          "expected": [
+            "停用/换链/删除前提示影响范围、受影响已发单节点数量及重新生成要求。",
+            "停用保留缓存但不分发；重新启用先复测通过再分发。",
+            "确认停用/换链/删除后受影响单节点链接失效，其他来源/配置地址不受影响；取消保持原状。"
+          ],
+          "evidence": ["三类操作确认弹窗文案与受影响数量", "确认前后受影响单节点链接响应", "缓存与重新启用复测记录", "取消操作对照"]
+        }
+      ],
+      "evidence_requirements": [
+        "记录系统时间、会话 Cookie 属性、反向代理配置与 HTTPS 基址（脱敏）。",
+        "所有令牌和链接在记录中使用短编号或哈希，不记录完整令牌。"
+      ],
+      "existing_experiments_reference_only": [
+        "multi-sub 报告仅覆盖客户端缓存行为，未覆盖管理权限与链接生命周期；本组全部待测。"
+      ]
+    },
+    {
+      "id": "11",
+      "title": "登录与模板流程",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["offline_fixture", "mock_service"],
+        "description": "隔离实例 + 浏览器 + 模板离线样例 + 网络/存储故障注入；无需真实线路与设备。",
+        "components": ["隔离实例（未初始化/已初始化）", "浏览器", "fixtures/templates/*", "mock 故障注入", "键盘操作自动化"]
+      },
+      "inputs": [
+        "templates/clash/single-provider.yaml、multi-provider.yaml、fidelity-bom-crlf.yaml、reject-*.yaml",
+        "templates/qx/single-remote.conf、multi-remote-same-domain.conf、fidelity-bom-crlf.conf",
+        "datasets/boundary-inputs.json（名称/密码/链接/键盘边界）",
+        "mock/scenarios.json#fault_injection_controls"
+      ],
+      "cases": [
+        {
+          "id": "11-A",
+          "name": "未初始化、密码显隐、限流、过期重登",
+          "input": "首次部署未初始化；登录页切换密码显示/隐藏；连续失败；会话过期后访问管理页面。",
+          "expected": [
+            "未初始化时管理功能不开放，提示通过宿主机命令设置密码；无默认密码。",
+            "密码显隐切换正确更新输入类型、aria-pressed 与图标，不泄露到日志。",
+            "连续失败触发限流；会话过期后回到登录页，重新登录后继续操作。"
+          ],
+          "evidence": ["各状态截图与字段属性", "限流响应/倒计时记录", "会话过期后重定向与重登日志"]
+        },
+        {
+          "id": "11-B",
+          "name": "切换客户端、选择替换项、返回重开、改文件、边界输入、复制重试、同名确认与撤销",
+          "input": "按 boundary-inputs.json 与模板样例执行完整新建流程：切换 Clash/QX、选择目标、关闭重开、更换模板文件、单字符/空白/60/61 字符名称、复制失败重试、同名同上限确认与撤销、检查备用源提示、键盘确认/取消。",
+          "expected": [
+            "切换客户端与更换文件后替换项列表和预览同步更新；返回/关闭不保存草稿，重新打开恢复默认带入。",
+            "名称去首尾空格后非空；单字符可保存；仅空白拒绝并提示；60/61 字符边界行为与实现文档一致且不截断出损坏数据。",
+            "复制失败可重试且不生成新地址；同名同上限创建前需要确认，撤销后不产生新记录。",
+            "界面显示备用源提示；键盘确认和取消仅影响当前选中项，不误改其他项。"
+          ],
+          "evidence": ["每步界面截图与表单值", "提交记录数/链接短编号变化", "键盘事件与焦点轨迹", "备用源提示文案截图"]
+        }
+      ],
+      "evidence_requirements": [
+        "记录输入法/键盘操作方式与浏览器版本；同一流程重复两次验证结果一致。",
+        "复制与保存分别记录反馈，不把复制失败当作保存失败。"
+      ],
+      "existing_experiments_reference_only": [
+        "既有实验未覆盖产品登录与模板交互流程；本组全部待测。"
+      ]
+    },
+    {
+      "id": "12",
+      "title": "设备可用性与缓存",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["offline_fixture", "mock_service", "real_line", "device"],
+        "description": "隔离实例（HTTPS 可达）与 mock 来源提供两轮排名；真实客户端设备导入 Clash/QX/Shadowrocket 并核对服务端响应与本地缓存；QX 必须真机 iOS，不能只用文件验证替代。",
+        "components": ["隔离实例（部署者可信 HTTPS 基址）", "mock 来源与两轮排名（sketch-round 与 round2）", "Clash/ClashX Meta 客户端环境", "Quantumult X iOS 真机", "Shadowrocket iOS 真机", "同时间段实例侧 API/日志"]
+      },
+      "inputs": [
+        "datasets/sketch-round.json 与 datasets/sketch-round.round2.json（两轮前两名互换）",
+        "sources/subscriptions/sketch-main-132.yaml、sketch-backup-76.yaml、sketch-travel-38.yaml",
+        "templates/clash/path-explicit.yaml、path-omitted.yaml、fidelity-bom-crlf.yaml、fidelity-bom-crlf.conf",
+        "templates/qx/multi-remote-same-domain.conf、fidelity-bom-crlf.conf",
+        "datasets/ranking-8c7e.json（小火箭隐藏与失去资格对照）",
+        "mock/scenarios.json#source_routes、page_routes"
+      ],
+      "cases": [
+        {
+          "id": "12-A",
+          "name": "同一时段实例与设备对照；Clash/QX 导入上限 1 和 5，首页设 10；两轮排名互换核对整份下载与内嵌刷新",
+          "input": "实例加载 sketch-round 第一轮与第二轮；分别用 Clash 和 QX 导入每地区 1 与 5 的完整配置；首页设为 10；核对整份配置下载与内嵌节点订阅刷新。",
+          "expected": [
+            "服务端两份完整配置各自引用独立专属节点 URL；节点数分别符合上限 1（每地区前 1）与上限 5（每地区前 5），首页设为 10 不影响二者。",
+            "第一轮上限 1 选中：JP 东京 01、SG 狮城 01、US 西雅图 01、DE 法兰克福 01；第二轮前两名互换后上限 1 选中 JP 大阪 02、SG 狮城 02、US 圣何塞 02、DE 柏林 02。",
+            "两轮刷新后整份下载与内嵌节点刷新均反映当轮排名；记录设备可见节点名称、数量、时间与客户端版本。",
+            "同一时段实例侧与设备侧出口/延迟可能不同，只作对照记录。"
+          ],
+          "evidence": ["服务端两份完整配置与专属节点 URL 响应快照", "设备导入与两轮刷新截图（含客户端版本/系统版本/时间）", "实例同一时段日志与响应", "整份下载与内嵌刷新分别记录"]
+        },
+        {
+          "id": "12-B",
+          "name": "Clash 显式同 path 与省略 path；切换后离线、在线再刷新",
+          "input": "同一 Clash 模板分别用 path-explicit.yaml 与 path-omitted.yaml 生成两份配置（上限 1 与 5）；设备切换、离线重启、在线再刷新。",
+          "expected": [
+            "显式同 path：ProxyHub 按模板原样保留 path、不提示冲突；记录设备共享本地缓存时切换/重新拉取后的实际表现。",
+            "省略 path：不同专属 URL 使用独立缓存文件，记录切换与离线/在线刷新表现。",
+            "客户端是否自动清除或隔离本地文件不作为 ProxyHub 通过条件，单独记录设备现象。"
+          ],
+          "evidence": ["两份完整配置 path 字节对比", "设备离线/在线切换与刷新步骤截图与节点可见清单", "本地缓存文件状态（如可获取）", "客户端版本与时间"]
+        },
+        {
+          "id": "12-C",
+          "name": "空结果及删除一份后的服务端拒绝与客户端残留",
+          "input": "发布空结果（all_restricted profile）或删除其中一份配置；服务端返回空列表/失效；设备刷新并观察残留。",
+          "expected": [
+            "服务端明确返回空结果或拒绝失效地址（401/404），不返回其他配置节点。",
+            "记录客户端刷新后是否仍显示已导入旧节点；客户端残留不作为 ProxyHub 失败或通过条件，但必须如实记录。",
+            "删除一份仅该配置及其专属节点地址失效，另一份仍可更新。"
+          ],
+          "evidence": ["服务端空结果/失效响应", "设备刷新前后节点截图", "另一份配置仍正常刷新记录"]
+        },
+        {
+          "id": "12-D",
+          "name": "小火箭实测单链接、二维码、只因上限隐藏和实际失去资格",
+          "input": "Shadowrocket 真机导入单节点链接与二维码；构造仅因上限隐藏（上限 5→1 的第 3 名但未被撤销/落选）与实际失去资格（明确受限或去重落选）。",
+          "expected": [
+            "单节点链接与二维码均可导入并记录可见节点与时间。",
+            "只因上限隐藏的第 3 名链接仍有效，不自动失效。",
+            "实际失去资格的节点旧链接永久失效；二维码导入的是当时配置，无法远程撤回已保存副本，需如实记录。",
+            "记录 iOS 与 Shadowrocket 版本、可见节点、时间。"
+          ],
+          "evidence": ["真机导入单链接/二维码截图", "隐藏节点链接仍返回条目", "失去资格旧链接失效响应与真机本地残留记录", "版本与时间"]
+        },
+        {
+          "id": "12-E",
+          "name": "QX 文件验证不能替代客户端实测；服务端分别核对两份完整配置及专属节点 URL",
+          "input": "本地 QX 模板文件校验 + Quantumult X iOS 真机导入上限 1 与 5 配置，核对 cache/刷新/切换/空结果/删除后表现。",
+          "expected": [
+            "服务端两份完整配置逐字差异只在所选 server_remote URL，专属节点 URL 独立。",
+            "QX 真机记录导入、切换、缓存、刷新、空结果与删除后的实际表现；未安装/无设备时明确标为 blocked 或待测，不得以文件验证代替。"
+          ],
+          "evidence": ["服务端配置 diff 与专属 URL 响应", "QX 真机截图与版本/iOS 版本", "共享本地缓存时的切换与重新拉取记录", "未完成项与阻断原因"]
+        }
+      ],
+      "evidence_requirements": [
+        "必须记录设备型号、iOS/macOS 版本、客户端名称与版本、测试时间（UTC+8）。",
+        "设备可见节点清单与服务端同一时刻响应分别存档；不要把设备缓存残留误记为服务端缺陷。",
+        "QX 与 Shadowrocket 需要真实 iOS 设备；无设备时在记录中保留待测/阻断状态。"
+      ],
+      "existing_experiments_reference_only": [
+        "multi-sub 报告仅使用 Mihomo 隔离核心与文件验证，明确未操作 ClashX Meta GUI、未实测 Quantumult X 真机；不能作为本组通过依据。"
+      ]
+    },
+    {
+      "id": "13",
+      "title": "资源退化",
+      "status": "pending",
+      "verification_environment": {
+        "classification": ["offline_fixture", "mock_service", "real_line"],
+        "description": "性能测试脚手架 + 规模生成器（2,000/10,000）+ mock 慢源/超限/坏压缩 + 单容器多架构构建与资源限制；真实线路仅用于可选对照。需要 arm64 与 amd64 两种运行环境。",
+        "components": ["arm64 与 amd64 主机/构建环境", "精简单容器构建", "规模生成器 build_fixtures.py --scale-out", "mock 慢源/超限/异常压缩", "内存/耗时/浏览器监控"],
+        "metrics_to_record": ["整轮耗时", "内存峰值", "失败率", "排队与撤销延迟", "当前轮截止时间"]
+      },
+      "inputs": [
+        "datasets/source-200.json（200 条基线）",
+        "datasets/scale-13.json（2,000 候选、10,000 行渲染、早到通过与中断、慢源/超限/异常压缩/并发读取、容器与并发矩阵）",
+        "tools/build_fixtures.py --scale-out <DIR>（仓库根运行：uv run fixtures/tools/build_fixtures.py --scale-out <DIR>；生成 scale-2000.yaml、scale-2000.dataset.json、scale-10000.rows.json）",
+        "sources/responses/bad-gzip.bin",
+        "mock/scenarios.json#source_routes（slow-source、oversize、bad-gzip、timeout-no-response）"
+      ],
+      "cases": [
+        {
+          "id": "13-A",
+          "name": "200 与 2,000 候选、慢源、超限、异常压缩、并发读取与 10,000 行渲染",
+          "input": "分别导入 200 条与生成的 2,000 条候选；注入慢源、超限清单、bad-gzip 异常压缩、并发读取（多客户端同时读取发布结果/订阅）；另用 scale-10000.rows.json 渲染页面。",
+          "expected": [
+            "2,000 条基线：checked 2000、accessible 1400、restricted 400、unknown 200、ranked 1200，上限 5/10 分别入选 20/40（见 scale-13 预期）。",
+            "超限清单整源拒收，旧缓存不丢；异常压缩整源拒收，旧缓存不丢；慢源失败保留缓存。",
+            "当前轮有截止时间；未测归未知；请求不中断；撤销链接在界面与订阅响应中立即可见。",
+            "10,000 行合成数据可渲染，页面不崩溃；记录渲染耗时与内存。",
+            "并发读取不阻塞检测、不返回半成品。"
+          ],
+          "evidence": ["每档耗时/内存/失败率/截止时间记录", "超限/坏压缩/慢源响应与缓存哈希", "并发读取结果一致性校验", "10,000 行渲染截图与性能数据"]
+        },
+        {
+          "id": "13-B",
+          "name": "2,000 候选仅一条早到通过：整轮正常 vs 整轮中断",
+          "input": "构造 2,000 候选仅 scale-early-1 早到通过，其余单项超时但整轮正常结束；另一轮在早到通过后触发整轮截止/取消/内核异常中断，并包含明确落选项与旧版结果。",
+          "expected": [
+            "整轮正常结束：按全量规则发布该条通过节点；其余 1,999 条归未知/未测；未测归未知。",
+            "整轮截止、取消或内核异常中断：不发布这一条早到通过项；保留仍有资格的旧版与原发布时间；撤下明确落选项。",
+            "检查重启与迟到回包：迟到响应不得写回当前轮，不污染保留的旧版。"
+          ],
+          "evidence": ["两轮任务范围、截止与结束状态日志", "发布结果与旧版/发布时间对比", "重启后状态与迟到响应处理日志", "明确落选项撤下记录"]
+        },
+        {
+          "id": "13-C",
+          "name": "单容器多架构构建与并发/订阅数矩阵",
+          "input": "在 arm64 与 amd64 构建并启动精简单容器，设置内存限制并验证浏览器可用；以轻量探测并发 12、浏览器并发 2 为基线，对照浏览器并发 1、4 与单页 30 秒超时；比较 1、10、100 份订阅下的整轮耗时、内存峰值与失败率。",
+          "expected": [
+            "两种架构均能构建启动，浏览器检测可用；记录镜像大小、启动耗时、内存限制下行为。",
+            "记录各并发档位耗时/内存/失败率；单页 30 秒超时归暂时无法确认。",
+            "1、10、100 份订阅下检测次数不随订阅数线性增加；区分不同候选数与同一节点重复请求数。",
+            "以实测结果确定默认并发与超时参数；用户界面不暴露引擎/并发设置。"
+          ],
+          "evidence": ["arm64/amd64 镜像构建与启动日志", "并发档位与订阅数矩阵原始数据", "内存峰值采集方法与环境", "检测请求数与候选数/重复请求数拆分"]
+        }
+      ],
+      "evidence_requirements": [
+        "性能数据必须注明硬件（CPU/内存/架构）、容器运行时、内核版本、镜像摘要与采样周期。",
+        "资源上限值以实测后确定的配置为准，并在记录中写明版本；既有 ARM 报告仅作参考。"
+      ],
+      "existing_experiments_reference_only": [
+        "arm-real-nodes/browser-report.md 的并发 1/2/4 数据（23.80/11.94/6.56s，峰值约 0.54/1.00/1.67 GiB）使用旧的两容器结构且单档一轮，仅作参考；精简单容器构建、长期负载与超时对照仍待验收。"
+      ]
+    }
+  ]
+}

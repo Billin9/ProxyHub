@@ -1,0 +1,796 @@
+# ProxyHub 脱敏来源订阅：草图示例来源：常用线路（132 条）
+# 来源名称：常用线路；链接：https://main.example.com/sub?token=fixture-sketch-main
+# 候选数：132；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: 东京 01
+  type: ss
+  server: edge-main-jp-rank-01.proxyhub-fixture.invalid
+  port: 22000
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-01-not-real
+- name: 大阪 02
+  type: ss
+  server: edge-main-jp-rank-02.proxyhub-fixture.invalid
+  port: 22001
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-02-not-real
+- name: 东京 03
+  type: ss
+  server: edge-main-jp-rank-03.proxyhub-fixture.invalid
+  port: 22002
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-03-not-real
+- name: 东京 04
+  type: ss
+  server: edge-main-jp-rank-04.proxyhub-fixture.invalid
+  port: 22003
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-04-not-real
+- name: 大阪 05
+  type: ss
+  server: edge-main-jp-rank-05.proxyhub-fixture.invalid
+  port: 22004
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-05-not-real
+- name: 大阪 06
+  type: ss
+  server: edge-main-jp-rank-06.proxyhub-fixture.invalid
+  port: 22005
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-06-not-real
+- name: 东京 07
+  type: ss
+  server: edge-main-jp-rank-07.proxyhub-fixture.invalid
+  port: 22006
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-07-not-real
+- name: 大阪 08
+  type: ss
+  server: edge-main-jp-rank-08.proxyhub-fixture.invalid
+  port: 22007
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-08-not-real
+- name: 东京 09
+  type: ss
+  server: edge-main-jp-rank-09.proxyhub-fixture.invalid
+  port: 22008
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-09-not-real
+- name: 大阪 10
+  type: ss
+  server: edge-main-jp-rank-10.proxyhub-fixture.invalid
+  port: 22009
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-10-not-real
+- name: 东京 11
+  type: ss
+  server: edge-main-jp-rank-11.proxyhub-fixture.invalid
+  port: 22010
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-11-not-real
+- name: 大阪 12
+  type: ss
+  server: edge-main-jp-rank-12.proxyhub-fixture.invalid
+  port: 22011
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-12-not-real
+- name: 东京 13
+  type: ss
+  server: edge-main-jp-rank-13.proxyhub-fixture.invalid
+  port: 22012
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-13-not-real
+- name: 大阪 14
+  type: ss
+  server: edge-main-jp-rank-14.proxyhub-fixture.invalid
+  port: 22013
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-14-not-real
+- name: 东京 15
+  type: ss
+  server: edge-main-jp-rank-15.proxyhub-fixture.invalid
+  port: 22014
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-15-not-real
+- name: 大阪 16
+  type: ss
+  server: edge-main-jp-rank-16.proxyhub-fixture.invalid
+  port: 22015
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-16-not-real
+- name: 东京 17
+  type: ss
+  server: edge-main-jp-rank-17.proxyhub-fixture.invalid
+  port: 22016
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-17-not-real
+- name: 大阪 18
+  type: ss
+  server: edge-main-jp-rank-18.proxyhub-fixture.invalid
+  port: 22017
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-18-not-real
+- name: 东京 19
+  type: ss
+  server: edge-main-jp-rank-19.proxyhub-fixture.invalid
+  port: 22018
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-19-not-real
+- name: 大阪 20
+  type: ss
+  server: edge-main-jp-rank-20.proxyhub-fixture.invalid
+  port: 22019
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-20-not-real
+- name: 东京 21
+  type: ss
+  server: edge-main-jp-rank-21.proxyhub-fixture.invalid
+  port: 22020
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-21-not-real
+- name: 大阪 22
+  type: ss
+  server: edge-main-jp-rank-22.proxyhub-fixture.invalid
+  port: 22021
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-22-not-real
+- name: 东京 23
+  type: ss
+  server: edge-main-jp-rank-23.proxyhub-fixture.invalid
+  port: 22022
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-23-not-real
+- name: 大阪 24
+  type: ss
+  server: edge-main-jp-rank-24.proxyhub-fixture.invalid
+  port: 22023
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-24-not-real
+- name: 东京 25
+  type: ss
+  server: edge-main-jp-rank-25.proxyhub-fixture.invalid
+  port: 22024
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-rank-25-not-real
+- name: 东京 01 备用01
+  type: ss
+  server: edge-main-jp-dup-01.proxyhub-fixture.invalid
+  port: 22025
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-dup-01-not-real
+- name: 大阪 02 备用02
+  type: ss
+  server: edge-main-jp-dup-02.proxyhub-fixture.invalid
+  port: 22026
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-dup-02-not-real
+- name: 东京 03 备用03
+  type: ss
+  server: edge-main-jp-dup-03.proxyhub-fixture.invalid
+  port: 22027
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-dup-03-not-real
+- name: 东京 04 备用04
+  type: ss
+  server: edge-main-jp-dup-04.proxyhub-fixture.invalid
+  port: 22028
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-dup-04-not-real
+- name: 大阪 05 备用05
+  type: ss
+  server: edge-main-jp-dup-05.proxyhub-fixture.invalid
+  port: 22029
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-dup-05-not-real
+- name: 大阪 06 备用06
+  type: ss
+  server: edge-main-jp-dup-06.proxyhub-fixture.invalid
+  port: 22030
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-dup-06-not-real
+- name: 东京 07 备用07
+  type: ss
+  server: edge-main-jp-dup-07.proxyhub-fixture.invalid
+  port: 22031
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-dup-07-not-real
+- name: 大阪 08 备用08
+  type: ss
+  server: edge-main-jp-dup-08.proxyhub-fixture.invalid
+  port: 22032
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-dup-08-not-real
+- name: 东京 09 备用09
+  type: ss
+  server: edge-main-jp-dup-09.proxyhub-fixture.invalid
+  port: 22033
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-dup-09-not-real
+- name: 大阪 10 备用10
+  type: ss
+  server: edge-main-jp-dup-10.proxyhub-fixture.invalid
+  port: 22034
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-dup-10-not-real
+- name: 东京 11 备用11
+  type: ss
+  server: edge-main-jp-dup-11.proxyhub-fixture.invalid
+  port: 22035
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-dup-11-not-real
+- name: 大阪 12 备用12
+  type: ss
+  server: edge-main-jp-dup-12.proxyhub-fixture.invalid
+  port: 22036
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-dup-12-not-real
+- name: 东京 受限 01
+  type: ss
+  server: edge-main-jp-restricted-01.proxyhub-fixture.invalid
+  port: 22037
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-restricted-01-not-real
+- name: 东京 受限 02
+  type: ss
+  server: edge-main-jp-restricted-02.proxyhub-fixture.invalid
+  port: 22038
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-restricted-02-not-real
+- name: 东京 受限 03
+  type: ss
+  server: edge-main-jp-restricted-03.proxyhub-fixture.invalid
+  port: 22039
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-restricted-03-not-real
+- name: 东京 受限 04
+  type: ss
+  server: edge-main-jp-restricted-04.proxyhub-fixture.invalid
+  port: 22040
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-restricted-04-not-real
+- name: 东京 受限 05
+  type: ss
+  server: edge-main-jp-restricted-05.proxyhub-fixture.invalid
+  port: 22041
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-restricted-05-not-real
+- name: 东京 受限 06
+  type: ss
+  server: edge-main-jp-restricted-06.proxyhub-fixture.invalid
+  port: 22042
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-restricted-06-not-real
+- name: 东京 受限 07
+  type: ss
+  server: edge-main-jp-restricted-07.proxyhub-fixture.invalid
+  port: 22043
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-restricted-07-not-real
+- name: 东京 受限 08
+  type: ss
+  server: edge-main-jp-restricted-08.proxyhub-fixture.invalid
+  port: 22044
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-restricted-08-not-real
+- name: 东京 受限 09
+  type: ss
+  server: edge-main-jp-restricted-09.proxyhub-fixture.invalid
+  port: 22045
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-restricted-09-not-real
+- name: 东京 无法确认 01
+  type: ss
+  server: edge-main-jp-unknown-01.proxyhub-fixture.invalid
+  port: 22046
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-unknown-01-not-real
+- name: 东京 无法确认 02
+  type: ss
+  server: edge-main-jp-unknown-02.proxyhub-fixture.invalid
+  port: 22047
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-unknown-02-not-real
+- name: 东京 无法确认 03
+  type: ss
+  server: edge-main-jp-unknown-03.proxyhub-fixture.invalid
+  port: 22048
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-unknown-03-not-real
+- name: 东京 无法确认 04
+  type: ss
+  server: edge-main-jp-unknown-04.proxyhub-fixture.invalid
+  port: 22049
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-unknown-04-not-real
+- name: 东京 出口变化 01
+  type: ss
+  server: edge-main-jp-changed-01.proxyhub-fixture.invalid
+  port: 22050
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-changed-01-not-real
+- name: 东京 出口变化 02
+  type: ss
+  server: edge-main-jp-changed-02.proxyhub-fixture.invalid
+  port: 22051
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-changed-02-not-real
+- name: 东京 延迟失败 01
+  type: ss
+  server: edge-main-jp-delay-failed-01.proxyhub-fixture.invalid
+  port: 22052
+  cipher: aes-128-gcm
+  password: fixture-ss-main-jp-delay-failed-01-not-real
+- name: 狮城 01
+  type: ss
+  server: edge-main-sg-rank-01.proxyhub-fixture.invalid
+  port: 22053
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-01-not-real
+- name: 狮城 02
+  type: ss
+  server: edge-main-sg-rank-02.proxyhub-fixture.invalid
+  port: 22054
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-02-not-real
+- name: 新加坡 03
+  type: ss
+  server: edge-main-sg-rank-03.proxyhub-fixture.invalid
+  port: 22055
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-03-not-real
+- name: 狮城 04
+  type: ss
+  server: edge-main-sg-rank-04.proxyhub-fixture.invalid
+  port: 22056
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-04-not-real
+- name: 新加坡 05
+  type: ss
+  server: edge-main-sg-rank-05.proxyhub-fixture.invalid
+  port: 22057
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-05-not-real
+- name: 狮城 06
+  type: ss
+  server: edge-main-sg-rank-06.proxyhub-fixture.invalid
+  port: 22058
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-06-not-real
+- name: 狮城 07
+  type: ss
+  server: edge-main-sg-rank-07.proxyhub-fixture.invalid
+  port: 22059
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-07-not-real
+- name: 狮城 08
+  type: ss
+  server: edge-main-sg-rank-08.proxyhub-fixture.invalid
+  port: 22060
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-08-not-real
+- name: 狮城 09
+  type: ss
+  server: edge-main-sg-rank-09.proxyhub-fixture.invalid
+  port: 22061
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-09-not-real
+- name: 狮城 10
+  type: ss
+  server: edge-main-sg-rank-10.proxyhub-fixture.invalid
+  port: 22062
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-10-not-real
+- name: 狮城 11
+  type: ss
+  server: edge-main-sg-rank-11.proxyhub-fixture.invalid
+  port: 22063
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-11-not-real
+- name: 狮城 12
+  type: ss
+  server: edge-main-sg-rank-12.proxyhub-fixture.invalid
+  port: 22064
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-12-not-real
+- name: 狮城 13
+  type: ss
+  server: edge-main-sg-rank-13.proxyhub-fixture.invalid
+  port: 22065
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-13-not-real
+- name: 狮城 14
+  type: ss
+  server: edge-main-sg-rank-14.proxyhub-fixture.invalid
+  port: 22066
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-14-not-real
+- name: 狮城 15
+  type: ss
+  server: edge-main-sg-rank-15.proxyhub-fixture.invalid
+  port: 22067
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-15-not-real
+- name: 狮城 16
+  type: ss
+  server: edge-main-sg-rank-16.proxyhub-fixture.invalid
+  port: 22068
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-16-not-real
+- name: 狮城 17
+  type: ss
+  server: edge-main-sg-rank-17.proxyhub-fixture.invalid
+  port: 22069
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-17-not-real
+- name: 狮城 18
+  type: ss
+  server: edge-main-sg-rank-18.proxyhub-fixture.invalid
+  port: 22070
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-18-not-real
+- name: 狮城 19
+  type: ss
+  server: edge-main-sg-rank-19.proxyhub-fixture.invalid
+  port: 22071
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-19-not-real
+- name: 狮城 20
+  type: ss
+  server: edge-main-sg-rank-20.proxyhub-fixture.invalid
+  port: 22072
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-20-not-real
+- name: 狮城 21
+  type: ss
+  server: edge-main-sg-rank-21.proxyhub-fixture.invalid
+  port: 22073
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-21-not-real
+- name: 狮城 22
+  type: ss
+  server: edge-main-sg-rank-22.proxyhub-fixture.invalid
+  port: 22074
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-22-not-real
+- name: 狮城 23
+  type: ss
+  server: edge-main-sg-rank-23.proxyhub-fixture.invalid
+  port: 22075
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-23-not-real
+- name: 狮城 24
+  type: ss
+  server: edge-main-sg-rank-24.proxyhub-fixture.invalid
+  port: 22076
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-24-not-real
+- name: 狮城 25
+  type: ss
+  server: edge-main-sg-rank-25.proxyhub-fixture.invalid
+  port: 22077
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-rank-25-not-real
+- name: 狮城 01 备用01
+  type: ss
+  server: edge-main-sg-dup-01.proxyhub-fixture.invalid
+  port: 22078
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-01-not-real
+- name: 狮城 02 备用02
+  type: ss
+  server: edge-main-sg-dup-02.proxyhub-fixture.invalid
+  port: 22079
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-02-not-real
+- name: 新加坡 03 备用03
+  type: ss
+  server: edge-main-sg-dup-03.proxyhub-fixture.invalid
+  port: 22080
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-03-not-real
+- name: 狮城 04 备用04
+  type: ss
+  server: edge-main-sg-dup-04.proxyhub-fixture.invalid
+  port: 22081
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-04-not-real
+- name: 新加坡 05 备用05
+  type: ss
+  server: edge-main-sg-dup-05.proxyhub-fixture.invalid
+  port: 22082
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-05-not-real
+- name: 狮城 06 备用06
+  type: ss
+  server: edge-main-sg-dup-06.proxyhub-fixture.invalid
+  port: 22083
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-06-not-real
+- name: 狮城 07 备用07
+  type: ss
+  server: edge-main-sg-dup-07.proxyhub-fixture.invalid
+  port: 22084
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-07-not-real
+- name: 狮城 08 备用08
+  type: ss
+  server: edge-main-sg-dup-08.proxyhub-fixture.invalid
+  port: 22085
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-08-not-real
+- name: 狮城 09 备用09
+  type: ss
+  server: edge-main-sg-dup-09.proxyhub-fixture.invalid
+  port: 22086
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-09-not-real
+- name: 狮城 10 备用10
+  type: ss
+  server: edge-main-sg-dup-10.proxyhub-fixture.invalid
+  port: 22087
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-10-not-real
+- name: 狮城 11 备用11
+  type: ss
+  server: edge-main-sg-dup-11.proxyhub-fixture.invalid
+  port: 22088
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-11-not-real
+- name: 狮城 12 备用12
+  type: ss
+  server: edge-main-sg-dup-12.proxyhub-fixture.invalid
+  port: 22089
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-12-not-real
+- name: 狮城 13 备用13
+  type: ss
+  server: edge-main-sg-dup-13.proxyhub-fixture.invalid
+  port: 22090
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-13-not-real
+- name: 狮城 14 备用14
+  type: ss
+  server: edge-main-sg-dup-14.proxyhub-fixture.invalid
+  port: 22091
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-14-not-real
+- name: 狮城 15 备用15
+  type: ss
+  server: edge-main-sg-dup-15.proxyhub-fixture.invalid
+  port: 22092
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-15-not-real
+- name: 狮城 16 备用16
+  type: ss
+  server: edge-main-sg-dup-16.proxyhub-fixture.invalid
+  port: 22093
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-16-not-real
+- name: 狮城 17 备用17
+  type: ss
+  server: edge-main-sg-dup-17.proxyhub-fixture.invalid
+  port: 22094
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-17-not-real
+- name: 狮城 18 备用18
+  type: ss
+  server: edge-main-sg-dup-18.proxyhub-fixture.invalid
+  port: 22095
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-18-not-real
+- name: 狮城 19 备用19
+  type: ss
+  server: edge-main-sg-dup-19.proxyhub-fixture.invalid
+  port: 22096
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-19-not-real
+- name: 狮城 20 备用20
+  type: ss
+  server: edge-main-sg-dup-20.proxyhub-fixture.invalid
+  port: 22097
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-20-not-real
+- name: 狮城 21 备用21
+  type: ss
+  server: edge-main-sg-dup-21.proxyhub-fixture.invalid
+  port: 22098
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-21-not-real
+- name: 狮城 22 备用22
+  type: ss
+  server: edge-main-sg-dup-22.proxyhub-fixture.invalid
+  port: 22099
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-22-not-real
+- name: 狮城 23 备用23
+  type: ss
+  server: edge-main-sg-dup-23.proxyhub-fixture.invalid
+  port: 22100
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-23-not-real
+- name: 狮城 24 备用24
+  type: ss
+  server: edge-main-sg-dup-24.proxyhub-fixture.invalid
+  port: 22101
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-24-not-real
+- name: 狮城 25 备用25
+  type: ss
+  server: edge-main-sg-dup-25.proxyhub-fixture.invalid
+  port: 22102
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-25-not-real
+- name: 狮城 01 备用26
+  type: ss
+  server: edge-main-sg-dup-26.proxyhub-fixture.invalid
+  port: 22103
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-26-not-real
+- name: 狮城 02 备用27
+  type: ss
+  server: edge-main-sg-dup-27.proxyhub-fixture.invalid
+  port: 22104
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-27-not-real
+- name: 新加坡 03 备用28
+  type: ss
+  server: edge-main-sg-dup-28.proxyhub-fixture.invalid
+  port: 22105
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-28-not-real
+- name: 狮城 04 备用29
+  type: ss
+  server: edge-main-sg-dup-29.proxyhub-fixture.invalid
+  port: 22106
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-29-not-real
+- name: 新加坡 05 备用30
+  type: ss
+  server: edge-main-sg-dup-30.proxyhub-fixture.invalid
+  port: 22107
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-dup-30-not-real
+- name: 狮城 受限 01
+  type: ss
+  server: edge-main-sg-restricted-01.proxyhub-fixture.invalid
+  port: 22108
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-restricted-01-not-real
+- name: 狮城 受限 02
+  type: ss
+  server: edge-main-sg-restricted-02.proxyhub-fixture.invalid
+  port: 22109
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-restricted-02-not-real
+- name: 狮城 受限 03
+  type: ss
+  server: edge-main-sg-restricted-03.proxyhub-fixture.invalid
+  port: 22110
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-restricted-03-not-real
+- name: 狮城 受限 04
+  type: ss
+  server: edge-main-sg-restricted-04.proxyhub-fixture.invalid
+  port: 22111
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-restricted-04-not-real
+- name: 狮城 受限 05
+  type: ss
+  server: edge-main-sg-restricted-05.proxyhub-fixture.invalid
+  port: 22112
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-restricted-05-not-real
+- name: 狮城 受限 06
+  type: ss
+  server: edge-main-sg-restricted-06.proxyhub-fixture.invalid
+  port: 22113
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-restricted-06-not-real
+- name: 狮城 受限 07
+  type: ss
+  server: edge-main-sg-restricted-07.proxyhub-fixture.invalid
+  port: 22114
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-restricted-07-not-real
+- name: 狮城 受限 08
+  type: ss
+  server: edge-main-sg-restricted-08.proxyhub-fixture.invalid
+  port: 22115
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-restricted-08-not-real
+- name: 狮城 受限 09
+  type: ss
+  server: edge-main-sg-restricted-09.proxyhub-fixture.invalid
+  port: 22116
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-restricted-09-not-real
+- name: 狮城 受限 10
+  type: ss
+  server: edge-main-sg-restricted-10.proxyhub-fixture.invalid
+  port: 22117
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-restricted-10-not-real
+- name: 狮城 受限 11
+  type: ss
+  server: edge-main-sg-restricted-11.proxyhub-fixture.invalid
+  port: 22118
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-restricted-11-not-real
+- name: 狮城 受限 12
+  type: ss
+  server: edge-main-sg-restricted-12.proxyhub-fixture.invalid
+  port: 22119
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-restricted-12-not-real
+- name: 狮城 无法确认 01
+  type: ss
+  server: edge-main-sg-unknown-01.proxyhub-fixture.invalid
+  port: 22120
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-unknown-01-not-real
+- name: 狮城 无法确认 02
+  type: ss
+  server: edge-main-sg-unknown-02.proxyhub-fixture.invalid
+  port: 22121
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-unknown-02-not-real
+- name: 狮城 无法确认 03
+  type: ss
+  server: edge-main-sg-unknown-03.proxyhub-fixture.invalid
+  port: 22122
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-unknown-03-not-real
+- name: 狮城 无法确认 04
+  type: ss
+  server: edge-main-sg-unknown-04.proxyhub-fixture.invalid
+  port: 22123
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-unknown-04-not-real
+- name: 狮城 无法确认 05
+  type: ss
+  server: edge-main-sg-unknown-05.proxyhub-fixture.invalid
+  port: 22124
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-unknown-05-not-real
+- name: 狮城 无法确认 06
+  type: ss
+  server: edge-main-sg-unknown-06.proxyhub-fixture.invalid
+  port: 22125
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-unknown-06-not-real
+- name: 狮城 无法确认 07
+  type: ss
+  server: edge-main-sg-unknown-07.proxyhub-fixture.invalid
+  port: 22126
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-unknown-07-not-real
+- name: 狮城 无法确认 08
+  type: ss
+  server: edge-main-sg-unknown-08.proxyhub-fixture.invalid
+  port: 22127
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-unknown-08-not-real
+- name: 狮城 无法确认 09
+  type: ss
+  server: edge-main-sg-unknown-09.proxyhub-fixture.invalid
+  port: 22128
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-unknown-09-not-real
+- name: 狮城 无法确认 10
+  type: ss
+  server: edge-main-sg-unknown-10.proxyhub-fixture.invalid
+  port: 22129
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-unknown-10-not-real
+- name: 狮城 出口变化 01
+  type: ss
+  server: edge-main-sg-changed-01.proxyhub-fixture.invalid
+  port: 22130
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-changed-01-not-real
+- name: 狮城 延迟失败 01
+  type: ss
+  server: edge-main-sg-delay-failed-01.proxyhub-fixture.invalid
+  port: 22131
+  cipher: aes-128-gcm
+  password: fixture-ss-main-sg-delay-failed-01-not-real

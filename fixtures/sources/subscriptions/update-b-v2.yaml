@@ -1,0 +1,16 @@
+# ProxyHub 脱敏来源订阅：验收 04：多来源 B（单源更新后 v2）
+# 来源名称：多来源 B（单源更新后 v2）；链接：https://sources.proxyhub-fixture.invalid/sub/update-b-v2.yaml
+# 候选数：2；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: B 东京 02
+  type: ss
+  server: edge-b-jp-2.proxyhub-fixture.invalid
+  port: 24014
+  cipher: aes-128-gcm
+  password: fixture-ss-b-jp-2-not-real
+- name: B 西雅图 01
+  type: ss
+  server: edge-b-us-1.proxyhub-fixture.invalid
+  port: 24012
+  cipher: aes-128-gcm
+  password: fixture-ss-b-us-1-not-real

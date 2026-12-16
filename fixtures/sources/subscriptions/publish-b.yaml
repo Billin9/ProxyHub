@@ -1,0 +1,22 @@
+# ProxyHub 脱敏来源订阅：验收 05：发布一致性来源 B
+# 来源名称：发布 B；链接：https://b.example.com/sub?token=fixture-publish-b
+# 候选数：3；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: B 东京 01
+  type: ss
+  server: edge-b-jp-1.proxyhub-fixture.invalid
+  port: 25011
+  cipher: aes-128-gcm
+  password: fixture-ss-b-jp-1-not-real
+- name: B 西雅图 01
+  type: ss
+  server: edge-b-us-1.proxyhub-fixture.invalid
+  port: 25012
+  cipher: aes-128-gcm
+  password: fixture-ss-b-us-1-not-real
+- name: B 狮城 01
+  type: ss
+  server: edge-b-sg-1.proxyhub-fixture.invalid
+  port: 25013
+  cipher: aes-128-gcm
+  password: fixture-ss-b-sg-1-not-real

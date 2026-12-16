@@ -1,0 +1,893 @@
+{
+  "schema_version": 1,
+  "fixture_id": "08-sketch-round-round2",
+  "title": "草图示例第二轮：各地区前两名延迟互换（设备刷新与缓存对照）",
+  "acceptance_groups": [
+    "12"
+  ],
+  "base_fixture": "datasets/sketch-round.json",
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "changes": [
+    {
+      "node_id": "main-jp-rank-01",
+      "latency_ms": 53
+    },
+    {
+      "node_id": "main-jp-rank-02",
+      "latency_ms": 41
+    },
+    {
+      "node_id": "main-sg-rank-01",
+      "latency_ms": 65
+    },
+    {
+      "node_id": "main-sg-rank-02",
+      "latency_ms": 62
+    },
+    {
+      "node_id": "backup-us-rank-01",
+      "latency_ms": 149
+    },
+    {
+      "node_id": "backup-us-rank-02",
+      "latency_ms": 135
+    },
+    {
+      "node_id": "travel-de-rank-01",
+      "latency_ms": 186
+    },
+    {
+      "node_id": "travel-de-rank-02",
+      "latency_ms": 178
+    }
+  ],
+  "expected_round": {
+    "summary": {
+      "checked": 246,
+      "accessible": 154,
+      "restricted": 59,
+      "unknown": 33,
+      "not_probed": 0,
+      "accessible_breakdown": {
+        "exit_ip_unverified": 0,
+        "exit_ip_changed": 6,
+        "exit_geo_unknown": 1,
+        "delay_failed": 4,
+        "duplicate_exit": 85,
+        "ranked": 58
+      },
+      "ranked_exits": 58,
+      "region_count": 4,
+      "regions": {
+        "JP": {
+          "candidates": 53,
+          "accessible": 40,
+          "restricted": 9,
+          "unknown": 4,
+          "not_probed": 0,
+          "by_reason": {
+            "ranked": 25,
+            "duplicate_exit": 12,
+            "gemini_restricted": 9,
+            "gemini_unknown": 4,
+            "exit_ip_changed": 2,
+            "delay_failed": 1
+          },
+          "ranked": 25
+        },
+        "SG": {
+          "candidates": 79,
+          "accessible": 57,
+          "restricted": 12,
+          "unknown": 10,
+          "not_probed": 0,
+          "by_reason": {
+            "ranked": 25,
+            "duplicate_exit": 30,
+            "gemini_restricted": 12,
+            "gemini_unknown": 10,
+            "exit_ip_changed": 1,
+            "delay_failed": 1
+          },
+          "ranked": 25
+        },
+        "US": {
+          "candidates": 76,
+          "accessible": 39,
+          "restricted": 26,
+          "unknown": 11,
+          "not_probed": 0,
+          "by_reason": {
+            "ranked": 4,
+            "duplicate_exit": 32,
+            "gemini_restricted": 26,
+            "gemini_unknown": 11,
+            "exit_ip_changed": 2,
+            "delay_failed": 1
+          },
+          "ranked": 4
+        },
+        "DE": {
+          "candidates": 37,
+          "accessible": 17,
+          "restricted": 12,
+          "unknown": 8,
+          "not_probed": 0,
+          "by_reason": {
+            "ranked": 4,
+            "duplicate_exit": 11,
+            "gemini_restricted": 12,
+            "gemini_unknown": 8,
+            "exit_ip_changed": 1,
+            "delay_failed": 1
+          },
+          "ranked": 4
+        },
+        "UNKNOWN": {
+          "candidates": 1,
+          "accessible": 1,
+          "restricted": 0,
+          "unknown": 0,
+          "not_probed": 0,
+          "by_reason": {
+            "exit_geo_unknown": 1
+          },
+          "ranked": 0
+        }
+      },
+      "zero_pass_regions": {}
+    },
+    "ranking": {
+      "DE": [
+        {
+          "rank": 1,
+          "node_id": "travel-de-rank-02",
+          "source_id": "src-sketch-travel",
+          "name": "柏林 02",
+          "exit_ip": "198.51.100.68",
+          "latency_ms": 178,
+          "page_region": "DE"
+        },
+        {
+          "rank": 2,
+          "node_id": "travel-de-rank-01",
+          "source_id": "src-sketch-travel",
+          "name": "法兰克福 01",
+          "exit_ip": "192.0.2.19",
+          "latency_ms": 186,
+          "page_region": "DE"
+        },
+        {
+          "rank": 3,
+          "node_id": "travel-de-rank-03",
+          "source_id": "src-sketch-travel",
+          "name": "柏林 03",
+          "exit_ip": "203.0.113.4",
+          "latency_ms": 197,
+          "page_region": "DE"
+        },
+        {
+          "rank": 4,
+          "node_id": "travel-de-rank-04",
+          "source_id": "src-sketch-travel",
+          "name": "慕尼黑 04",
+          "exit_ip": "203.0.113.116",
+          "latency_ms": 215,
+          "page_region": "DE"
+        }
+      ],
+      "JP": [
+        {
+          "rank": 1,
+          "node_id": "main-jp-rank-02",
+          "source_id": "src-sketch-main",
+          "name": "大阪 02",
+          "exit_ip": "198.51.100.7",
+          "latency_ms": 41,
+          "page_region": "JP"
+        },
+        {
+          "rank": 2,
+          "node_id": "main-jp-rank-01",
+          "source_id": "src-sketch-main",
+          "name": "东京 01",
+          "exit_ip": "192.0.2.18",
+          "latency_ms": 53,
+          "page_region": "JP"
+        },
+        {
+          "rank": 3,
+          "node_id": "main-jp-rank-03",
+          "source_id": "src-sketch-main",
+          "name": "东京 03",
+          "exit_ip": "203.0.113.9",
+          "latency_ms": 58,
+          "page_region": "JP"
+        },
+        {
+          "rank": 4,
+          "node_id": "main-jp-rank-04",
+          "source_id": "src-sketch-main",
+          "name": "东京 04",
+          "exit_ip": "192.0.2.42",
+          "latency_ms": 64,
+          "page_region": "JP"
+        },
+        {
+          "rank": 5,
+          "node_id": "main-jp-rank-05",
+          "source_id": "src-sketch-main",
+          "name": "大阪 05",
+          "exit_ip": "203.0.113.16",
+          "latency_ms": 79,
+          "page_region": "JP"
+        },
+        {
+          "rank": 6,
+          "node_id": "main-jp-rank-06",
+          "source_id": "src-sketch-main",
+          "name": "大阪 06",
+          "exit_ip": "192.0.2.56",
+          "latency_ms": 83,
+          "page_region": "JP"
+        },
+        {
+          "rank": 7,
+          "node_id": "main-jp-rank-07",
+          "source_id": "src-sketch-main",
+          "name": "东京 07",
+          "exit_ip": "192.0.2.57",
+          "latency_ms": 86,
+          "page_region": "KR"
+        },
+        {
+          "rank": 8,
+          "node_id": "main-jp-rank-08",
+          "source_id": "src-sketch-main",
+          "name": "大阪 08",
+          "exit_ip": "192.0.2.58",
+          "latency_ms": 89,
+          "page_region": "JP"
+        },
+        {
+          "rank": 9,
+          "node_id": "main-jp-rank-09",
+          "source_id": "src-sketch-main",
+          "name": "东京 09",
+          "exit_ip": "192.0.2.59",
+          "latency_ms": 92,
+          "page_region": null
+        },
+        {
+          "rank": 10,
+          "node_id": "main-jp-rank-10",
+          "source_id": "src-sketch-main",
+          "name": "大阪 10",
+          "exit_ip": "192.0.2.60",
+          "latency_ms": 95,
+          "page_region": "JP"
+        },
+        {
+          "rank": 11,
+          "node_id": "main-jp-rank-11",
+          "source_id": "src-sketch-main",
+          "name": "东京 11",
+          "exit_ip": "192.0.2.61",
+          "latency_ms": 98,
+          "page_region": "JP"
+        },
+        {
+          "rank": 12,
+          "node_id": "main-jp-rank-12",
+          "source_id": "src-sketch-main",
+          "name": "大阪 12",
+          "exit_ip": "192.0.2.62",
+          "latency_ms": 101,
+          "page_region": "JP"
+        },
+        {
+          "rank": 13,
+          "node_id": "main-jp-rank-13",
+          "source_id": "src-sketch-main",
+          "name": "东京 13",
+          "exit_ip": "192.0.2.63",
+          "latency_ms": 104,
+          "page_region": "JP"
+        },
+        {
+          "rank": 14,
+          "node_id": "main-jp-rank-14",
+          "source_id": "src-sketch-main",
+          "name": "大阪 14",
+          "exit_ip": "192.0.2.64",
+          "latency_ms": 107,
+          "page_region": "KR"
+        },
+        {
+          "rank": 15,
+          "node_id": "main-jp-rank-15",
+          "source_id": "src-sketch-main",
+          "name": "东京 15",
+          "exit_ip": "192.0.2.65",
+          "latency_ms": 110,
+          "page_region": "JP"
+        },
+        {
+          "rank": 16,
+          "node_id": "main-jp-rank-16",
+          "source_id": "src-sketch-main",
+          "name": "大阪 16",
+          "exit_ip": "192.0.2.66",
+          "latency_ms": 113,
+          "page_region": "JP"
+        },
+        {
+          "rank": 17,
+          "node_id": "main-jp-rank-17",
+          "source_id": "src-sketch-main",
+          "name": "东京 17",
+          "exit_ip": "192.0.2.67",
+          "latency_ms": 116,
+          "page_region": "JP"
+        },
+        {
+          "rank": 18,
+          "node_id": "main-jp-rank-18",
+          "source_id": "src-sketch-main",
+          "name": "大阪 18",
+          "exit_ip": "192.0.2.68",
+          "latency_ms": 119,
+          "page_region": null
+        },
+        {
+          "rank": 19,
+          "node_id": "main-jp-rank-19",
+          "source_id": "src-sketch-main",
+          "name": "东京 19",
+          "exit_ip": "192.0.2.69",
+          "latency_ms": 122,
+          "page_region": "JP"
+        },
+        {
+          "rank": 20,
+          "node_id": "main-jp-rank-20",
+          "source_id": "src-sketch-main",
+          "name": "大阪 20",
+          "exit_ip": "192.0.2.70",
+          "latency_ms": 125,
+          "page_region": "JP"
+        },
+        {
+          "rank": 21,
+          "node_id": "main-jp-rank-21",
+          "source_id": "src-sketch-main",
+          "name": "东京 21",
+          "exit_ip": "192.0.2.71",
+          "latency_ms": 128,
+          "page_region": "KR"
+        },
+        {
+          "rank": 22,
+          "node_id": "main-jp-rank-22",
+          "source_id": "src-sketch-main",
+          "name": "大阪 22",
+          "exit_ip": "192.0.2.72",
+          "latency_ms": 131,
+          "page_region": "JP"
+        },
+        {
+          "rank": 23,
+          "node_id": "main-jp-rank-23",
+          "source_id": "src-sketch-main",
+          "name": "东京 23",
+          "exit_ip": "192.0.2.73",
+          "latency_ms": 134,
+          "page_region": "JP"
+        },
+        {
+          "rank": 24,
+          "node_id": "main-jp-rank-24",
+          "source_id": "src-sketch-main",
+          "name": "大阪 24",
+          "exit_ip": "192.0.2.74",
+          "latency_ms": 137,
+          "page_region": "JP"
+        },
+        {
+          "rank": 25,
+          "node_id": "main-jp-rank-25",
+          "source_id": "src-sketch-main",
+          "name": "东京 25",
+          "exit_ip": "192.0.2.75",
+          "latency_ms": 140,
+          "page_region": "JP"
+        }
+      ],
+      "SG": [
+        {
+          "rank": 1,
+          "node_id": "main-sg-rank-02",
+          "source_id": "src-sketch-main",
+          "name": "狮城 02",
+          "exit_ip": "192.0.2.21",
+          "latency_ms": 62,
+          "page_region": "SG"
+        },
+        {
+          "rank": 2,
+          "node_id": "main-sg-rank-01",
+          "source_id": "src-sketch-main",
+          "name": "狮城 01",
+          "exit_ip": "203.0.113.68",
+          "latency_ms": 65,
+          "page_region": "SG"
+        },
+        {
+          "rank": 3,
+          "node_id": "main-sg-rank-03",
+          "source_id": "src-sketch-main",
+          "name": "新加坡 03",
+          "exit_ip": "198.51.100.12",
+          "latency_ms": 72,
+          "page_region": "SG"
+        },
+        {
+          "rank": 4,
+          "node_id": "main-sg-rank-04",
+          "source_id": "src-sketch-main",
+          "name": "狮城 04",
+          "exit_ip": "203.0.113.22",
+          "latency_ms": 74,
+          "page_region": "SG"
+        },
+        {
+          "rank": 5,
+          "node_id": "main-sg-rank-05",
+          "source_id": "src-sketch-main",
+          "name": "新加坡 05",
+          "exit_ip": "192.0.2.134",
+          "latency_ms": 87,
+          "page_region": "SG"
+        },
+        {
+          "rank": 6,
+          "node_id": "main-sg-rank-06",
+          "source_id": "src-sketch-main",
+          "name": "狮城 06",
+          "exit_ip": "198.51.100.96",
+          "latency_ms": 92,
+          "page_region": "SG"
+        },
+        {
+          "rank": 7,
+          "node_id": "main-sg-rank-07",
+          "source_id": "src-sketch-main",
+          "name": "狮城 07",
+          "exit_ip": "198.51.100.97",
+          "latency_ms": 96,
+          "page_region": "KR"
+        },
+        {
+          "rank": 8,
+          "node_id": "main-sg-rank-08",
+          "source_id": "src-sketch-main",
+          "name": "狮城 08",
+          "exit_ip": "198.51.100.98",
+          "latency_ms": 100,
+          "page_region": "SG"
+        },
+        {
+          "rank": 9,
+          "node_id": "main-sg-rank-09",
+          "source_id": "src-sketch-main",
+          "name": "狮城 09",
+          "exit_ip": "198.51.100.99",
+          "latency_ms": 104,
+          "page_region": null
+        },
+        {
+          "rank": 10,
+          "node_id": "main-sg-rank-10",
+          "source_id": "src-sketch-main",
+          "name": "狮城 10",
+          "exit_ip": "198.51.100.100",
+          "latency_ms": 108,
+          "page_region": "SG"
+        },
+        {
+          "rank": 11,
+          "node_id": "main-sg-rank-11",
+          "source_id": "src-sketch-main",
+          "name": "狮城 11",
+          "exit_ip": "198.51.100.101",
+          "latency_ms": 112,
+          "page_region": "SG"
+        },
+        {
+          "rank": 12,
+          "node_id": "main-sg-rank-12",
+          "source_id": "src-sketch-main",
+          "name": "狮城 12",
+          "exit_ip": "198.51.100.102",
+          "latency_ms": 116,
+          "page_region": "SG"
+        },
+        {
+          "rank": 13,
+          "node_id": "main-sg-rank-13",
+          "source_id": "src-sketch-main",
+          "name": "狮城 13",
+          "exit_ip": "198.51.100.103",
+          "latency_ms": 120,
+          "page_region": "SG"
+        },
+        {
+          "rank": 14,
+          "node_id": "main-sg-rank-14",
+          "source_id": "src-sketch-main",
+          "name": "狮城 14",
+          "exit_ip": "198.51.100.104",
+          "latency_ms": 124,
+          "page_region": "KR"
+        },
+        {
+          "rank": 15,
+          "node_id": "main-sg-rank-15",
+          "source_id": "src-sketch-main",
+          "name": "狮城 15",
+          "exit_ip": "198.51.100.105",
+          "latency_ms": 128,
+          "page_region": "SG"
+        },
+        {
+          "rank": 16,
+          "node_id": "main-sg-rank-16",
+          "source_id": "src-sketch-main",
+          "name": "狮城 16",
+          "exit_ip": "198.51.100.106",
+          "latency_ms": 132,
+          "page_region": "SG"
+        },
+        {
+          "rank": 17,
+          "node_id": "main-sg-rank-17",
+          "source_id": "src-sketch-main",
+          "name": "狮城 17",
+          "exit_ip": "198.51.100.107",
+          "latency_ms": 136,
+          "page_region": "SG"
+        },
+        {
+          "rank": 18,
+          "node_id": "main-sg-rank-18",
+          "source_id": "src-sketch-main",
+          "name": "狮城 18",
+          "exit_ip": "198.51.100.108",
+          "latency_ms": 140,
+          "page_region": null
+        },
+        {
+          "rank": 19,
+          "node_id": "main-sg-rank-19",
+          "source_id": "src-sketch-main",
+          "name": "狮城 19",
+          "exit_ip": "198.51.100.109",
+          "latency_ms": 144,
+          "page_region": "SG"
+        },
+        {
+          "rank": 20,
+          "node_id": "main-sg-rank-20",
+          "source_id": "src-sketch-main",
+          "name": "狮城 20",
+          "exit_ip": "198.51.100.110",
+          "latency_ms": 148,
+          "page_region": "SG"
+        },
+        {
+          "rank": 21,
+          "node_id": "main-sg-rank-21",
+          "source_id": "src-sketch-main",
+          "name": "狮城 21",
+          "exit_ip": "198.51.100.111",
+          "latency_ms": 152,
+          "page_region": "KR"
+        },
+        {
+          "rank": 22,
+          "node_id": "main-sg-rank-22",
+          "source_id": "src-sketch-main",
+          "name": "狮城 22",
+          "exit_ip": "198.51.100.112",
+          "latency_ms": 156,
+          "page_region": "SG"
+        },
+        {
+          "rank": 23,
+          "node_id": "main-sg-rank-23",
+          "source_id": "src-sketch-main",
+          "name": "狮城 23",
+          "exit_ip": "198.51.100.113",
+          "latency_ms": 160,
+          "page_region": "SG"
+        },
+        {
+          "rank": 24,
+          "node_id": "main-sg-rank-24",
+          "source_id": "src-sketch-main",
+          "name": "狮城 24",
+          "exit_ip": "198.51.100.114",
+          "latency_ms": 164,
+          "page_region": "SG"
+        },
+        {
+          "rank": 25,
+          "node_id": "main-sg-rank-25",
+          "source_id": "src-sketch-main",
+          "name": "狮城 25",
+          "exit_ip": "198.51.100.115",
+          "latency_ms": 168,
+          "page_region": "SG"
+        }
+      ],
+      "US": [
+        {
+          "rank": 1,
+          "node_id": "backup-us-rank-02",
+          "source_id": "src-sketch-backup",
+          "name": "圣何塞 02",
+          "exit_ip": "203.0.113.59",
+          "latency_ms": 135,
+          "page_region": "US"
+        },
+        {
+          "rank": 2,
+          "node_id": "backup-us-rank-01",
+          "source_id": "src-sketch-backup",
+          "name": "西雅图 01",
+          "exit_ip": "198.51.100.6",
+          "latency_ms": 149,
+          "page_region": "US"
+        },
+        {
+          "rank": 3,
+          "node_id": "backup-us-rank-03",
+          "source_id": "src-sketch-backup",
+          "name": "洛杉矶 03",
+          "exit_ip": "192.0.2.97",
+          "latency_ms": 158,
+          "page_region": "US"
+        },
+        {
+          "rank": 4,
+          "node_id": "backup-us-rank-04",
+          "source_id": "src-sketch-backup",
+          "name": "达拉斯 04",
+          "exit_ip": "192.0.2.102",
+          "latency_ms": 191,
+          "page_region": "US"
+        }
+      ]
+    },
+    "at_limits": {
+      "1": {
+        "selected_count": 4,
+        "excess": 54,
+        "per_region": {
+          "DE": {
+            "selected": 1,
+            "excess": 3,
+            "node_ids": [
+              "travel-de-rank-02"
+            ]
+          },
+          "JP": {
+            "selected": 1,
+            "excess": 24,
+            "node_ids": [
+              "main-jp-rank-02"
+            ]
+          },
+          "SG": {
+            "selected": 1,
+            "excess": 24,
+            "node_ids": [
+              "main-sg-rank-02"
+            ]
+          },
+          "US": {
+            "selected": 1,
+            "excess": 3,
+            "node_ids": [
+              "backup-us-rank-02"
+            ]
+          }
+        },
+        "selected_node_ids": [
+          "travel-de-rank-02",
+          "main-jp-rank-02",
+          "main-sg-rank-02",
+          "backup-us-rank-02"
+        ]
+      },
+      "5": {
+        "selected_count": 18,
+        "excess": 40,
+        "per_region": {
+          "DE": {
+            "selected": 4,
+            "excess": 0,
+            "node_ids": [
+              "travel-de-rank-02",
+              "travel-de-rank-01",
+              "travel-de-rank-03",
+              "travel-de-rank-04"
+            ]
+          },
+          "JP": {
+            "selected": 5,
+            "excess": 20,
+            "node_ids": [
+              "main-jp-rank-02",
+              "main-jp-rank-01",
+              "main-jp-rank-03",
+              "main-jp-rank-04",
+              "main-jp-rank-05"
+            ]
+          },
+          "SG": {
+            "selected": 5,
+            "excess": 20,
+            "node_ids": [
+              "main-sg-rank-02",
+              "main-sg-rank-01",
+              "main-sg-rank-03",
+              "main-sg-rank-04",
+              "main-sg-rank-05"
+            ]
+          },
+          "US": {
+            "selected": 4,
+            "excess": 0,
+            "node_ids": [
+              "backup-us-rank-02",
+              "backup-us-rank-01",
+              "backup-us-rank-03",
+              "backup-us-rank-04"
+            ]
+          }
+        },
+        "selected_node_ids": [
+          "travel-de-rank-02",
+          "travel-de-rank-01",
+          "travel-de-rank-03",
+          "travel-de-rank-04",
+          "main-jp-rank-02",
+          "main-jp-rank-01",
+          "main-jp-rank-03",
+          "main-jp-rank-04",
+          "main-jp-rank-05",
+          "main-sg-rank-02",
+          "main-sg-rank-01",
+          "main-sg-rank-03",
+          "main-sg-rank-04",
+          "main-sg-rank-05",
+          "backup-us-rank-02",
+          "backup-us-rank-01",
+          "backup-us-rank-03",
+          "backup-us-rank-04"
+        ]
+      },
+      "10": {
+        "selected_count": 28,
+        "excess": 30,
+        "per_region": {
+          "DE": {
+            "selected": 4,
+            "excess": 0,
+            "node_ids": [
+              "travel-de-rank-02",
+              "travel-de-rank-01",
+              "travel-de-rank-03",
+              "travel-de-rank-04"
+            ]
+          },
+          "JP": {
+            "selected": 10,
+            "excess": 15,
+            "node_ids": [
+              "main-jp-rank-02",
+              "main-jp-rank-01",
+              "main-jp-rank-03",
+              "main-jp-rank-04",
+              "main-jp-rank-05",
+              "main-jp-rank-06",
+              "main-jp-rank-07",
+              "main-jp-rank-08",
+              "main-jp-rank-09",
+              "main-jp-rank-10"
+            ]
+          },
+          "SG": {
+            "selected": 10,
+            "excess": 15,
+            "node_ids": [
+              "main-sg-rank-02",
+              "main-sg-rank-01",
+              "main-sg-rank-03",
+              "main-sg-rank-04",
+              "main-sg-rank-05",
+              "main-sg-rank-06",
+              "main-sg-rank-07",
+              "main-sg-rank-08",
+              "main-sg-rank-09",
+              "main-sg-rank-10"
+            ]
+          },
+          "US": {
+            "selected": 4,
+            "excess": 0,
+            "node_ids": [
+              "backup-us-rank-02",
+              "backup-us-rank-01",
+              "backup-us-rank-03",
+              "backup-us-rank-04"
+            ]
+          }
+        },
+        "selected_node_ids": [
+          "travel-de-rank-02",
+          "travel-de-rank-01",
+          "travel-de-rank-03",
+          "travel-de-rank-04",
+          "main-jp-rank-02",
+          "main-jp-rank-01",
+          "main-jp-rank-03",
+          "main-jp-rank-04",
+          "main-jp-rank-05",
+          "main-jp-rank-06",
+          "main-jp-rank-07",
+          "main-jp-rank-08",
+          "main-jp-rank-09",
+          "main-jp-rank-10",
+          "main-sg-rank-02",
+          "main-sg-rank-01",
+          "main-sg-rank-03",
+          "main-sg-rank-04",
+          "main-sg-rank-05",
+          "main-sg-rank-06",
+          "main-sg-rank-07",
+          "main-sg-rank-08",
+          "main-sg-rank-09",
+          "main-sg-rank-10",
+          "backup-us-rank-02",
+          "backup-us-rank-01",
+          "backup-us-rank-03",
+          "backup-us-rank-04"
+        ]
+      }
+    }
+  },
+  "expected_selected_node_changes": {
+    "limit_1": {
+      "round1": [
+        "travel-de-rank-01",
+        "main-jp-rank-01",
+        "main-sg-rank-01",
+        "backup-us-rank-01"
+      ],
+      "round2": [
+        "travel-de-rank-02",
+        "main-jp-rank-02",
+        "main-sg-rank-02",
+        "backup-us-rank-02"
+      ]
+    },
+    "limit_5_set_same": {
+      "DE": true,
+      "JP": true,
+      "SG": true,
+      "US": true
+    }
+  }
+}

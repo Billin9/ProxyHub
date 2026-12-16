@@ -1,0 +1,537 @@
+{
+  "schema_version": 1,
+  "fixture_set": "proxyhub-v1-ph02",
+  "description": "ProxyHub 首版脱敏样例、结果对照表、验收记录模板与 13 组验收用例输入/预期/环境声明",
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "file_count": 83,
+  "files": [
+    {
+      "path": "README.md",
+      "kind": "readme",
+      "size_bytes": 10765,
+      "sha256": "8f702b28bf3039126d3329762aa6b20a6b8fbc3903f773aefb5e3d51f5c0fc4d"
+    },
+    {
+      "path": "acceptance/README.md",
+      "kind": "acceptance_doc",
+      "size_bytes": 1045,
+      "sha256": "29d24dc28bb5d8d926103f8a0fff6fb744865ee6cbb3f0e9e1aff00376403f85"
+    },
+    {
+      "path": "acceptance/cases.json",
+      "kind": "acceptance_doc",
+      "size_bytes": 78288,
+      "sha256": "71236c4c177ba2e0440dfb42f6752735899bc36bda61f22502499d681c2aca92"
+    },
+    {
+      "path": "acceptance/environments.md",
+      "kind": "acceptance_doc",
+      "size_bytes": 9885,
+      "sha256": "6546e8204af854ec498b98d4ec9cb171f9bdd0a0af2152e17413aca4aa23a5c1"
+    },
+    {
+      "path": "acceptance/record-template.md",
+      "kind": "acceptance_doc",
+      "size_bytes": 8272,
+      "sha256": "7deaf2d7b3c75fcb3bc3283d0ec1037e602d6cb01732895496d97b851f87cb77"
+    },
+    {
+      "path": "acceptance/results-table.md",
+      "kind": "acceptance_doc",
+      "size_bytes": 21952,
+      "sha256": "7cf2018d46c922d9147f05d08a5102a50d819208031da4321b3f384c3c802b28"
+    },
+    {
+      "path": "datasets/boundary-inputs.json",
+      "kind": "dataset",
+      "size_bytes": 2673,
+      "sha256": "c8d681c314ef73d15b29eeecefc8058e14acdeaa6f3c08e8915557c0777ba8b5"
+    },
+    {
+      "path": "datasets/gemini-verdict-matrix.json",
+      "kind": "dataset",
+      "size_bytes": 6556,
+      "sha256": "c3743d88d9428b6d3602d953f9d88f3c227de37f09efc16ec36c31ce04584a49"
+    },
+    {
+      "path": "datasets/long-ipv6.json",
+      "kind": "dataset",
+      "size_bytes": 9225,
+      "sha256": "529e657cecdd18dc2800eb49ddac4024df0f30bff26c49a8f02017676b30384e"
+    },
+    {
+      "path": "datasets/multi-source-update.json",
+      "kind": "dataset",
+      "size_bytes": 29213,
+      "sha256": "eafe3476c96703244079b5110b36bb03d1431d5abf0869bb3b343e1d5dd536b2"
+    },
+    {
+      "path": "datasets/probe-attribution.json",
+      "kind": "dataset",
+      "size_bytes": 3963,
+      "sha256": "9b8223ff6973911a3919fbea4896287168f3ffc72c3f3a7216355a0b7d7e478b"
+    },
+    {
+      "path": "datasets/protocol-compat.json",
+      "kind": "dataset",
+      "size_bytes": 2204,
+      "sha256": "a0faf429d8280bff93180494bcdbf07ca5799c5dc978ec70a4770aa62ce19412"
+    },
+    {
+      "path": "datasets/publish-consistency.json",
+      "kind": "dataset",
+      "size_bytes": 149113,
+      "sha256": "c76311ba4e98e058b18f02f9e5926ad7a9b90d6a61daf101d006e27eb31b20e1"
+    },
+    {
+      "path": "datasets/publish-dedupe-winner-aba.json",
+      "kind": "dataset",
+      "size_bytes": 8120,
+      "sha256": "825abecaa0ac817f433d1458bff1ff5c5714cea3abfa6b1eb0cd1ad7e4acad1c"
+    },
+    {
+      "path": "datasets/ranking-8c7e.json",
+      "kind": "dataset",
+      "size_bytes": 15095,
+      "sha256": "7e595a404bc6f7d5f96d7efdb40c5b560316b86a26222d738e1f694636f1ce56"
+    },
+    {
+      "path": "datasets/scale-13.json",
+      "kind": "dataset",
+      "size_bytes": 4133,
+      "sha256": "d7e39b745a2cc8200033456df9105f64d0dfe12c8b17db4b7278480c82dffd4f"
+    },
+    {
+      "path": "datasets/sketch-round.json",
+      "kind": "dataset",
+      "size_bytes": 282462,
+      "sha256": "3b7d0b14276c07d75dfb2e6724f6bf82417839b31079bf0148480a58eaeb80bc"
+    },
+    {
+      "path": "datasets/sketch-round.round2.json",
+      "kind": "dataset",
+      "size_bytes": 23804,
+      "sha256": "00ddbbdb818cff3c19316ed107a16db36e1e946679bc756d57010721dfd0060f"
+    },
+    {
+      "path": "datasets/source-200-v2.json",
+      "kind": "dataset",
+      "size_bytes": 236529,
+      "sha256": "d6099dabd6f97f99368c6392714eb69fe21d4e6af05f6246a312dfd4c4f7ce2d"
+    },
+    {
+      "path": "datasets/source-200.json",
+      "kind": "dataset",
+      "size_bytes": 269702,
+      "sha256": "388142566e0dac84339f8fbea1d79b5c9438cbd83aaff1dbde3c91d9bee97636"
+    },
+    {
+      "path": "datasets/tie-same-name.json",
+      "kind": "dataset",
+      "size_bytes": 6003,
+      "sha256": "0f93c9674ef75ee926f04b37473e1b7a82e1edf7dca1b66a832a3daf9d6e13ad"
+    },
+    {
+      "path": "datasets/ui-states.json",
+      "kind": "dataset",
+      "size_bytes": 3637,
+      "sha256": "598f001ba7d3ed5d02f0b588d47adc02c73d6f82292905faf8514ed271ed4306"
+    },
+    {
+      "path": "datasets/zero-pass-restricted-pair.json",
+      "kind": "dataset",
+      "size_bytes": 8286,
+      "sha256": "446420993b52afced3141794fd370b3cbe9083ba49557226b26a9beee659be5b"
+    },
+    {
+      "path": "mock/README.md",
+      "kind": "mock_spec",
+      "size_bytes": 2393,
+      "sha256": "a16167dbdd9c5fc64423a89e57ce6c1d48688af619b2e08ec13cea2f4f61d92f"
+    },
+    {
+      "path": "mock/scenarios.json",
+      "kind": "mock_spec",
+      "size_bytes": 9666,
+      "sha256": "935be1854300d15072e38c6247cf0598346ae0aeac6cdb3f6c9ae6554f343325"
+    },
+    {
+      "path": "pages/README.md",
+      "kind": "page_fixture",
+      "size_bytes": 5437,
+      "sha256": "3e98954a48075d4cb72db1f634e9b51f3ec1cf95aaa04e642876a8af4858eedf"
+    },
+    {
+      "path": "pages/accessible-flags-false.html",
+      "kind": "page_fixture",
+      "size_bytes": 3043,
+      "sha256": "70ca4537aec4d1a10e590eab08f908d1660c30c2aa8835be807801d139bd0a67"
+    },
+    {
+      "path": "pages/accessible-flags-missing.html",
+      "kind": "page_fixture",
+      "size_bytes": 2948,
+      "sha256": "a3a88f910fb0e7ce11d297d66d5a4f7bb852a5a5f5ebbaeaf0c27e68aea63e21"
+    },
+    {
+      "path": "pages/accessible-no-region.html",
+      "kind": "page_fixture",
+      "size_bytes": 2897,
+      "sha256": "d7feae386c263417a05cb0d05e71522de60ef46397d96a3bec2658f640f4b297"
+    },
+    {
+      "path": "pages/accessible-region-kr.html",
+      "kind": "page_fixture",
+      "size_bytes": 3170,
+      "sha256": "0c9756b614dd7410b981c7ad94c4ab783109ace937637aa2e1147b794e560237"
+    },
+    {
+      "path": "pages/accessible.html",
+      "kind": "page_fixture",
+      "size_bytes": 3295,
+      "sha256": "90fce2b722031eed503862c91be3ca1f85e6f3e07ef4666f8febc5b12b203b95"
+    },
+    {
+      "path": "pages/blank.html",
+      "kind": "page_fixture",
+      "size_bytes": 346,
+      "sha256": "c4b4a432fb893997890a4dde5f4182c4d86520e2fd179fbc3e8ceb174b07ae2d"
+    },
+    {
+      "path": "pages/captcha.html",
+      "kind": "page_fixture",
+      "size_bytes": 1186,
+      "sha256": "e1cb99f3995426716e75b22354ec61bedd92e392b0e63cc330acc4f2d99e5b68"
+    },
+    {
+      "path": "pages/http200-unrendered.html",
+      "kind": "page_fixture",
+      "size_bytes": 1337,
+      "sha256": "4c9a5be1c438a240ab6fca1e48a4b347533881d65d9d0f1d75fa6ca54679d277"
+    },
+    {
+      "path": "pages/login-wall.html",
+      "kind": "page_fixture",
+      "size_bytes": 1531,
+      "sha256": "1db92e396c0a1f5611a9cb37934d213eb56746ceb45757f6a793fccf45cb4b40"
+    },
+    {
+      "path": "pages/restricted-occluded-input.html",
+      "kind": "page_fixture",
+      "size_bytes": 1846,
+      "sha256": "9adf86dfa7ed5c3dd0ac5e6857989084721d1ffbd6289bdd18300b75f12e79cc"
+    },
+    {
+      "path": "pages/restricted.html",
+      "kind": "page_fixture",
+      "size_bytes": 1146,
+      "sha256": "70cfcb49d20b0c54d9ffe78e958e46961319841ec00cb55a3557ba06c9216756"
+    },
+    {
+      "path": "pages/static-title-only.html",
+      "kind": "page_fixture",
+      "size_bytes": 602,
+      "sha256": "78031dbad8a9935431b4bbed760433eb4da7d2e56cc86a908094f41891e9dd70"
+    },
+    {
+      "path": "pages/unknown-page.html",
+      "kind": "page_fixture",
+      "size_bytes": 583,
+      "sha256": "b8cc05bc0d5ad23e2c2e113046c6d637a5eed377f49d4de5c8311caff56e63a4"
+    },
+    {
+      "path": "sources/responses/bad-gzip.bin",
+      "kind": "source_response",
+      "size_bytes": 53,
+      "sha256": "70387188a1462a6fad03dd687b54bb148d827af46f737edfeb90ee5e3adb9ab8"
+    },
+    {
+      "path": "sources/responses/corrupt.yaml",
+      "kind": "source_response",
+      "size_bytes": 341,
+      "sha256": "9eb721db53b19e58264fc8a2dce9caf7357a880b9897c74ac23106cb4b33d32c"
+    },
+    {
+      "path": "sources/responses/empty.yaml",
+      "kind": "source_response",
+      "size_bytes": 189,
+      "sha256": "f89d8db4bc888b17673bee35df87be1090eabc264db940d576ca2d3e82846f8b"
+    },
+    {
+      "path": "sources/responses/expired-403.html",
+      "kind": "source_response",
+      "size_bytes": 522,
+      "sha256": "7a7c6e9285d09a3d5c4b9bb61bf9f916f8a01029ca9e181331ad522da2d9bb02"
+    },
+    {
+      "path": "sources/responses/incomplete.yaml",
+      "kind": "source_response",
+      "size_bytes": 526,
+      "sha256": "f819fd19a60d5ecca950e1d330fe5ce27d8e8dee7175831e655c411e6d1a163d"
+    },
+    {
+      "path": "sources/subscriptions/long-ipv6.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 1137,
+      "sha256": "7053dd6176d5dca28ffb66e10776e7b8d76721c2f507a9b6bf3c527645ad527a"
+    },
+    {
+      "path": "sources/subscriptions/normal-200-v2.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 37321,
+      "sha256": "6c9e55506ae9c8a719d47e085394a93c370468154ac4bd0348b1c92aa1211ec3"
+    },
+    {
+      "path": "sources/subscriptions/normal-200.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 37481,
+      "sha256": "12e9c8e898bab85ef9b7a5ce538fefb031c3e0da6e892889993ab17652a91e9c"
+    },
+    {
+      "path": "sources/subscriptions/normal-8c7e.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 1579,
+      "sha256": "f8e489b95a3ba272234ff583ec16e050f015c7352e4b29aa27082671348571ed"
+    },
+    {
+      "path": "sources/subscriptions/protocol-incompat.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 962,
+      "sha256": "6be63a77fd4fba879e0b13495270550c943897e7db137660697641a3bbd0f9c8"
+    },
+    {
+      "path": "sources/subscriptions/publish-a.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 717,
+      "sha256": "1428f3d937f66623b00e1e215e98f5afb72c4028c7ada2aebbe7112f3fe509cd"
+    },
+    {
+      "path": "sources/subscriptions/publish-b.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 717,
+      "sha256": "ed9447c7b9ad7ff0d599919018b3ba477babb7a817eb95239ad1096a1028b99f"
+    },
+    {
+      "path": "sources/subscriptions/publish-c.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 561,
+      "sha256": "bdfe205541cde727e3b6b79bbe0570426299c98a62f17d6705a896f0f7360955"
+    },
+    {
+      "path": "sources/subscriptions/publish-dedupe-a.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 442,
+      "sha256": "f844e6f1178008c8142a5edb62309994b8c5df6a6797f48d9281dba5c2047b37"
+    },
+    {
+      "path": "sources/subscriptions/publish-dedupe-b.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 442,
+      "sha256": "e212a7a0bcb83ba6b3926dacb8fbd4a7f435e0b72926b023fa187d1661e338c4"
+    },
+    {
+      "path": "sources/subscriptions/publish-single-a.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 459,
+      "sha256": "d91446480554eaebd3b0709e877c751ad32d4edf99e0a9ee4ec5e369a8eac502"
+    },
+    {
+      "path": "sources/subscriptions/sketch-backup-76.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 14649,
+      "sha256": "7662a1fd14b8b322b4ee78e64448a7bda2d2cf31d02cb8c7bec8b7e9f1f35562"
+    },
+    {
+      "path": "sources/subscriptions/sketch-main-132.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 23677,
+      "sha256": "75a82dde57a33fcc9bef35a81192e5c272f55d98d83a100a1c3f6c9709323ca6"
+    },
+    {
+      "path": "sources/subscriptions/sketch-travel-38.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 7549,
+      "sha256": "fb2012b643b10742c1bf6022ce3cb11b817617c35329831a50c283a9171b6d80"
+    },
+    {
+      "path": "sources/subscriptions/tie-and-same-name.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 749,
+      "sha256": "fe92f579717900cbf2f513faf64ce3ec971e13aabcd88fec6b3423f059ae0777"
+    },
+    {
+      "path": "sources/subscriptions/update-a.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 937,
+      "sha256": "7ec0759ed3033b746961303db8a748001ea9f43c765f4000819a53b2e46d6e4b"
+    },
+    {
+      "path": "sources/subscriptions/update-b-v2.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 615,
+      "sha256": "94f88d3a0b97aae363d137995fa769d08654047510fb6bc8dff65aeeee70d224"
+    },
+    {
+      "path": "sources/subscriptions/update-b.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 750,
+      "sha256": "f9159325c6aec6e4e4f8ec0d9eb3ad5d85d14c62c747b4d42fb4107104d2cbc4"
+    },
+    {
+      "path": "sources/subscriptions/update-c.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 624,
+      "sha256": "293849e0f3e2b43577d76ed4d97bf739acc3b3c03690ddcc44797beb9f0ea1f3"
+    },
+    {
+      "path": "sources/subscriptions/zero-pass-and-pair.yaml",
+      "kind": "source_fixture",
+      "size_bytes": 1221,
+      "sha256": "da0c6a6050574ae663e4d872ce8645d0eddc9c75180c3fbfb9917da798379abb"
+    },
+    {
+      "path": "templates/.gitattributes",
+      "kind": "template",
+      "size_bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "templates/clash/fidelity-bom-crlf.yaml",
+      "kind": "template",
+      "size_bytes": 1021,
+      "sha256": "8e493475a7582c6f50a26f625e441dc4e31ddd0733ed865d6a952df18352def8",
+      "bom": true,
+      "line_endings": "crlf"
+    },
+    {
+      "path": "templates/clash/multi-provider.yaml",
+      "kind": "template",
+      "size_bytes": 1059,
+      "sha256": "ea692b564609d85082f4d0d3c74e8bb77443e2360963528552dfa69b9cde8b1c",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "templates/clash/path-explicit.yaml",
+      "kind": "template",
+      "size_bytes": 610,
+      "sha256": "23f13d5e28380568045c363551c4e72c00dbb25dc56bdf9903eb3cab29779850",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "templates/clash/path-omitted.yaml",
+      "kind": "template",
+      "size_bytes": 575,
+      "sha256": "f531398d708e14fca323049081c43f5fb8798439a24e661cbd90349cf7d640ee",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "templates/clash/path-repeated.yaml",
+      "kind": "template",
+      "size_bytes": 942,
+      "sha256": "b060f79918b909246599b995fe74d0514f615782e4b79cfc8098b6e747cf50a6",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "templates/clash/reject-duplicate-key.yaml",
+      "kind": "template",
+      "size_bytes": 742,
+      "sha256": "12a44aa5fb34a6c932841612c1be3e0dc8b89b3bfab4b4ef82ccde46613bef1b",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "templates/clash/reject-no-target.yaml",
+      "kind": "template",
+      "size_bytes": 526,
+      "sha256": "76c4129516798af7682bbae2359aa9f9e33c8fbbca0fa7a50f144d9a66abeb26",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "templates/clash/reject-sensitive-headers.yaml",
+      "kind": "template",
+      "size_bytes": 859,
+      "sha256": "eae1fafcb136827870f6e47cbad9d6876c124ac85215623dcbdca0dde32a1463",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "templates/clash/reject-shared-reference.yaml",
+      "kind": "template",
+      "size_bytes": 721,
+      "sha256": "fda0f78813048b4d1e2d05d31756469a72a4d5042cb799afe502ca10923247b7",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "templates/clash/single-provider.yaml",
+      "kind": "template",
+      "size_bytes": 800,
+      "sha256": "51fabeacdfc400a90d91f38edc5e8fe17758fdb2f77d1c9cd2b3f97404734d29",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "templates/index.json",
+      "kind": "template",
+      "size_bytes": 16483,
+      "sha256": "23e86c02a2177534760666bbbaabab22a34bc78f56f072c2c88eeb8bb14fb70d"
+    },
+    {
+      "path": "templates/qx/fidelity-bom-crlf.conf",
+      "kind": "template",
+      "size_bytes": 907,
+      "sha256": "5da541f14c5534a37fe4c479e7f00f5a35372c2c65a9992ee6f09f62a9dc7c36",
+      "bom": true,
+      "line_endings": "crlf"
+    },
+    {
+      "path": "templates/qx/multi-remote-same-domain.conf",
+      "kind": "template",
+      "size_bytes": 1178,
+      "sha256": "71435ee840cb6a2bf90771e29ed558712fb34dab97bfc0a14484c538b44ccb81",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "templates/qx/reject-duplicate-key.conf",
+      "kind": "template",
+      "size_bytes": 714,
+      "sha256": "a45c93b8416fd8ad6c67c050871f01fd489fcd467979b2edaac07a534e32ff15",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "templates/qx/reject-no-target.conf",
+      "kind": "template",
+      "size_bytes": 587,
+      "sha256": "0a39f42166c3e6bf068b6b7263628a22424e5bc316b046be9eba859fb2376cdd",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "templates/qx/single-remote.conf",
+      "kind": "template",
+      "size_bytes": 968,
+      "sha256": "669c111c2d9e5d329b1c4e2973371ae3d625b33c319cbf1f9e0e8707f5c9cd3d",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
+      "path": "tools/build_fixtures.py",
+      "kind": "tool",
+      "size_bytes": 123363,
+      "sha256": "a7cfd7818536a087799b8cf56d9175aa765d910e3497bb3fcc73553cb3473c91"
+    },
+    {
+      "path": "tools/validate_fixtures.py",
+      "kind": "tool",
+      "size_bytes": 36676,
+      "sha256": "23a8007ae401f957ad595dc75cd7ab89d261ee408e495173a82f4b644cb54c4e"
+    }
+  ]
+}

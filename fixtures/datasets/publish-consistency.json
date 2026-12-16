@@ -1,0 +1,5234 @@
+{
+  "schema_version": 1,
+  "fixture_id": "05-publish-consistency",
+  "title": "发布一致性：范围、时间、回退、去重胜者、出口轮换与延迟超时、唯一节点受限空结果",
+  "acceptance_groups": [
+    "05"
+  ],
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "sources": {
+    "A": {
+      "source_id": "src-pub-a",
+      "name": "发布 A",
+      "url": "https://a.example.com/sub?token=fixture-publish-a",
+      "clash_subscription": "sources/subscriptions/publish-a.yaml"
+    },
+    "B": {
+      "source_id": "src-pub-b",
+      "name": "发布 B",
+      "url": "https://b.example.com/sub?token=fixture-publish-b",
+      "clash_subscription": "sources/subscriptions/publish-b.yaml"
+    },
+    "C": {
+      "source_id": "src-pub-c",
+      "name": "发布 C",
+      "url": "https://c.example.com/sub?token=fixture-publish-c",
+      "clash_subscription": "sources/subscriptions/publish-c.yaml"
+    }
+  },
+  "single_source": {
+    "source_id": "src-pub-single",
+    "name": "唯一节点来源",
+    "url": "https://single.example.com/sub?token=fixture-publish-single",
+    "clash_subscription": "sources/subscriptions/publish-single-a.yaml",
+    "nodes": [
+      {
+        "node_id": "only-1",
+        "source_id": "src-pub-single",
+        "name": "唯一节点 01",
+        "protocol": "ss",
+        "server": "edge-only-1.proxyhub-fixture.invalid",
+        "port": 25031,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-only-1-not-real",
+        "exit_ip": "203.0.113.120",
+        "exit_ip_before": "203.0.113.120",
+        "exit_ip_after": "203.0.113.120",
+        "exit_geo": "JP",
+        "latency_ms": 45,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "JP",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 1,
+          "group": "JP",
+          "reason": null,
+          "reason_detail": null
+        }
+      }
+    ],
+    "expected_round": {
+      "summary": {
+        "checked": 1,
+        "accessible": 1,
+        "restricted": 0,
+        "unknown": 0,
+        "not_probed": 0,
+        "accessible_breakdown": {
+          "exit_ip_unverified": 0,
+          "exit_ip_changed": 0,
+          "exit_geo_unknown": 0,
+          "delay_failed": 0,
+          "duplicate_exit": 0,
+          "ranked": 1
+        },
+        "ranked_exits": 1,
+        "region_count": 1,
+        "regions": {
+          "JP": {
+            "candidates": 1,
+            "accessible": 1,
+            "restricted": 0,
+            "unknown": 0,
+            "not_probed": 0,
+            "by_reason": {
+              "ranked": 1
+            },
+            "ranked": 1
+          }
+        },
+        "zero_pass_regions": {}
+      },
+      "ranking": {
+        "JP": [
+          {
+            "rank": 1,
+            "node_id": "only-1",
+            "source_id": "src-pub-single",
+            "name": "唯一节点 01",
+            "exit_ip": "203.0.113.120",
+            "latency_ms": 45,
+            "page_region": "JP"
+          }
+        ]
+      },
+      "at_limits": {
+        "1": {
+          "selected_count": 1,
+          "excess": 0,
+          "per_region": {
+            "JP": {
+              "selected": 1,
+              "excess": 0,
+              "node_ids": [
+                "only-1"
+              ]
+            }
+          },
+          "selected_node_ids": [
+            "only-1"
+          ]
+        },
+        "5": {
+          "selected_count": 1,
+          "excess": 0,
+          "per_region": {
+            "JP": {
+              "selected": 1,
+              "excess": 0,
+              "node_ids": [
+                "only-1"
+              ]
+            }
+          },
+          "selected_node_ids": [
+            "only-1"
+          ]
+        }
+      }
+    }
+  },
+  "old_ranking": {
+    "sources": [
+      "A",
+      "B"
+    ],
+    "nodes": [
+      {
+        "node_id": "a-jp-1",
+        "source_id": "src-pub-a",
+        "name": "A 东京 01",
+        "protocol": "ss",
+        "server": "edge-a-jp-1.proxyhub-fixture.invalid",
+        "port": 25001,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-a-jp-1-not-real",
+        "exit_ip": "203.0.113.101",
+        "exit_ip_before": "203.0.113.101",
+        "exit_ip_after": "203.0.113.101",
+        "exit_geo": "JP",
+        "latency_ms": 40,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "JP",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 1,
+          "group": "JP",
+          "reason": null,
+          "reason_detail": null
+        }
+      },
+      {
+        "node_id": "a-jp-2",
+        "source_id": "src-pub-a",
+        "name": "A 东京 02",
+        "protocol": "ss",
+        "server": "edge-a-jp-2.proxyhub-fixture.invalid",
+        "port": 25002,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-a-jp-2-not-real",
+        "exit_ip": "203.0.113.102",
+        "exit_ip_before": "203.0.113.102",
+        "exit_ip_after": "203.0.113.102",
+        "exit_geo": "JP",
+        "latency_ms": 80,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "JP",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 3,
+          "group": "JP",
+          "reason": null,
+          "reason_detail": null
+        }
+      },
+      {
+        "node_id": "a-us-1",
+        "source_id": "src-pub-a",
+        "name": "A 西雅图 01",
+        "protocol": "ss",
+        "server": "edge-a-us-1.proxyhub-fixture.invalid",
+        "port": 25003,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-a-us-1-not-real",
+        "exit_ip": "198.51.100.101",
+        "exit_ip_before": "198.51.100.101",
+        "exit_ip_after": "198.51.100.101",
+        "exit_geo": "US",
+        "latency_ms": 150,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "US",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 2,
+          "group": "US",
+          "reason": null,
+          "reason_detail": null
+        }
+      },
+      {
+        "node_id": "b-jp-1",
+        "source_id": "src-pub-b",
+        "name": "B 东京 01",
+        "protocol": "ss",
+        "server": "edge-b-jp-1.proxyhub-fixture.invalid",
+        "port": 25011,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-b-jp-1-not-real",
+        "exit_ip": "203.0.113.103",
+        "exit_ip_before": "203.0.113.103",
+        "exit_ip_after": "203.0.113.103",
+        "exit_geo": "JP",
+        "latency_ms": 50,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "JP",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 2,
+          "group": "JP",
+          "reason": null,
+          "reason_detail": null
+        }
+      },
+      {
+        "node_id": "b-us-1",
+        "source_id": "src-pub-b",
+        "name": "B 西雅图 01",
+        "protocol": "ss",
+        "server": "edge-b-us-1.proxyhub-fixture.invalid",
+        "port": 25012,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-b-us-1-not-real",
+        "exit_ip": "198.51.100.103",
+        "exit_ip_before": "198.51.100.103",
+        "exit_ip_after": "198.51.100.103",
+        "exit_geo": "US",
+        "latency_ms": 140,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "US",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 1,
+          "group": "US",
+          "reason": null,
+          "reason_detail": null
+        }
+      },
+      {
+        "node_id": "b-sg-1",
+        "source_id": "src-pub-b",
+        "name": "B 狮城 01",
+        "protocol": "ss",
+        "server": "edge-b-sg-1.proxyhub-fixture.invalid",
+        "port": 25013,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-b-sg-1-not-real",
+        "exit_ip": "198.51.100.104",
+        "exit_ip_before": "198.51.100.104",
+        "exit_ip_after": "198.51.100.104",
+        "exit_geo": "SG",
+        "latency_ms": 120,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "SG",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 1,
+          "group": "SG",
+          "reason": null,
+          "reason_detail": null
+        }
+      }
+    ],
+    "expected_round": {
+      "summary": {
+        "checked": 6,
+        "accessible": 6,
+        "restricted": 0,
+        "unknown": 0,
+        "not_probed": 0,
+        "accessible_breakdown": {
+          "exit_ip_unverified": 0,
+          "exit_ip_changed": 0,
+          "exit_geo_unknown": 0,
+          "delay_failed": 0,
+          "duplicate_exit": 0,
+          "ranked": 6
+        },
+        "ranked_exits": 6,
+        "region_count": 3,
+        "regions": {
+          "JP": {
+            "candidates": 3,
+            "accessible": 3,
+            "restricted": 0,
+            "unknown": 0,
+            "not_probed": 0,
+            "by_reason": {
+              "ranked": 3
+            },
+            "ranked": 3
+          },
+          "US": {
+            "candidates": 2,
+            "accessible": 2,
+            "restricted": 0,
+            "unknown": 0,
+            "not_probed": 0,
+            "by_reason": {
+              "ranked": 2
+            },
+            "ranked": 2
+          },
+          "SG": {
+            "candidates": 1,
+            "accessible": 1,
+            "restricted": 0,
+            "unknown": 0,
+            "not_probed": 0,
+            "by_reason": {
+              "ranked": 1
+            },
+            "ranked": 1
+          }
+        },
+        "zero_pass_regions": {}
+      },
+      "ranking": {
+        "JP": [
+          {
+            "rank": 1,
+            "node_id": "a-jp-1",
+            "source_id": "src-pub-a",
+            "name": "A 东京 01",
+            "exit_ip": "203.0.113.101",
+            "latency_ms": 40,
+            "page_region": "JP"
+          },
+          {
+            "rank": 2,
+            "node_id": "b-jp-1",
+            "source_id": "src-pub-b",
+            "name": "B 东京 01",
+            "exit_ip": "203.0.113.103",
+            "latency_ms": 50,
+            "page_region": "JP"
+          },
+          {
+            "rank": 3,
+            "node_id": "a-jp-2",
+            "source_id": "src-pub-a",
+            "name": "A 东京 02",
+            "exit_ip": "203.0.113.102",
+            "latency_ms": 80,
+            "page_region": "JP"
+          }
+        ],
+        "SG": [
+          {
+            "rank": 1,
+            "node_id": "b-sg-1",
+            "source_id": "src-pub-b",
+            "name": "B 狮城 01",
+            "exit_ip": "198.51.100.104",
+            "latency_ms": 120,
+            "page_region": "SG"
+          }
+        ],
+        "US": [
+          {
+            "rank": 1,
+            "node_id": "b-us-1",
+            "source_id": "src-pub-b",
+            "name": "B 西雅图 01",
+            "exit_ip": "198.51.100.103",
+            "latency_ms": 140,
+            "page_region": "US"
+          },
+          {
+            "rank": 2,
+            "node_id": "a-us-1",
+            "source_id": "src-pub-a",
+            "name": "A 西雅图 01",
+            "exit_ip": "198.51.100.101",
+            "latency_ms": 150,
+            "page_region": "US"
+          }
+        ]
+      },
+      "at_limits": {
+        "1": {
+          "selected_count": 3,
+          "excess": 3,
+          "per_region": {
+            "JP": {
+              "selected": 1,
+              "excess": 2,
+              "node_ids": [
+                "a-jp-1"
+              ]
+            },
+            "SG": {
+              "selected": 1,
+              "excess": 0,
+              "node_ids": [
+                "b-sg-1"
+              ]
+            },
+            "US": {
+              "selected": 1,
+              "excess": 1,
+              "node_ids": [
+                "b-us-1"
+              ]
+            }
+          },
+          "selected_node_ids": [
+            "a-jp-1",
+            "b-sg-1",
+            "b-us-1"
+          ]
+        },
+        "5": {
+          "selected_count": 6,
+          "excess": 0,
+          "per_region": {
+            "JP": {
+              "selected": 3,
+              "excess": 0,
+              "node_ids": [
+                "a-jp-1",
+                "b-jp-1",
+                "a-jp-2"
+              ]
+            },
+            "SG": {
+              "selected": 1,
+              "excess": 0,
+              "node_ids": [
+                "b-sg-1"
+              ]
+            },
+            "US": {
+              "selected": 2,
+              "excess": 0,
+              "node_ids": [
+                "b-us-1",
+                "a-us-1"
+              ]
+            }
+          },
+          "selected_node_ids": [
+            "a-jp-1",
+            "b-jp-1",
+            "a-jp-2",
+            "b-sg-1",
+            "b-us-1",
+            "a-us-1"
+          ]
+        }
+      }
+    }
+  },
+  "b_only_ranking": {
+    "nodes": [
+      {
+        "node_id": "b-jp-1",
+        "source_id": "src-pub-b",
+        "name": "B 东京 01",
+        "protocol": "ss",
+        "server": "edge-b-jp-1.proxyhub-fixture.invalid",
+        "port": 25011,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-b-jp-1-not-real",
+        "exit_ip": "203.0.113.103",
+        "exit_ip_before": "203.0.113.103",
+        "exit_ip_after": "203.0.113.103",
+        "exit_geo": "JP",
+        "latency_ms": 50,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "JP",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 1,
+          "group": "JP",
+          "reason": null,
+          "reason_detail": null
+        }
+      },
+      {
+        "node_id": "b-us-1",
+        "source_id": "src-pub-b",
+        "name": "B 西雅图 01",
+        "protocol": "ss",
+        "server": "edge-b-us-1.proxyhub-fixture.invalid",
+        "port": 25012,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-b-us-1-not-real",
+        "exit_ip": "198.51.100.103",
+        "exit_ip_before": "198.51.100.103",
+        "exit_ip_after": "198.51.100.103",
+        "exit_geo": "US",
+        "latency_ms": 140,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "US",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 1,
+          "group": "US",
+          "reason": null,
+          "reason_detail": null
+        }
+      },
+      {
+        "node_id": "b-sg-1",
+        "source_id": "src-pub-b",
+        "name": "B 狮城 01",
+        "protocol": "ss",
+        "server": "edge-b-sg-1.proxyhub-fixture.invalid",
+        "port": 25013,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-b-sg-1-not-real",
+        "exit_ip": "198.51.100.104",
+        "exit_ip_before": "198.51.100.104",
+        "exit_ip_after": "198.51.100.104",
+        "exit_geo": "SG",
+        "latency_ms": 120,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "SG",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 1,
+          "group": "SG",
+          "reason": null,
+          "reason_detail": null
+        }
+      }
+    ],
+    "expected_round": {
+      "summary": {
+        "checked": 3,
+        "accessible": 3,
+        "restricted": 0,
+        "unknown": 0,
+        "not_probed": 0,
+        "accessible_breakdown": {
+          "exit_ip_unverified": 0,
+          "exit_ip_changed": 0,
+          "exit_geo_unknown": 0,
+          "delay_failed": 0,
+          "duplicate_exit": 0,
+          "ranked": 3
+        },
+        "ranked_exits": 3,
+        "region_count": 3,
+        "regions": {
+          "JP": {
+            "candidates": 1,
+            "accessible": 1,
+            "restricted": 0,
+            "unknown": 0,
+            "not_probed": 0,
+            "by_reason": {
+              "ranked": 1
+            },
+            "ranked": 1
+          },
+          "US": {
+            "candidates": 1,
+            "accessible": 1,
+            "restricted": 0,
+            "unknown": 0,
+            "not_probed": 0,
+            "by_reason": {
+              "ranked": 1
+            },
+            "ranked": 1
+          },
+          "SG": {
+            "candidates": 1,
+            "accessible": 1,
+            "restricted": 0,
+            "unknown": 0,
+            "not_probed": 0,
+            "by_reason": {
+              "ranked": 1
+            },
+            "ranked": 1
+          }
+        },
+        "zero_pass_regions": {}
+      },
+      "ranking": {
+        "JP": [
+          {
+            "rank": 1,
+            "node_id": "b-jp-1",
+            "source_id": "src-pub-b",
+            "name": "B 东京 01",
+            "exit_ip": "203.0.113.103",
+            "latency_ms": 50,
+            "page_region": "JP"
+          }
+        ],
+        "SG": [
+          {
+            "rank": 1,
+            "node_id": "b-sg-1",
+            "source_id": "src-pub-b",
+            "name": "B 狮城 01",
+            "exit_ip": "198.51.100.104",
+            "latency_ms": 120,
+            "page_region": "SG"
+          }
+        ],
+        "US": [
+          {
+            "rank": 1,
+            "node_id": "b-us-1",
+            "source_id": "src-pub-b",
+            "name": "B 西雅图 01",
+            "exit_ip": "198.51.100.103",
+            "latency_ms": 140,
+            "page_region": "US"
+          }
+        ]
+      },
+      "at_limits": {
+        "1": {
+          "selected_count": 3,
+          "excess": 0,
+          "per_region": {
+            "JP": {
+              "selected": 1,
+              "excess": 0,
+              "node_ids": [
+                "b-jp-1"
+              ]
+            },
+            "SG": {
+              "selected": 1,
+              "excess": 0,
+              "node_ids": [
+                "b-sg-1"
+              ]
+            },
+            "US": {
+              "selected": 1,
+              "excess": 0,
+              "node_ids": [
+                "b-us-1"
+              ]
+            }
+          },
+          "selected_node_ids": [
+            "b-jp-1",
+            "b-sg-1",
+            "b-us-1"
+          ]
+        },
+        "5": {
+          "selected_count": 3,
+          "excess": 0,
+          "per_region": {
+            "JP": {
+              "selected": 1,
+              "excess": 0,
+              "node_ids": [
+                "b-jp-1"
+              ]
+            },
+            "SG": {
+              "selected": 1,
+              "excess": 0,
+              "node_ids": [
+                "b-sg-1"
+              ]
+            },
+            "US": {
+              "selected": 1,
+              "excess": 0,
+              "node_ids": [
+                "b-us-1"
+              ]
+            }
+          },
+          "selected_node_ids": [
+            "b-jp-1",
+            "b-sg-1",
+            "b-us-1"
+          ]
+        }
+      }
+    }
+  },
+  "a_only_ranking": {
+    "nodes": [
+      {
+        "node_id": "a-jp-1",
+        "source_id": "src-pub-a",
+        "name": "A 东京 01",
+        "protocol": "ss",
+        "server": "edge-a-jp-1.proxyhub-fixture.invalid",
+        "port": 25001,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-a-jp-1-not-real",
+        "exit_ip": "203.0.113.101",
+        "exit_ip_before": "203.0.113.101",
+        "exit_ip_after": "203.0.113.101",
+        "exit_geo": "JP",
+        "latency_ms": 40,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "JP",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 1,
+          "group": "JP",
+          "reason": null,
+          "reason_detail": null
+        }
+      },
+      {
+        "node_id": "a-jp-2",
+        "source_id": "src-pub-a",
+        "name": "A 东京 02",
+        "protocol": "ss",
+        "server": "edge-a-jp-2.proxyhub-fixture.invalid",
+        "port": 25002,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-a-jp-2-not-real",
+        "exit_ip": "203.0.113.102",
+        "exit_ip_before": "203.0.113.102",
+        "exit_ip_after": "203.0.113.102",
+        "exit_geo": "JP",
+        "latency_ms": 80,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "JP",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 2,
+          "group": "JP",
+          "reason": null,
+          "reason_detail": null
+        }
+      },
+      {
+        "node_id": "a-us-1",
+        "source_id": "src-pub-a",
+        "name": "A 西雅图 01",
+        "protocol": "ss",
+        "server": "edge-a-us-1.proxyhub-fixture.invalid",
+        "port": 25003,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-a-us-1-not-real",
+        "exit_ip": "198.51.100.101",
+        "exit_ip_before": "198.51.100.101",
+        "exit_ip_after": "198.51.100.101",
+        "exit_geo": "US",
+        "latency_ms": 150,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "accessible",
+          "page_fixture": "pages/accessible-region-kr.html",
+          "page_region": "US",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "accessible",
+          "ranking_eligible": true,
+          "ranked": true,
+          "rank": 1,
+          "group": "US",
+          "reason": null,
+          "reason_detail": null
+        }
+      }
+    ],
+    "expected_round": {
+      "summary": {
+        "checked": 3,
+        "accessible": 3,
+        "restricted": 0,
+        "unknown": 0,
+        "not_probed": 0,
+        "accessible_breakdown": {
+          "exit_ip_unverified": 0,
+          "exit_ip_changed": 0,
+          "exit_geo_unknown": 0,
+          "delay_failed": 0,
+          "duplicate_exit": 0,
+          "ranked": 3
+        },
+        "ranked_exits": 3,
+        "region_count": 2,
+        "regions": {
+          "JP": {
+            "candidates": 2,
+            "accessible": 2,
+            "restricted": 0,
+            "unknown": 0,
+            "not_probed": 0,
+            "by_reason": {
+              "ranked": 2
+            },
+            "ranked": 2
+          },
+          "US": {
+            "candidates": 1,
+            "accessible": 1,
+            "restricted": 0,
+            "unknown": 0,
+            "not_probed": 0,
+            "by_reason": {
+              "ranked": 1
+            },
+            "ranked": 1
+          }
+        },
+        "zero_pass_regions": {}
+      },
+      "ranking": {
+        "JP": [
+          {
+            "rank": 1,
+            "node_id": "a-jp-1",
+            "source_id": "src-pub-a",
+            "name": "A 东京 01",
+            "exit_ip": "203.0.113.101",
+            "latency_ms": 40,
+            "page_region": "JP"
+          },
+          {
+            "rank": 2,
+            "node_id": "a-jp-2",
+            "source_id": "src-pub-a",
+            "name": "A 东京 02",
+            "exit_ip": "203.0.113.102",
+            "latency_ms": 80,
+            "page_region": "JP"
+          }
+        ],
+        "US": [
+          {
+            "rank": 1,
+            "node_id": "a-us-1",
+            "source_id": "src-pub-a",
+            "name": "A 西雅图 01",
+            "exit_ip": "198.51.100.101",
+            "latency_ms": 150,
+            "page_region": "US"
+          }
+        ]
+      },
+      "at_limits": {
+        "1": {
+          "selected_count": 2,
+          "excess": 1,
+          "per_region": {
+            "JP": {
+              "selected": 1,
+              "excess": 1,
+              "node_ids": [
+                "a-jp-1"
+              ]
+            },
+            "US": {
+              "selected": 1,
+              "excess": 0,
+              "node_ids": [
+                "a-us-1"
+              ]
+            }
+          },
+          "selected_node_ids": [
+            "a-jp-1",
+            "a-us-1"
+          ]
+        },
+        "5": {
+          "selected_count": 3,
+          "excess": 0,
+          "per_region": {
+            "JP": {
+              "selected": 2,
+              "excess": 0,
+              "node_ids": [
+                "a-jp-1",
+                "a-jp-2"
+              ]
+            },
+            "US": {
+              "selected": 1,
+              "excess": 0,
+              "node_ids": [
+                "a-us-1"
+              ]
+            }
+          },
+          "selected_node_ids": [
+            "a-jp-1",
+            "a-jp-2",
+            "a-us-1"
+          ]
+        }
+      }
+    }
+  },
+  "profiles": {
+    "baseline_ab": {
+      "description": "基线：A、B 均通过，旧完整排名 A、B 固定",
+      "overrides": {},
+      "nodes": [
+        {
+          "node_id": "a-jp-1",
+          "source_id": "src-pub-a",
+          "name": "A 东京 01",
+          "protocol": "ss",
+          "server": "edge-a-jp-1.proxyhub-fixture.invalid",
+          "port": 25001,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-1-not-real",
+          "exit_ip": "203.0.113.101",
+          "exit_ip_before": "203.0.113.101",
+          "exit_ip_after": "203.0.113.101",
+          "exit_geo": "JP",
+          "latency_ms": 40,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-jp-2",
+          "source_id": "src-pub-a",
+          "name": "A 东京 02",
+          "protocol": "ss",
+          "server": "edge-a-jp-2.proxyhub-fixture.invalid",
+          "port": 25002,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-2-not-real",
+          "exit_ip": "203.0.113.102",
+          "exit_ip_before": "203.0.113.102",
+          "exit_ip_after": "203.0.113.102",
+          "exit_geo": "JP",
+          "latency_ms": 80,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 3,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-us-1",
+          "source_id": "src-pub-a",
+          "name": "A 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-a-us-1.proxyhub-fixture.invalid",
+          "port": 25003,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-us-1-not-real",
+          "exit_ip": "198.51.100.101",
+          "exit_ip_before": "198.51.100.101",
+          "exit_ip_after": "198.51.100.101",
+          "exit_geo": "US",
+          "latency_ms": 150,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 2,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-jp-1",
+          "source_id": "src-pub-b",
+          "name": "B 东京 01",
+          "protocol": "ss",
+          "server": "edge-b-jp-1.proxyhub-fixture.invalid",
+          "port": 25011,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-jp-1-not-real",
+          "exit_ip": "203.0.113.103",
+          "exit_ip_before": "203.0.113.103",
+          "exit_ip_after": "203.0.113.103",
+          "exit_geo": "JP",
+          "latency_ms": 50,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 2,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-us-1",
+          "source_id": "src-pub-b",
+          "name": "B 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-b-us-1.proxyhub-fixture.invalid",
+          "port": 25012,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-us-1-not-real",
+          "exit_ip": "198.51.100.103",
+          "exit_ip_before": "198.51.100.103",
+          "exit_ip_after": "198.51.100.103",
+          "exit_geo": "US",
+          "latency_ms": 140,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-sg-1",
+          "source_id": "src-pub-b",
+          "name": "B 狮城 01",
+          "protocol": "ss",
+          "server": "edge-b-sg-1.proxyhub-fixture.invalid",
+          "port": 25013,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-sg-1-not-real",
+          "exit_ip": "198.51.100.104",
+          "exit_ip_before": "198.51.100.104",
+          "exit_ip_after": "198.51.100.104",
+          "exit_geo": "SG",
+          "latency_ms": 120,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "SG",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "SG",
+            "reason": null,
+            "reason_detail": null
+          }
+        }
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 6,
+          "accessible": 6,
+          "restricted": 0,
+          "unknown": 0,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 0,
+            "exit_geo_unknown": 0,
+            "delay_failed": 0,
+            "duplicate_exit": 0,
+            "ranked": 6
+          },
+          "ranked_exits": 6,
+          "region_count": 3,
+          "regions": {
+            "JP": {
+              "candidates": 3,
+              "accessible": 3,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 3
+              },
+              "ranked": 3
+            },
+            "US": {
+              "candidates": 2,
+              "accessible": 2,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 2
+              },
+              "ranked": 2
+            },
+            "SG": {
+              "candidates": 1,
+              "accessible": 1,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 1
+              },
+              "ranked": 1
+            }
+          },
+          "zero_pass_regions": {}
+        },
+        "ranking": {
+          "JP": [
+            {
+              "rank": 1,
+              "node_id": "a-jp-1",
+              "source_id": "src-pub-a",
+              "name": "A 东京 01",
+              "exit_ip": "203.0.113.101",
+              "latency_ms": 40,
+              "page_region": "JP"
+            },
+            {
+              "rank": 2,
+              "node_id": "b-jp-1",
+              "source_id": "src-pub-b",
+              "name": "B 东京 01",
+              "exit_ip": "203.0.113.103",
+              "latency_ms": 50,
+              "page_region": "JP"
+            },
+            {
+              "rank": 3,
+              "node_id": "a-jp-2",
+              "source_id": "src-pub-a",
+              "name": "A 东京 02",
+              "exit_ip": "203.0.113.102",
+              "latency_ms": 80,
+              "page_region": "JP"
+            }
+          ],
+          "SG": [
+            {
+              "rank": 1,
+              "node_id": "b-sg-1",
+              "source_id": "src-pub-b",
+              "name": "B 狮城 01",
+              "exit_ip": "198.51.100.104",
+              "latency_ms": 120,
+              "page_region": "SG"
+            }
+          ],
+          "US": [
+            {
+              "rank": 1,
+              "node_id": "b-us-1",
+              "source_id": "src-pub-b",
+              "name": "B 西雅图 01",
+              "exit_ip": "198.51.100.103",
+              "latency_ms": 140,
+              "page_region": "US"
+            },
+            {
+              "rank": 2,
+              "node_id": "a-us-1",
+              "source_id": "src-pub-a",
+              "name": "A 西雅图 01",
+              "exit_ip": "198.51.100.101",
+              "latency_ms": 150,
+              "page_region": "US"
+            }
+          ]
+        },
+        "at_limits": {
+          "1": {
+            "selected_count": 3,
+            "excess": 3,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 2,
+                "node_ids": [
+                  "a-jp-1"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 1,
+                "excess": 1,
+                "node_ids": [
+                  "b-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "a-jp-1",
+              "b-sg-1",
+              "b-us-1"
+            ]
+          },
+          "5": {
+            "selected_count": 6,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 3,
+                "excess": 0,
+                "node_ids": [
+                  "a-jp-1",
+                  "b-jp-1",
+                  "a-jp-2"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 2,
+                "excess": 0,
+                "node_ids": [
+                  "b-us-1",
+                  "a-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "a-jp-1",
+              "b-jp-1",
+              "a-jp-2",
+              "b-sg-1",
+              "b-us-1",
+              "a-us-1"
+            ]
+          }
+        }
+      }
+    },
+    "a_all_unknown_b_pass": {
+      "description": "A 全未知、B 正常通过",
+      "overrides": {
+        "a-jp-1": {
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          }
+        },
+        "a-jp-2": {
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          }
+        },
+        "a-us-1": {
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          }
+        }
+      },
+      "nodes": [
+        {
+          "node_id": "a-jp-1",
+          "source_id": "src-pub-a",
+          "name": "A 东京 01",
+          "protocol": "ss",
+          "server": "edge-a-jp-1.proxyhub-fixture.invalid",
+          "port": 25001,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-1-not-real",
+          "exit_ip": "203.0.113.101",
+          "exit_ip_before": "203.0.113.101",
+          "exit_ip_after": "203.0.113.101",
+          "exit_geo": "JP",
+          "latency_ms": 40,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "unknown",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "gemini_unknown",
+            "reason_detail": "timeout"
+          }
+        },
+        {
+          "node_id": "a-jp-2",
+          "source_id": "src-pub-a",
+          "name": "A 东京 02",
+          "protocol": "ss",
+          "server": "edge-a-jp-2.proxyhub-fixture.invalid",
+          "port": 25002,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-2-not-real",
+          "exit_ip": "203.0.113.102",
+          "exit_ip_before": "203.0.113.102",
+          "exit_ip_after": "203.0.113.102",
+          "exit_geo": "JP",
+          "latency_ms": 80,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "unknown",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "gemini_unknown",
+            "reason_detail": "timeout"
+          }
+        },
+        {
+          "node_id": "a-us-1",
+          "source_id": "src-pub-a",
+          "name": "A 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-a-us-1.proxyhub-fixture.invalid",
+          "port": 25003,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-us-1-not-real",
+          "exit_ip": "198.51.100.101",
+          "exit_ip_before": "198.51.100.101",
+          "exit_ip_after": "198.51.100.101",
+          "exit_geo": "US",
+          "latency_ms": 150,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "unknown",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "US",
+            "reason": "gemini_unknown",
+            "reason_detail": "timeout"
+          }
+        },
+        {
+          "node_id": "b-jp-1",
+          "source_id": "src-pub-b",
+          "name": "B 东京 01",
+          "protocol": "ss",
+          "server": "edge-b-jp-1.proxyhub-fixture.invalid",
+          "port": 25011,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-jp-1-not-real",
+          "exit_ip": "203.0.113.103",
+          "exit_ip_before": "203.0.113.103",
+          "exit_ip_after": "203.0.113.103",
+          "exit_geo": "JP",
+          "latency_ms": 50,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-us-1",
+          "source_id": "src-pub-b",
+          "name": "B 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-b-us-1.proxyhub-fixture.invalid",
+          "port": 25012,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-us-1-not-real",
+          "exit_ip": "198.51.100.103",
+          "exit_ip_before": "198.51.100.103",
+          "exit_ip_after": "198.51.100.103",
+          "exit_geo": "US",
+          "latency_ms": 140,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-sg-1",
+          "source_id": "src-pub-b",
+          "name": "B 狮城 01",
+          "protocol": "ss",
+          "server": "edge-b-sg-1.proxyhub-fixture.invalid",
+          "port": 25013,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-sg-1-not-real",
+          "exit_ip": "198.51.100.104",
+          "exit_ip_before": "198.51.100.104",
+          "exit_ip_after": "198.51.100.104",
+          "exit_geo": "SG",
+          "latency_ms": 120,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "SG",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "SG",
+            "reason": null,
+            "reason_detail": null
+          }
+        }
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 6,
+          "accessible": 3,
+          "restricted": 0,
+          "unknown": 3,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 0,
+            "exit_geo_unknown": 0,
+            "delay_failed": 0,
+            "duplicate_exit": 0,
+            "ranked": 3
+          },
+          "ranked_exits": 3,
+          "region_count": 3,
+          "regions": {
+            "JP": {
+              "candidates": 3,
+              "accessible": 1,
+              "restricted": 0,
+              "unknown": 2,
+              "not_probed": 0,
+              "by_reason": {
+                "gemini_unknown": 2,
+                "ranked": 1
+              },
+              "ranked": 1
+            },
+            "US": {
+              "candidates": 2,
+              "accessible": 1,
+              "restricted": 0,
+              "unknown": 1,
+              "not_probed": 0,
+              "by_reason": {
+                "gemini_unknown": 1,
+                "ranked": 1
+              },
+              "ranked": 1
+            },
+            "SG": {
+              "candidates": 1,
+              "accessible": 1,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 1
+              },
+              "ranked": 1
+            }
+          },
+          "zero_pass_regions": {}
+        },
+        "ranking": {
+          "JP": [
+            {
+              "rank": 1,
+              "node_id": "b-jp-1",
+              "source_id": "src-pub-b",
+              "name": "B 东京 01",
+              "exit_ip": "203.0.113.103",
+              "latency_ms": 50,
+              "page_region": "JP"
+            }
+          ],
+          "SG": [
+            {
+              "rank": 1,
+              "node_id": "b-sg-1",
+              "source_id": "src-pub-b",
+              "name": "B 狮城 01",
+              "exit_ip": "198.51.100.104",
+              "latency_ms": 120,
+              "page_region": "SG"
+            }
+          ],
+          "US": [
+            {
+              "rank": 1,
+              "node_id": "b-us-1",
+              "source_id": "src-pub-b",
+              "name": "B 西雅图 01",
+              "exit_ip": "198.51.100.103",
+              "latency_ms": 140,
+              "page_region": "US"
+            }
+          ]
+        },
+        "at_limits": {
+          "1": {
+            "selected_count": 3,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-jp-1"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "b-jp-1",
+              "b-sg-1",
+              "b-us-1"
+            ]
+          },
+          "5": {
+            "selected_count": 3,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-jp-1"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "b-jp-1",
+              "b-sg-1",
+              "b-us-1"
+            ]
+          }
+        }
+      }
+    },
+    "a_restricted_b_unknown": {
+      "description": "混合：A 全部明确受限、B 全部未知",
+      "overrides": {
+        "a-jp-1": {
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          }
+        },
+        "a-jp-2": {
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          }
+        },
+        "a-us-1": {
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          }
+        },
+        "b-jp-1": {
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          }
+        },
+        "b-us-1": {
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          }
+        },
+        "b-sg-1": {
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          }
+        }
+      },
+      "nodes": [
+        {
+          "node_id": "a-jp-1",
+          "source_id": "src-pub-a",
+          "name": "A 东京 01",
+          "protocol": "ss",
+          "server": "edge-a-jp-1.proxyhub-fixture.invalid",
+          "port": 25001,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-1-not-real",
+          "exit_ip": "203.0.113.101",
+          "exit_ip_before": "203.0.113.101",
+          "exit_ip_after": "203.0.113.101",
+          "exit_geo": "JP",
+          "latency_ms": 40,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "restricted",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "gemini_restricted",
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-jp-2",
+          "source_id": "src-pub-a",
+          "name": "A 东京 02",
+          "protocol": "ss",
+          "server": "edge-a-jp-2.proxyhub-fixture.invalid",
+          "port": 25002,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-2-not-real",
+          "exit_ip": "203.0.113.102",
+          "exit_ip_before": "203.0.113.102",
+          "exit_ip_after": "203.0.113.102",
+          "exit_geo": "JP",
+          "latency_ms": 80,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "restricted",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "gemini_restricted",
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-us-1",
+          "source_id": "src-pub-a",
+          "name": "A 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-a-us-1.proxyhub-fixture.invalid",
+          "port": 25003,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-us-1-not-real",
+          "exit_ip": "198.51.100.101",
+          "exit_ip_before": "198.51.100.101",
+          "exit_ip_after": "198.51.100.101",
+          "exit_geo": "US",
+          "latency_ms": 150,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "restricted",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "US",
+            "reason": "gemini_restricted",
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-jp-1",
+          "source_id": "src-pub-b",
+          "name": "B 东京 01",
+          "protocol": "ss",
+          "server": "edge-b-jp-1.proxyhub-fixture.invalid",
+          "port": 25011,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-jp-1-not-real",
+          "exit_ip": "203.0.113.103",
+          "exit_ip_before": "203.0.113.103",
+          "exit_ip_after": "203.0.113.103",
+          "exit_geo": "JP",
+          "latency_ms": 50,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "unknown",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "gemini_unknown",
+            "reason_detail": "timeout"
+          }
+        },
+        {
+          "node_id": "b-us-1",
+          "source_id": "src-pub-b",
+          "name": "B 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-b-us-1.proxyhub-fixture.invalid",
+          "port": 25012,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-us-1-not-real",
+          "exit_ip": "198.51.100.103",
+          "exit_ip_before": "198.51.100.103",
+          "exit_ip_after": "198.51.100.103",
+          "exit_geo": "US",
+          "latency_ms": 140,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "unknown",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "US",
+            "reason": "gemini_unknown",
+            "reason_detail": "timeout"
+          }
+        },
+        {
+          "node_id": "b-sg-1",
+          "source_id": "src-pub-b",
+          "name": "B 狮城 01",
+          "protocol": "ss",
+          "server": "edge-b-sg-1.proxyhub-fixture.invalid",
+          "port": 25013,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-sg-1-not-real",
+          "exit_ip": "198.51.100.104",
+          "exit_ip_before": "198.51.100.104",
+          "exit_ip_after": "198.51.100.104",
+          "exit_geo": "SG",
+          "latency_ms": 120,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "unknown",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "SG",
+            "reason": "gemini_unknown",
+            "reason_detail": "timeout"
+          }
+        }
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 6,
+          "accessible": 0,
+          "restricted": 3,
+          "unknown": 3,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 0,
+            "exit_geo_unknown": 0,
+            "delay_failed": 0,
+            "duplicate_exit": 0,
+            "ranked": 0
+          },
+          "ranked_exits": 0,
+          "region_count": 0,
+          "regions": {
+            "JP": {
+              "candidates": 3,
+              "accessible": 0,
+              "restricted": 2,
+              "unknown": 1,
+              "not_probed": 0,
+              "by_reason": {
+                "gemini_restricted": 2,
+                "gemini_unknown": 1
+              },
+              "ranked": 0
+            },
+            "US": {
+              "candidates": 2,
+              "accessible": 0,
+              "restricted": 1,
+              "unknown": 1,
+              "not_probed": 0,
+              "by_reason": {
+                "gemini_restricted": 1,
+                "gemini_unknown": 1
+              },
+              "ranked": 0
+            },
+            "SG": {
+              "candidates": 1,
+              "accessible": 0,
+              "restricted": 0,
+              "unknown": 1,
+              "not_probed": 0,
+              "by_reason": {
+                "gemini_unknown": 1
+              },
+              "ranked": 0
+            }
+          },
+          "zero_pass_regions": {
+            "JP": {
+              "candidates": 3,
+              "reasons": {
+                "gemini_restricted": 2,
+                "gemini_unknown": 1
+              }
+            },
+            "US": {
+              "candidates": 2,
+              "reasons": {
+                "gemini_restricted": 1,
+                "gemini_unknown": 1
+              }
+            },
+            "SG": {
+              "candidates": 1,
+              "reasons": {
+                "gemini_unknown": 1
+              }
+            }
+          }
+        },
+        "ranking": {},
+        "at_limits": {
+          "1": {
+            "selected_count": 0,
+            "excess": 0,
+            "per_region": {},
+            "selected_node_ids": []
+          },
+          "5": {
+            "selected_count": 0,
+            "excess": 0,
+            "per_region": {},
+            "selected_node_ids": []
+          }
+        }
+      }
+    },
+    "all_restricted": {
+      "description": "A、B 全部明确受限",
+      "overrides": {
+        "a-jp-1": {
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          }
+        },
+        "a-jp-2": {
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          }
+        },
+        "a-us-1": {
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          }
+        },
+        "b-jp-1": {
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          }
+        },
+        "b-us-1": {
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          }
+        },
+        "b-sg-1": {
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          }
+        }
+      },
+      "nodes": [
+        {
+          "node_id": "a-jp-1",
+          "source_id": "src-pub-a",
+          "name": "A 东京 01",
+          "protocol": "ss",
+          "server": "edge-a-jp-1.proxyhub-fixture.invalid",
+          "port": 25001,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-1-not-real",
+          "exit_ip": "203.0.113.101",
+          "exit_ip_before": "203.0.113.101",
+          "exit_ip_after": "203.0.113.101",
+          "exit_geo": "JP",
+          "latency_ms": 40,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "restricted",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "gemini_restricted",
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-jp-2",
+          "source_id": "src-pub-a",
+          "name": "A 东京 02",
+          "protocol": "ss",
+          "server": "edge-a-jp-2.proxyhub-fixture.invalid",
+          "port": 25002,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-2-not-real",
+          "exit_ip": "203.0.113.102",
+          "exit_ip_before": "203.0.113.102",
+          "exit_ip_after": "203.0.113.102",
+          "exit_geo": "JP",
+          "latency_ms": 80,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "restricted",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "gemini_restricted",
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-us-1",
+          "source_id": "src-pub-a",
+          "name": "A 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-a-us-1.proxyhub-fixture.invalid",
+          "port": 25003,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-us-1-not-real",
+          "exit_ip": "198.51.100.101",
+          "exit_ip_before": "198.51.100.101",
+          "exit_ip_after": "198.51.100.101",
+          "exit_geo": "US",
+          "latency_ms": 150,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "restricted",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "US",
+            "reason": "gemini_restricted",
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-jp-1",
+          "source_id": "src-pub-b",
+          "name": "B 东京 01",
+          "protocol": "ss",
+          "server": "edge-b-jp-1.proxyhub-fixture.invalid",
+          "port": 25011,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-jp-1-not-real",
+          "exit_ip": "203.0.113.103",
+          "exit_ip_before": "203.0.113.103",
+          "exit_ip_after": "203.0.113.103",
+          "exit_geo": "JP",
+          "latency_ms": 50,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "restricted",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "gemini_restricted",
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-us-1",
+          "source_id": "src-pub-b",
+          "name": "B 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-b-us-1.proxyhub-fixture.invalid",
+          "port": 25012,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-us-1-not-real",
+          "exit_ip": "198.51.100.103",
+          "exit_ip_before": "198.51.100.103",
+          "exit_ip_after": "198.51.100.103",
+          "exit_geo": "US",
+          "latency_ms": 140,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "restricted",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "US",
+            "reason": "gemini_restricted",
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-sg-1",
+          "source_id": "src-pub-b",
+          "name": "B 狮城 01",
+          "protocol": "ss",
+          "server": "edge-b-sg-1.proxyhub-fixture.invalid",
+          "port": 25013,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-sg-1-not-real",
+          "exit_ip": "198.51.100.104",
+          "exit_ip_before": "198.51.100.104",
+          "exit_ip_after": "198.51.100.104",
+          "exit_geo": "SG",
+          "latency_ms": 120,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "restricted",
+            "page_fixture": "pages/restricted.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "restricted",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "SG",
+            "reason": "gemini_restricted",
+            "reason_detail": null
+          }
+        }
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 6,
+          "accessible": 0,
+          "restricted": 6,
+          "unknown": 0,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 0,
+            "exit_geo_unknown": 0,
+            "delay_failed": 0,
+            "duplicate_exit": 0,
+            "ranked": 0
+          },
+          "ranked_exits": 0,
+          "region_count": 0,
+          "regions": {
+            "JP": {
+              "candidates": 3,
+              "accessible": 0,
+              "restricted": 3,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "gemini_restricted": 3
+              },
+              "ranked": 0
+            },
+            "US": {
+              "candidates": 2,
+              "accessible": 0,
+              "restricted": 2,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "gemini_restricted": 2
+              },
+              "ranked": 0
+            },
+            "SG": {
+              "candidates": 1,
+              "accessible": 0,
+              "restricted": 1,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "gemini_restricted": 1
+              },
+              "ranked": 0
+            }
+          },
+          "zero_pass_regions": {
+            "JP": {
+              "candidates": 3,
+              "reasons": {
+                "gemini_restricted": 3
+              }
+            },
+            "US": {
+              "candidates": 2,
+              "reasons": {
+                "gemini_restricted": 2
+              }
+            },
+            "SG": {
+              "candidates": 1,
+              "reasons": {
+                "gemini_restricted": 1
+              }
+            }
+          }
+        },
+        "ranking": {},
+        "at_limits": {
+          "1": {
+            "selected_count": 0,
+            "excess": 0,
+            "per_region": {},
+            "selected_node_ids": []
+          },
+          "5": {
+            "selected_count": 0,
+            "excess": 0,
+            "per_region": {},
+            "selected_node_ids": []
+          }
+        }
+      }
+    },
+    "all_unknown": {
+      "description": "A、B 全部暂时无法确认",
+      "overrides": {
+        "a-jp-1": {
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          }
+        },
+        "a-jp-2": {
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          }
+        },
+        "a-us-1": {
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          }
+        },
+        "b-jp-1": {
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          }
+        },
+        "b-us-1": {
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          }
+        },
+        "b-sg-1": {
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          }
+        }
+      },
+      "nodes": [
+        {
+          "node_id": "a-jp-1",
+          "source_id": "src-pub-a",
+          "name": "A 东京 01",
+          "protocol": "ss",
+          "server": "edge-a-jp-1.proxyhub-fixture.invalid",
+          "port": 25001,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-1-not-real",
+          "exit_ip": "203.0.113.101",
+          "exit_ip_before": "203.0.113.101",
+          "exit_ip_after": "203.0.113.101",
+          "exit_geo": "JP",
+          "latency_ms": 40,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "unknown",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "gemini_unknown",
+            "reason_detail": "timeout"
+          }
+        },
+        {
+          "node_id": "a-jp-2",
+          "source_id": "src-pub-a",
+          "name": "A 东京 02",
+          "protocol": "ss",
+          "server": "edge-a-jp-2.proxyhub-fixture.invalid",
+          "port": 25002,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-2-not-real",
+          "exit_ip": "203.0.113.102",
+          "exit_ip_before": "203.0.113.102",
+          "exit_ip_after": "203.0.113.102",
+          "exit_geo": "JP",
+          "latency_ms": 80,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "unknown",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "gemini_unknown",
+            "reason_detail": "timeout"
+          }
+        },
+        {
+          "node_id": "a-us-1",
+          "source_id": "src-pub-a",
+          "name": "A 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-a-us-1.proxyhub-fixture.invalid",
+          "port": 25003,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-us-1-not-real",
+          "exit_ip": "198.51.100.101",
+          "exit_ip_before": "198.51.100.101",
+          "exit_ip_after": "198.51.100.101",
+          "exit_geo": "US",
+          "latency_ms": 150,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "unknown",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "US",
+            "reason": "gemini_unknown",
+            "reason_detail": "timeout"
+          }
+        },
+        {
+          "node_id": "b-jp-1",
+          "source_id": "src-pub-b",
+          "name": "B 东京 01",
+          "protocol": "ss",
+          "server": "edge-b-jp-1.proxyhub-fixture.invalid",
+          "port": 25011,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-jp-1-not-real",
+          "exit_ip": "203.0.113.103",
+          "exit_ip_before": "203.0.113.103",
+          "exit_ip_after": "203.0.113.103",
+          "exit_geo": "JP",
+          "latency_ms": 50,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "unknown",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "gemini_unknown",
+            "reason_detail": "timeout"
+          }
+        },
+        {
+          "node_id": "b-us-1",
+          "source_id": "src-pub-b",
+          "name": "B 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-b-us-1.proxyhub-fixture.invalid",
+          "port": 25012,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-us-1-not-real",
+          "exit_ip": "198.51.100.103",
+          "exit_ip_before": "198.51.100.103",
+          "exit_ip_after": "198.51.100.103",
+          "exit_geo": "US",
+          "latency_ms": 140,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "unknown",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "US",
+            "reason": "gemini_unknown",
+            "reason_detail": "timeout"
+          }
+        },
+        {
+          "node_id": "b-sg-1",
+          "source_id": "src-pub-b",
+          "name": "B 狮城 01",
+          "protocol": "ss",
+          "server": "edge-b-sg-1.proxyhub-fixture.invalid",
+          "port": 25013,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-sg-1-not-real",
+          "exit_ip": "198.51.100.104",
+          "exit_ip_before": "198.51.100.104",
+          "exit_ip_after": "198.51.100.104",
+          "exit_geo": "SG",
+          "latency_ms": 120,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "unknown",
+            "page_fixture": "pages/accessible.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            },
+            "unknown_reason": "timeout",
+            "mock_delay_ms": 35000
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "unknown",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "SG",
+            "reason": "gemini_unknown",
+            "reason_detail": "timeout"
+          }
+        }
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 6,
+          "accessible": 0,
+          "restricted": 0,
+          "unknown": 6,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 0,
+            "exit_geo_unknown": 0,
+            "delay_failed": 0,
+            "duplicate_exit": 0,
+            "ranked": 0
+          },
+          "ranked_exits": 0,
+          "region_count": 0,
+          "regions": {
+            "JP": {
+              "candidates": 3,
+              "accessible": 0,
+              "restricted": 0,
+              "unknown": 3,
+              "not_probed": 0,
+              "by_reason": {
+                "gemini_unknown": 3
+              },
+              "ranked": 0
+            },
+            "US": {
+              "candidates": 2,
+              "accessible": 0,
+              "restricted": 0,
+              "unknown": 2,
+              "not_probed": 0,
+              "by_reason": {
+                "gemini_unknown": 2
+              },
+              "ranked": 0
+            },
+            "SG": {
+              "candidates": 1,
+              "accessible": 0,
+              "restricted": 0,
+              "unknown": 1,
+              "not_probed": 0,
+              "by_reason": {
+                "gemini_unknown": 1
+              },
+              "ranked": 0
+            }
+          },
+          "zero_pass_regions": {
+            "JP": {
+              "candidates": 3,
+              "reasons": {
+                "gemini_unknown": 3
+              }
+            },
+            "US": {
+              "candidates": 2,
+              "reasons": {
+                "gemini_unknown": 2
+              }
+            },
+            "SG": {
+              "candidates": 1,
+              "reasons": {
+                "gemini_unknown": 1
+              }
+            }
+          }
+        },
+        "ranking": {},
+        "at_limits": {
+          "1": {
+            "selected_count": 0,
+            "excess": 0,
+            "per_region": {},
+            "selected_node_ids": []
+          },
+          "5": {
+            "selected_count": 0,
+            "excess": 0,
+            "per_region": {},
+            "selected_node_ids": []
+          }
+        }
+      }
+    },
+    "a_exit_rotated": {
+      "description": "网页可访问但 a-jp-1 前后出口 IP 发生变化，不发布新资格",
+      "overrides": {
+        "a-jp-1": {
+          "exit_ip": "203.0.113.199",
+          "exit_ip_before": "203.0.113.101",
+          "exit_ip_after": "203.0.113.199"
+        }
+      },
+      "nodes": [
+        {
+          "node_id": "a-jp-1",
+          "source_id": "src-pub-a",
+          "name": "A 东京 01",
+          "protocol": "ss",
+          "server": "edge-a-jp-1.proxyhub-fixture.invalid",
+          "port": 25001,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-1-not-real",
+          "exit_ip": "203.0.113.199",
+          "exit_ip_before": "203.0.113.101",
+          "exit_ip_after": "203.0.113.199",
+          "exit_geo": "JP",
+          "latency_ms": 40,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "exit_ip_changed",
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-jp-2",
+          "source_id": "src-pub-a",
+          "name": "A 东京 02",
+          "protocol": "ss",
+          "server": "edge-a-jp-2.proxyhub-fixture.invalid",
+          "port": 25002,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-2-not-real",
+          "exit_ip": "203.0.113.102",
+          "exit_ip_before": "203.0.113.102",
+          "exit_ip_after": "203.0.113.102",
+          "exit_geo": "JP",
+          "latency_ms": 80,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 2,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-us-1",
+          "source_id": "src-pub-a",
+          "name": "A 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-a-us-1.proxyhub-fixture.invalid",
+          "port": 25003,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-us-1-not-real",
+          "exit_ip": "198.51.100.101",
+          "exit_ip_before": "198.51.100.101",
+          "exit_ip_after": "198.51.100.101",
+          "exit_geo": "US",
+          "latency_ms": 150,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 2,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-jp-1",
+          "source_id": "src-pub-b",
+          "name": "B 东京 01",
+          "protocol": "ss",
+          "server": "edge-b-jp-1.proxyhub-fixture.invalid",
+          "port": 25011,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-jp-1-not-real",
+          "exit_ip": "203.0.113.103",
+          "exit_ip_before": "203.0.113.103",
+          "exit_ip_after": "203.0.113.103",
+          "exit_geo": "JP",
+          "latency_ms": 50,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-us-1",
+          "source_id": "src-pub-b",
+          "name": "B 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-b-us-1.proxyhub-fixture.invalid",
+          "port": 25012,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-us-1-not-real",
+          "exit_ip": "198.51.100.103",
+          "exit_ip_before": "198.51.100.103",
+          "exit_ip_after": "198.51.100.103",
+          "exit_geo": "US",
+          "latency_ms": 140,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-sg-1",
+          "source_id": "src-pub-b",
+          "name": "B 狮城 01",
+          "protocol": "ss",
+          "server": "edge-b-sg-1.proxyhub-fixture.invalid",
+          "port": 25013,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-sg-1-not-real",
+          "exit_ip": "198.51.100.104",
+          "exit_ip_before": "198.51.100.104",
+          "exit_ip_after": "198.51.100.104",
+          "exit_geo": "SG",
+          "latency_ms": 120,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "SG",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "SG",
+            "reason": null,
+            "reason_detail": null
+          }
+        }
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 6,
+          "accessible": 6,
+          "restricted": 0,
+          "unknown": 0,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 1,
+            "exit_geo_unknown": 0,
+            "delay_failed": 0,
+            "duplicate_exit": 0,
+            "ranked": 5
+          },
+          "ranked_exits": 5,
+          "region_count": 3,
+          "regions": {
+            "JP": {
+              "candidates": 3,
+              "accessible": 3,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "exit_ip_changed": 1,
+                "ranked": 2
+              },
+              "ranked": 2
+            },
+            "US": {
+              "candidates": 2,
+              "accessible": 2,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 2
+              },
+              "ranked": 2
+            },
+            "SG": {
+              "candidates": 1,
+              "accessible": 1,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 1
+              },
+              "ranked": 1
+            }
+          },
+          "zero_pass_regions": {}
+        },
+        "ranking": {
+          "JP": [
+            {
+              "rank": 1,
+              "node_id": "b-jp-1",
+              "source_id": "src-pub-b",
+              "name": "B 东京 01",
+              "exit_ip": "203.0.113.103",
+              "latency_ms": 50,
+              "page_region": "JP"
+            },
+            {
+              "rank": 2,
+              "node_id": "a-jp-2",
+              "source_id": "src-pub-a",
+              "name": "A 东京 02",
+              "exit_ip": "203.0.113.102",
+              "latency_ms": 80,
+              "page_region": "JP"
+            }
+          ],
+          "SG": [
+            {
+              "rank": 1,
+              "node_id": "b-sg-1",
+              "source_id": "src-pub-b",
+              "name": "B 狮城 01",
+              "exit_ip": "198.51.100.104",
+              "latency_ms": 120,
+              "page_region": "SG"
+            }
+          ],
+          "US": [
+            {
+              "rank": 1,
+              "node_id": "b-us-1",
+              "source_id": "src-pub-b",
+              "name": "B 西雅图 01",
+              "exit_ip": "198.51.100.103",
+              "latency_ms": 140,
+              "page_region": "US"
+            },
+            {
+              "rank": 2,
+              "node_id": "a-us-1",
+              "source_id": "src-pub-a",
+              "name": "A 西雅图 01",
+              "exit_ip": "198.51.100.101",
+              "latency_ms": 150,
+              "page_region": "US"
+            }
+          ]
+        },
+        "at_limits": {
+          "1": {
+            "selected_count": 3,
+            "excess": 2,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 1,
+                "node_ids": [
+                  "b-jp-1"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 1,
+                "excess": 1,
+                "node_ids": [
+                  "b-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "b-jp-1",
+              "b-sg-1",
+              "b-us-1"
+            ]
+          },
+          "5": {
+            "selected_count": 5,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 2,
+                "excess": 0,
+                "node_ids": [
+                  "b-jp-1",
+                  "a-jp-2"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 2,
+                "excess": 0,
+                "node_ids": [
+                  "b-us-1",
+                  "a-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "b-jp-1",
+              "a-jp-2",
+              "b-sg-1",
+              "b-us-1",
+              "a-us-1"
+            ]
+          }
+        }
+      }
+    },
+    "a_delay_timeout": {
+      "description": "网页可访问但 a-jp-1 延迟检测超时，不发布新资格",
+      "overrides": {
+        "a-jp-1": {
+          "latency_ms": null,
+          "latency_error": "timeout"
+        }
+      },
+      "nodes": [
+        {
+          "node_id": "a-jp-1",
+          "source_id": "src-pub-a",
+          "name": "A 东京 01",
+          "protocol": "ss",
+          "server": "edge-a-jp-1.proxyhub-fixture.invalid",
+          "port": 25001,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-1-not-real",
+          "exit_ip": "203.0.113.101",
+          "exit_ip_before": "203.0.113.101",
+          "exit_ip_after": "203.0.113.101",
+          "exit_geo": "JP",
+          "latency_ms": null,
+          "latency_error": "timeout",
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": false,
+            "ranked": false,
+            "rank": null,
+            "group": "JP",
+            "reason": "delay_failed",
+            "reason_detail": "timeout"
+          }
+        },
+        {
+          "node_id": "a-jp-2",
+          "source_id": "src-pub-a",
+          "name": "A 东京 02",
+          "protocol": "ss",
+          "server": "edge-a-jp-2.proxyhub-fixture.invalid",
+          "port": 25002,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-2-not-real",
+          "exit_ip": "203.0.113.102",
+          "exit_ip_before": "203.0.113.102",
+          "exit_ip_after": "203.0.113.102",
+          "exit_geo": "JP",
+          "latency_ms": 80,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 2,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-us-1",
+          "source_id": "src-pub-a",
+          "name": "A 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-a-us-1.proxyhub-fixture.invalid",
+          "port": 25003,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-us-1-not-real",
+          "exit_ip": "198.51.100.101",
+          "exit_ip_before": "198.51.100.101",
+          "exit_ip_after": "198.51.100.101",
+          "exit_geo": "US",
+          "latency_ms": 150,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 2,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-jp-1",
+          "source_id": "src-pub-b",
+          "name": "B 东京 01",
+          "protocol": "ss",
+          "server": "edge-b-jp-1.proxyhub-fixture.invalid",
+          "port": 25011,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-jp-1-not-real",
+          "exit_ip": "203.0.113.103",
+          "exit_ip_before": "203.0.113.103",
+          "exit_ip_after": "203.0.113.103",
+          "exit_geo": "JP",
+          "latency_ms": 50,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-us-1",
+          "source_id": "src-pub-b",
+          "name": "B 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-b-us-1.proxyhub-fixture.invalid",
+          "port": 25012,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-us-1-not-real",
+          "exit_ip": "198.51.100.103",
+          "exit_ip_before": "198.51.100.103",
+          "exit_ip_after": "198.51.100.103",
+          "exit_geo": "US",
+          "latency_ms": 140,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-sg-1",
+          "source_id": "src-pub-b",
+          "name": "B 狮城 01",
+          "protocol": "ss",
+          "server": "edge-b-sg-1.proxyhub-fixture.invalid",
+          "port": 25013,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-sg-1-not-real",
+          "exit_ip": "198.51.100.104",
+          "exit_ip_before": "198.51.100.104",
+          "exit_ip_after": "198.51.100.104",
+          "exit_geo": "SG",
+          "latency_ms": 120,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "SG",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "SG",
+            "reason": null,
+            "reason_detail": null
+          }
+        }
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 6,
+          "accessible": 6,
+          "restricted": 0,
+          "unknown": 0,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 0,
+            "exit_geo_unknown": 0,
+            "delay_failed": 1,
+            "duplicate_exit": 0,
+            "ranked": 5
+          },
+          "ranked_exits": 5,
+          "region_count": 3,
+          "regions": {
+            "JP": {
+              "candidates": 3,
+              "accessible": 3,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "delay_failed": 1,
+                "ranked": 2
+              },
+              "ranked": 2
+            },
+            "US": {
+              "candidates": 2,
+              "accessible": 2,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 2
+              },
+              "ranked": 2
+            },
+            "SG": {
+              "candidates": 1,
+              "accessible": 1,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 1
+              },
+              "ranked": 1
+            }
+          },
+          "zero_pass_regions": {}
+        },
+        "ranking": {
+          "JP": [
+            {
+              "rank": 1,
+              "node_id": "b-jp-1",
+              "source_id": "src-pub-b",
+              "name": "B 东京 01",
+              "exit_ip": "203.0.113.103",
+              "latency_ms": 50,
+              "page_region": "JP"
+            },
+            {
+              "rank": 2,
+              "node_id": "a-jp-2",
+              "source_id": "src-pub-a",
+              "name": "A 东京 02",
+              "exit_ip": "203.0.113.102",
+              "latency_ms": 80,
+              "page_region": "JP"
+            }
+          ],
+          "SG": [
+            {
+              "rank": 1,
+              "node_id": "b-sg-1",
+              "source_id": "src-pub-b",
+              "name": "B 狮城 01",
+              "exit_ip": "198.51.100.104",
+              "latency_ms": 120,
+              "page_region": "SG"
+            }
+          ],
+          "US": [
+            {
+              "rank": 1,
+              "node_id": "b-us-1",
+              "source_id": "src-pub-b",
+              "name": "B 西雅图 01",
+              "exit_ip": "198.51.100.103",
+              "latency_ms": 140,
+              "page_region": "US"
+            },
+            {
+              "rank": 2,
+              "node_id": "a-us-1",
+              "source_id": "src-pub-a",
+              "name": "A 西雅图 01",
+              "exit_ip": "198.51.100.101",
+              "latency_ms": 150,
+              "page_region": "US"
+            }
+          ]
+        },
+        "at_limits": {
+          "1": {
+            "selected_count": 3,
+            "excess": 2,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 1,
+                "node_ids": [
+                  "b-jp-1"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 1,
+                "excess": 1,
+                "node_ids": [
+                  "b-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "b-jp-1",
+              "b-sg-1",
+              "b-us-1"
+            ]
+          },
+          "5": {
+            "selected_count": 5,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 2,
+                "excess": 0,
+                "node_ids": [
+                  "b-jp-1",
+                  "a-jp-2"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 2,
+                "excess": 0,
+                "node_ids": [
+                  "b-us-1",
+                  "a-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "b-jp-1",
+              "a-jp-2",
+              "b-sg-1",
+              "b-us-1",
+              "a-us-1"
+            ]
+          }
+        }
+      }
+    },
+    "a_page_region_changed": {
+      "description": "仅改变 a-jp-1 的 Gemini 页面地区为 KR，排名/分组/单节点链接不变",
+      "overrides": {
+        "a-jp-1": {
+          "gemini": {
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "KR"
+          }
+        }
+      },
+      "nodes": [
+        {
+          "node_id": "a-jp-1",
+          "source_id": "src-pub-a",
+          "name": "A 东京 01",
+          "protocol": "ss",
+          "server": "edge-a-jp-1.proxyhub-fixture.invalid",
+          "port": 25001,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-1-not-real",
+          "exit_ip": "203.0.113.101",
+          "exit_ip_before": "203.0.113.101",
+          "exit_ip_after": "203.0.113.101",
+          "exit_geo": "JP",
+          "latency_ms": 40,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "KR",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-jp-2",
+          "source_id": "src-pub-a",
+          "name": "A 东京 02",
+          "protocol": "ss",
+          "server": "edge-a-jp-2.proxyhub-fixture.invalid",
+          "port": 25002,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-2-not-real",
+          "exit_ip": "203.0.113.102",
+          "exit_ip_before": "203.0.113.102",
+          "exit_ip_after": "203.0.113.102",
+          "exit_geo": "JP",
+          "latency_ms": 80,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 3,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-us-1",
+          "source_id": "src-pub-a",
+          "name": "A 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-a-us-1.proxyhub-fixture.invalid",
+          "port": 25003,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-us-1-not-real",
+          "exit_ip": "198.51.100.101",
+          "exit_ip_before": "198.51.100.101",
+          "exit_ip_after": "198.51.100.101",
+          "exit_geo": "US",
+          "latency_ms": 150,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 2,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-jp-1",
+          "source_id": "src-pub-b",
+          "name": "B 东京 01",
+          "protocol": "ss",
+          "server": "edge-b-jp-1.proxyhub-fixture.invalid",
+          "port": 25011,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-jp-1-not-real",
+          "exit_ip": "203.0.113.103",
+          "exit_ip_before": "203.0.113.103",
+          "exit_ip_after": "203.0.113.103",
+          "exit_geo": "JP",
+          "latency_ms": 50,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 2,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-us-1",
+          "source_id": "src-pub-b",
+          "name": "B 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-b-us-1.proxyhub-fixture.invalid",
+          "port": 25012,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-us-1-not-real",
+          "exit_ip": "198.51.100.103",
+          "exit_ip_before": "198.51.100.103",
+          "exit_ip_after": "198.51.100.103",
+          "exit_geo": "US",
+          "latency_ms": 140,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-sg-1",
+          "source_id": "src-pub-b",
+          "name": "B 狮城 01",
+          "protocol": "ss",
+          "server": "edge-b-sg-1.proxyhub-fixture.invalid",
+          "port": 25013,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-sg-1-not-real",
+          "exit_ip": "198.51.100.104",
+          "exit_ip_before": "198.51.100.104",
+          "exit_ip_after": "198.51.100.104",
+          "exit_geo": "SG",
+          "latency_ms": 120,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "SG",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "SG",
+            "reason": null,
+            "reason_detail": null
+          }
+        }
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 6,
+          "accessible": 6,
+          "restricted": 0,
+          "unknown": 0,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 0,
+            "exit_geo_unknown": 0,
+            "delay_failed": 0,
+            "duplicate_exit": 0,
+            "ranked": 6
+          },
+          "ranked_exits": 6,
+          "region_count": 3,
+          "regions": {
+            "JP": {
+              "candidates": 3,
+              "accessible": 3,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 3
+              },
+              "ranked": 3
+            },
+            "US": {
+              "candidates": 2,
+              "accessible": 2,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 2
+              },
+              "ranked": 2
+            },
+            "SG": {
+              "candidates": 1,
+              "accessible": 1,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 1
+              },
+              "ranked": 1
+            }
+          },
+          "zero_pass_regions": {}
+        },
+        "ranking": {
+          "JP": [
+            {
+              "rank": 1,
+              "node_id": "a-jp-1",
+              "source_id": "src-pub-a",
+              "name": "A 东京 01",
+              "exit_ip": "203.0.113.101",
+              "latency_ms": 40,
+              "page_region": "KR"
+            },
+            {
+              "rank": 2,
+              "node_id": "b-jp-1",
+              "source_id": "src-pub-b",
+              "name": "B 东京 01",
+              "exit_ip": "203.0.113.103",
+              "latency_ms": 50,
+              "page_region": "JP"
+            },
+            {
+              "rank": 3,
+              "node_id": "a-jp-2",
+              "source_id": "src-pub-a",
+              "name": "A 东京 02",
+              "exit_ip": "203.0.113.102",
+              "latency_ms": 80,
+              "page_region": "JP"
+            }
+          ],
+          "SG": [
+            {
+              "rank": 1,
+              "node_id": "b-sg-1",
+              "source_id": "src-pub-b",
+              "name": "B 狮城 01",
+              "exit_ip": "198.51.100.104",
+              "latency_ms": 120,
+              "page_region": "SG"
+            }
+          ],
+          "US": [
+            {
+              "rank": 1,
+              "node_id": "b-us-1",
+              "source_id": "src-pub-b",
+              "name": "B 西雅图 01",
+              "exit_ip": "198.51.100.103",
+              "latency_ms": 140,
+              "page_region": "US"
+            },
+            {
+              "rank": 2,
+              "node_id": "a-us-1",
+              "source_id": "src-pub-a",
+              "name": "A 西雅图 01",
+              "exit_ip": "198.51.100.101",
+              "latency_ms": 150,
+              "page_region": "US"
+            }
+          ]
+        },
+        "at_limits": {
+          "1": {
+            "selected_count": 3,
+            "excess": 3,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 2,
+                "node_ids": [
+                  "a-jp-1"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 1,
+                "excess": 1,
+                "node_ids": [
+                  "b-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "a-jp-1",
+              "b-sg-1",
+              "b-us-1"
+            ]
+          },
+          "5": {
+            "selected_count": 6,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 3,
+                "excess": 0,
+                "node_ids": [
+                  "a-jp-1",
+                  "b-jp-1",
+                  "a-jp-2"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 2,
+                "excess": 0,
+                "node_ids": [
+                  "b-us-1",
+                  "a-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "a-jp-1",
+              "b-jp-1",
+              "a-jp-2",
+              "b-sg-1",
+              "b-us-1",
+              "a-us-1"
+            ]
+          }
+        }
+      }
+    },
+    "a_page_region_removed": {
+      "description": "仅移除 a-jp-1 的 Gemini 页面地区字段，排名/分组/单节点链接不变",
+      "overrides": {
+        "a-jp-1": {
+          "gemini": {
+            "page_fixture": "pages/accessible-no-region.html",
+            "page_region": null
+          }
+        }
+      },
+      "nodes": [
+        {
+          "node_id": "a-jp-1",
+          "source_id": "src-pub-a",
+          "name": "A 东京 01",
+          "protocol": "ss",
+          "server": "edge-a-jp-1.proxyhub-fixture.invalid",
+          "port": 25001,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-1-not-real",
+          "exit_ip": "203.0.113.101",
+          "exit_ip_before": "203.0.113.101",
+          "exit_ip_after": "203.0.113.101",
+          "exit_geo": "JP",
+          "latency_ms": 40,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-no-region.html",
+            "page_region": null,
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-jp-2",
+          "source_id": "src-pub-a",
+          "name": "A 东京 02",
+          "protocol": "ss",
+          "server": "edge-a-jp-2.proxyhub-fixture.invalid",
+          "port": 25002,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-2-not-real",
+          "exit_ip": "203.0.113.102",
+          "exit_ip_before": "203.0.113.102",
+          "exit_ip_after": "203.0.113.102",
+          "exit_geo": "JP",
+          "latency_ms": 80,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 3,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-us-1",
+          "source_id": "src-pub-a",
+          "name": "A 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-a-us-1.proxyhub-fixture.invalid",
+          "port": 25003,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-us-1-not-real",
+          "exit_ip": "198.51.100.101",
+          "exit_ip_before": "198.51.100.101",
+          "exit_ip_after": "198.51.100.101",
+          "exit_geo": "US",
+          "latency_ms": 150,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 2,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-jp-1",
+          "source_id": "src-pub-b",
+          "name": "B 东京 01",
+          "protocol": "ss",
+          "server": "edge-b-jp-1.proxyhub-fixture.invalid",
+          "port": 25011,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-jp-1-not-real",
+          "exit_ip": "203.0.113.103",
+          "exit_ip_before": "203.0.113.103",
+          "exit_ip_after": "203.0.113.103",
+          "exit_geo": "JP",
+          "latency_ms": 50,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 2,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-us-1",
+          "source_id": "src-pub-b",
+          "name": "B 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-b-us-1.proxyhub-fixture.invalid",
+          "port": 25012,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-us-1-not-real",
+          "exit_ip": "198.51.100.103",
+          "exit_ip_before": "198.51.100.103",
+          "exit_ip_after": "198.51.100.103",
+          "exit_geo": "US",
+          "latency_ms": 140,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-sg-1",
+          "source_id": "src-pub-b",
+          "name": "B 狮城 01",
+          "protocol": "ss",
+          "server": "edge-b-sg-1.proxyhub-fixture.invalid",
+          "port": 25013,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-sg-1-not-real",
+          "exit_ip": "198.51.100.104",
+          "exit_ip_before": "198.51.100.104",
+          "exit_ip_after": "198.51.100.104",
+          "exit_geo": "SG",
+          "latency_ms": 120,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "SG",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "SG",
+            "reason": null,
+            "reason_detail": null
+          }
+        }
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 6,
+          "accessible": 6,
+          "restricted": 0,
+          "unknown": 0,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 0,
+            "exit_geo_unknown": 0,
+            "delay_failed": 0,
+            "duplicate_exit": 0,
+            "ranked": 6
+          },
+          "ranked_exits": 6,
+          "region_count": 3,
+          "regions": {
+            "JP": {
+              "candidates": 3,
+              "accessible": 3,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 3
+              },
+              "ranked": 3
+            },
+            "US": {
+              "candidates": 2,
+              "accessible": 2,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 2
+              },
+              "ranked": 2
+            },
+            "SG": {
+              "candidates": 1,
+              "accessible": 1,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 1
+              },
+              "ranked": 1
+            }
+          },
+          "zero_pass_regions": {}
+        },
+        "ranking": {
+          "JP": [
+            {
+              "rank": 1,
+              "node_id": "a-jp-1",
+              "source_id": "src-pub-a",
+              "name": "A 东京 01",
+              "exit_ip": "203.0.113.101",
+              "latency_ms": 40,
+              "page_region": null
+            },
+            {
+              "rank": 2,
+              "node_id": "b-jp-1",
+              "source_id": "src-pub-b",
+              "name": "B 东京 01",
+              "exit_ip": "203.0.113.103",
+              "latency_ms": 50,
+              "page_region": "JP"
+            },
+            {
+              "rank": 3,
+              "node_id": "a-jp-2",
+              "source_id": "src-pub-a",
+              "name": "A 东京 02",
+              "exit_ip": "203.0.113.102",
+              "latency_ms": 80,
+              "page_region": "JP"
+            }
+          ],
+          "SG": [
+            {
+              "rank": 1,
+              "node_id": "b-sg-1",
+              "source_id": "src-pub-b",
+              "name": "B 狮城 01",
+              "exit_ip": "198.51.100.104",
+              "latency_ms": 120,
+              "page_region": "SG"
+            }
+          ],
+          "US": [
+            {
+              "rank": 1,
+              "node_id": "b-us-1",
+              "source_id": "src-pub-b",
+              "name": "B 西雅图 01",
+              "exit_ip": "198.51.100.103",
+              "latency_ms": 140,
+              "page_region": "US"
+            },
+            {
+              "rank": 2,
+              "node_id": "a-us-1",
+              "source_id": "src-pub-a",
+              "name": "A 西雅图 01",
+              "exit_ip": "198.51.100.101",
+              "latency_ms": 150,
+              "page_region": "US"
+            }
+          ]
+        },
+        "at_limits": {
+          "1": {
+            "selected_count": 3,
+            "excess": 3,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 2,
+                "node_ids": [
+                  "a-jp-1"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 1,
+                "excess": 1,
+                "node_ids": [
+                  "b-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "a-jp-1",
+              "b-sg-1",
+              "b-us-1"
+            ]
+          },
+          "5": {
+            "selected_count": 6,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 3,
+                "excess": 0,
+                "node_ids": [
+                  "a-jp-1",
+                  "b-jp-1",
+                  "a-jp-2"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 2,
+                "excess": 0,
+                "node_ids": [
+                  "b-us-1",
+                  "a-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "a-jp-1",
+              "b-jp-1",
+              "a-jp-2",
+              "b-sg-1",
+              "b-us-1",
+              "a-us-1"
+            ]
+          }
+        }
+      }
+    },
+    "a_flags_false": {
+      "description": "仅把 a-jp-1 两个内部功能标记设为 false，排名/分组/单节点链接不变",
+      "overrides": {
+        "a-jp-1": {
+          "gemini": {
+            "page_fixture": "pages/accessible-flags-false.html",
+            "internal_flags": "false"
+          }
+        }
+      },
+      "nodes": [
+        {
+          "node_id": "a-jp-1",
+          "source_id": "src-pub-a",
+          "name": "A 东京 01",
+          "protocol": "ss",
+          "server": "edge-a-jp-1.proxyhub-fixture.invalid",
+          "port": 25001,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-1-not-real",
+          "exit_ip": "203.0.113.101",
+          "exit_ip_before": "203.0.113.101",
+          "exit_ip_after": "203.0.113.101",
+          "exit_geo": "JP",
+          "latency_ms": 40,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-flags-false.html",
+            "page_region": "JP",
+            "internal_flags": "false"
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-jp-2",
+          "source_id": "src-pub-a",
+          "name": "A 东京 02",
+          "protocol": "ss",
+          "server": "edge-a-jp-2.proxyhub-fixture.invalid",
+          "port": 25002,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-jp-2-not-real",
+          "exit_ip": "203.0.113.102",
+          "exit_ip_before": "203.0.113.102",
+          "exit_ip_after": "203.0.113.102",
+          "exit_geo": "JP",
+          "latency_ms": 80,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 3,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "a-us-1",
+          "source_id": "src-pub-a",
+          "name": "A 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-a-us-1.proxyhub-fixture.invalid",
+          "port": 25003,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-a-us-1-not-real",
+          "exit_ip": "198.51.100.101",
+          "exit_ip_before": "198.51.100.101",
+          "exit_ip_after": "198.51.100.101",
+          "exit_geo": "US",
+          "latency_ms": 150,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 2,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-jp-1",
+          "source_id": "src-pub-b",
+          "name": "B 东京 01",
+          "protocol": "ss",
+          "server": "edge-b-jp-1.proxyhub-fixture.invalid",
+          "port": 25011,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-jp-1-not-real",
+          "exit_ip": "203.0.113.103",
+          "exit_ip_before": "203.0.113.103",
+          "exit_ip_after": "203.0.113.103",
+          "exit_geo": "JP",
+          "latency_ms": 50,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "JP",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 2,
+            "group": "JP",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-us-1",
+          "source_id": "src-pub-b",
+          "name": "B 西雅图 01",
+          "protocol": "ss",
+          "server": "edge-b-us-1.proxyhub-fixture.invalid",
+          "port": 25012,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-us-1-not-real",
+          "exit_ip": "198.51.100.103",
+          "exit_ip_before": "198.51.100.103",
+          "exit_ip_after": "198.51.100.103",
+          "exit_geo": "US",
+          "latency_ms": 140,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "US",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "US",
+            "reason": null,
+            "reason_detail": null
+          }
+        },
+        {
+          "node_id": "b-sg-1",
+          "source_id": "src-pub-b",
+          "name": "B 狮城 01",
+          "protocol": "ss",
+          "server": "edge-b-sg-1.proxyhub-fixture.invalid",
+          "port": 25013,
+          "cipher": "aes-128-gcm",
+          "password": "fixture-ss-b-sg-1-not-real",
+          "exit_ip": "198.51.100.104",
+          "exit_ip_before": "198.51.100.104",
+          "exit_ip_after": "198.51.100.104",
+          "exit_geo": "SG",
+          "latency_ms": 120,
+          "latency_error": null,
+          "gemini": {
+            "verdict": "accessible",
+            "page_fixture": "pages/accessible-region-kr.html",
+            "page_region": "SG",
+            "internal_flags": {
+              "alpha": true,
+              "beta": true
+            }
+          },
+          "static_compatible": true,
+          "expected": {
+            "accessibility": "accessible",
+            "ranking_eligible": true,
+            "ranked": true,
+            "rank": 1,
+            "group": "SG",
+            "reason": null,
+            "reason_detail": null
+          }
+        }
+      ],
+      "expected_round": {
+        "summary": {
+          "checked": 6,
+          "accessible": 6,
+          "restricted": 0,
+          "unknown": 0,
+          "not_probed": 0,
+          "accessible_breakdown": {
+            "exit_ip_unverified": 0,
+            "exit_ip_changed": 0,
+            "exit_geo_unknown": 0,
+            "delay_failed": 0,
+            "duplicate_exit": 0,
+            "ranked": 6
+          },
+          "ranked_exits": 6,
+          "region_count": 3,
+          "regions": {
+            "JP": {
+              "candidates": 3,
+              "accessible": 3,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 3
+              },
+              "ranked": 3
+            },
+            "US": {
+              "candidates": 2,
+              "accessible": 2,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 2
+              },
+              "ranked": 2
+            },
+            "SG": {
+              "candidates": 1,
+              "accessible": 1,
+              "restricted": 0,
+              "unknown": 0,
+              "not_probed": 0,
+              "by_reason": {
+                "ranked": 1
+              },
+              "ranked": 1
+            }
+          },
+          "zero_pass_regions": {}
+        },
+        "ranking": {
+          "JP": [
+            {
+              "rank": 1,
+              "node_id": "a-jp-1",
+              "source_id": "src-pub-a",
+              "name": "A 东京 01",
+              "exit_ip": "203.0.113.101",
+              "latency_ms": 40,
+              "page_region": "JP"
+            },
+            {
+              "rank": 2,
+              "node_id": "b-jp-1",
+              "source_id": "src-pub-b",
+              "name": "B 东京 01",
+              "exit_ip": "203.0.113.103",
+              "latency_ms": 50,
+              "page_region": "JP"
+            },
+            {
+              "rank": 3,
+              "node_id": "a-jp-2",
+              "source_id": "src-pub-a",
+              "name": "A 东京 02",
+              "exit_ip": "203.0.113.102",
+              "latency_ms": 80,
+              "page_region": "JP"
+            }
+          ],
+          "SG": [
+            {
+              "rank": 1,
+              "node_id": "b-sg-1",
+              "source_id": "src-pub-b",
+              "name": "B 狮城 01",
+              "exit_ip": "198.51.100.104",
+              "latency_ms": 120,
+              "page_region": "SG"
+            }
+          ],
+          "US": [
+            {
+              "rank": 1,
+              "node_id": "b-us-1",
+              "source_id": "src-pub-b",
+              "name": "B 西雅图 01",
+              "exit_ip": "198.51.100.103",
+              "latency_ms": 140,
+              "page_region": "US"
+            },
+            {
+              "rank": 2,
+              "node_id": "a-us-1",
+              "source_id": "src-pub-a",
+              "name": "A 西雅图 01",
+              "exit_ip": "198.51.100.101",
+              "latency_ms": 150,
+              "page_region": "US"
+            }
+          ]
+        },
+        "at_limits": {
+          "1": {
+            "selected_count": 3,
+            "excess": 3,
+            "per_region": {
+              "JP": {
+                "selected": 1,
+                "excess": 2,
+                "node_ids": [
+                  "a-jp-1"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 1,
+                "excess": 1,
+                "node_ids": [
+                  "b-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "a-jp-1",
+              "b-sg-1",
+              "b-us-1"
+            ]
+          },
+          "5": {
+            "selected_count": 6,
+            "excess": 0,
+            "per_region": {
+              "JP": {
+                "selected": 3,
+                "excess": 0,
+                "node_ids": [
+                  "a-jp-1",
+                  "b-jp-1",
+                  "a-jp-2"
+                ]
+              },
+              "SG": {
+                "selected": 1,
+                "excess": 0,
+                "node_ids": [
+                  "b-sg-1"
+                ]
+              },
+              "US": {
+                "selected": 2,
+                "excess": 0,
+                "node_ids": [
+                  "b-us-1",
+                  "a-us-1"
+                ]
+              }
+            },
+            "selected_node_ids": [
+              "a-jp-1",
+              "b-jp-1",
+              "a-jp-2",
+              "b-sg-1",
+              "b-us-1",
+              "a-us-1"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "single_node_restricted_profile": {
+    "description": "上版唯一节点本轮明确受限：发布空结果并使其旧单节点链接失效",
+    "overrides": {
+      "only-1": {
+        "gemini": {
+          "verdict": "restricted",
+          "page_fixture": "pages/restricted.html",
+          "page_region": "JP",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        }
+      }
+    },
+    "nodes": [
+      {
+        "node_id": "only-1",
+        "source_id": "src-pub-single",
+        "name": "唯一节点 01",
+        "protocol": "ss",
+        "server": "edge-only-1.proxyhub-fixture.invalid",
+        "port": 25031,
+        "cipher": "aes-128-gcm",
+        "password": "fixture-ss-only-1-not-real",
+        "exit_ip": "203.0.113.120",
+        "exit_ip_before": "203.0.113.120",
+        "exit_ip_after": "203.0.113.120",
+        "exit_geo": "JP",
+        "latency_ms": 45,
+        "latency_error": null,
+        "gemini": {
+          "verdict": "restricted",
+          "page_fixture": "pages/restricted.html",
+          "page_region": "JP",
+          "internal_flags": {
+            "alpha": true,
+            "beta": true
+          }
+        },
+        "static_compatible": true,
+        "expected": {
+          "accessibility": "restricted",
+          "ranking_eligible": false,
+          "ranked": false,
+          "rank": null,
+          "group": "JP",
+          "reason": "gemini_restricted",
+          "reason_detail": null
+        }
+      }
+    ],
+    "expected_round": {
+      "summary": {
+        "checked": 1,
+        "accessible": 0,
+        "restricted": 1,
+        "unknown": 0,
+        "not_probed": 0,
+        "accessible_breakdown": {
+          "exit_ip_unverified": 0,
+          "exit_ip_changed": 0,
+          "exit_geo_unknown": 0,
+          "delay_failed": 0,
+          "duplicate_exit": 0,
+          "ranked": 0
+        },
+        "ranked_exits": 0,
+        "region_count": 0,
+        "regions": {
+          "JP": {
+            "candidates": 1,
+            "accessible": 0,
+            "restricted": 1,
+            "unknown": 0,
+            "not_probed": 0,
+            "by_reason": {
+              "gemini_restricted": 1
+            },
+            "ranked": 0
+          }
+        },
+        "zero_pass_regions": {
+          "JP": {
+            "candidates": 1,
+            "reasons": {
+              "gemini_restricted": 1
+            }
+          }
+        }
+      },
+      "ranking": {},
+      "at_limits": {
+        "1": {
+          "selected_count": 0,
+          "excess": 0,
+          "per_region": {},
+          "selected_node_ids": []
+        },
+        "5": {
+          "selected_count": 0,
+          "excess": 0,
+          "per_region": {},
+          "selected_node_ids": []
+        }
+      }
+    },
+    "expected": {
+      "published_ranked_exits": 0,
+      "old_single_node_link_valid": false
+    }
+  },
+  "fixture_assertions": {
+    "old_ranking_timestamp": "2026-12-16T03:00:00+08:00",
+    "full_run_a_unknown_b_pass": {
+      "published_only_sources": [
+        "B"
+      ],
+      "a_old_single_node_links_permanently_invalid": true,
+      "a_raw_cache_retained_candidates": 3
+    },
+    "single_update_a_unknown_b_pass": {
+      "scope": [
+        "A"
+      ],
+      "a_old_qualified_nodes_retained_with_old_time": true,
+      "b_not_retested": true,
+      "failed_reason_visible": true
+    },
+    "interrupted_round": {
+      "publish_partial_new_pass": false,
+      "withdraw_explicitly_rejected_or_lost_source": true,
+      "other_old_qualified_keep_original_time": true
+    },
+    "queued_single_source_overridden_by_full_scope": {
+      "display": "已并入全量检测",
+      "execute_actual_full_scope": true
+    },
+    "a_running_b_queued_then_full_overrides_b": {
+      "display_actual_scope": true,
+      "execute_actual_full_scope_for_b": true,
+      "no_duplicate_or_missed_b_work": true
+    },
+    "exit_rotate_or_delay_timeout": {
+      "publish_new_qualification": false,
+      "old_result_can_be_reused_if_still_qualified": true,
+      "show_old_time": true,
+      "do_not_mark_as_gemini_restricted": true
+    },
+    "only_node_restricted": {
+      "publish_empty_result": true,
+      "old_link_invalid": true
+    },
+    "all_restricted_vs_all_unknown_distinct": true
+  }
+}

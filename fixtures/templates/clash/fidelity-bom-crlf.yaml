@@ -1,0 +1,35 @@
+﻿# ProxyHub 脱敏 Clash 模板：BOM + CRLF + 引号/注释/参数/备用源逐字保留（验收 03）
+# 全部域名、令牌与参数均为虚构。
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+external-controller: 127.0.0.1:9090
+profile:
+  store-selected: false
+  store-fake-ip: false
+proxy-providers:
+  primary:
+    type: http
+    url: 'https://subs.proxyhub-fixture.invalid/clash/fidelity-primary.yaml?token=fixture-fidelity-primary' # 主订阅（单引号）
+    interval: 3600
+    proxy: DIRECT
+    health-check:
+      enable: true
+      url: "https://health.proxyhub-fixture.invalid/generate_204"
+      interval: 300
+  backup:
+    type: http
+    url: "https://subs.proxyhub-fixture.invalid/clash/fidelity-backup.yaml?token=fixture-fidelity-backup"
+    interval: 86400
+    proxy: DIRECT
+proxy-groups:
+  - name: PROXY
+    type: select
+    use:
+      - primary
+      - backup
+rules:
+  - DOMAIN-SUFFIX,proxyhub-fixture.invalid,PROXY
+  - MATCH,PROXY
