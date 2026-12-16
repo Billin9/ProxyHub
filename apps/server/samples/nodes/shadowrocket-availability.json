@@ -1,0 +1,50 @@
+[
+  {
+    "name": "东京 01",
+    "protocol": "ss",
+    "eligibleForRanking": true,
+    "shadowrocketEnabled": true,
+    "disabledReason": null
+  },
+  {
+    "name": "同名东京",
+    "protocol": "ss",
+    "eligibleForRanking": true,
+    "shadowrocketEnabled": true,
+    "disabledReason": null
+  },
+  {
+    "name": "同名东京",
+    "protocol": "ss",
+    "eligibleForRanking": true,
+    "shadowrocketEnabled": true,
+    "disabledReason": null
+  },
+  {
+    "name": "狮城 插件 01",
+    "protocol": "ss",
+    "eligibleForRanking": true,
+    "shadowrocketEnabled": false,
+    "disabledReason": {
+      "code": "parameter_unsupported",
+      "message": "Shadowrocket 单节点链接不支持 Shadowsocks 插件参数（plugin/plugin-opts）"
+    }
+  },
+  {
+    "name": "大阪 VMess 01",
+    "protocol": "vmess",
+    "eligibleForRanking": true,
+    "shadowrocketEnabled": true,
+    "disabledReason": null
+  },
+  {
+    "name": "不兼容 Hysteria2 01",
+    "protocol": "hysteria2",
+    "eligibleForRanking": false,
+    "shadowrocketEnabled": false,
+    "disabledReason": {
+      "code": "protocol_unsupported",
+      "message": "Shadowrocket 单节点 不支持协议：hysteria2"
+    }
+  }
+]
