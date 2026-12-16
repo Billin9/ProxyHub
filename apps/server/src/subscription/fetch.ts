@@ -1,0 +1,446 @@
+import type { ClientRequest, IncomingMessage, RequestOptions } from 'node:http';
+import https from 'node:https';
+import type { Transform } from 'node:stream';
+import { TextDecoder } from 'node:util';
+import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
+import {
+  OutboundValidationError,
+  createPinnedLookup,
+  validateOutboundHost,
+  type DnsResolver,
+  type OutboundTarget,
+} from '../outbound/index.ts';
+import {
+  failure,
+  subscriptionError,
+  success,
+  type SubscriptionError,
+  type SubscriptionErrorCode,
+  type SubscriptionErrorDetails,
+  type SubscriptionResult,
+} from './errors.ts';
+import { resolveSubscriptionLimits, type SubscriptionLimits } from './limits.ts';
+import {
+  parseSubscriptionText,
+  type ParsedSubscription,
+  type ParseSubscriptionOptions,
+} from './parse.ts';
+
+export type ContentEncoding = 'identity' | 'gzip' | 'deflate' | 'br';
+
+export interface SubscriptionFetchInfo {
+  contentEncoding: ContentEncoding;
+  /** 传输中的原始响应体字节数（压缩前）。 */
+  rawBytes: number;
+  /** 解压后的正文字节数。 */
+  decodedBytes: number;
+}
+
+export interface FetchedSubscriptionText extends SubscriptionFetchInfo {
+  text: string;
+}
+
+export type SubscriptionRequestFunction = (url: URL, options: RequestOptions) => ClientRequest;
+
+export interface FetchSubscriptionOptions {
+  limits?: Partial<SubscriptionLimits>;
+  /** 测试或宿主环境可注入的解析器；默认使用系统 DNS。 */
+  resolve?: DnsResolver;
+  /** 额外拦截的精确公网地址（如本机地址或内部服务地址）。 */
+  blockedAddresses?: Iterable<string>;
+  /**
+   * 测试注入的请求实现；默认使用 https.request。
+   * 无论是否注入，都会先经过 HTTPS 与出站目标校验，并传入已校验地址的 pinned lookup。
+   */
+  request?: SubscriptionRequestFunction;
+}
+
+export interface FetchAndParseSubscriptionOptions
+  extends FetchSubscriptionOptions,
+    Pick<ParseSubscriptionOptions, 'compatibleProtocols'> {}
+
+export interface SubscriptionIngestData {
+  fetch: SubscriptionFetchInfo;
+  subscription: ParsedSubscription;
+}
+
+const defaultRequest: SubscriptionRequestFunction = (url, options) => https.request(url, options);
+
+const TLS_ERROR_CODES: ReadonlySet<string> = new Set([
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'UNABLE_TO_GET_ISSUER_CERT',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'CERT_HAS_EXPIRED',
+  'CERT_NOT_YET_VALID',
+  'HOSTNAME_MISMATCH',
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+]);
+
+function parseContentEncoding(header: string | string[] | undefined): ContentEncoding | null {
+  const raw = Array.isArray(header) ? header.join(',') : header;
+  if (raw === undefined) return 'identity';
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === '' || normalized === 'identity') return 'identity';
+  if (normalized === 'gzip' || normalized === 'x-gzip') return 'gzip';
+  if (normalized === 'deflate') return 'deflate';
+  if (normalized === 'br') return 'br';
+  return null;
+}
+
+function createDecoder(encoding: Exclude<ContentEncoding, 'identity'>): Transform {
+  switch (encoding) {
+    case 'gzip':
+      return createGunzip({ chunkSize: 16 * 1024 });
+    case 'deflate':
+      return createInflate({ chunkSize: 16 * 1024 });
+    case 'br':
+      return createBrotliDecompress({ chunkSize: 16 * 1024 });
+  }
+}
+
+function mapOutboundError(error: unknown): SubscriptionError {
+  if (error instanceof OutboundValidationError) {
+    if (error.kind === 'blocked') {
+      const details: SubscriptionErrorDetails | undefined = error.reason
+        ? { reason: error.reason }
+        : undefined;
+      return subscriptionError('outbound_target_blocked', details);
+    }
+    return subscriptionError('dns_resolution_failed');
+  }
+  return subscriptionError('dns_resolution_failed');
+}
+
+function mapRequestError(error: unknown): SubscriptionErrorCode {
+  const code =
+    typeof (error as NodeJS.ErrnoException | undefined)?.code === 'string'
+      ? (error as NodeJS.ErrnoException).code ?? ''
+      : '';
+  if (code === 'ERR_OUTBOUND_BLOCKED') return 'outbound_target_blocked';
+  if (
+    TLS_ERROR_CODES.has(code) ||
+    code.startsWith('ERR_TLS') ||
+    code.startsWith('ERR_SSL') ||
+    code.startsWith('CERT_') ||
+    (error as { library?: string } | undefined)?.library === 'ssl'
+  ) {
+    return 'tls_error';
+  }
+  if (
+    code === 'ENOTFOUND' ||
+    code === 'EAI_AGAIN' ||
+    code === 'EAI_FAIL' ||
+    code === 'EAI_NONAME' ||
+    code === 'EAI_NODATA'
+  ) {
+    return 'dns_resolution_failed';
+  }
+  if (code === 'ETIMEDOUT' || code === 'ESOCKETTIMEDOUT') return 'timeout';
+  return 'network_error';
+}
+
+type TimedOutcome<T> =
+  | { kind: 'ok'; value: T }
+  | { kind: 'error'; error: unknown }
+  | { kind: 'timeout' };
+
+function raceWithTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<TimedOutcome<T>> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve({ kind: 'timeout' });
+    }, Math.max(0, timeoutMs));
+    timer.unref?.();
+    promise.then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve({ kind: 'ok', value });
+      },
+      (error: unknown) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve({ kind: 'error', error });
+      },
+    );
+  });
+}
+
+/**
+ * 仅允许 HTTPS，禁用跳转，下载与解压均受字节上限约束；
+ * 出站目标在建立连接前完成校验，连接阶段只使用已校验地址快照（pinned lookup）。
+ */
+export async function fetchSubscriptionText(
+  urlText: string,
+  options: FetchSubscriptionOptions = {},
+): Promise<SubscriptionResult<FetchedSubscriptionText>> {
+  const limits = resolveSubscriptionLimits(options.limits);
+
+  let url: URL;
+  try {
+    url = new URL(urlText);
+  } catch {
+    return failure(subscriptionError('invalid_url'));
+  }
+  if (url.protocol !== 'https:') {
+    return failure(subscriptionError('insecure_scheme'));
+  }
+  if (!url.hostname) {
+    return failure(subscriptionError('invalid_url'));
+  }
+
+  const deadline = Date.now() + limits.timeoutMs;
+
+  const outcome = await raceWithTimeout<OutboundTarget>(
+    validateOutboundHost(url.hostname, {
+      resolve: options.resolve,
+      blockedAddresses: options.blockedAddresses,
+    }),
+    deadline - Date.now(),
+  );
+  if (outcome.kind === 'timeout') {
+    return failure(subscriptionError('timeout', { timeoutMs: limits.timeoutMs }));
+  }
+  if (outcome.kind === 'error') {
+    return failure(mapOutboundError(outcome.error));
+  }
+  const target = outcome.value;
+
+  let lookup: RequestOptions['lookup'];
+  try {
+    lookup = createPinnedLookup(target.addresses, {
+      blockedAddresses: options.blockedAddresses,
+    });
+  } catch (error) {
+    return failure(mapOutboundError(error));
+  }
+
+  const requestFn = options.request ?? defaultRequest;
+
+  return await new Promise<SubscriptionResult<FetchedSubscriptionText>>((resolve) => {
+    let settled = false;
+    let timer: NodeJS.Timeout | undefined;
+    let req: ClientRequest | undefined;
+    let res: IncomingMessage | undefined;
+    let decoder: Transform | undefined;
+
+    const finish = (result: SubscriptionResult<FetchedSubscriptionText>): void => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      try {
+        decoder?.destroy();
+      } catch {
+        // 忽略清理阶段的错误
+      }
+      try {
+        res?.destroy();
+      } catch {
+        // 忽略清理阶段的错误
+      }
+      try {
+        req?.destroy();
+      } catch {
+        // 忽略清理阶段的错误
+      }
+      resolve(result);
+    };
+
+    const failWith = (code: SubscriptionErrorCode, details?: SubscriptionErrorDetails): void => {
+      finish(failure(subscriptionError(code, details)));
+    };
+
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      failWith('timeout', { timeoutMs: limits.timeoutMs });
+      return;
+    }
+    timer = setTimeout(() => {
+      failWith('timeout', { timeoutMs: limits.timeoutMs });
+    }, remaining);
+    timer.unref?.();
+
+    try {
+      req = requestFn(url, {
+        method: 'GET',
+        headers: {
+          'user-agent': 'proxyhub/0.1',
+          accept: 'application/yaml, text/yaml, text/plain, */*',
+          'accept-encoding': 'gzip, deflate, br',
+          connection: 'close',
+        },
+        lookup,
+        agent: false,
+      });
+    } catch {
+      failWith('invalid_url');
+      return;
+    }
+
+    req.on('error', (error: unknown) => {
+      failWith(mapRequestError(error));
+    });
+
+    req.on('response', (response: IncomingMessage) => {
+      res = response;
+      const status = response.statusCode ?? 0;
+      if (status >= 300 && status < 400) {
+        failWith('redirect_rejected', { status });
+        return;
+      }
+      if (status < 200 || status >= 300) {
+        failWith('http_error', { status });
+        return;
+      }
+
+      const encoding = parseContentEncoding(response.headers['content-encoding']);
+      if (encoding === null) {
+        failWith('unsupported_encoding');
+        return;
+      }
+
+      const maxDownloadBytes = limits.maxDownloadBytes;
+      const maxDecompressedBytes = limits.maxDecompressedBytes;
+      let rawBytes = 0;
+      let decodedBytes = 0;
+      const chunks: Buffer[] = [];
+
+      const appendDecoded = (chunk: Buffer): void => {
+        if (settled) return;
+        decodedBytes += chunk.length;
+        if (decodedBytes > maxDecompressedBytes) {
+          failWith('decompressed_too_large', { limit: maxDecompressedBytes });
+          return;
+        }
+        chunks.push(chunk);
+      };
+
+      const finishDecoded = (): void => {
+        if (settled) return;
+        let text: string;
+        try {
+          const buffer = Buffer.concat(chunks, decodedBytes);
+          text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+        } catch {
+          failWith('invalid_encoding');
+          return;
+        }
+        finish(
+          success({
+            text,
+            contentEncoding: encoding,
+            rawBytes,
+            decodedBytes,
+          }),
+        );
+      };
+
+      response.on('aborted', () => {
+        failWith('truncated_response');
+      });
+      response.on('error', (error: unknown) => {
+        if (response.complete === false || (error as NodeJS.ErrnoException | undefined)?.code === 'ECONNRESET') {
+          failWith('truncated_response');
+        } else {
+          failWith('network_error');
+        }
+      });
+      response.on('close', () => {
+        if (!settled && response.complete === false) {
+          failWith('truncated_response');
+        }
+      });
+
+      if (encoding === 'identity') {
+        response.on('data', (chunk: Buffer) => {
+          if (settled) return;
+          rawBytes += chunk.length;
+          if (rawBytes > maxDownloadBytes) {
+            failWith('download_too_large', { limit: maxDownloadBytes });
+            return;
+          }
+          appendDecoded(chunk);
+        });
+        response.on('end', () => {
+          if (settled) return;
+          if (response.complete === false) {
+            failWith('truncated_response');
+            return;
+          }
+          finishDecoded();
+        });
+        return;
+      }
+
+      const stream = createDecoder(encoding);
+      decoder = stream;
+      stream.on('data', (chunk: Buffer | string) => {
+        appendDecoded(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      });
+      stream.on('error', () => {
+        failWith('decompression_failed');
+      });
+      stream.on('end', () => {
+        if (settled) return;
+        if (response.complete === false) {
+          failWith('truncated_response');
+          return;
+        }
+        finishDecoded();
+      });
+      response.on('data', (chunk: Buffer) => {
+        if (settled) return;
+        rawBytes += chunk.length;
+        if (rawBytes > maxDownloadBytes) {
+          failWith('download_too_large', { limit: maxDownloadBytes });
+          return;
+        }
+        stream.write(chunk);
+      });
+      response.on('end', () => {
+        if (settled) return;
+        if (response.complete === false) {
+          failWith('truncated_response');
+          return;
+        }
+        stream.end();
+      });
+    });
+
+    try {
+      req.end();
+    } catch {
+      failWith('network_error');
+    }
+  });
+}
+
+/** 拉取并解析订阅源；任何拉取、结构或超限失败都整源拒收，不返回部分结果。 */
+export async function fetchAndParseSubscription(
+  urlText: string,
+  options: FetchAndParseSubscriptionOptions = {},
+): Promise<SubscriptionResult<SubscriptionIngestData>> {
+  const fetched = await fetchSubscriptionText(urlText, options);
+  if (!fetched.ok) return fetched;
+
+  const parsed = parseSubscriptionText(fetched.value.text, {
+    limits: options.limits,
+    compatibleProtocols: options.compatibleProtocols,
+  });
+  if (!parsed.ok) return parsed;
+
+  return success({
+    fetch: {
+      contentEncoding: fetched.value.contentEncoding,
+      rawBytes: fetched.value.rawBytes,
+      decodedBytes: fetched.value.decodedBytes,
+    },
+    subscription: parsed.value,
+  });
+}
