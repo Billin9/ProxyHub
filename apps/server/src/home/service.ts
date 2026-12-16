@@ -69,40 +69,34 @@ function emptyStats(): ApiHomeRoundStats {
   };
 }
 
-function isAccessibleOutcome(outcome: PublishCandidateOutcomeRecord['outcome']): boolean {
-  return (
-    outcome === 'published' ||
-    outcome === 'duplicate_egress' ||
-    outcome === 'withdrawn' ||
-    outcome === 'interrupted'
-  );
+interface HomeStatsBase {
+  checkedCount: number;
+  webAccessibleCount: number;
+  webRestrictedCount: number;
+  webUnknownCount: number;
+  rankedNodeCount: number;
 }
 
-function isUnknownOutcome(outcome: PublishCandidateOutcomeRecord['outcome']): boolean {
-  return (
-    outcome === 'web_unknown' ||
-    outcome === 'egress_unverifiable' ||
-    outcome === 'egress_changed' ||
-    outcome === 'region_unknown' ||
-    outcome === 'latency_failed' ||
-    outcome === 'conversion_error' ||
-    outcome === 'not_probed'
-  );
-}
-
+/**
+ * 合并网页判定计数与排名/发布落选原因计数：
+ * - 网页判定三类（可访问/受限/暂时无法确认）沿用探测记录口径的 batch.stats；
+ *   网页通过后的出口变化、出口无法核实、地区未知、延迟失败只影响排名资格，
+ *   不改写网页判定计数（设计方案「Gemini 访问判定」「出口分组与延迟排名」）。
+ * - 其余分项（落选原因）按每条候选唯一的最终 outcome 计数，保持单一最终原因规则。
+ */
 function statsFromOutcomes(
   outcomes: readonly PublishCandidateOutcomeRecord[],
-  base: { checkedCount: number; rankedNodeCount: number },
+  base: HomeStatsBase,
   regionCount: number,
 ): ApiHomeRoundStats {
   const stats = emptyStats();
   stats.checkedCount = base.checkedCount;
+  stats.webAccessibleCount = base.webAccessibleCount;
+  stats.webRestrictedCount = base.webRestrictedCount;
+  stats.webUnknownCount = base.webUnknownCount;
   stats.rankedNodeCount = base.rankedNodeCount;
   stats.regionCount = regionCount;
   for (const item of outcomes) {
-    if (isAccessibleOutcome(item.outcome)) stats.webAccessibleCount += 1;
-    else if (item.outcome === 'web_restricted') stats.webRestrictedCount += 1;
-    else if (isUnknownOutcome(item.outcome)) stats.webUnknownCount += 1;
     switch (item.outcome) {
       case 'region_unknown':
         stats.unlocatedCount += 1;
@@ -295,6 +289,9 @@ export function buildHomeSnapshot(storage: ProxyHubStorage): ApiHomeSnapshot {
         outcomes,
         {
           checkedCount: batch.stats.checkedCount,
+          webAccessibleCount: batch.stats.webAccessibleCount,
+          webRestrictedCount: batch.stats.webRestrictedCount,
+          webUnknownCount: batch.stats.webUnknownCount,
           rankedNodeCount: batch.stats.rankedNodeCount,
         },
         regions.length,

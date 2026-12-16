@@ -94,6 +94,8 @@ export type NodeBehavior =
   | { kind: 'egress_changed'; beforeIp: string; afterIp: string; regionCode: string; latencyMs: number }
   | { kind: 'region_unknown'; egressIp: string; latencyMs: number }
   | { kind: 'latency_failed'; egressIp: string; regionCode: string }
+  | { kind: 'egress_unverifiable' }
+  | { kind: 'conversion_error' }
   | { kind: 'protocol_incompatible' };
 
 export interface ControlledExecutorStats {
@@ -165,6 +167,35 @@ export function createControlledExecutor(
               },
               observedAt,
               nonSelectedReason: 'protocol_incompatible',
+            });
+            return;
+          }
+          if (behavior.kind === 'conversion_error') {
+            records.push({
+              assessment: {
+                ...base,
+                web: null,
+                egress: { state: 'not_observed' },
+                latency: { state: 'not_observed' },
+                eligibility: { state: 'unconfirmed', reason: 'conversion_error' },
+              },
+              observedAt,
+              nonSelectedReason: 'web_unknown',
+            });
+            return;
+          }
+          if (behavior.kind === 'egress_unverifiable') {
+            const web: WebVerdict = { kind: 'accessible', reason: null, observedAt };
+            records.push({
+              assessment: {
+                ...base,
+                web,
+                egress: { state: 'unverifiable' },
+                latency: { state: 'failed' },
+                eligibility: { state: 'unconfirmed', reason: 'egress_unverifiable' },
+              },
+              observedAt,
+              nonSelectedReason: 'egress_unverifiable',
             });
             return;
           }

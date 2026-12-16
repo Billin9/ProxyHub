@@ -110,7 +110,13 @@ async function loginContext(ctx: Context): Promise<void> {
   };
 }
 
-async function createContext(options: { initialize?: boolean } = {}): Promise<Context> {
+async function createContext(
+  options: {
+    initialize?: boolean;
+    fetchResponses?: Record<string, string>;
+    behaviors?: Record<string, NodeBehavior>;
+  } = {},
+): Promise<Context> {
   const root = mkdtempSync(path.join(tmpdir(), 'proxyhub-flow-'));
   const dataDir = path.join(root, 'data');
   const config: ServerConfig = {
@@ -120,10 +126,12 @@ async function createContext(options: { initialize?: boolean } = {}): Promise<Co
     webDir: path.join(root, 'web'),
     publicBaseUrl: BASE_URL,
   };
-  const fetchStub = createFetchStub({
-    [SOURCE_A_URL]: SOURCE_A_YAML,
-    [SOURCE_B_URL]: SOURCE_B_YAML,
-  });
+  const fetchStub = createFetchStub(
+    options.fetchResponses ?? {
+      [SOURCE_A_URL]: SOURCE_A_YAML,
+      [SOURCE_B_URL]: SOURCE_B_YAML,
+    },
+  );
   let delegate: ReturnType<typeof createControlledExecutor> | null = null;
   const app = await buildApp({
     config,
@@ -140,7 +148,7 @@ async function createContext(options: { initialize?: boolean } = {}): Promise<Co
       },
     },
   });
-  delegate = createControlledExecutor(app.storage, BEHAVIORS);
+  delegate = createControlledExecutor(app.storage, options.behaviors ?? BEHAVIORS);
   const controlled = delegate;
   const ctx: Context = {
     root,
@@ -863,5 +871,277 @@ test('任务进度延迟期间可重开查询，完成后重启实例仍可读�
   } finally {
     await app.close().catch(() => undefined);
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('首页统计口径：网页访问结论与排名资格分开计数，且每条候选只计一个最终原因', async () => {
+  const url = 'https://stats.sources.test/mixed.yaml';
+  const nodeNames = [
+    '正常 JP1',
+    '正常 JP2',
+    '重复 JP',
+    '出口变化 JP',
+    '延迟失败 JP',
+    '地区未知',
+    '受限 JP',
+    '网页未知 JP',
+    '协议不兼容',
+    '转换异常',
+    '出口不可核实',
+  ];
+  const yaml = `proxies:\n${nodeNames
+    .map(
+      (name, index) =>
+        `- name: ${name}\n  type: ss\n  server: edge-${index}.stats.test\n  port: ${23000 + index}\n  cipher: aes-128-gcm\n  password: fixture-pass-${index}`,
+    )
+    .join('\n')}\n`;
+  const behaviors: Record<string, NodeBehavior> = {
+    '正常 JP1': { kind: 'accessible', egressIp: '203.0.113.1', regionCode: 'jp', latencyMs: 50 },
+    '正常 JP2': { kind: 'accessible', egressIp: '203.0.113.2', regionCode: 'jp', latencyMs: 60 },
+    '重复 JP': { kind: 'accessible', egressIp: '203.0.113.1', regionCode: 'jp', latencyMs: 40 },
+    '出口变化 JP': {
+      kind: 'egress_changed',
+      beforeIp: '203.0.113.3',
+      afterIp: '203.0.113.4',
+      regionCode: 'jp',
+      latencyMs: 55,
+    },
+    '延迟失败 JP': { kind: 'latency_failed', egressIp: '203.0.113.5', regionCode: 'jp' },
+    '地区未知': { kind: 'region_unknown', egressIp: '203.0.113.6', latencyMs: 70 },
+    '受限 JP': { kind: 'restricted', egressIp: '203.0.113.7', regionCode: 'jp', latencyMs: 30 },
+    '网页未知 JP': { kind: 'unknown', egressIp: '203.0.113.8', regionCode: 'jp', reason: 'captcha' },
+    '协议不兼容': { kind: 'protocol_incompatible' },
+    '转换异常': { kind: 'conversion_error' },
+    '出口不可核实': { kind: 'egress_unverifiable' },
+  };
+  const ctx = await createContext({ fetchResponses: { [url]: yaml }, behaviors });
+  try {
+    const added = await sendJson<ApiSourceActionResult>(ctx, 'POST', ROUTES.sources, {
+      name: '统计线路',
+      url,
+    });
+    assert.equal(added.status, 200, JSON.stringify(added.body));
+    await waitIdle(ctx);
+    const submitted = await sendJson<TaskSubmitResult>(ctx, 'POST', ROUTES.tasks, {
+      scope: { kind: 'full' },
+    });
+    assert.equal(submitted.status, 202, JSON.stringify(submitted.body));
+    await waitIdle(ctx);
+    const snapshot = await getJson<ApiHomeSnapshot>(ctx, ROUTES.homeSnapshot);
+    assert.deepEqual(snapshot.data.stats, {
+      checkedCount: 11,
+      // 网页可访问 7：正常/重复/出口变化/延迟失败/地区未知/出口不可核实均保留网页通过结论
+      webAccessibleCount: 7,
+      webRestrictedCount: 1,
+      // 暂时无法确认 2：网页未知与转换异常；协议不兼容单列且不计入网页三类
+      webUnknownCount: 2,
+      unlocatedCount: 1,
+      egressUnverifiableCount: 1,
+      egressChangedCount: 1,
+      latencyFailedCount: 1,
+      conversionErrorCount: 1,
+      protocolIncompatibleCount: 1,
+      duplicateEgressCount: 1,
+      rankedNodeCount: 2,
+      regionCount: 1,
+    });
+    assert.equal(
+      snapshot.data.stats.webAccessibleCount +
+        snapshot.data.stats.webRestrictedCount +
+        snapshot.data.stats.webUnknownCount +
+        snapshot.data.stats.protocolIncompatibleCount,
+      snapshot.data.stats.checkedCount,
+    );
+    assert.equal(snapshot.data.regions.length, 1);
+    const jp = snapshot.data.regions[0]!;
+    assert.equal(jp.regionCode, 'jp');
+    assert.deepEqual(
+      jp.nodes.map((node) => [node.name, node.latencyMs]),
+      [
+        ['重复 JP', 40],
+        ['正常 JP2', 60],
+      ],
+    );
+    assert.deepEqual(jp.rejected, {
+      restricted: 1,
+      unknown: 1,
+      egressUnverifiable: 0,
+      egressChanged: 1,
+      latencyFailed: 1,
+      conversionError: 0,
+      duplicate: 1,
+    });
+  } finally {
+    await ctx.dispose();
+  }
+});
+
+test('首页统计口径：草图样例 246 检测 = 154 可访问 + 59 受限 + 33 无法确认，原因计数逐候选互斥', async () => {
+  interface SketchNode {
+    name: string;
+    exit_ip: string;
+    exit_ip_before?: string | null;
+    exit_ip_after?: string | null;
+    exit_geo: string | null;
+    latency_ms: number | null;
+    latency_error: string | null;
+    gemini: { verdict: 'accessible' | 'restricted' | 'unknown'; unknown_reason?: string };
+    expected: { reason: string | null };
+  }
+  interface SketchFixture {
+    sources: Array<{ name: string; url: string; clash_subscription: string }>;
+    nodes: SketchNode[];
+    expected_round: {
+      summary: {
+        regions: Record<
+          string,
+          {
+            candidates: number;
+            ranked: number;
+            by_reason: Record<string, number>;
+          }
+        >;
+      };
+    };
+  }
+  const fixture = JSON.parse(
+    readFileSync(path.join(FIXTURES, 'datasets', 'sketch-round.json'), 'utf8'),
+  ) as SketchFixture;
+  const fetchResponses: Record<string, string> = {};
+  for (const source of fixture.sources) {
+    fetchResponses[source.url] = readFileSync(
+      path.join(FIXTURES, source.clash_subscription),
+      'utf8',
+    );
+  }
+  type UnknownReason = Extract<NodeBehavior, { kind: 'unknown' }>['reason'];
+  const unknownReason = (raw: string | undefined): UnknownReason => {
+    if (raw === 'timeout' || raw === 'captcha' || raw === 'login_intercept') return raw;
+    return 'page';
+  };
+  const behaviors: Record<string, NodeBehavior> = {};
+  for (const node of fixture.nodes) {
+    const region = node.exit_geo === null ? null : node.exit_geo.toLowerCase();
+    const latencyMs = node.latency_ms ?? 100;
+    if (node.gemini.verdict === 'restricted') {
+      behaviors[node.name] = {
+        kind: 'restricted',
+        egressIp: node.exit_ip,
+        regionCode: region,
+        latencyMs,
+      };
+      continue;
+    }
+    if (node.gemini.verdict === 'unknown') {
+      behaviors[node.name] = {
+        kind: 'unknown',
+        egressIp: node.exit_ip,
+        regionCode: region,
+        reason: unknownReason(node.gemini.unknown_reason),
+      };
+      continue;
+    }
+    const before = node.exit_ip_before ?? node.exit_ip;
+    const after = node.exit_ip_after ?? node.exit_ip;
+    if (node.expected.reason === 'exit_ip_changed' && before !== after && region !== null) {
+      behaviors[node.name] = {
+        kind: 'egress_changed',
+        beforeIp: before,
+        afterIp: after,
+        regionCode: region,
+        latencyMs,
+      };
+      continue;
+    }
+    if (node.expected.reason === 'delay_failed' && region !== null) {
+      behaviors[node.name] = {
+        kind: 'latency_failed',
+        egressIp: node.exit_ip,
+        regionCode: region,
+      };
+      continue;
+    }
+    if (node.expected.reason === 'exit_geo_unknown' || region === null) {
+      behaviors[node.name] = {
+        kind: 'region_unknown',
+        egressIp: node.exit_ip,
+        latencyMs,
+      };
+      continue;
+    }
+    behaviors[node.name] = {
+      kind: 'accessible',
+      egressIp: node.exit_ip,
+      regionCode: region,
+      latencyMs,
+    };
+  }
+
+  const ctx = await createContext({ fetchResponses, behaviors });
+  try {
+    for (const source of fixture.sources) {
+      const added = await sendJson<ApiSourceActionResult>(ctx, 'POST', ROUTES.sources, {
+        name: source.name,
+        url: source.url,
+      });
+      assert.equal(added.status, 200, JSON.stringify(added.body));
+      await waitIdle(ctx);
+    }
+    const submitted = await sendJson<TaskSubmitResult>(ctx, 'POST', ROUTES.tasks, {
+      scope: { kind: 'full' },
+    });
+    assert.equal(submitted.status, 202, JSON.stringify(submitted.body));
+    await waitIdle(ctx);
+    const snapshot = await getJson<ApiHomeSnapshot>(ctx, ROUTES.homeSnapshot);
+    assert.deepEqual(snapshot.data.stats, {
+      checkedCount: 246,
+      webAccessibleCount: 154,
+      webRestrictedCount: 59,
+      webUnknownCount: 33,
+      unlocatedCount: 1,
+      egressUnverifiableCount: 0,
+      egressChangedCount: 6,
+      latencyFailedCount: 4,
+      conversionErrorCount: 0,
+      protocolIncompatibleCount: 0,
+      duplicateEgressCount: 85,
+      rankedNodeCount: 58,
+      regionCount: 4,
+    });
+    assert.equal(
+      snapshot.data.stats.webAccessibleCount +
+        snapshot.data.stats.webRestrictedCount +
+        snapshot.data.stats.webUnknownCount,
+      snapshot.data.stats.checkedCount,
+    );
+    const expectedRegions = fixture.expected_round.summary.regions;
+    assert.deepEqual(
+      snapshot.data.regions.map((region) => region.regionCode.toUpperCase()).sort(),
+      ['DE', 'JP', 'SG', 'US'],
+    );
+    let candidateTotal = 0;
+    for (const code of ['JP', 'SG', 'US', 'DE']) {
+      const expected = expectedRegions[code]!;
+      const region = snapshot.data.regions.find(
+        (item) => item.regionCode.toUpperCase() === code,
+      );
+      assert.ok(region, `缺少地区 ${code}`);
+      assert.equal(region.nodes.length, expected.ranked);
+      assert.deepEqual(region.rejected, {
+        restricted: expected.by_reason['gemini_restricted'] ?? 0,
+        unknown: expected.by_reason['gemini_unknown'] ?? 0,
+        egressUnverifiable: expected.by_reason['exit_ip_unverified'] ?? 0,
+        egressChanged: expected.by_reason['exit_ip_changed'] ?? 0,
+        latencyFailed: expected.by_reason['delay_failed'] ?? 0,
+        conversionError: 0,
+        duplicate: expected.by_reason['duplicate_exit'] ?? 0,
+      });
+      const rejectedTotal = Object.values(region.rejected).reduce((sum, count) => sum + count, 0);
+      assert.equal(region.nodes.length + rejectedTotal, expected.candidates);
+      candidateTotal += region.nodes.length + rejectedTotal;
+    }
+    assert.equal(candidateTotal + snapshot.data.stats.unlocatedCount, 246);
+  } finally {
+    await ctx.dispose();
   }
 });
