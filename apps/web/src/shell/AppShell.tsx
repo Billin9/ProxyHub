@@ -128,7 +128,9 @@ export function AppShell({ api, onLoggedOut, onPasswordChanged }: AppShellProps)
           </div>
         </header>
         <main className="app-main">
+          {/* 订阅源清空或重新出现时重新读取首页快照，确保删除最后一源后不再显示旧节点 */}
           <HomeRegion
+            key={sourceCount === 0 ? 'no-sources' : 'has-sources'}
             api={api.home}
             onOpenSources={() => setSourcesOpen(true)}
             onLimitChange={setHomeLimit}
