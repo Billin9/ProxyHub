@@ -12,6 +12,7 @@
     "@fastify/static": "^11.0.0",
     "@proxyhub/contracts": "workspace:*",
     "fastify": "^5.12.10",
+    "playwright-core": "1.66.0",
     "yaml": "^2.9.1"
   }
 }
