@@ -14,6 +14,7 @@ import { LinkRepository } from './links.ts';
 import { MetaRepository } from './meta.ts';
 import { migrateDatabase, type MigrationResult } from './migrations.ts';
 import { PreferencesRepository } from './preferences.ts';
+import { PublishRecordRepository } from './publish-records.ts';
 import { PublishingRepository } from './publishing.ts';
 import { SourceRepository } from './sources.ts';
 import { TaskRequestRepository } from './task-requests.ts';
@@ -21,6 +22,7 @@ import { TaskRepository } from './tasks.ts';
 import { TemplateRepository } from './templates.ts';
 
 export * from './errors.ts';
+export * from './publish-records.ts';
 export * from './types.ts';
 export { CURRENT_SCHEMA_VERSION, migrateDatabase } from './migrations.ts';
 export type { MigrationResult } from './migrations.ts';
@@ -68,6 +70,7 @@ export class ProxyHubStorage {
   readonly tasks: TaskRepository;
   readonly taskRequests: TaskRequestRepository;
   readonly publishing: PublishingRepository;
+  readonly publishRecords: PublishRecordRepository;
   readonly auth: AuthRepository;
   readonly templates: TemplateRepository;
   readonly configs: ConfigRepository;
@@ -83,6 +86,7 @@ export class ProxyHubStorage {
     this.tasks = new TaskRepository(core);
     this.taskRequests = new TaskRequestRepository(core);
     this.publishing = new PublishingRepository(core);
+    this.publishRecords = new PublishRecordRepository(core);
     this.auth = new AuthRepository(core);
     this.templates = new TemplateRepository(core);
     this.configs = new ConfigRepository(core);

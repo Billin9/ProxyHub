@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { StorageError } from './errors.ts';
 import { type Row } from './database.ts';
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 export interface Migration {
   version: number;
@@ -267,10 +267,66 @@ CREATE INDEX task_requests_task ON task_requests (task_id);
 CREATE INDEX task_requests_active ON task_requests (task_id, end_reason, requested_at);
 `;
 
+const V4_SQL = `
+CREATE TABLE source_eligible_records (
+  source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+  list_version INTEGER NOT NULL CHECK (list_version >= 1),
+  node_key TEXT NOT NULL,
+  node_name TEXT NOT NULL,
+  egress_ip TEXT NOT NULL,
+  region_code TEXT NOT NULL CHECK (length(region_code) = 2),
+  latency_ms REAL NOT NULL CHECK (latency_ms >= 0),
+  confirmed_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (source_id, node_key)
+);
+
+CREATE INDEX source_eligible_records_region
+  ON source_eligible_records (region_code, latency_ms, node_key);
+
+CREATE TABLE task_publish_completions (
+  task_id TEXT PRIMARY KEY REFERENCES detection_tasks(id) ON DELETE CASCADE,
+  batch_id TEXT,
+  decision TEXT CHECK (
+    decision IS NULL OR decision IN (
+      'interrupted', 'all_unknown', 'published_new', 'all_rejected', 'pruned_and_carried'
+    )
+  ),
+  processed_at TEXT NOT NULL
+);
+
+CREATE TABLE publish_candidate_outcomes (
+  task_id TEXT NOT NULL REFERENCES detection_tasks(id) ON DELETE CASCADE,
+  source_id TEXT NOT NULL,
+  list_version INTEGER NOT NULL CHECK (list_version >= 1),
+  node_key TEXT NOT NULL,
+  node_name TEXT NOT NULL,
+  outcome TEXT NOT NULL CHECK (
+    outcome IN (
+      'published', 'duplicate_egress', 'web_restricted', 'web_unknown',
+      'protocol_incompatible', 'egress_unverifiable', 'egress_changed',
+      'region_unknown', 'latency_failed', 'conversion_error', 'not_probed',
+      'interrupted', 'carried_over', 'withdrawn'
+    )
+  ),
+  egress_ip TEXT,
+  region_code TEXT,
+  latency_ms REAL,
+  confirmed_at TEXT,
+  origin TEXT CHECK (origin IS NULL OR origin IN ('current_round', 'carried_over')),
+  recorded_at TEXT NOT NULL,
+  PRIMARY KEY (task_id, source_id, list_version, node_key)
+);
+
+CREATE INDEX publish_candidate_outcomes_task
+  ON publish_candidate_outcomes (task_id, outcome);
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'initial-storage-schema', sql: V1_SQL },
   { version: 2, name: 'admin-session-remember', sql: V2_SQL },
   { version: 3, name: 'scheduling-task-requests', sql: V3_SQL },
+  { version: 4, name: 'publishing-records', sql: V4_SQL },
 ];
 
 function readUserVersion(raw: DatabaseSync): number {

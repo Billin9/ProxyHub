@@ -56,6 +56,11 @@ export interface SchedulerOptions {
   /** 单项超时（毫秒）；传给执行器，不结束整轮。 */
   itemTimeoutMs?: number;
   schedule?: Partial<DailyScheduleConfig>;
+  /**
+   * 任务结束（正常完成、中断、重启恢复）后的同步通知，供发布层按任务结果更新分发。
+   * 回调异常不会影响任务收尾与后续队列派发。
+   */
+  onTaskFinished?: (taskId: string) => void;
 }
 
 export interface RequestSubmitOptions {

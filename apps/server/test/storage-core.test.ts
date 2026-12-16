@@ -46,14 +46,17 @@ const EXPECTED_TABLES = [
   'meta',
   'probe_records',
   'publish_batches',
+  'publish_candidate_outcomes',
   'revocation_records',
   'revoked_tokens',
   'schema_migrations',
+  'source_eligible_records',
   'source_lists',
   'sources',
   'task_candidates',
-  'template_versions',
+  'task_publish_completions',
   'task_requests',
+  'template_versions',
 ];
 
 test('建库、升级入口、版本检查与实例标识', () => {
@@ -63,6 +66,7 @@ test('建库、升级入口、版本检查与实例标识', () => {
       '1:initial-storage-schema',
       '2:admin-session-remember',
       '3:scheduling-task-requests',
+      '4:publishing-records',
     ]);
     assert.equal(temp.storage.migration.fromVersion, 0);
     assert.equal(temp.storage.migration.toVersion, CURRENT_SCHEMA_VERSION);
@@ -95,6 +99,7 @@ test('建库、升级入口、版本检查与实例标识', () => {
         '1:initial-storage-schema',
         '2:admin-session-remember',
         '3:scheduling-task-requests',
+        '4:publishing-records',
       ],
     });
     const freshStorage = openStorage(freshDir);
