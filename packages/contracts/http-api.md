@@ -37,7 +37,7 @@
 - `requestId` 始终存在，并与响应头 `X-Request-Id` 一致。
 - 失败时 HTTP 状态码表达语义：`400` 参数/请求标识无效，`401` 未登录，`403` 跨站/权限不足，`404` 不存在，`409` 请求标识冲突，`410` 资源已撤销，`429` 登录限流，`500` 内部错误，`503` 服务暂不可用。
 - 错误 `message` 面向用户使用中文；`details` 为可选结构化信息（不得泄露敏感内容）。
-- 错误码（`API_ERROR_CODES`）：`INVALID_REQUEST`、`INVALID_REQUEST_ID`、`REQUEST_ID_CONFLICT`、`INVALID_LIMIT`、`UNAUTHORIZED`、`FORBIDDEN`、`CSRF_REJECTED`、`NOT_FOUND`、`RESOURCE_REVOKED`、`DISTRIBUTION_SUSPENDED`、`RATE_LIMITED`、`INTERNAL_ERROR`。后续可按需追加。
+- 错误码（`API_ERROR_CODES`）：`INVALID_REQUEST`、`INVALID_REQUEST_ID`、`REQUEST_ID_CONFLICT`、`INVALID_LIMIT`、`UNAUTHORIZED`、`FORBIDDEN`、`CSRF_REJECTED`、`NOT_FOUND`、`RESOURCE_REVOKED`、`DISTRIBUTION_SUSPENDED`、`RATE_LIMITED`、`INTERNAL_ERROR`、`BASE_URL_REQUIRED`、`NODE_NOT_ELIGIBLE`、`SHADOWROCKET_UNSUPPORTED`。后续可按需追加。
 
 ## 请求标识与幂等
 
@@ -192,6 +192,102 @@
 - 单项超时由执行器按 `itemTimeoutMs` 归为该节点「暂时无法确认」，整轮仍可为 `normal`；整轮截止由调度器以 `roundTimeoutMs` 判定为 `timeout` 中断。两者不混用。
 - 管理鉴权：任务路由注册在 `/api/*` 下，由 PH13 统一守卫保护：除公开接口外均要求有效管理会话 Cookie，写请求（提交、取消）还需通过同源来源校验（`Origin`/`Referer`），否则返回 `401 UNAUTHORIZED` / `403 CSRF_REJECTED`。
 - 来源模块（PH12）接入：`SourceService` 的 `onDetectionRequest` 可使用 `createSourceDetectionHandler(app.scheduler)`，将来源添加/刷新/换链/重新启用产生的 `SourceDetectionRequest` 提交为单源任务。
+
+## 分发与已发链接管理接口（PH21）
+
+管理端分发接口均位于 `/api/*` 下，由 PH13 统一守卫保护：要求有效管理员会话 Cookie；写操作还必须通过同源来源校验（`Origin`/`Referer`，缺失或跨站返回 `403 CSRF_REJECTED`）。订阅令牌不能作为管理会话或访问这些接口。响应类型定义见 `packages/contracts/src/api.ts`（`IssuedLinkApiView`、`QuickLinkIssueData`、`ShadowrocketExportData`、`RevokeLinkData`）。管理接口响应不包含内部令牌字段（复制地址在 `url` 中）；链接记录与令牌均不得写入日志。
+
+路径常量：`ROUTES.links`（`/api/links`）、`ROUTES.linksQuick`（`/api/links/quick`）、`ROUTES.linksShadowrocket`（`/api/links/shadowrocket`）。
+
+### `POST /api/links/quick`
+
+按客户端与地区上限签发或复用快捷节点订阅地址（Clash Provider / QX Server Remote）：
+
+```json
+{ "client": "clash", "regionLimit": 5 }
+```
+
+- `client` 必须为 `clash` 或 `qx`；`regionLimit` 可省略，省略时使用已保存的首页地区上限（默认 5）。无效上限返回 `400 INVALID_LIMIT`。
+- 相同客户端与地区上限重复调用复用仍有效的地址（`reused: true`）；切换上限不撤销旧地址，`1 → 5 → 1` 再次得到最初地址。撤销后不再复用，重新调用生成新令牌与新短编号。
+- 写操作支持 `Idempotency-Key`：相同请求标识与相同 `client`/`regionLimit` 重放返回原记录（`replayed: true`）；不同内容返回 `409 REQUEST_ID_CONFLICT`；撤销后迟到重试返回原记录状态（`link.status: "revoked"`），不重建地址。
+- 未配置可信 HTTPS 基址（`PROXYHUB_PUBLIC_BASE_URL`）时返回 `503 BASE_URL_REQUIRED`。
+
+成功 `data`（`QuickLinkIssueData`）：
+
+```json
+{
+  "link": {
+    "id": "…", "kind": "quick_provider", "client": "clash",
+    "shortId": "K7M2QX", "url": "https://hub.example.com/sub/clash/<token>",
+    "createdAt": "2026-12-17T00:00:00.000Z", "revokedAt": null, "revokedReason": null,
+    "status": "valid", "valid": true, "regionLimit": 5,
+    "configSubscriptionId": null, "sourceId": null, "sourceName": null,
+    "nodeKey": null, "nodeName": null, "config": null, "source": null, "node": null
+  },
+  "url": "https://hub.example.com/sub/clash/<token>",
+  "reused": false,
+  "replayed": false
+}
+```
+
+### `POST /api/links/shadowrocket`
+
+按来源与连接身份（`sourceId` + `nodeKey`）签发或复用 Shadowrocket 单节点订阅链接，并返回当前节点的二维码导入数据：
+
+```json
+{ "sourceId": "src-jp", "nodeKey": "jp-3" }
+```
+
+- 节点必须在当前活动的完整排名中有发布资格、来源已启用且仍在当前清单中，并且可导出到 Shadowrocket；否则不签发链接：来源不存在 `404 NOT_FOUND`，节点无资格/来源停用 `409 NODE_NOT_ELIGIBLE`，小火箭格式不兼容 `409 SHADOWROCKET_UNSUPPORTED`（`error.details.disabledReason` 给出 `code`/`message`/`protocol` 等禁用原因）。
+- 同一来源与同一连接身份（`nodeKey` 与显示名无关）在有效期内复用同一地址与短编号；仅改名保持身份，连接参数变化视为新节点。首页地区上限调整不影响单节点链接资格（第 3 名仍可查看、复制与撤销）。
+- 撤销、失去资格（含去重胜者 A→B→A）或身份变化后旧地址永久失效，再次需要时必须重新生成。二维码数据 `qrPayload` 是当时的节点分享链接（含节点连接凭据），不包含订阅令牌；设备扫码保存副本后无法远程撤回，撤销链接只停止服务端订阅地址的提供。
+
+成功 `data`（`ShadowrocketExportData`，`link` 结构同上，`kind` 为 `shadowrocket_node`、`client` 为 `shadowrocket`）：
+
+```json
+{
+  "link": { "…": "…" },
+  "url": "https://hub.example.com/sub/rocket/<token>",
+  "reused": false,
+  "replayed": false,
+  "qrAvailable": true,
+  "qrPayload": "trojan://…",
+  "qrUnavailableReason": null
+}
+```
+
+### `GET /api/links`
+
+批量查询已签发链接及其当前资格（单次批量判定，不触发检测）：
+
+- 默认仅返回当前仍有效的记录（未撤销、配置未删除、来源启用、节点有资格且未被暂停分发），与首页当前上限无关。
+- 查询参数：`kind`（`quick_provider` / `quick_server_remote` / `config_subscription` / `config_provider` / `shadowrocket_node`）、`client`（`clash` / `qx` / `shadowrocket`）、`configSubscriptionId`、`sourceId`、`includeRevoked=true|false`。`includeRevoked=true` 时返回全部记录（含已撤销、已删除、失去资格、暂停分发），以 `valid` 与 `status`（`valid` / `revoked` / `config_deleted` / `source_unavailable` / `node_ineligible` / `suspended`）标明当前状态。
+- 响应 `data` 为 `IssuedLinkApiView[]`，按创建时间倒序。`shortId` 仅用于界面区分同名记录，不可用于撤销或查找。
+
+### `POST /api/links/:linkId/revoke`
+
+按链接记录标识（UUID，不是短编号或排名位置）撤销一条已签发链接；请求体可省略或为 `{ "reason": "…" }`，默认原因 `user_revoked`：
+
+```json
+{}
+```
+
+- 撤销完整配置链接（`config_subscription`）时，同一事务内同时撤销该配置的专属节点地址（`config_provider`）；撤销快捷地址、单节点链接或单独撤销专属节点地址只影响所选记录。撤销后旧令牌与旧地址立即失效，记录保留在历史中，改回首页上限、同名重建或再次入选都不会恢复旧地址。
+- 同一记录重复撤销幂等：返回原撤销时间，`revokedLinkIds: []`、`alreadyRevoked: true`。未知记录 `404 NOT_FOUND`。
+
+成功 `data`（`RevokeLinkData`）：
+
+```json
+{
+  "link": { "…": "…", "status": "revoked", "valid": false, "revokedAt": "2026-12-17T02:00:00.000Z" },
+  "revokedLinkIds": ["<linkId>"],
+  "alreadyRevoked": false
+}
+```
+
+### 分发错误映射
+
+`LinkService` 错误转换为统一错误信封：`INVALID_REQUEST`（400）、`INVALID_LIMIT`（400）、`REQUEST_ID_CONFLICT`（409）、`NOT_FOUND`（404）、`RESOURCE_REVOKED`（410）、`NODE_NOT_ELIGIBLE`（409）、`SHADOWROCKET_UNSUPPORTED`（409）、`BASE_URL_REQUIRED`（503）、`DISTRIBUTION_SUSPENDED`（503）、`INTERNAL_ERROR`（500/503）。错误消息与 `details` 不包含令牌、完整订阅地址或节点凭据。
 
 ## 后续接口建议（由对应任务细化，本骨架不实现）
 

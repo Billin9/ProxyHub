@@ -315,8 +315,12 @@ test('四类订阅读取、查询参数无法越权、跨资源隔离与响应�
       assert.equal(response.headers['set-cookie'], undefined);
       assert.equal(response.body.includes(quickClash.link.token), false);
       if (url.startsWith('/api/links')) {
-        assert.equal(response.statusCode, 404);
+        // 管理端链接接口受管理员会话保护：无会话 Cookie 返回 401；未知子路径 404。
+        assert.equal(response.statusCode, url.startsWith('/api/links?') ? 401 : 404);
         assert.equal(response.headers['cache-control'], 'no-store');
+        const body = response.json() as { error?: { code?: string }; data?: unknown };
+        assert.equal('data' in body, false);
+        if (url.startsWith('/api/links?')) assert.equal(body.error?.code, 'UNAUTHORIZED');
       } else {
         assert.equal(response.statusCode, 200);
         assert.equal(response.headers['cache-control'], 'no-store');

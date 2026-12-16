@@ -62,9 +62,11 @@ import type {
   LinkViewStatus,
   ListLinksOptions,
   QuickLinkInput,
+  QuickLinkResult,
   RevokeLinkInput,
   RevokeLinkResult,
   ShadowrocketLinkInput,
+  ShadowrocketLinkResult,
   SubscriptionAccessResult,
   SubscriptionDenied,
   SubscriptionDeniedReason,
@@ -341,12 +343,7 @@ export class LinkService {
    * 签发或复用快捷节点订阅地址（Clash Provider / QX Server Remote）。
    * 相同客户端与地区上限复用仍有效的地址；切换上限不影响旧地址，改回时再次得到最初地址。
    */
-  issueQuickLink(input: QuickLinkInput): {
-    link: IssuedLinkRecord;
-    url: string;
-    reused: boolean;
-    replayed: boolean;
-  } {
+  issueQuickLink(input: QuickLinkInput): QuickLinkResult {
     if (input.client !== 'clash' && input.client !== 'qx') {
       throw new LinkError('INVALID_REQUEST', '快捷链接客户端必须为 Clash 或 QX');
     }
@@ -430,16 +427,59 @@ export class LinkService {
     }
   }
 
+  /** 读取单个已签发链接的当前视图（含资格与短编号），不存在时返回 null。 */
+  getLink(linkId: string): LinkView | null {
+    const id = assertIdentifier(linkId, '链接标识');
+    try {
+      return this.storage.read((tx) => {
+        const link = tx.links.getIssuedLink(id);
+        if (link === null) return null;
+        const view = buildDistributionView(tx);
+        const tokenRevoked =
+          link.revokedAt !== null ? false : tx.links.isTokenRevoked(link.token);
+        return this.buildLinkView(view, link, tokenRevoked);
+      });
+    } catch (error) {
+      rethrowAsLinkError(error);
+    }
+  }
+
+  /** 当前节点可用的 Shadowrocket 导出信息；不复用链接状态，仅按当前排名与清单核对。 */
+  private shadowrocketExportFor(
+    tx: ProxyHubStorage,
+    sourceId: SourceId,
+    nodeKey: NodeKey,
+  ): { qrAvailable: boolean; qrPayload: string | null; qrUnavailableReason: string | null } {
+    const unavailable = (reason: string) => ({
+      qrAvailable: false,
+      qrPayload: null,
+      qrUnavailableReason: reason,
+    });
+    const view = buildDistributionView(tx);
+    const source = view.sourceById.get(sourceId);
+    if (source === undefined || !source.enabled) return unavailable('订阅源不可用，节点当前不可分发');
+    const entry = view.nodeByKey.get(nodeIdentityKey(sourceId, nodeKey));
+    if (entry === undefined) return unavailable('节点当前不具有发布资格');
+    const raw = view.findRawNode(sourceId, nodeKey);
+    if (raw === null) return unavailable('节点不在当前来源清单中');
+    try {
+      const exported = buildShadowrocketSingleNodeExport(rawNodeToCandidate(sourceId, raw), {
+        displayName: entry.published.name,
+      });
+      return exported.enabled
+        ? { qrAvailable: true, qrPayload: exported.qrPayload, qrUnavailableReason: null }
+        : unavailable(exported.disabledReason.message);
+    } catch {
+      return unavailable('节点无法转换为 Shadowrocket 单节点订阅');
+    }
+  }
+
   /**
    * 签发或复用 Shadowrocket 单节点订阅地址：
    * 绑定来源 ID 与节点稳定标识（连接参数摘要）；节点当前必须有发布资格且可导出到 Shadowrocket。
+   * 同时返回当前节点的二维码导入数据（节点分享链接；设备保存副本后无法远程撤回）。
    */
-  issueShadowrocketLink(input: ShadowrocketLinkInput): {
-    link: IssuedLinkRecord;
-    url: string;
-    reused: boolean;
-    replayed: boolean;
-  } {
+  issueShadowrocketLink(input: ShadowrocketLinkInput): ShadowrocketLinkResult {
     const sourceId = assertIdentifier(input.sourceId, '来源标识');
     const nodeKey = assertIdentifier(input.nodeKey, '节点标识');
     const requestId = normalizeRequestId(input.requestId);
@@ -461,11 +501,19 @@ export class LinkService {
             if (link === null || link.kind !== 'shadowrocket_node') {
               throw new LinkError('STATE_CONFLICT', '幂等记录关联的链接缺失');
             }
+            const revoked = link.revokedAt !== null || tx.links.isTokenRevoked(link.token);
             return {
               link,
               url: buildSubscriptionUrl(baseUrl, 'shadowrocket_node', link.token),
               reused: responseBoolean(existing.response, 'reused'),
               replayed: true,
+              ...(revoked
+                ? {
+                    qrAvailable: false,
+                    qrPayload: null,
+                    qrUnavailableReason: '链接已撤销，请重新生成',
+                  }
+                : this.shadowrocketExportFor(tx, sourceId, nodeKey)),
             };
           }
         }
@@ -495,7 +543,9 @@ export class LinkService {
           throw new LinkError('SHADOWROCKET_UNSUPPORTED', '节点无法转换为 Shadowrocket 单节点订阅');
         }
         if (!exported.enabled) {
-          throw new LinkError('SHADOWROCKET_UNSUPPORTED', exported.disabledReason.message);
+          throw new LinkError('SHADOWROCKET_UNSUPPORTED', exported.disabledReason.message, {
+            details: { disabledReason: exported.disabledReason },
+          });
         }
 
         const active = this.findActiveShadowrocketLink(tx, sourceId, nodeKey);
@@ -541,6 +591,9 @@ export class LinkService {
           url: buildSubscriptionUrl(baseUrl, 'shadowrocket_node', link.token),
           reused,
           replayed: false,
+          qrAvailable: true,
+          qrPayload: exported.qrPayload,
+          qrUnavailableReason: null,
         };
       });
     } catch (error) {

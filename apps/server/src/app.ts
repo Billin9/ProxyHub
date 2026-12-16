@@ -36,6 +36,7 @@ import {
   subscriptionBasePath,
 } from './links/base-url.ts';
 import { registerSubscriptionRoutes } from './links/routes.ts';
+import { registerLinkManagementRoutes } from './links/management-routes.ts';
 import { LinkService } from './links/service.ts';
 import { PublishingService } from './publishing/index.ts';
 import {
@@ -221,6 +222,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerAuthGuard(app, authService, { publicBaseUrl: config.publicBaseUrl });
   registerAuthRoutes(app, authService);
   registerSubscriptionRoutes(app, linkService);
+  registerLinkManagementRoutes(app, linkService);
   registerTaskRoutes(app, scheduler);
 
   app.get(ROUTES.health, { config: { public: true } }, async (request) => {

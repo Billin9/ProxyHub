@@ -12,6 +12,9 @@ export const ROUTES = {
   tasks: '/api/tasks',
   tasksCurrent: '/api/tasks/current',
   taskRequests: '/api/tasks/requests',
+  links: '/api/links',
+  linksQuick: '/api/links/quick',
+  linksShadowrocket: '/api/links/shadowrocket',
 } as const;
 
 /** 对外监听默认值：容器内监听所有接口，由反向代理提供 HTTPS。 */

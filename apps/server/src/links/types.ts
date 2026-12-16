@@ -60,6 +60,22 @@ export interface ShadowrocketLinkInput {
   createdAt?: string;
 }
 
+export interface QuickLinkResult {
+  link: IssuedLinkRecord;
+  url: string;
+  /** 是否复用了已存在的有效地址（而非新建）。 */
+  reused: boolean;
+  /** 是否来自相同请求标识的幂等重放。 */
+  replayed: boolean;
+}
+
+export interface ShadowrocketLinkResult extends QuickLinkResult {
+  qrAvailable: boolean;
+  /** 二维码导入数据（节点分享链接，含节点连接凭据）；不可用时为 null。 */
+  qrPayload: string | null;
+  qrUnavailableReason: string | null;
+}
+
 export interface CreateConfigLinksInput {
   id?: string;
   name: string;
