@@ -22,6 +22,7 @@ export function createSourceDetectionHandler(
     return scheduler.requestSingleSource(request.sourceId, {
       requestedAt: request.requestedAt,
       trigger: 'manual_single',
+      skipPreparation: request.useCachedListAsIs,
     });
   };
 }

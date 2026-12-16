@@ -1,0 +1,132 @@
+import path from 'node:path';
+import {
+  DEFAULT_GEMINI_TARGET_URL,
+  DEFAULT_GEMINI_PAGE_TIMEOUT_MS,
+} from '../probe/gemini-browser-probe.ts';
+import {
+  DEFAULT_EGRESS_TARGET_URL,
+  DEFAULT_LATENCY_TARGET_URL,
+  DEFAULT_LIGHTWEIGHT_CONCURRENCY,
+  DEFAULT_BROWSER_CONCURRENCY,
+  DEFAULT_MAX_PAGES_PER_NODE,
+} from '../pipeline/types.ts';
+
+/** 真实探测运行时配置；全部可由部署环境变量覆盖，管理界面不暴露这些参数。 */
+export interface ProbeRuntimeConfig {
+  mihomoBinaryPath: string;
+  mihomoWorkDir: string;
+  mihomoLogLevel: 'silent' | 'error' | 'warning' | 'info' | 'debug';
+  egressUrl: string;
+  egressTimeoutMs: number;
+  egressRequireProbeIdEcho: boolean;
+  latencyUrl: string;
+  latencyTimeoutMs: number;
+  geminiUrl: string;
+  pageTimeoutMs: number;
+  geoipUrlTemplate: string | null;
+  geoipTimeoutMs: number;
+  chromiumExecutablePath: string | null;
+  lightweightConcurrency: number;
+  browserConcurrency: number;
+  maxPagesPerNode: number;
+  roundTimeoutMs: number | null;
+  itemTimeoutMs: number | null;
+  ipv6: boolean;
+  /** 仅隔离验证环境显式开启时，放行受控实验地址（生产保持为空）。 */
+  allowedAddresses: string[];
+  /** 仅隔离验证环境显式开启时放宽无头浏览器对测试证书的校验（生产保持 false）。 */
+  chromiumIgnoreCertificateErrors: boolean;
+}
+
+const LOG_LEVELS = new Set(['silent', 'error', 'warning', 'info', 'debug']);
+
+function positiveInteger(
+  raw: string | undefined,
+  fallback: number,
+  label: string,
+): number {
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`${label} 必须为正整数：${raw}`);
+  }
+  return value;
+}
+
+function positiveOptional(
+  raw: string | undefined,
+  label: string,
+): number | null {
+  if (raw === undefined || raw.trim() === '') return null;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error(`${label} 必须为正的毫秒数：${raw}`);
+  }
+  return value;
+}
+
+function flag(raw: string | undefined): boolean {
+  return raw === '1' || raw === 'true' || raw === 'yes';
+}
+
+export function loadProbeRuntimeConfig(
+  env: NodeJS.ProcessEnv,
+  dataDir: string,
+): ProbeRuntimeConfig {
+  const logLevelRaw = (env.PROXYHUB_MIHOMO_LOG_LEVEL ?? 'warning').trim().toLowerCase();
+  if (!LOG_LEVELS.has(logLevelRaw)) {
+    throw new Error(`PROXYHUB_MIHOMO_LOG_LEVEL 无效：${logLevelRaw}`);
+  }
+  const geoipTemplateRaw = env.PROXYHUB_GEOIP_URL_TEMPLATE?.trim() ?? '';
+  if (geoipTemplateRaw !== '' && !geoipTemplateRaw.includes('{ip}')) {
+    throw new Error('PROXYHUB_GEOIP_URL_TEMPLATE 必须包含 {ip} 占位符');
+  }
+  const testMode = flag(env.PROXYHUB_ISOLATED_TEST_MODE);
+  const allowedAddresses =
+    testMode && env.PROXYHUB_TEST_ALLOWED_ADDRESSES !== undefined
+      ? env.PROXYHUB_TEST_ALLOWED_ADDRESSES.split(',')
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0)
+      : [];
+  const chromiumExecutable = env.PROXYHUB_CHROMIUM_EXECUTABLE?.trim() ?? '';
+  return {
+    mihomoBinaryPath: env.PROXYHUB_MIHOMO_BINARY?.trim() || '/usr/local/bin/mihomo',
+    mihomoWorkDir: path.join(dataDir, 'mihomo', 'runtime'),
+    mihomoLogLevel: logLevelRaw as ProbeRuntimeConfig['mihomoLogLevel'],
+    egressUrl: env.PROXYHUB_EGRESS_URL?.trim() || DEFAULT_EGRESS_TARGET_URL,
+    egressTimeoutMs: positiveInteger(env.PROXYHUB_EGRESS_TIMEOUT_MS, 8_000, '出口查询超时'),
+    egressRequireProbeIdEcho: flag(env.PROXYHUB_EGRESS_REQUIRE_PROBE_ID),
+    latencyUrl: env.PROXYHUB_LATENCY_URL?.trim() || DEFAULT_LATENCY_TARGET_URL,
+    latencyTimeoutMs: positiveInteger(env.PROXYHUB_LATENCY_TIMEOUT_MS, 5_000, '延迟目标超时'),
+    geminiUrl: env.PROXYHUB_GEMINI_URL?.trim() || DEFAULT_GEMINI_TARGET_URL,
+    pageTimeoutMs: positiveInteger(
+      env.PROXYHUB_PAGE_TIMEOUT_MS,
+      DEFAULT_GEMINI_PAGE_TIMEOUT_MS,
+      '单页超时',
+    ),
+    geoipUrlTemplate: geoipTemplateRaw === '' ? null : geoipTemplateRaw,
+    geoipTimeoutMs: positiveInteger(env.PROXYHUB_GEOIP_TIMEOUT_MS, 3_000, 'GeoIP 查询超时'),
+    chromiumExecutablePath: chromiumExecutable === '' ? null : chromiumExecutable,
+    lightweightConcurrency: positiveInteger(
+      env.PROXYHUB_LIGHTWEIGHT_CONCURRENCY,
+      DEFAULT_LIGHTWEIGHT_CONCURRENCY,
+      '轻量探测并发',
+    ),
+    browserConcurrency: positiveInteger(
+      env.PROXYHUB_BROWSER_CONCURRENCY,
+      DEFAULT_BROWSER_CONCURRENCY,
+      '浏览器探测并发',
+    ),
+    maxPagesPerNode: positiveInteger(
+      env.PROXYHUB_MAX_PAGES_PER_NODE,
+      DEFAULT_MAX_PAGES_PER_NODE,
+      '单节点页面并发',
+    ),
+    roundTimeoutMs: positiveOptional(env.PROXYHUB_ROUND_TIMEOUT_MS, '整轮超时'),
+    itemTimeoutMs: positiveOptional(env.PROXYHUB_ITEM_TIMEOUT_MS, '单项超时'),
+    ipv6: flag(env.PROXYHUB_PROBE_IPV6),
+    allowedAddresses,
+    chromiumIgnoreCertificateErrors:
+      testMode && flag(env.PROXYHUB_TEST_IGNORE_CERT_ERRORS),
+  };
+}

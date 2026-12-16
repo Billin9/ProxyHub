@@ -7,8 +7,8 @@ import {
   OutboundValidationError,
   createPinnedLookup,
   validateOutboundHost,
-  type DnsResolver,
   type OutboundTarget,
+  type OutboundValidationOptions,
 } from '../outbound/index.ts';
 import {
   failure,
@@ -42,12 +42,8 @@ export interface FetchedSubscriptionText extends SubscriptionFetchInfo {
 
 export type SubscriptionRequestFunction = (url: URL, options: RequestOptions) => ClientRequest;
 
-export interface FetchSubscriptionOptions {
+export interface FetchSubscriptionOptions extends OutboundValidationOptions {
   limits?: Partial<SubscriptionLimits>;
-  /** 测试或宿主环境可注入的解析器；默认使用系统 DNS。 */
-  resolve?: DnsResolver;
-  /** 额外拦截的精确公网地址（如本机地址或内部服务地址）。 */
-  blockedAddresses?: Iterable<string>;
   /**
    * 测试注入的请求实现；默认使用 https.request。
    * 无论是否注入，都会先经过 HTTPS 与出站目标校验，并传入已校验地址的 pinned lookup。
@@ -201,6 +197,7 @@ export async function fetchSubscriptionText(
     validateOutboundHost(url.hostname, {
       resolve: options.resolve,
       blockedAddresses: options.blockedAddresses,
+      allowedAddresses: options.allowedAddresses,
     }),
     deadline - Date.now(),
   );
@@ -216,6 +213,7 @@ export async function fetchSubscriptionText(
   try {
     lookup = createPinnedLookup(target.addresses, {
       blockedAddresses: options.blockedAddresses,
+      allowedAddresses: options.allowedAddresses,
     });
   } catch (error) {
     return failure(mapOutboundError(error));

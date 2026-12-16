@@ -876,7 +876,7 @@ function SubscriptionsDialog({
             <p className="source-empty">还没有配置订阅。</p>
           )}
           <p className="source-note">
-            每份订阅保留自己的模板和地区上限，节点随检测结果自动更新。模拟接口：保存与复制仅用于演示。
+            每份订阅保留自己的模板和地区上限，节点随检测结果自动更新。
           </p>
         </>
       ) : null}

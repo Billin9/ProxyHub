@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 const PASSWORD = 'proxyhub-demo';
 
 async function login(page: Page) {
-  await page.goto('/');
+  await page.goto('/?mock=');
   await page.getByLabel('管理密码').fill(PASSWORD);
   await page.getByRole('button', { name: '登录' }).click();
   await expect(page.getByRole('heading', { name: /优选节点/ })).toBeVisible();

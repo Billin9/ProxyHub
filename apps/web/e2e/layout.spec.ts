@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const PASSWORD = 'proxyhub-demo';
 
-async function login(page: Page, path = '/') {
+async function login(page: Page, path = '/?mock=') {
   await page.goto(path);
   await page.getByLabel('管理密码').fill(PASSWORD);
   await page.getByRole('button', { name: '登录' }).click();
@@ -97,7 +97,7 @@ test.describe('响应式布局与可访问交互', () => {
 
   test('320 像素宽：登录页、首页、弹窗与长 IPv6 均无横向溢出，操作按钮保持可达', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
-    await page.goto('/');
+    await page.goto('/?mock=');
     await expect(page.getByRole('heading', { name: '管理员登录' })).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await page.getByLabel('管理密码').fill(PASSWORD);

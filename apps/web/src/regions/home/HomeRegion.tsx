@@ -157,7 +157,7 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
     try {
       const result = await api.requestRefresh();
       if (result.accepted) {
-        feedback.notify('success', '已提交重新检测（模拟）。检测完成前继续使用当前结果。');
+        feedback.notify('success', '已提交重新检测。检测完成前继续使用当前结果。');
       } else {
         feedback.notify('warning', '重新检测请求未被接受，请稍后重试。');
       }

@@ -1,0 +1,1660 @@
+{
+  "schemaVersion": 1,
+  "phase": "PH23",
+  "generatedAt": "2026-12-16T20:02:45.568Z",
+  "startedAt": "2026-12-16T20:02:28.204Z",
+  "durationSeconds": 17.4,
+  "branch": "Billin9/ph23-integration",
+  "head": "141be133c173cde4cbbf42ae10b8c8842b568787",
+  "environment": {
+    "classification": "isolated_single_container_controlled_network",
+    "evidenceCategories": {
+      "simulatedEnvironment": "受控 HTTPS 反向代理、受控订阅源、受控 Shadowsocks 出口、模拟 Gemini 页面与 GeoIP（fixtures/pages/accessible.html 等）",
+      "controlledEgress": "5 个受控节点行为（3 个 JP、1 个 SG、1 个受限；其中 2 个共享出口），出口 IP 使用 RFC 5737 文档地址",
+      "realThirdPartyLines": "未验证（本次未使用真实第三方代理线路、真实 Gemini 页面或真实设备）"
+    },
+    "note": "本记录只证明单容器内应用、Mihomo、无头 Chromium、受控网络与分发服务的集成链路；真实线路、真实设备与压测（PH25–PH28）需另行在获准环境按同一脚本与记录结构复验。"
+  },
+  "versions": {
+    "host": {
+      "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "python": "3.13.10",
+      "docker": "29.8.2",
+      "openssl": "OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)"
+    },
+    "image": {
+      "tag": "proxyhub/app:e2e-88322",
+      "id": "sha256:66c1eff2cffebbb29c8ab877823df80f1a91ce5703f20be6d3f3f218111b88bb",
+      "sizeBytes": 901348065,
+      "sizeMiB": 859.6,
+      "labels": {
+        "org.opencontainers.image.title": "ProxyHub V1 single-container application",
+        "proxyhub.mihomo.version": "1.19.34",
+        "proxyhub.node.version": "24.24.0",
+        "proxyhub.playwright.version": "1.66.0"
+      },
+      "exposedPorts": [
+        "8080/tcp"
+      ]
+    },
+    "container": {
+      "node": "v24.24.0",
+      "mihomo": "Mihomo Meta v1.19.34 linux arm64 with go1.26.11 Wed Nov 11 06:48:46 UTC 2026",
+      "playwrightPython": "1.66.0",
+      "playwrightBrowserDirs": [
+        "chromium_headless_shell-1259"
+      ],
+      "chromium": "Google Chrome for Testing 160.0.8195.19",
+      "user": "proxyhub"
+    }
+  },
+  "build": {
+    "built": true,
+    "buildSeconds": 8.3,
+    "stdoutTail": ""
+  },
+  "image": {
+    "tag": "proxyhub/app:e2e-88322",
+    "id": "sha256:66c1eff2cffebbb29c8ab877823df80f1a91ce5703f20be6d3f3f218111b88bb",
+    "sizeBytes": 901348065,
+    "sizeMiB": 859.6,
+    "architecture": "arm64",
+    "os": "linux",
+    "user": "proxyhub",
+    "exposedPorts": [
+      "8080/tcp"
+    ],
+    "labels": {
+      "org.opencontainers.image.title": "ProxyHub V1 single-container application",
+      "proxyhub.mihomo.version": "1.19.34",
+      "proxyhub.node.version": "24.24.0",
+      "proxyhub.playwright.version": "1.66.0"
+    },
+    "entrypoint": [
+      "/opt/proxyhub/entrypoint.sh"
+    ],
+    "cmd": [
+      "app"
+    ],
+    "env": [
+      "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "LANG=C.UTF-8",
+      "GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305",
+      "PYTHON_VERSION=3.12.16",
+      "PYTHON_SHA256=b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c",
+      "DEBIAN_FRONTEND=noninteractive",
+      "PYTHONUNBUFFERED=1",
+      "PYTHONDONTWRITEBYTECODE=1",
+      "PLAYWRIGHT_BROWSERS_PATH=/ms-playwright",
+      "PROXYHUB_MIHOMO_VERSION=1.19.34",
+      "PROXYHUB_PLAYWRIGHT_VERSION=1.66.0",
+      "PROXYHUB_NODE_VERSION=24.24.0",
+      "PROXYHUB_DATA_DIR=/data",
+      "PROXYHUB_HOST=0.0.0.0",
+      "PROXYHUB_PORT=8080",
+      "PROXYHUB_WEB_DIR=/app/apps/web/dist",
+      "PROXYHUB_MIHOMO_BINARY=/usr/local/bin/mihomo"
+    ]
+  },
+  "inputs": {
+    "sourceA": {
+      "name": "主线路",
+      "url": "https://sources.mock.test:8443/sub-a.yaml"
+    },
+    "sourceB": {
+      "name": "备用线路",
+      "url": "https://sources.mock.test:8443/sub-b.yaml"
+    },
+    "template": {
+      "path": "fixtures/templates/clash/single-provider.yaml",
+      "sha256": "51fabeacdfc400a90d91f38edc5e8fe17758fdb2f77d1c9cd2b3f97404734d29"
+    },
+    "mockNetwork": {
+      "path": "apps/server/verification/e2e/mock-network.mjs",
+      "sha256": "14d4f4664c292535fb1b4da2ad8ba2e86e0ceb788bdedddacb02465b915aca8e"
+    },
+    "uiFlow": {
+      "path": "apps/server/verification/e2e/ui-flow.mjs",
+      "sha256": "f9a9ebae87a7e0ea2d09fbc49f76a22116d53ea2bad981f6422fb8b812da5726"
+    },
+    "hostnames": [
+      "hub.mock.test",
+      "sources.mock.test",
+      "geoip.mock.test",
+      "egress.mock.test",
+      "gemini.mock.test",
+      "latency.mock.test",
+      "node.mock.test"
+    ]
+  },
+  "checks": [
+    {
+      "id": "admin.uninitialized",
+      "name": "空数据卷初始状态为未初始化",
+      "passed": true,
+      "expected": {
+        "state": "uninitialized"
+      },
+      "actual": {
+        "state": "uninitialized"
+      }
+    },
+    {
+      "id": "admin.init",
+      "name": "宿主机 Docker 交互入口初始化管理员密码（输出不含密码）",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "containsMessage": true,
+        "leaksPassword": false
+      },
+      "actual": {
+        "exit": 0,
+        "containsMessage": true,
+        "leaksPassword": false
+      }
+    },
+    {
+      "id": "admin.anonymous_after_init",
+      "name": "初始化后会话状态为未登录",
+      "passed": true,
+      "expected": {
+        "state": "anonymous"
+      },
+      "actual": {
+        "state": "anonymous"
+      }
+    },
+    {
+      "id": "ui.full_flow",
+      "name": "真实页面完成登录、添加两份订阅、关闭重开进度、全量检测、排名与上限、快捷复制、小火箭二维码",
+      "passed": true,
+      "expected": true,
+      "actual": {
+        "ok": true,
+        "steps": 8,
+        "durationSeconds": 6.1
+      }
+    },
+    {
+      "id": "auth.login",
+      "name": "管理员密码登录成功并签发会话 Cookie",
+      "passed": true,
+      "expected": "authenticated",
+      "actual": "authenticated"
+    },
+    {
+      "id": "sources.count",
+      "name": "页面上添加的两份订阅已持久化",
+      "passed": true,
+      "expected": [
+        "主线路",
+        "备用线路"
+      ],
+      "actual": [
+        "主线路",
+        "备用线路"
+      ]
+    },
+    {
+      "id": "sources.cache_counts",
+      "name": "来源缓存节点数与清单版本正确（首次保存后经全量刷新）",
+      "passed": true,
+      "expected": {
+        "主线路": {
+          "nodeCount": 3,
+          "listVersion": 2
+        },
+        "备用线路": {
+          "nodeCount": 2,
+          "listVersion": 2
+        }
+      },
+      "actual": {
+        "主线路": {
+          "nodeCount": 3,
+          "listVersion": 2
+        },
+        "备用线路": {
+          "nodeCount": 2,
+          "listVersion": 2
+        }
+      }
+    },
+    {
+      "id": "sources.sync_and_task",
+      "name": "来源同步状态为已同步且最近单源任务已完成",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "tasks.full_round",
+      "name": "全量任务范围、状态、结束原因与来源清单版本可核对",
+      "passed": true,
+      "expected": {
+        "status": "completed",
+        "endReason": "normal",
+        "scope": {
+          "kind": "full"
+        },
+        "snapshotCount": 2,
+        "versions": [
+          2,
+          2
+        ]
+      },
+      "actual": {
+        "status": "completed",
+        "endReason": "normal",
+        "scope": {
+          "kind": "full"
+        },
+        "snapshotCount": 2,
+        "versions": [
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "id": "tasks.time_fields",
+      "name": "任务记录包含请求、开始与完成时间",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "tasks.reopen_same",
+      "name": "关闭重开后任务接口返回同一任务与状态",
+      "passed": true,
+      "expected": {
+        "id": "9fbaae1d-100e-4df3-a1eb-150fcdc536a3",
+        "status": "completed"
+      },
+      "actual": {
+        "id": "9fbaae1d-100e-4df3-a1eb-150fcdc536a3",
+        "status": "completed"
+      }
+    },
+    {
+      "id": "tasks.source_reopen.主线路",
+      "name": "来源「主线路」重开后可读取同一最近任务",
+      "passed": true,
+      "expected": {
+        "id": "88d05c80-f257-42da-ac60-744a5b583e36",
+        "status": "completed"
+      },
+      "actual": {
+        "id": "88d05c80-f257-42da-ac60-744a5b583e36",
+        "status": "completed"
+      }
+    },
+    {
+      "id": "tasks.source_reopen.备用线路",
+      "name": "来源「备用线路」重开后可读取同一最近任务",
+      "passed": true,
+      "expected": {
+        "id": "679d62dd-392b-4535-9c14-975a223d9c51",
+        "status": "completed"
+      },
+      "actual": {
+        "id": "679d62dd-392b-4535-9c14-975a223d9c51",
+        "status": "completed"
+      }
+    },
+    {
+      "id": "home.state_and_stats",
+      "name": "全量检测统计：5 检测、4 可访问、1 受限、3 排名出口、1 出口重复",
+      "passed": true,
+      "expected": {
+        "state": "published",
+        "limit": 10,
+        "scope": {
+          "kind": "full"
+        },
+        "stats": {
+          "checkedCount": 5,
+          "webAccessibleCount": 4,
+          "webRestrictedCount": 1,
+          "webUnknownCount": 0,
+          "unlocatedCount": 0,
+          "egressUnverifiableCount": 0,
+          "egressChangedCount": 0,
+          "latencyFailedCount": 0,
+          "conversionErrorCount": 0,
+          "protocolIncompatibleCount": 0,
+          "duplicateEgressCount": 1,
+          "rankedNodeCount": 3,
+          "regionCount": 2
+        }
+      },
+      "actual": {
+        "state": "published",
+        "limit": 10,
+        "scope": {
+          "kind": "full"
+        },
+        "stats": {
+          "checkedCount": 5,
+          "webAccessibleCount": 4,
+          "webRestrictedCount": 1,
+          "webUnknownCount": 0,
+          "unlocatedCount": 0,
+          "egressUnverifiableCount": 0,
+          "egressChangedCount": 0,
+          "latencyFailedCount": 0,
+          "conversionErrorCount": 0,
+          "protocolIncompatibleCount": 0,
+          "duplicateEgressCount": 1,
+          "rankedNodeCount": 3,
+          "regionCount": 2
+        }
+      }
+    },
+    {
+      "id": "home.ranking",
+      "name": "按出口去重与延迟排名：JP 为 B 共享→A 大阪，SG 为 B 新加坡",
+      "passed": true,
+      "expected": {
+        "jp": [
+          "B 共享",
+          "A 大阪"
+        ],
+        "sg": [
+          "B 新加坡"
+        ],
+        "jpRejected": {
+          "restricted": 1,
+          "duplicate": 1
+        }
+      },
+      "actual": {
+        "jp": [
+          "B 共享",
+          "A 大阪"
+        ],
+        "sg": [
+          "B 新加坡"
+        ],
+        "jpRejected": {
+          "restricted": 1,
+          "duplicate": 1
+        }
+      }
+    },
+    {
+      "id": "probe.source_fetches",
+      "name": "每份订阅在添加与全量刷新时各拉取一次（共 2 次/源）",
+      "passed": true,
+      "expected": {
+        "/sub-a.yaml": 2,
+        "/sub-b.yaml": 2
+      },
+      "actual": {
+        "/sub-a.yaml": 2,
+        "/sub-b.yaml": 2
+      }
+    },
+    {
+      "id": "probe.node_isolation_counts",
+      "name": "每个候选节点均经独立节点通道完成出口前后观测、页面与延迟探测",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "links.quick.issue",
+      "name": "快捷 Clash 地址使用可信 HTTPS 基址且按上限绑定",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "links.quick.content_limit1",
+      "name": "快捷地址上限 1 返回 JP/SG 各 1 个（共 2 个）且敏感响应禁止缓存",
+      "passed": true,
+      "expected": {
+        "count": 2,
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "count": 2,
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "links.quick.diff_only_selected_url",
+      "name": "快捷 Clash 输出包含本地上限内节点且不含受限节点",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "links.quick.content_limit5",
+      "name": "快捷地址上限 5 返回全部 3 个合格出口",
+      "passed": true,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "id": "links.quick.reuse",
+      "name": "相同客户端与上限重复复制复用原地址与短编号（1→5→1）",
+      "passed": true,
+      "expected": {
+        "url": "https://hub.mock.test:32788/sub/clash/[REDACTED]",
+        "shortId": "TZYSPC",
+        "reused": true
+      },
+      "actual": {
+        "url": "https://hub.mock.test:32788/sub/clash/[REDACTED]",
+        "shortId": "TZYSPC",
+        "reused": true
+      }
+    },
+    {
+      "id": "links.quick.home_limit",
+      "name": "省略上限时使用首页当前上限 10，地址独立",
+      "passed": true,
+      "expected": {
+        "regionLimit": 10,
+        "count": 3,
+        "distinct": true
+      },
+      "actual": {
+        "regionLimit": 10,
+        "count": 3,
+        "distinct": true
+      }
+    },
+    {
+      "id": "links.quick.qx",
+      "name": "快捷 QX Server Remote 按上限返回 2 行节点且与 Clash 地址独立",
+      "passed": true,
+      "expected": {
+        "lines": 2,
+        "distinctFromClash": true,
+        "path": "/sub/qx/[REDACTED]"
+      },
+      "actual": {
+        "lines": 2,
+        "distinctFromClash": true,
+        "path": "/sub/qx/[REDACTED]"
+      }
+    },
+    {
+      "id": "configs.template_preview",
+      "name": "Clash 单目标模板自动选中唯一替换项",
+      "passed": true,
+      "expected": {
+        "selectionMode": "auto_select",
+        "selectedTargetId": "main"
+      },
+      "actual": {
+        "selectionMode": "auto_select",
+        "selectedTargetId": "main"
+      }
+    },
+    {
+      "id": "configs.idempotent",
+      "name": "相同请求标识与内容重试返回同一配置、短编号与两枚地址",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "configs.independent",
+      "name": "同名同模板两份配置的标识、短编号、完整配置与专属节点地址彼此独立",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "configs.provider_limits",
+      "name": "首页上限为 10 时两份配置仍分别按上限 1 与 5 返回 2 与 3 个节点",
+      "passed": true,
+      "expected": {
+        "limit1": 2,
+        "limit5": 3,
+        "cacheControl": "no-store"
+      },
+      "actual": {
+        "limit1": 2,
+        "limit5": 3,
+        "cacheControl": "no-store"
+      }
+    },
+    {
+      "id": "configs.byte_fidelity",
+      "name": "完整配置仅替换选中 URL，其余字节逐字保留（且两份配置只含各自专属地址）",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "home.limit_10",
+      "name": "首页上限可设置为 10",
+      "passed": true,
+      "expected": 10,
+      "actual": 10
+    },
+    {
+      "id": "configs.query_params_ignored",
+      "name": "订阅地址忽略查询参数，不能改变上限或客户端",
+      "passed": true,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "id": "shadowrocket.link_qr",
+      "name": "小火箭单节点链接复用、二维码分享链接与订阅读取一致",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "shadowrocket.reuse",
+      "name": "同一节点重复获取复用同一地址与短编号",
+      "passed": true,
+      "expected": {
+        "url": "https://hub.mock.test:32788/sub/rocket/[REDACTED]",
+        "shortId": "R9CEQ5",
+        "reused": true
+      },
+      "actual": {
+        "url": "https://hub.mock.test:32788/sub/rocket/[REDACTED]",
+        "shortId": "R9CEQ5",
+        "reused": true
+      }
+    },
+    {
+      "id": "links.revoke",
+      "name": "撤销后旧地址 404 且禁止缓存；重新复制生成新令牌与新短编号",
+      "passed": true,
+      "expected": {
+        "revoked": true,
+        "oldStatus": 404,
+        "sameUrl": false,
+        "sameShortId": false,
+        "cacheControl": "no-store"
+      },
+      "actual": {
+        "revoked": true,
+        "oldStatus": 404,
+        "sameUrl": false,
+        "sameShortId": false,
+        "cacheControl": "no-store"
+      }
+    },
+    {
+      "id": "links.revoke_history",
+      "name": "已撤销链接保留在历史记录中并标记为 revoked",
+      "passed": true,
+      "expected": {
+        "status": "revoked",
+        "valid": false
+      },
+      "actual": {
+        "status": "revoked",
+        "valid": false
+      }
+    },
+    {
+      "id": "probe.no_extra_on_reads",
+      "name": "快捷地址、命名配置、专属节点、小火箭与首页上限操作均未新增拉取或探测",
+      "passed": true,
+      "expected": {
+        "sourceFetches": {
+          "/sub-a.yaml": 2,
+          "/sub-b.yaml": 2
+        },
+        "ssConnections": {
+          "24001": 8,
+          "24002": 8,
+          "24003": 8,
+          "24004": 8,
+          "24005": 8
+        },
+        "ssRequests": {
+          "24001:egress.mock.test:443": 4,
+          "24002:egress.mock.test:443": 4,
+          "24003:egress.mock.test:443": 4,
+          "24001:gemini.mock.test:443": 2,
+          "24002:gemini.mock.test:443": 2,
+          "24002:latency.mock.test:80": 2,
+          "24001:latency.mock.test:80": 2,
+          "24003:gemini.mock.test:443": 2,
+          "24003:latency.mock.test:80": 2,
+          "24004:egress.mock.test:443": 4,
+          "24005:egress.mock.test:443": 4,
+          "24004:gemini.mock.test:443": 2,
+          "24005:gemini.mock.test:443": 2,
+          "24004:latency.mock.test:80": 2,
+          "24005:latency.mock.test:80": 2
+        },
+        "egressRequests": {
+          "24001": 4,
+          "24002": 4,
+          "24003": 4,
+          "24004": 4,
+          "24005": 4
+        },
+        "geminiRequests": {
+          "24001": 2,
+          "24002": 2,
+          "24003": 2,
+          "24004": 2,
+          "24005": 2
+        },
+        "latencyRequests": {
+          "24001": 2,
+          "24002": 2,
+          "24003": 2,
+          "24004": 2,
+          "24005": 2
+        },
+        "geoipRequests": 4
+      },
+      "actual": {
+        "sourceFetches": {
+          "/sub-a.yaml": 2,
+          "/sub-b.yaml": 2
+        },
+        "ssConnections": {
+          "24001": 8,
+          "24002": 8,
+          "24003": 8,
+          "24004": 8,
+          "24005": 8
+        },
+        "ssRequests": {
+          "24001:egress.mock.test:443": 4,
+          "24002:egress.mock.test:443": 4,
+          "24003:egress.mock.test:443": 4,
+          "24001:gemini.mock.test:443": 2,
+          "24002:gemini.mock.test:443": 2,
+          "24002:latency.mock.test:80": 2,
+          "24001:latency.mock.test:80": 2,
+          "24003:gemini.mock.test:443": 2,
+          "24003:latency.mock.test:80": 2,
+          "24004:egress.mock.test:443": 4,
+          "24005:egress.mock.test:443": 4,
+          "24004:gemini.mock.test:443": 2,
+          "24005:gemini.mock.test:443": 2,
+          "24004:latency.mock.test:80": 2,
+          "24005:latency.mock.test:80": 2
+        },
+        "egressRequests": {
+          "24001": 4,
+          "24002": 4,
+          "24003": 4,
+          "24004": 4,
+          "24005": 4
+        },
+        "geminiRequests": {
+          "24001": 2,
+          "24002": 2,
+          "24003": 2,
+          "24004": 2,
+          "24005": 2
+        },
+        "latencyRequests": {
+          "24001": 2,
+          "24002": 2,
+          "24003": 2,
+          "24004": 2,
+          "24005": 2
+        },
+        "geoipRequests": 4
+      }
+    },
+    {
+      "id": "probe.no_extra_tasks",
+      "name": "复制与订阅读取未新增检测任务轮次",
+      "passed": true,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "id": "security.tokens_present",
+      "name": "已签发的快捷/配置/专属/小火箭地址均使用高熵独立令牌",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "security.logs_no_tokens",
+      "name": "反向代理与应用程序日志均不包含订阅令牌或查询参数令牌",
+      "passed": true,
+      "expected": {
+        "leakedTokens": 0,
+        "leakedQueryToken": false,
+        "redactedMarkerPresent": true
+      },
+      "actual": {
+        "leakedTokens": 0,
+        "leakedQueryToken": false,
+        "redactedMarkerPresent": true
+      }
+    },
+    {
+      "id": "security.sensitive_headers",
+      "name": "敏感订阅响应带 Cache-Control: no-store、Pragma: no-cache、nosniff，且代理不缓存",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "proxyCache": "BYPASS"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "proxyCache": "BYPASS"
+      }
+    },
+    {
+      "id": "security.trusted_https",
+      "name": "可信 HTTPS 基址证书校验通过并覆盖所需域名",
+      "passed": true,
+      "expected": {
+        "verified": true,
+        "cn": "hub.mock.test",
+        "hasAllHosts": true
+      },
+      "actual": {
+        "verified": true,
+        "cn": "hub.mock.test",
+        "hasAllHosts": true
+      }
+    },
+    {
+      "id": "exposure.image_ports",
+      "name": "镜像仅声明应用端口 8080/tcp",
+      "passed": true,
+      "expected": [
+        "8080/tcp"
+      ],
+      "actual": [
+        "8080/tcp"
+      ]
+    },
+    {
+      "id": "exposure.app_host_ports",
+      "name": "应用容器未向宿主机发布额外端口（仅经反向代理访问）",
+      "passed": true,
+      "expected": {
+        "bindings": {},
+        "dockerPort": ""
+      },
+      "actual": {
+        "bindings": {},
+        "dockerPort": ""
+      }
+    },
+    {
+      "id": "exposure.listeners",
+      "name": "容器内非回环监听仅应用 8080；Mihomo 控制端口仅绑定回环且不可从外部网络访问",
+      "passed": true,
+      "expected": {
+        "nonLoopback": [
+          "0.0.0.0:8080"
+        ],
+        "controlLoopbackOnly": true
+      },
+      "actual": {
+        "nonLoopback": [
+          "0.0.0.0:8080"
+        ],
+        "controlLoopbackOnly": true
+      }
+    },
+    {
+      "id": "recovery.image_paths",
+      "name": "镜像保留 admin-cli.js 与 recovery-cli.js 构建产物（/app/apps/server/dist/）",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "recovery.wrapper_status",
+      "name": "宿主机 docker/recovery.sh status 可经容器内恢复 CLI 读取正常状态",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "normal": true
+      },
+      "actual": {
+        "exit": 0,
+        "normal": true
+      }
+    },
+    {
+      "id": "recovery.wrapper_export_trust",
+      "name": "宿主机 docker/recovery.sh export-trust 可导出 0600 可信状态记录（仅核对结构，不写入记录内容）",
+      "passed": true,
+      "expected": {
+        "exit": 0,
+        "mode": "0o600",
+        "kind": "proxyhub-trusted-state"
+      },
+      "actual": {
+        "exit": 0,
+        "mode": "0o600",
+        "kind": "proxyhub-trusted-state"
+      }
+    },
+    {
+      "id": "recovery.volume_isolation_guard",
+      "name": "docker/recovery.sh isolate 后健康检查、页面与订阅地址均返回 503 RECOVERY_ISOLATED 且禁止缓存",
+      "passed": true,
+      "expected": {
+        "isolateExit": 0,
+        "isolateMessage": true,
+        "statusIsolated": true,
+        "health": {
+          "status": 503,
+          "code": "RECOVERY_ISOLATED"
+        },
+        "root": {
+          "status": 503,
+          "code": "RECOVERY_ISOLATED"
+        },
+        "subscription": {
+          "status": 503,
+          "code": "RECOVERY_ISOLATED"
+        },
+        "headers": {
+          "cacheControl": "no-store",
+          "pragma": "no-cache",
+          "nosniff": "nosniff"
+        }
+      },
+      "actual": {
+        "isolateExit": 0,
+        "isolateMessage": true,
+        "statusIsolated": true,
+        "health": {
+          "status": 503,
+          "code": "RECOVERY_ISOLATED"
+        },
+        "root": {
+          "status": 503,
+          "code": "RECOVERY_ISOLATED"
+        },
+        "subscription": {
+          "status": 503,
+          "code": "RECOVERY_ISOLATED"
+        },
+        "headers": {
+          "cacheControl": "no-store",
+          "pragma": "no-cache",
+          "nosniff": "nosniff"
+        }
+      }
+    },
+    {
+      "id": "recovery.env_isolation_startup",
+      "name": "PROXYHUB_RECOVERY_ISOLATED=1 启动时拒绝全部 HTTP 请求且不启动 Mihomo 探测内核",
+      "passed": true,
+      "expected": {
+        "health": {
+          "status": 503,
+          "code": "RECOVERY_ISOLATED"
+        },
+        "root": {
+          "status": 503,
+          "code": "RECOVERY_ISOLATED"
+        },
+        "cacheControl": "no-store",
+        "mihomoStarted": false
+      },
+      "actual": {
+        "health": {
+          "status": 503,
+          "code": "RECOVERY_ISOLATED"
+        },
+        "root": {
+          "status": 503,
+          "code": "RECOVERY_ISOLATED"
+        },
+        "cacheControl": "no-store",
+        "mihomoStarted": false
+      }
+    }
+  ],
+  "summary": {
+    "passed": 49,
+    "total": 49
+  },
+  "uiFlow": {
+    "ok": true,
+    "steps": [
+      {
+        "name": "打开登录页并登录",
+        "durationMs": 267
+      },
+      {
+        "name": "从页面添加两份受控订阅",
+        "durationMs": 532
+      },
+      {
+        "name": "关闭弹窗重开并等待单源任务完成",
+        "durationMs": 2275
+      },
+      {
+        "name": "触发全量重新检测并等待 5 个节点完成",
+        "durationMs": 1951
+      },
+      {
+        "name": "核对地区排名与未入选原因",
+        "durationMs": 12
+      },
+      {
+        "name": "首页上限切换 1 与 10 仅改变入选数",
+        "durationMs": 137
+      },
+      {
+        "name": "复制快捷 Clash 地址并在管理链接中查看",
+        "durationMs": 137
+      },
+      {
+        "name": "打开小火箭导出并显示二维码",
+        "durationMs": 284
+      }
+    ],
+    "sourceDialog": {
+      "completedTasks": 2,
+      "hasSynced": true,
+      "hasThreeNodes": true,
+      "hasTwoNodes": true
+    },
+    "fullRound": {
+      "summary": "已检测 5 个节点 2 个国家和地区",
+      "heading": "优选节点 3"
+    },
+    "ranking": {
+      "jpRows": [
+        "B 共享 203.0.113.10 101 ms 小火箭",
+        "A 大阪 203.0.113.11 301 ms 小火箭"
+      ],
+      "sgRows": [
+        "B 新加坡 203.0.113.20 504 ms 小火箭"
+      ]
+    },
+    "limitSwitch": {
+      "limit1Heading": "优选节点 2",
+      "limit10Heading": "优选节点 3"
+    },
+    "quickLink": {
+      "copiedPrefix": "https://hub.mock.test:32788/sub/clash/[REDACTED]",
+      "hasShortId": true,
+      "boundLimit": 10
+    },
+    "shadowrocket": {
+      "shortIdShown": true,
+      "qrVisible": true
+    }
+  },
+  "round": {
+    "regions": [
+      {
+        "regionCode": "jp",
+        "nodes": [
+          "B 共享",
+          "A 大阪"
+        ],
+        "rejected": {
+          "restricted": 1,
+          "unknown": 0,
+          "egressUnverifiable": 0,
+          "egressChanged": 0,
+          "latencyFailed": 0,
+          "conversionError": 0,
+          "duplicate": 1
+        }
+      },
+      {
+        "regionCode": "sg",
+        "nodes": [
+          "B 新加坡"
+        ],
+        "rejected": {
+          "restricted": 0,
+          "unknown": 0,
+          "egressUnverifiable": 0,
+          "egressChanged": 0,
+          "latencyFailed": 0,
+          "conversionError": 0,
+          "duplicate": 0
+        }
+      }
+    ],
+    "stats": {
+      "checkedCount": 5,
+      "webAccessibleCount": 4,
+      "webRestrictedCount": 1,
+      "webUnknownCount": 0,
+      "unlocatedCount": 0,
+      "egressUnverifiableCount": 0,
+      "egressChangedCount": 0,
+      "latencyFailedCount": 0,
+      "conversionErrorCount": 0,
+      "protocolIncompatibleCount": 0,
+      "duplicateEgressCount": 1,
+      "rankedNodeCount": 3,
+      "regionCount": 2
+    },
+    "limit": 10,
+    "scope": {
+      "kind": "full"
+    },
+    "state": "published",
+    "publishedAt": "2026-12-16T20:02:42.649Z"
+  },
+  "sources": [
+    {
+      "id": "5c3fe504-da0d-4bd5-8548-6c216ccfbb62",
+      "name": "主线路",
+      "domain": "sources.mock.test",
+      "nodeCount": 3,
+      "listVersion": 2,
+      "syncState": "ok",
+      "lastSuccessAt": "2026-12-16T20:02:41.203Z",
+      "enabled": true,
+      "updateTask": {
+        "id": "88d05c80-f257-42da-ac60-744a5b583e36",
+        "sourceId": "5c3fe504-da0d-4bd5-8548-6c216ccfbb62",
+        "status": "completed",
+        "mergedIntoFull": false,
+        "scope": "single",
+        "message": "更新完成，已保存 3 个节点并重新检测。",
+        "outcome": "updated",
+        "requestedAt": "2026-12-16T20:02:38.656Z",
+        "startedAt": "2026-12-16T20:02:38.671Z",
+        "finishedAt": "2026-12-16T20:02:40.002Z"
+      }
+    },
+    {
+      "id": "76dae2ed-98fd-402f-8ea1-1dfad77a235a",
+      "name": "备用线路",
+      "domain": "sources.mock.test",
+      "nodeCount": 2,
+      "listVersion": 2,
+      "syncState": "ok",
+      "lastSuccessAt": "2026-12-16T20:02:41.210Z",
+      "enabled": true,
+      "updateTask": {
+        "id": "679d62dd-392b-4535-9c14-975a223d9c51",
+        "sourceId": "76dae2ed-98fd-402f-8ea1-1dfad77a235a",
+        "status": "completed",
+        "mergedIntoFull": false,
+        "scope": "single",
+        "message": "更新完成，已保存 2 个节点并重新检测。",
+        "outcome": "updated",
+        "requestedAt": "2026-12-16T20:02:38.784Z",
+        "startedAt": "2026-12-16T20:02:40.015Z",
+        "finishedAt": "2026-12-16T20:02:41.049Z"
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "9fbaae1d-100e-4df3-a1eb-150fcdc536a3",
+      "trigger": "manual_full",
+      "scope": {
+        "kind": "full"
+      },
+      "status": "completed",
+      "endReason": "normal",
+      "requestedAt": "2026-12-16T20:02:41.196Z",
+      "startedAt": "2026-12-16T20:02:41.215Z",
+      "finishedAt": "2026-12-16T20:02:42.647Z",
+      "sourceSnapshots": [
+        {
+          "sourceId": "5c3fe504-da0d-4bd5-8548-6c216ccfbb62",
+          "listVersion": 2,
+          "enabled": true
+        },
+        {
+          "sourceId": "76dae2ed-98fd-402f-8ea1-1dfad77a235a",
+          "listVersion": 2,
+          "enabled": true
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "679d62dd-392b-4535-9c14-975a223d9c51",
+      "trigger": "manual_single",
+      "scope": {
+        "kind": "sources",
+        "sourceIds": [
+          "76dae2ed-98fd-402f-8ea1-1dfad77a235a"
+        ]
+      },
+      "status": "completed",
+      "endReason": "normal",
+      "requestedAt": "2026-12-16T20:02:38.784Z",
+      "startedAt": "2026-12-16T20:02:40.015Z",
+      "finishedAt": "2026-12-16T20:02:41.049Z",
+      "sourceSnapshots": [
+        {
+          "sourceId": "76dae2ed-98fd-402f-8ea1-1dfad77a235a",
+          "listVersion": 1,
+          "enabled": true
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "88d05c80-f257-42da-ac60-744a5b583e36",
+      "trigger": "manual_single",
+      "scope": {
+        "kind": "sources",
+        "sourceIds": [
+          "5c3fe504-da0d-4bd5-8548-6c216ccfbb62"
+        ]
+      },
+      "status": "completed",
+      "endReason": "normal",
+      "requestedAt": "2026-12-16T20:02:38.656Z",
+      "startedAt": "2026-12-16T20:02:38.671Z",
+      "finishedAt": "2026-12-16T20:02:40.002Z",
+      "sourceSnapshots": [
+        {
+          "sourceId": "5c3fe504-da0d-4bd5-8548-6c216ccfbb62",
+          "listVersion": 1,
+          "enabled": true
+        }
+      ],
+      "requestCount": 1
+    }
+  ],
+  "mockNetworkStats": {
+    "sourceFetches": {
+      "/sub-a.yaml": 2,
+      "/sub-b.yaml": 2
+    },
+    "geoipRequests": 4,
+    "proxyRequests": 128,
+    "ssConnections": {
+      "24001": 8,
+      "24002": 8,
+      "24003": 8,
+      "24004": 8,
+      "24005": 8
+    },
+    "ssRequests": {
+      "24001:egress.mock.test:443": 4,
+      "24002:egress.mock.test:443": 4,
+      "24003:egress.mock.test:443": 4,
+      "24001:gemini.mock.test:443": 2,
+      "24002:gemini.mock.test:443": 2,
+      "24002:latency.mock.test:80": 2,
+      "24001:latency.mock.test:80": 2,
+      "24003:gemini.mock.test:443": 2,
+      "24003:latency.mock.test:80": 2,
+      "24004:egress.mock.test:443": 4,
+      "24005:egress.mock.test:443": 4,
+      "24004:gemini.mock.test:443": 2,
+      "24005:gemini.mock.test:443": 2,
+      "24004:latency.mock.test:80": 2,
+      "24005:latency.mock.test:80": 2
+    },
+    "egressRequests": {
+      "24001": 4,
+      "24002": 4,
+      "24003": 4,
+      "24004": 4,
+      "24005": 4
+    },
+    "geminiRequests": {
+      "24001": 2,
+      "24002": 2,
+      "24003": 2,
+      "24004": 2,
+      "24005": 2
+    },
+    "latencyRequests": {
+      "24001": 2,
+      "24002": 2,
+      "24003": 2,
+      "24004": 2,
+      "24005": 2
+    },
+    "proxyLogRedactedSample": [
+      {
+        "method": "POST",
+        "url": "/api/links/shadowrocket",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "url": "/sub/rocket/[REDACTED]",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "url": "/api/links/shadowrocket",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "url": "/api/links/3f16a3d3-56d1-4616-a0d4-37e4b90dc595/revoke",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "url": "/sub/clash/[REDACTED]",
+        "status": 404
+      },
+      {
+        "method": "POST",
+        "url": "/api/links/quick",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "url": "/api/links?includeRevoked=true",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "url": "/api/tasks",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "url": "/sub/provider/[REDACTED]?token=[REDACTED]",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "url": "/api/health",
+        "status": 503
+      },
+      {
+        "method": "GET",
+        "url": "/",
+        "status": 503
+      },
+      {
+        "method": "GET",
+        "url": "/sub/provider/[REDACTED]",
+        "status": 503
+      }
+    ],
+    "proxyLogContainsRawToken": false
+  },
+  "applicationLogSummary": {
+    "lineCount": 262,
+    "containsRedactedMarker": true,
+    "containsRawToken": false,
+    "redactedSample": [
+      "{\"level\":30,\"time\":1797451363866,\"pid\":1,\"hostname\":\"10a84e586547\",\"reqId\":\"req-37\",\"req\":{\"method\":\"GET\",\"url\":\"/sub/provider/[REDACTED]?limit=99&client=clash\",\"host\":\"proxyhub-app:8080\",\"remoteAddress\":\"192.168.97.2\",\"remotePort\":52922},\"msg\":\"incoming request\"}",
+      "{\"level\":30,\"time\":1797451363875,\"pid\":1,\"hostname\":\"10a84e586547\",\"reqId\":\"req-3a\",\"req\":{\"method\":\"GET\",\"url\":\"/sub/rocket/[REDACTED]",
+      "{\"level\":30,\"time\":1797451363888,\"pid\":1,\"hostname\":\"10a84e586547\",\"reqId\":\"req-3d\",\"req\":{\"method\":\"GET\",\"url\":\"/sub/clash/[REDACTED]",
+      "{\"level\":30,\"time\":1797451363958,\"pid\":1,\"hostname\":\"10a84e586547\",\"reqId\":\"req-3h\",\"req\":{\"method\":\"GET\",\"url\":\"/sub/provider/[REDACTED]?token=[REDACTED] request\"}",
+      "{\"level\":30,\"time\":1797451364541,\"pid\":1,\"hostname\":\"10a84e586547\",\"reqId\":\"req-3k\",\"req\":{\"method\":\"GET\",\"url\":\"/sub/provider/[REDACTED]"
+    ]
+  },
+  "operationLog": [
+    {
+      "at": "2026-12-16T20:02:37.487Z",
+      "step": "初始化前会话状态",
+      "method": "GET",
+      "path": "/api/session",
+      "status": 200,
+      "durationMs": 2.8
+    },
+    {
+      "at": "2026-12-16T20:02:37.562Z",
+      "step": "初始化后会话状态",
+      "method": "GET",
+      "path": "/api/session",
+      "status": 200,
+      "durationMs": 3.5
+    },
+    {
+      "at": "2026-12-16T20:02:43.691Z",
+      "step": "管理员登录",
+      "method": "POST",
+      "path": "/api/sessions",
+      "status": 200,
+      "durationMs": 19.8
+    },
+    {
+      "at": "2026-12-16T20:02:43.694Z",
+      "step": "读取来源列表",
+      "method": "GET",
+      "path": "/api/sources",
+      "status": 200,
+      "durationMs": 2.6
+    },
+    {
+      "at": "2026-12-16T20:02:43.696Z",
+      "step": "读取任务列表",
+      "method": "GET",
+      "path": "/api/tasks",
+      "status": 200,
+      "durationMs": 2.3
+    },
+    {
+      "at": "2026-12-16T20:02:43.699Z",
+      "step": "重开查询全量任务",
+      "method": "GET",
+      "path": "/api/tasks/9fbaae1d-100e-4df3-a1eb-150fcdc536a3",
+      "status": 200,
+      "durationMs": 2.4
+    },
+    {
+      "at": "2026-12-16T20:02:43.701Z",
+      "step": "重开查询来源最近任务",
+      "method": "GET",
+      "path": "/api/sources/5c3fe504-da0d-4bd5-8548-6c216ccfbb62/update-task",
+      "status": 200,
+      "durationMs": 2.1
+    },
+    {
+      "at": "2026-12-16T20:02:43.703Z",
+      "step": "重开查询来源最近任务",
+      "method": "GET",
+      "path": "/api/sources/76dae2ed-98fd-402f-8ea1-1dfad77a235a/update-task",
+      "status": 200,
+      "durationMs": 2.3
+    },
+    {
+      "at": "2026-12-16T20:02:43.706Z",
+      "step": "读取首页快照",
+      "method": "GET",
+      "path": "/api/home/snapshot",
+      "status": 200,
+      "durationMs": 2.4
+    },
+    {
+      "at": "2026-12-16T20:02:43.795Z",
+      "step": "读取任务基线",
+      "method": "GET",
+      "path": "/api/tasks",
+      "status": 200,
+      "durationMs": 3.2
+    },
+    {
+      "at": "2026-12-16T20:02:43.801Z",
+      "step": "签发快捷 Clash 地址（上限 1）",
+      "method": "POST",
+      "path": "/api/links/quick",
+      "status": 200,
+      "durationMs": 6.2
+    },
+    {
+      "at": "2026-12-16T20:02:43.804Z",
+      "step": "读取快捷 Clash（上限 1）",
+      "method": "GET",
+      "path": "/sub/clash/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.7
+    },
+    {
+      "at": "2026-12-16T20:02:43.809Z",
+      "step": "签发快捷 Clash 地址（上限 5）",
+      "method": "POST",
+      "path": "/api/links/quick",
+      "status": 200,
+      "durationMs": 5.1
+    },
+    {
+      "at": "2026-12-16T20:02:43.812Z",
+      "step": "",
+      "method": "GET",
+      "path": "/sub/clash/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.3
+    },
+    {
+      "at": "2026-12-16T20:02:43.816Z",
+      "step": "再次签发快捷 Clash（上限 1）",
+      "method": "POST",
+      "path": "/api/links/quick",
+      "status": 200,
+      "durationMs": 3.9
+    },
+    {
+      "at": "2026-12-16T20:02:43.820Z",
+      "step": "签发快捷 Clash 地址（使用首页上限 10）",
+      "method": "POST",
+      "path": "/api/links/quick",
+      "status": 200,
+      "durationMs": 4.6
+    },
+    {
+      "at": "2026-12-16T20:02:43.822Z",
+      "step": "",
+      "method": "GET",
+      "path": "/sub/clash/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.0
+    },
+    {
+      "at": "2026-12-16T20:02:43.826Z",
+      "step": "签发快捷 QX 地址（上限 1）",
+      "method": "POST",
+      "path": "/api/links/quick",
+      "status": 200,
+      "durationMs": 4.2
+    },
+    {
+      "at": "2026-12-16T20:02:43.829Z",
+      "step": "",
+      "method": "GET",
+      "path": "/sub/qx/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.0
+    },
+    {
+      "at": "2026-12-16T20:02:43.832Z",
+      "step": "预览 Clash 模板（脱敏）",
+      "method": "POST",
+      "path": "/api/templates/preview",
+      "status": 200,
+      "durationMs": 3.3
+    },
+    {
+      "at": "2026-12-16T20:02:43.841Z",
+      "step": "创建命名配置（上限 1）",
+      "method": "POST",
+      "path": "/api/config-subscriptions",
+      "status": 200,
+      "durationMs": 9.0
+    },
+    {
+      "at": "2026-12-16T20:02:43.845Z",
+      "step": "相同操作标识重放配置创建",
+      "method": "POST",
+      "path": "/api/config-subscriptions",
+      "status": 200,
+      "durationMs": 3.4
+    },
+    {
+      "at": "2026-12-16T20:02:43.850Z",
+      "step": "创建命名配置（上限 5）",
+      "method": "POST",
+      "path": "/api/config-subscriptions",
+      "status": 200,
+      "durationMs": 5.4
+    },
+    {
+      "at": "2026-12-16T20:02:43.853Z",
+      "step": "读取专属节点（上限 1）",
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.4
+    },
+    {
+      "at": "2026-12-16T20:02:43.855Z",
+      "step": "读取专属节点（上限 5）",
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.1
+    },
+    {
+      "at": "2026-12-16T20:02:43.858Z",
+      "step": "读取完整配置（上限 1）",
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 3.6
+    },
+    {
+      "at": "2026-12-16T20:02:43.861Z",
+      "step": "读取完整配置（上限 5）",
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.7
+    },
+    {
+      "at": "2026-12-16T20:02:43.866Z",
+      "step": "设置首页上限 10",
+      "method": "PUT",
+      "path": "/api/preferences/home-limit",
+      "status": 200,
+      "durationMs": 4.3
+    },
+    {
+      "at": "2026-12-16T20:02:43.868Z",
+      "step": "带参数读取专属节点（验证忽略查询参数）",
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]?limit=99&client=clash",
+      "status": 200,
+      "durationMs": 2.2
+    },
+    {
+      "at": "2026-12-16T20:02:43.870Z",
+      "step": "读取快照定位节点",
+      "method": "GET",
+      "path": "/api/home/snapshot",
+      "status": 200,
+      "durationMs": 2.2
+    },
+    {
+      "at": "2026-12-16T20:02:43.874Z",
+      "step": "签发小火箭单节点链接",
+      "method": "POST",
+      "path": "/api/links/shadowrocket",
+      "status": 200,
+      "durationMs": 4.0
+    },
+    {
+      "at": "2026-12-16T20:02:43.878Z",
+      "step": "读取小火箭单节点订阅",
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 200,
+      "durationMs": 3.8
+    },
+    {
+      "at": "2026-12-16T20:02:43.883Z",
+      "step": "重复获取小火箭单节点链接",
+      "method": "POST",
+      "path": "/api/links/shadowrocket",
+      "status": 200,
+      "durationMs": 4.9
+    },
+    {
+      "at": "2026-12-16T20:02:43.887Z",
+      "step": "撤销快捷 Clash 地址（上限 1）",
+      "method": "POST",
+      "path": "/api/links/3f16a3d3-56d1-4616-a0d4-37e4b90dc595/revoke",
+      "status": 200,
+      "durationMs": 4.4
+    },
+    {
+      "at": "2026-12-16T20:02:43.889Z",
+      "step": "读取已撤销快捷地址",
+      "method": "GET",
+      "path": "/sub/clash/[REDACTED]",
+      "status": 404,
+      "durationMs": 1.8,
+      "errorCode": "NOT_FOUND",
+      "errorMessage": "订阅地址无效或已失效"
+    },
+    {
+      "at": "2026-12-16T20:02:43.893Z",
+      "step": "撤销后重新签发快捷地址（上限 1）",
+      "method": "POST",
+      "path": "/api/links/quick",
+      "status": 200,
+      "durationMs": 3.5
+    },
+    {
+      "at": "2026-12-16T20:02:43.895Z",
+      "step": "读取已发链接历史",
+      "method": "GET",
+      "path": "/api/links?includeRevoked=true",
+      "status": 200,
+      "durationMs": 2.3
+    },
+    {
+      "at": "2026-12-16T20:02:43.957Z",
+      "step": "读取任务列表（复制与读取后）",
+      "method": "GET",
+      "path": "/api/tasks",
+      "status": 200,
+      "durationMs": 3.0
+    },
+    {
+      "at": "2026-12-16T20:02:43.959Z",
+      "step": "带令牌查询参数读取专属节点（验证日志脱敏）",
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]?token=[REDACTED]",
+      "status": 200,
+      "durationMs": 2.3
+    },
+    {
+      "at": "2026-12-16T20:02:44.538Z",
+      "step": "恢复隔离期间健康检查",
+      "method": "GET",
+      "path": "/api/health",
+      "status": 503,
+      "durationMs": 2.9,
+      "errorCode": "RECOVERY_ISOLATED",
+      "errorMessage": "服务处于恢复隔离状态，暂不对外开放"
+    },
+    {
+      "at": "2026-12-16T20:02:44.540Z",
+      "step": "恢复隔离期间静态页面",
+      "method": "GET",
+      "path": "/",
+      "status": 503,
+      "durationMs": 2.1,
+      "errorCode": "RECOVERY_ISOLATED",
+      "errorMessage": "服务处于恢复隔离状态，暂不对外开放"
+    },
+    {
+      "at": "2026-12-16T20:02:44.542Z",
+      "step": "恢复隔离期间订阅地址",
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 503,
+      "durationMs": 2.0,
+      "errorCode": "RECOVERY_ISOLATED",
+      "errorMessage": "服务处于恢复隔离状态，暂不对外开放"
+    }
+  ],
+  "pending": [
+    "真实第三方代理线路与真实 Gemini 页面/受限/验证码/登录拦截反例（需获准环境）",
+    "真实设备 Clash / Quantumult X / Shadowrocket 导入与缓存行为",
+    "amd64 原生运行与 200/2000 候选、1/10/100 订阅长时间压测（PH27/PH28）",
+    "PH24 交互式恢复（按可信记录还原/确认换发）由 PH24 单元测试覆盖，本次仅验证镜像内恢复入口与隔离守卫；旧卷恢复与换发中断重启（PH26）待测"
+  ]
+}

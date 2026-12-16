@@ -1,8 +1,11 @@
+import { createHttpApi } from './http.ts';
 import { createMockApi, type MockApiOptions } from './mock.ts';
 import type { ProxyHubApi } from './types.ts';
 
 export * from './errors.ts';
 export * from './types.ts';
+export { createHttpApi } from './http.ts';
+export type { HttpApiOptions, HttpProxyHubApi } from './http.ts';
 export { DEFAULT_MOCK_PASSWORD } from './mockAuth.ts';
 export type { MockAuthControls, MockAuthOptions } from './mockAuth.ts';
 export type {
@@ -73,13 +76,15 @@ export function optionsForScenarios(scenarios: Iterable<string>): MockApiOptions
 }
 
 /**
- * 当前默认接口：PH09 阶段使用模拟接口（后续按区域替换为真实 HTTP 接口）。
- * 在浏览器中可通过 `?mock=...` 选择演示场景，便于验证未初始化、限流、到期与窄屏。
+ * 默认接口：同源真实 HTTP 接口（`/api/*` 与 `/sub/*`）。
+ * 仅当查询参数包含 `?mock` 时启用演示模拟接口（可逗号组合场景），
+ * 便于离线核对未初始化、限流、到期、空结果与窄屏布局。
  */
 export function getDefaultApi(search?: string): ProxyHubApi {
   const raw =
     search ?? (typeof window === 'undefined' ? '' : window.location.search);
   const params = new URLSearchParams(raw);
+  if (!params.has('mock')) return createHttpApi();
   const scenarios = params
     .getAll('mock')
     .flatMap((value) => value.split(','))

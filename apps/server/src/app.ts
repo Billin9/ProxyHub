@@ -26,6 +26,7 @@ import { AuthService, registerAuthGuard, registerAuthRoutes } from './auth/index
 import type { AuthTuningOptions } from './auth/index.ts';
 import type { ServerConfig } from './config.ts';
 import { ConfigSubscriptionService, registerConfigRoutes } from './configs/index.ts';
+import { registerHomeRoutes } from './home/index.ts';
 import { ensureDataDir } from './data-dir.ts';
 import { fail, isApiPath, ok, requestIdOf, setRequestId } from './http.ts';
 import {
@@ -46,10 +47,17 @@ import {
 } from './recovery/index.ts';
 import {
   DetectionScheduler,
+  createSourceDetectionHandler,
   registerTaskRoutes,
   type SchedulerClock,
   type TaskExecutor,
 } from './scheduling/index.ts';
+import {
+  SourceService,
+  registerSourceRoutes,
+  type SubscriptionFetcher,
+} from './sources/index.ts';
+import type { FetchAndParseSubscriptionOptions } from './subscription/index.ts';
 import { openStorage, type ProxyHubStorage } from './storage/index.ts';
 
 declare module 'fastify' {
@@ -59,6 +67,7 @@ declare module 'fastify' {
     configService: ConfigSubscriptionService;
     publishing: PublishingService;
     scheduler: DetectionScheduler;
+    sources: SourceService;
   }
 }
 
@@ -74,6 +83,35 @@ export interface SchedulerAppOptions {
   autoStart?: boolean;
 }
 
+export interface SourcesAppOptions {
+  /** 测试注入：订阅拉取实现；默认使用 PH05 的 fetchAndParseSubscription。 */
+  fetchSubscription?: SubscriptionFetcher;
+  /** 透传订阅拉取选项（隔离验证环境可放行受控实验地址）。 */
+  fetchOptions?: FetchAndParseSubscriptionOptions;
+  now?: () => string | Date;
+  /**
+   * 真实运行模式：任务启动前逐源刷新清单（失败保留缓存继续检测）。
+   * 默认关闭以保持既有单元测试不触发真实网络请求；生产入口与端到端验证开启。
+   */
+  refreshBeforeTask?: boolean;
+}
+
+export interface RuntimeAppOptions {
+  /** 应用关闭时释放探测运行时（Mihomo 内核、浏览器资源等）。 */
+  close?: () => Promise<void> | void;
+  /**
+   * 生产入口注入真实探测运行时：在存储与发布服务就绪后创建执行器；
+   * 未注入时使用占位执行器（保持既有测试隔离）。
+   */
+  create?: (context: {
+    storage: ProxyHubStorage;
+    config: ServerConfig;
+    publishing: PublishingService;
+  }) =>
+    | Promise<{ executor: TaskExecutor; close?: () => Promise<void> | void }>
+    | { executor: TaskExecutor; close?: () => Promise<void> | void };
+}
+
 export interface BuildAppOptions {
   config: ServerConfig;
   logger?: boolean;
@@ -82,6 +120,8 @@ export interface BuildAppOptions {
   /** 仅测试使用：注入日志输出流，验证日志脱敏。 */
   loggerStream?: { write(msg: string): void };
   scheduler?: SchedulerAppOptions;
+  sources?: SourcesAppOptions;
+  runtime?: RuntimeAppOptions;
 }
 
 const unavailableExecutor: TaskExecutor = {
@@ -186,14 +226,85 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   app.decorate('publishing', publishing);
 
+  let runtimeHandle:
+    | { executor: TaskExecutor; close?: () => Promise<void> | void }
+    | undefined;
+  if (options.runtime?.create !== undefined) {
+    try {
+      runtimeHandle = await options.runtime.create({
+        storage,
+        config,
+        publishing,
+      });
+    } catch (error) {
+      storage.close();
+      throw error;
+    }
+  }
+  const runtimeClose = runtimeHandle?.close ?? options.runtime?.close;
+
+  const sourceOptions = options.sources ?? {};
+  const sourceFetchProps = sourceOptions.fetchSubscription === undefined
+    ? { fetchOptions: sourceOptions.fetchOptions }
+    : { fetchSubscription: sourceOptions.fetchSubscription, fetchOptions: sourceOptions.fetchOptions };
+  let refreshService: SourceService | null = null;
+  if (sourceOptions.refreshBeforeTask === true) {
+    refreshService = new SourceService({
+      storage,
+      ...(sourceFetchProps.fetchSubscription === undefined
+        ? {}
+        : { fetchSubscription: sourceFetchProps.fetchSubscription }),
+      ...(sourceFetchProps.fetchOptions === undefined
+        ? {}
+        : { fetchOptions: sourceFetchProps.fetchOptions }),
+      ...(sourceOptions.now === undefined ? {} : { now: sourceOptions.now }),
+      transactionHook: publishing.createSourceTransactionHook(),
+    });
+  }
   let scheduler: DetectionScheduler;
   try {
     scheduler = new DetectionScheduler({
       storage,
-      executor: options.scheduler?.executor ?? unavailableExecutor,
+      executor: options.scheduler?.executor ?? runtimeHandle?.executor ?? unavailableExecutor,
       clock: options.scheduler?.clock,
       roundTimeoutMs: options.scheduler?.roundTimeoutMs,
       itemTimeoutMs: options.scheduler?.itemTimeoutMs,
+      ...(refreshService === null
+        ? {}
+        : {
+            prepareTask: async (input: {
+              scope: { kind: 'full' } | { kind: 'sources'; sourceIds: string[] };
+              skipSourceIds: string[];
+            }) => {
+              const skip = new Set(input.skipSourceIds);
+              const scoped =
+                input.scope.kind === 'sources' ? new Set(input.scope.sourceIds) : null;
+              const targets = storage.sources
+                .listSources()
+                .filter(
+                  (source) =>
+                    source.enabled &&
+                    !skip.has(source.id) &&
+                    (scoped === null || scoped.has(source.id)),
+                );
+              // 逐源独立刷新；单个来源失败不阻止其他来源，失败时保留缓存继续检测。
+              const queue = [...targets];
+              const worker = async (): Promise<void> => {
+                for (;;) {
+                  const source = queue.shift();
+                  if (source === undefined) return;
+                  try {
+                    await refreshService!.refreshSource(source.id);
+                  } catch {
+                    // 来源版本冲突或停用等错误不会撤销已保存缓存；继续处理其他来源。
+                  }
+                }
+              };
+              await Promise.all(
+                Array.from({ length: Math.min(4, Math.max(1, queue.length)) }, () => worker()),
+              );
+            },
+          }),
       onTaskFinished: (taskId) => {
         publishing.publishTaskResult(taskId);
       },
@@ -203,9 +314,30 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     throw error;
   }
   app.decorate('scheduler', scheduler);
+
+  const sourceService = new SourceService({
+    storage,
+    ...(sourceFetchProps.fetchSubscription === undefined
+      ? {}
+      : { fetchSubscription: sourceFetchProps.fetchSubscription }),
+    ...(sourceFetchProps.fetchOptions === undefined
+      ? {}
+      : { fetchOptions: sourceFetchProps.fetchOptions }),
+    ...(sourceOptions.now === undefined ? {} : { now: sourceOptions.now }),
+    transactionHook: publishing.createSourceTransactionHook(),
+    onDetectionRequest: (request) => {
+      createSourceDetectionHandler(scheduler)(request);
+    },
+  });
+  app.decorate('sources', sourceService);
+
   app.addHook('onClose', async () => {
     scheduler.stop();
-    storage.close();
+    try {
+      await runtimeClose?.();
+    } finally {
+      storage.close();
+    }
   });
 
   // 恢复隔离守卫必须先于请求标识解析与管理鉴权执行：隔离期间任何请求都不对外开放。
@@ -263,6 +395,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerLinkManagementRoutes(app, linkService);
   registerConfigRoutes(app, configService);
   registerTaskRoutes(app, scheduler);
+  registerSourceRoutes(app, sourceService, scheduler);
+  registerHomeRoutes(app, storage);
 
   app.get(ROUTES.health, { config: { public: true } }, async (request) => {
     const data: HealthData = {

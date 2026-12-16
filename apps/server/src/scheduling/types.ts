@@ -1,7 +1,11 @@
 import type {
   DetectionTask,
+  DetectionTrigger,
   RequestId,
+  SourceId,
   TaskEndReason,
+  TaskId,
+  TaskScope,
 } from '@proxyhub/contracts';
 import type {
   ProxyHubStorage,
@@ -47,6 +51,14 @@ export interface TaskExecutor {
   run(context: TaskExecutorContext): Promise<TaskExecutionResult> | TaskExecutionResult;
 }
 
+export interface TaskPreparationInput {
+  taskId: TaskId;
+  scope: TaskScope;
+  trigger: DetectionTrigger;
+  /** 当前清单已由来源操作拉取或保留、无需在任务启动前再次刷新的来源。 */
+  skipSourceIds: SourceId[];
+}
+
 export interface SchedulerOptions {
   storage: ProxyHubStorage;
   executor: TaskExecutor;
@@ -56,6 +68,12 @@ export interface SchedulerOptions {
   /** 单项超时（毫秒）；传给执行器，不结束整轮。 */
   itemTimeoutMs?: number;
   schedule?: Partial<DailyScheduleConfig>;
+  /**
+   * 任务启动前准备（PH23 接入真实探测链路时用于逐源刷新清单）：
+   * 在读取任务启动快照前异步执行；返回后调度器重新读取最新启用来源与清单版本。
+   * 未提供时保持原有同步启动行为。
+   */
+  prepareTask?: (input: TaskPreparationInput) => void | Promise<void>;
   /**
    * 任务结束（正常完成、中断、重启恢复）后的同步通知，供发布层按任务结果更新分发。
    * 回调异常不会影响任务收尾与后续队列派发。
@@ -70,6 +88,11 @@ export interface RequestSubmitOptions {
 
 export interface SingleSourceRequestOptions extends RequestSubmitOptions {
   trigger?: Extract<DetectionTask['trigger'], 'manual_single'>;
+  /**
+   * 内部接续选项：来源操作（添加、换链、刷新）已保存当前清单时跳过启动前再次刷新。
+   * 仅对新创建的单源请求生效，不作为接口契约的一部分暴露。
+   */
+  skipPreparation?: boolean;
 }
 
 export interface FullRequestOptions extends RequestSubmitOptions {
