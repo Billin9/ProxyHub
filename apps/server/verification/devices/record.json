@@ -1,0 +1,7288 @@
+{
+  "schemaVersion": 1,
+  "task": "PH26",
+  "title": "ProxyHub · 设备验收服务端准备与客户端前置核对",
+  "generatedAt": "2026-12-16T20:21:42.019Z",
+  "branch": "Billin9/ph26-devices",
+  "head": "db238a65d6e01fbfcc90bd23b17c20398a42595f",
+  "evidenceClassification": {
+    "serverApi": "隔离临时目录内运行真实 ProxyHub 服务端与自签 HTTPS 反向代理；受控执行器由 fixtures 数据集提供两轮排名；无真实线路。",
+    "controlledExecutor": "使用 test/helpers/flow-test-helpers.ts 的受控执行器与本地 fixtures 订阅清单，不启动 Mihomo/Chromium。",
+    "realLine": "未使用真实第三方节点或真实 Gemini 页面。",
+    "device": "未执行任何真实客户端（Clash / Quantumult X / Shadowrocket）导入或刷新；详见 clientPreflight 与 pendingClientVerification。"
+  },
+  "environment": {
+    "host": "27.0.1 (26A434) arm64",
+    "node": "v24.22.1",
+    "publicBaseUrl": "https://127.0.0.1:52432",
+    "isolatedDataDir": "临时目录（已清理，未写入仓库或真实数据卷）",
+    "tls": "自签测试 CA + 服务器证书（SAN IP:127.0.0.1, DNS:localhost），仅用于本轮 HTTPS 校验",
+    "caFingerprint256": "2D:CB:EC:84:FA:9F:96:D3:F1:D5:58:AF:09:B6:E7:84:58:3E:DD:EF:05:19:78:94:82:58:AD:26:9F:36:88:36",
+    "fixtures": {
+      "baseDataset": "fixtures/datasets/sketch-round.json",
+      "round2Dataset": "fixtures/datasets/sketch-round.round2.json",
+      "templateIndex": "fixtures/templates/index.json"
+    }
+  },
+  "clientPreflight": {
+    "checkedAt": "2026-12-16T20:21:40.956Z",
+    "platform": {
+      "macosVersion": "27.0.1",
+      "macosBuild": "26A434",
+      "arch": "arm64",
+      "nodeVersion": "v24.22.1",
+      "screenLocked": true,
+      "guiAutomationAvailable": false
+    },
+    "clients": {
+      "clash": {
+        "status": "blocked",
+        "operated": false,
+        "configModified": false,
+        "installed": [
+          {
+            "name": "ClashX Meta",
+            "version": "v1.4.48",
+            "build": "803",
+            "coreVersion": "v1.19.34",
+            "running": true
+          },
+          {
+            "name": "Clash Verge",
+            "version": "2.5.8",
+            "running": false
+          }
+        ],
+        "blockedReason": "屏幕锁定（CGSSessionScreenIsLocked=Yes），无法执行 GUI 导入、切换、刷新与截图；且 ClashX Meta 正运行用户当前配置，未获授权修改。"
+      },
+      "quantumultX": {
+        "status": "blocked",
+        "operated": false,
+        "installed": false,
+        "running": false,
+        "blockedReason": "Quantumult X 为 iOS 独占应用：本机未安装、无连接的 iPhone/iPad、无可用 Xcode 模拟器；需在获准 iOS 真机执行导入、切换、刷新与截图。"
+      },
+      "shadowrocket": {
+        "status": "blocked",
+        "operated": false,
+        "installed": false,
+        "running": false,
+        "blockedReason": "Shadowrocket 为 iOS 独占应用：本机未安装、无连接的 iPhone/iPad、无可用 Xcode 模拟器；需在获准 iOS 真机执行单链接/二维码导入、刷新与截图。"
+      }
+    },
+    "iosDevices": {
+      "usbDevices": [],
+      "xcodeInstalled": false,
+      "simctlAvailable": false,
+      "libimobiledeviceAvailable": false,
+      "blockedReason": "未发现连接的 iOS 真机；本机无 Xcode/simctl/libimobiledevice 可用。"
+    },
+    "backup": {
+      "performed": false,
+      "note": "本次未操作任何真实客户端配置，因此未修改、未备份客户端配置；真机执行前须先备份测试设备上的现有配置。"
+    },
+    "pendingClientChecks": {
+      "clash": [
+        "导入每地区上限 1 与 5 的两份完整配置（显式 path 与省略 path 各一组）",
+        "首页切至 10 后核对两份配置仍按各自上限返回节点",
+        "两轮排名互换后核对整份配置下载与内嵌 Provider 手动更新",
+        "显式同 path：切换配置、离线启动、在线手动更新、空结果后的节点与本地缓存文件残留",
+        "省略 path：独立缓存文件与切换/离线/在线/更新表现",
+        "删除一份配置后另一份可刷新；空结果服务端空列表与客户端旧缓存残留",
+        "记录客户端版本、节点可见清单、缓存文件状态与脱敏截图"
+      ],
+      "quantumultX": [
+        "iPhone 安装 Quantumult X 并记录 iOS 与客户端版本",
+        "导入每地区上限 1 与 5 的两份完整配置，首页设 10 后核对各自 server_remote 节点数",
+        "两轮排名互换后分别刷新整份配置与内嵌 server_remote，记录节点清单",
+        "切换配置、离线/在线、手动更新、删除一份与空结果后的客户端表现与缓存残留",
+        "记录脱敏截图与时间"
+      ],
+      "shadowrocket": [
+        "iPhone 安装 Shadowrocket 并记录 iOS 与客户端版本",
+        "导入单节点订阅链接与二维码，分别记录可见节点与时间",
+        "验证仅因首页上限隐藏（上限 5→1 的第 3 名）时链接仍有效且可导入",
+        "验证主动撤销后旧链接失效、客户端已保存副本残留",
+        "验证实际失去资格（受限/去重落选）后旧链接永久失效与再次入选需重新生成",
+        "记录脱敏截图与时间"
+      ]
+    },
+    "screenshots": {
+      "captured": 0,
+      "note": "未获取真机/客户端截图：屏幕锁定且无 iOS 设备；没有使用模拟或文件结果冒充截图。",
+      "expected": [
+        "ClashX Meta / Clash 客户端版本与每地区上限 1、5 配置导入后的节点列表（两轮各一张）",
+        "Clash 显式 path 与省略 path 切换、离线、在线手动更新、空结果后的节点与缓存文件状态",
+        "Quantumult X 版本、两份配置导入与两轮 server_remote 刷新后的节点列表",
+        "Shadowrocket 版本、单链接导入、二维码扫码导入、隐藏仍有效、撤销/失去资格后的客户端状态"
+      ]
+    }
+  },
+  "clientDeviceExecution": {
+    "executed": false,
+    "verifiedClients": [],
+    "blockedClients": [
+      "clash",
+      "quantumultX",
+      "shadowrocket"
+    ],
+    "note": "客户端设备项全部为 blocked/待验；本记录中的服务端结果只证明 ProxyHub 响应与模板处理，不构成真机通过依据。"
+  },
+  "clientDeviceVerification": {
+    "clash": {
+      "status": "blocked",
+      "reason": "屏幕锁定（CGSSessionScreenIsLocked=Yes），无法执行 GUI 导入、切换、刷新与截图；且 ClashX Meta 正运行用户当前配置，未获授权修改。",
+      "checks": []
+    },
+    "quantumultX": {
+      "status": "blocked",
+      "reason": "Quantumult X 为 iOS 独占应用：本机未安装、无连接的 iPhone/iPad、无可用 Xcode 模拟器；需在获准 iOS 真机执行导入、切换、刷新与截图。",
+      "checks": []
+    },
+    "shadowrocket": {
+      "status": "blocked",
+      "reason": "Shadowrocket 为 iOS 独占应用：本机未安装、无连接的 iPhone/iPad、无可用 Xcode 模拟器；需在获准 iOS 真机执行单链接/二维码导入、刷新与截图。",
+      "checks": []
+    }
+  },
+  "configAddressTable": [
+    {
+      "key": "clashExplicit1",
+      "name": "Clash 显式上限 1",
+      "client": "clash",
+      "template": "templates/clash/path-explicit.yaml",
+      "targetId": "main",
+      "regionLimit": 1,
+      "shortId": "U9P6XL",
+      "subscriptionUrl": "https://127.0.0.1:52432/sub/config/[REDACTED]",
+      "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]",
+      "status": "active",
+      "deletedAt": null
+    },
+    {
+      "key": "clashExplicit5",
+      "name": "Clash 显式上限 5",
+      "client": "clash",
+      "template": "templates/clash/path-explicit.yaml",
+      "targetId": "main",
+      "regionLimit": 5,
+      "shortId": "2AJQWH",
+      "subscriptionUrl": "https://127.0.0.1:52432/sub/config/[REDACTED]",
+      "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]",
+      "status": "deleted",
+      "deletedAt": "2026-12-16T20:21:41.633Z"
+    },
+    {
+      "key": "clashOmitted1",
+      "name": "Clash 省略上限 1",
+      "client": "clash",
+      "template": "templates/clash/path-omitted.yaml",
+      "targetId": "main",
+      "regionLimit": 1,
+      "shortId": "7UXQK7",
+      "subscriptionUrl": "https://127.0.0.1:52432/sub/config/[REDACTED]",
+      "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]",
+      "status": "active",
+      "deletedAt": null
+    },
+    {
+      "key": "clashOmitted5",
+      "name": "Clash 省略上限 5",
+      "client": "clash",
+      "template": "templates/clash/path-omitted.yaml",
+      "targetId": "main",
+      "regionLimit": 5,
+      "shortId": "ADA7WQ",
+      "subscriptionUrl": "https://127.0.0.1:52432/sub/config/[REDACTED]",
+      "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]",
+      "status": "active",
+      "deletedAt": null
+    },
+    {
+      "key": "qx1",
+      "name": "QX 上限 1",
+      "client": "qx",
+      "template": "templates/qx/fidelity-bom-crlf.conf",
+      "targetId": "line:7",
+      "regionLimit": 1,
+      "shortId": "FSRHMC",
+      "subscriptionUrl": "https://127.0.0.1:52432/sub/config/[REDACTED]",
+      "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]",
+      "status": "active",
+      "deletedAt": null
+    },
+    {
+      "key": "qx5",
+      "name": "QX 上限 5",
+      "client": "qx",
+      "template": "templates/qx/fidelity-bom-crlf.conf",
+      "targetId": "line:7",
+      "regionLimit": 5,
+      "shortId": "9ZDE5P",
+      "subscriptionUrl": "https://127.0.0.1:52432/sub/config/[REDACTED]",
+      "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]",
+      "status": "deleted",
+      "deletedAt": "2026-12-16T20:21:41.642Z"
+    }
+  ],
+  "templateChecks": [
+    {
+      "key": "clashExplicit",
+      "file": "templates/clash/path-explicit.yaml",
+      "client": "clash",
+      "targetId": "main",
+      "targetLabel": "main",
+      "byteSpan": {
+        "start": 345,
+        "length": 94
+      },
+      "templateSha256": "23f13d5e28380568045c363551c4e72c00dbb25dc56bdf9903eb3cab29779850",
+      "bom": false,
+      "lineEndings": "lf",
+      "pathLine": "path: provider/shared-provider.yaml",
+      "hasBackupServerRemoteLine": false
+    },
+    {
+      "key": "clashOmitted",
+      "file": "templates/clash/path-omitted.yaml",
+      "client": "clash",
+      "targetId": "main",
+      "targetLabel": "main",
+      "byteSpan": {
+        "start": 352,
+        "length": 92
+      },
+      "templateSha256": "f531398d708e14fca323049081c43f5fb8798439a24e661cbd90349cf7d640ee",
+      "bom": false,
+      "lineEndings": "lf",
+      "pathLine": null,
+      "hasBackupServerRemoteLine": false
+    },
+    {
+      "key": "qxFidelity",
+      "file": "templates/qx/fidelity-bom-crlf.conf",
+      "client": "qx",
+      "targetId": "line:7",
+      "targetLabel": "主力线路 · 第 7 行",
+      "byteSpan": {
+        "start": 269,
+        "length": 105
+      },
+      "templateSha256": "5da541f14c5534a37fe4c479e7f00f5a35372c2c65a9992ee6f09f62a9dc7c36",
+      "bom": true,
+      "lineEndings": "crlf",
+      "pathLine": null,
+      "hasBackupServerRemoteLine": true
+    }
+  ],
+  "rounds": {
+    "round1": {
+      "state": "published",
+      "limit": 5,
+      "publishedAt": "2026-12-16T20:21:41.335Z",
+      "stats": {
+        "checkedCount": 246,
+        "webAccessibleCount": 143,
+        "webRestrictedCount": 59,
+        "webUnknownCount": 44,
+        "unlocatedCount": 1,
+        "egressUnverifiableCount": 0,
+        "egressChangedCount": 6,
+        "latencyFailedCount": 4,
+        "conversionErrorCount": 0,
+        "protocolIncompatibleCount": 0,
+        "duplicateEgressCount": 85,
+        "rankedNodeCount": 58,
+        "regionCount": 4
+      },
+      "regions": {
+        "DE": {
+          "ranked": 4,
+          "top5": [
+            {
+              "name": "法兰克福 01",
+              "latencyMs": 178
+            },
+            {
+              "name": "柏林 02",
+              "latencyMs": 186
+            },
+            {
+              "name": "柏林 03",
+              "latencyMs": 197
+            },
+            {
+              "name": "慕尼黑 04",
+              "latencyMs": 215
+            }
+          ]
+        },
+        "JP": {
+          "ranked": 25,
+          "top5": [
+            {
+              "name": "东京 01",
+              "latencyMs": 41
+            },
+            {
+              "name": "大阪 02",
+              "latencyMs": 53
+            },
+            {
+              "name": "东京 03",
+              "latencyMs": 58
+            },
+            {
+              "name": "东京 04",
+              "latencyMs": 64
+            },
+            {
+              "name": "大阪 05",
+              "latencyMs": 79
+            }
+          ]
+        },
+        "SG": {
+          "ranked": 25,
+          "top5": [
+            {
+              "name": "狮城 01",
+              "latencyMs": 62
+            },
+            {
+              "name": "狮城 02",
+              "latencyMs": 65
+            },
+            {
+              "name": "新加坡 03",
+              "latencyMs": 72
+            },
+            {
+              "name": "狮城 04",
+              "latencyMs": 74
+            },
+            {
+              "name": "新加坡 05",
+              "latencyMs": 87
+            }
+          ]
+        },
+        "US": {
+          "ranked": 4,
+          "top5": [
+            {
+              "name": "西雅图 01",
+              "latencyMs": 135
+            },
+            {
+              "name": "圣何塞 02",
+              "latencyMs": 149
+            },
+            {
+              "name": "洛杉矶 03",
+              "latencyMs": 158
+            },
+            {
+              "name": "达拉斯 04",
+              "latencyMs": 191
+            }
+          ]
+        }
+      }
+    },
+    "round2": {
+      "state": "published",
+      "limit": 10,
+      "publishedAt": "2026-12-16T20:21:41.583Z",
+      "stats": {
+        "checkedCount": 246,
+        "webAccessibleCount": 143,
+        "webRestrictedCount": 59,
+        "webUnknownCount": 44,
+        "unlocatedCount": 1,
+        "egressUnverifiableCount": 0,
+        "egressChangedCount": 6,
+        "latencyFailedCount": 4,
+        "conversionErrorCount": 0,
+        "protocolIncompatibleCount": 0,
+        "duplicateEgressCount": 85,
+        "rankedNodeCount": 58,
+        "regionCount": 4
+      },
+      "regions": {
+        "DE": {
+          "ranked": 4,
+          "top5": [
+            {
+              "name": "柏林 02",
+              "latencyMs": 178
+            },
+            {
+              "name": "法兰克福 01",
+              "latencyMs": 186
+            },
+            {
+              "name": "柏林 03",
+              "latencyMs": 197
+            },
+            {
+              "name": "慕尼黑 04",
+              "latencyMs": 215
+            }
+          ]
+        },
+        "JP": {
+          "ranked": 25,
+          "top5": [
+            {
+              "name": "大阪 02",
+              "latencyMs": 41
+            },
+            {
+              "name": "东京 01",
+              "latencyMs": 53
+            },
+            {
+              "name": "东京 03",
+              "latencyMs": 58
+            },
+            {
+              "name": "东京 04",
+              "latencyMs": 64
+            },
+            {
+              "name": "大阪 05",
+              "latencyMs": 79
+            }
+          ]
+        },
+        "SG": {
+          "ranked": 25,
+          "top5": [
+            {
+              "name": "狮城 02",
+              "latencyMs": 62
+            },
+            {
+              "name": "狮城 01",
+              "latencyMs": 65
+            },
+            {
+              "name": "新加坡 03",
+              "latencyMs": 72
+            },
+            {
+              "name": "狮城 04",
+              "latencyMs": 74
+            },
+            {
+              "name": "新加坡 05",
+              "latencyMs": 87
+            }
+          ]
+        },
+        "US": {
+          "ranked": 4,
+          "top5": [
+            {
+              "name": "圣何塞 02",
+              "latencyMs": 135
+            },
+            {
+              "name": "西雅图 01",
+              "latencyMs": 149
+            },
+            {
+              "name": "洛杉矶 03",
+              "latencyMs": 158
+            },
+            {
+              "name": "达拉斯 04",
+              "latencyMs": 191
+            }
+          ]
+        }
+      }
+    },
+    "eligibility_loss": {
+      "state": "published",
+      "limit": 5,
+      "publishedAt": "2026-12-16T20:21:41.780Z",
+      "stats": {
+        "checkedCount": 246,
+        "webAccessibleCount": 142,
+        "webRestrictedCount": 60,
+        "webUnknownCount": 44,
+        "unlocatedCount": 1,
+        "egressUnverifiableCount": 0,
+        "egressChangedCount": 6,
+        "latencyFailedCount": 4,
+        "conversionErrorCount": 0,
+        "protocolIncompatibleCount": 0,
+        "duplicateEgressCount": 84,
+        "rankedNodeCount": 58,
+        "regionCount": 4
+      },
+      "regions": {
+        "DE": {
+          "ranked": 4,
+          "top5": [
+            {
+              "name": "柏林 02",
+              "latencyMs": 178
+            },
+            {
+              "name": "法兰克福 01",
+              "latencyMs": 186
+            },
+            {
+              "name": "柏林 03",
+              "latencyMs": 197
+            },
+            {
+              "name": "慕尼黑 04",
+              "latencyMs": 215
+            }
+          ]
+        },
+        "JP": {
+          "ranked": 25,
+          "top5": [
+            {
+              "name": "大阪 02",
+              "latencyMs": 41
+            },
+            {
+              "name": "东京 01",
+              "latencyMs": 53
+            },
+            {
+              "name": "东京 03",
+              "latencyMs": 58
+            },
+            {
+              "name": "东京 04",
+              "latencyMs": 64
+            },
+            {
+              "name": "大阪 05",
+              "latencyMs": 79
+            }
+          ]
+        },
+        "SG": {
+          "ranked": 25,
+          "top5": [
+            {
+              "name": "狮城 02",
+              "latencyMs": 62
+            },
+            {
+              "name": "狮城 01",
+              "latencyMs": 65
+            },
+            {
+              "name": "狮城 04",
+              "latencyMs": 74
+            },
+            {
+              "name": "新加坡 05",
+              "latencyMs": 87
+            },
+            {
+              "name": "狮城 06",
+              "latencyMs": 92
+            }
+          ]
+        },
+        "US": {
+          "ranked": 4,
+          "top5": [
+            {
+              "name": "圣何塞 02",
+              "latencyMs": 135
+            },
+            {
+              "name": "西雅图 01",
+              "latencyMs": 149
+            },
+            {
+              "name": "洛杉矶 03",
+              "latencyMs": 158
+            },
+            {
+              "name": "达拉斯 04",
+              "latencyMs": 191
+            }
+          ]
+        }
+      }
+    },
+    "eligibility_restored": {
+      "state": "published",
+      "limit": 5,
+      "publishedAt": "2026-12-16T20:21:41.870Z",
+      "stats": {
+        "checkedCount": 246,
+        "webAccessibleCount": 143,
+        "webRestrictedCount": 59,
+        "webUnknownCount": 44,
+        "unlocatedCount": 1,
+        "egressUnverifiableCount": 0,
+        "egressChangedCount": 6,
+        "latencyFailedCount": 4,
+        "conversionErrorCount": 0,
+        "protocolIncompatibleCount": 0,
+        "duplicateEgressCount": 85,
+        "rankedNodeCount": 58,
+        "regionCount": 4
+      },
+      "regions": {
+        "DE": {
+          "ranked": 4,
+          "top5": [
+            {
+              "name": "柏林 02",
+              "latencyMs": 178
+            },
+            {
+              "name": "法兰克福 01",
+              "latencyMs": 186
+            },
+            {
+              "name": "柏林 03",
+              "latencyMs": 197
+            },
+            {
+              "name": "慕尼黑 04",
+              "latencyMs": 215
+            }
+          ]
+        },
+        "JP": {
+          "ranked": 25,
+          "top5": [
+            {
+              "name": "大阪 02",
+              "latencyMs": 41
+            },
+            {
+              "name": "东京 01",
+              "latencyMs": 53
+            },
+            {
+              "name": "东京 03",
+              "latencyMs": 58
+            },
+            {
+              "name": "东京 04",
+              "latencyMs": 64
+            },
+            {
+              "name": "大阪 05",
+              "latencyMs": 79
+            }
+          ]
+        },
+        "SG": {
+          "ranked": 25,
+          "top5": [
+            {
+              "name": "狮城 02",
+              "latencyMs": 62
+            },
+            {
+              "name": "狮城 01",
+              "latencyMs": 65
+            },
+            {
+              "name": "新加坡 03",
+              "latencyMs": 72
+            },
+            {
+              "name": "狮城 04",
+              "latencyMs": 74
+            },
+            {
+              "name": "新加坡 05",
+              "latencyMs": 87
+            }
+          ]
+        },
+        "US": {
+          "ranked": 4,
+          "top5": [
+            {
+              "name": "圣何塞 02",
+              "latencyMs": 135
+            },
+            {
+              "name": "西雅图 01",
+              "latencyMs": 149
+            },
+            {
+              "name": "洛杉矶 03",
+              "latencyMs": 158
+            },
+            {
+              "name": "达拉斯 04",
+              "latencyMs": 191
+            }
+          ]
+        }
+      }
+    },
+    "empty_all_restricted": {
+      "state": "published_empty",
+      "limit": 5,
+      "publishedAt": "2026-12-16T20:21:41.963Z",
+      "stats": {
+        "checkedCount": 246,
+        "webAccessibleCount": 0,
+        "webRestrictedCount": 246,
+        "webUnknownCount": 0,
+        "unlocatedCount": 0,
+        "egressUnverifiableCount": 0,
+        "egressChangedCount": 0,
+        "latencyFailedCount": 0,
+        "conversionErrorCount": 0,
+        "protocolIncompatibleCount": 0,
+        "duplicateEgressCount": 0,
+        "rankedNodeCount": 0,
+        "regionCount": 0
+      },
+      "regions": {}
+    }
+  },
+  "roundComparison": {
+    "limit1": {
+      "round1": {
+        "DE": [
+          "法兰克福 01"
+        ],
+        "JP": [
+          "东京 01"
+        ],
+        "SG": [
+          "狮城 01"
+        ],
+        "US": [
+          "西雅图 01"
+        ]
+      },
+      "round2": {
+        "DE": [
+          "柏林 02"
+        ],
+        "JP": [
+          "大阪 02"
+        ],
+        "SG": [
+          "狮城 02"
+        ],
+        "US": [
+          "圣何塞 02"
+        ]
+      },
+      "actualRound1": {
+        "clashExplicit1": {
+          "DE": [
+            "法兰克福 01"
+          ],
+          "JP": [
+            "东京 01"
+          ],
+          "SG": [
+            "狮城 01"
+          ],
+          "US": [
+            "西雅图 01"
+          ]
+        },
+        "clashOmitted1": {
+          "DE": [
+            "法兰克福 01"
+          ],
+          "JP": [
+            "东京 01"
+          ],
+          "SG": [
+            "狮城 01"
+          ],
+          "US": [
+            "西雅图 01"
+          ]
+        },
+        "qx1": {
+          "DE": [
+            "法兰克福 01"
+          ],
+          "JP": [
+            "东京 01"
+          ],
+          "SG": [
+            "狮城 01"
+          ],
+          "US": [
+            "西雅图 01"
+          ]
+        }
+      },
+      "actualRound2": {
+        "clashExplicit1": {
+          "DE": [
+            "柏林 02"
+          ],
+          "JP": [
+            "大阪 02"
+          ],
+          "SG": [
+            "狮城 02"
+          ],
+          "US": [
+            "圣何塞 02"
+          ]
+        },
+        "clashOmitted1": {
+          "DE": [
+            "柏林 02"
+          ],
+          "JP": [
+            "大阪 02"
+          ],
+          "SG": [
+            "狮城 02"
+          ],
+          "US": [
+            "圣何塞 02"
+          ]
+        },
+        "qx1": {
+          "DE": [
+            "柏林 02"
+          ],
+          "JP": [
+            "大阪 02"
+          ],
+          "SG": [
+            "狮城 02"
+          ],
+          "US": [
+            "圣何塞 02"
+          ]
+        }
+      }
+    },
+    "limit5": {
+      "round1": {
+        "DE": [
+          "法兰克福 01",
+          "柏林 02",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "东京 01",
+          "大阪 02",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 01",
+          "狮城 02",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "西雅图 01",
+          "圣何塞 02",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      },
+      "round2": {
+        "DE": [
+          "柏林 02",
+          "法兰克福 01",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "大阪 02",
+          "东京 01",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 02",
+          "狮城 01",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "圣何塞 02",
+          "西雅图 01",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      },
+      "actualRound1": {
+        "clashExplicit5": {
+          "DE": [
+            "法兰克福 01",
+            "柏林 02",
+            "柏林 03",
+            "慕尼黑 04"
+          ],
+          "JP": [
+            "东京 01",
+            "大阪 02",
+            "东京 03",
+            "东京 04",
+            "大阪 05"
+          ],
+          "SG": [
+            "狮城 01",
+            "狮城 02",
+            "新加坡 03",
+            "狮城 04",
+            "新加坡 05"
+          ],
+          "US": [
+            "西雅图 01",
+            "圣何塞 02",
+            "洛杉矶 03",
+            "达拉斯 04"
+          ]
+        },
+        "clashOmitted5": {
+          "DE": [
+            "法兰克福 01",
+            "柏林 02",
+            "柏林 03",
+            "慕尼黑 04"
+          ],
+          "JP": [
+            "东京 01",
+            "大阪 02",
+            "东京 03",
+            "东京 04",
+            "大阪 05"
+          ],
+          "SG": [
+            "狮城 01",
+            "狮城 02",
+            "新加坡 03",
+            "狮城 04",
+            "新加坡 05"
+          ],
+          "US": [
+            "西雅图 01",
+            "圣何塞 02",
+            "洛杉矶 03",
+            "达拉斯 04"
+          ]
+        },
+        "qx5": {
+          "DE": [
+            "法兰克福 01",
+            "柏林 02",
+            "柏林 03",
+            "慕尼黑 04"
+          ],
+          "JP": [
+            "东京 01",
+            "大阪 02",
+            "东京 03",
+            "东京 04",
+            "大阪 05"
+          ],
+          "SG": [
+            "狮城 01",
+            "狮城 02",
+            "新加坡 03",
+            "狮城 04",
+            "新加坡 05"
+          ],
+          "US": [
+            "西雅图 01",
+            "圣何塞 02",
+            "洛杉矶 03",
+            "达拉斯 04"
+          ]
+        }
+      },
+      "actualRound2": {
+        "clashExplicit5": {
+          "DE": [
+            "柏林 02",
+            "法兰克福 01",
+            "柏林 03",
+            "慕尼黑 04"
+          ],
+          "JP": [
+            "大阪 02",
+            "东京 01",
+            "东京 03",
+            "东京 04",
+            "大阪 05"
+          ],
+          "SG": [
+            "狮城 02",
+            "狮城 01",
+            "新加坡 03",
+            "狮城 04",
+            "新加坡 05"
+          ],
+          "US": [
+            "圣何塞 02",
+            "西雅图 01",
+            "洛杉矶 03",
+            "达拉斯 04"
+          ]
+        },
+        "clashOmitted5": {
+          "DE": [
+            "柏林 02",
+            "法兰克福 01",
+            "柏林 03",
+            "慕尼黑 04"
+          ],
+          "JP": [
+            "大阪 02",
+            "东京 01",
+            "东京 03",
+            "东京 04",
+            "大阪 05"
+          ],
+          "SG": [
+            "狮城 02",
+            "狮城 01",
+            "新加坡 03",
+            "狮城 04",
+            "新加坡 05"
+          ],
+          "US": [
+            "圣何塞 02",
+            "西雅图 01",
+            "洛杉矶 03",
+            "达拉斯 04"
+          ]
+        },
+        "qx5": {
+          "DE": [
+            "柏林 02",
+            "法兰克福 01",
+            "柏林 03",
+            "慕尼黑 04"
+          ],
+          "JP": [
+            "大阪 02",
+            "东京 01",
+            "东京 03",
+            "东京 04",
+            "大阪 05"
+          ],
+          "SG": [
+            "狮城 02",
+            "狮城 01",
+            "新加坡 03",
+            "狮城 04",
+            "新加坡 05"
+          ],
+          "US": [
+            "圣何塞 02",
+            "西雅图 01",
+            "洛杉矶 03",
+            "达拉斯 04"
+          ]
+        }
+      }
+    }
+  },
+  "providerAudits": {
+    "round1": {
+      "clashExplicit1": {
+        "kind": "provider",
+        "key": "clashExplicit1",
+        "round": "round1",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "dd21e48a9931eeb007c63fc9b433f462d6443e1efb474696d3cc01ec9c046bed",
+        "byteLength": 758,
+        "names": [
+          "法兰克福 01",
+          "东京 01",
+          "狮城 01",
+          "西雅图 01"
+        ],
+        "perRegion": {
+          "DE": [
+            "法兰克福 01"
+          ],
+          "JP": [
+            "东京 01"
+          ],
+          "SG": [
+            "狮城 01"
+          ],
+          "US": [
+            "西雅图 01"
+          ]
+        }
+      },
+      "clashExplicit5": {
+        "kind": "provider",
+        "key": "clashExplicit5",
+        "round": "round1",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "f6207c733b43eb93b63bdfa246cc4d319a74b7141b82acfe06a33a92c5375ec0",
+        "byteLength": 3362,
+        "names": [
+          "法兰克福 01",
+          "柏林 02",
+          "柏林 03",
+          "慕尼黑 04",
+          "东京 01",
+          "大阪 02",
+          "东京 03",
+          "东京 04",
+          "大阪 05",
+          "狮城 01",
+          "狮城 02",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05",
+          "西雅图 01",
+          "圣何塞 02",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ],
+        "perRegion": {
+          "DE": [
+            "法兰克福 01",
+            "柏林 02",
+            "柏林 03",
+            "慕尼黑 04"
+          ],
+          "JP": [
+            "东京 01",
+            "大阪 02",
+            "东京 03",
+            "东京 04",
+            "大阪 05"
+          ],
+          "SG": [
+            "狮城 01",
+            "狮城 02",
+            "新加坡 03",
+            "狮城 04",
+            "新加坡 05"
+          ],
+          "US": [
+            "西雅图 01",
+            "圣何塞 02",
+            "洛杉矶 03",
+            "达拉斯 04"
+          ]
+        }
+      },
+      "clashOmitted1": {
+        "kind": "provider",
+        "key": "clashOmitted1",
+        "round": "round1",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "dd21e48a9931eeb007c63fc9b433f462d6443e1efb474696d3cc01ec9c046bed",
+        "byteLength": 758,
+        "names": [
+          "法兰克福 01",
+          "东京 01",
+          "狮城 01",
+          "西雅图 01"
+        ],
+        "perRegion": {
+          "DE": [
+            "法兰克福 01"
+          ],
+          "JP": [
+            "东京 01"
+          ],
+          "SG": [
+            "狮城 01"
+          ],
+          "US": [
+            "西雅图 01"
+          ]
+        }
+      },
+      "clashOmitted5": {
+        "kind": "provider",
+        "key": "clashOmitted5",
+        "round": "round1",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "f6207c733b43eb93b63bdfa246cc4d319a74b7141b82acfe06a33a92c5375ec0",
+        "byteLength": 3362,
+        "names": [
+          "法兰克福 01",
+          "柏林 02",
+          "柏林 03",
+          "慕尼黑 04",
+          "东京 01",
+          "大阪 02",
+          "东京 03",
+          "东京 04",
+          "大阪 05",
+          "狮城 01",
+          "狮城 02",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05",
+          "西雅图 01",
+          "圣何塞 02",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ],
+        "perRegion": {
+          "DE": [
+            "法兰克福 01",
+            "柏林 02",
+            "柏林 03",
+            "慕尼黑 04"
+          ],
+          "JP": [
+            "东京 01",
+            "大阪 02",
+            "东京 03",
+            "东京 04",
+            "大阪 05"
+          ],
+          "SG": [
+            "狮城 01",
+            "狮城 02",
+            "新加坡 03",
+            "狮城 04",
+            "新加坡 05"
+          ],
+          "US": [
+            "西雅图 01",
+            "圣何塞 02",
+            "洛杉矶 03",
+            "达拉斯 04"
+          ]
+        }
+      },
+      "qx1": {
+        "kind": "provider",
+        "key": "qx1",
+        "round": "round1",
+        "status": 200,
+        "contentType": "text/plain; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "b92feaec9cc3683cb3b1448f904d086e50d230de7f107e62f7aef331e764e5e9",
+        "byteLength": 733,
+        "names": [
+          "法兰克福 01",
+          "东京 01",
+          "狮城 01",
+          "西雅图 01"
+        ],
+        "perRegion": {
+          "DE": [
+            "法兰克福 01"
+          ],
+          "JP": [
+            "东京 01"
+          ],
+          "SG": [
+            "狮城 01"
+          ],
+          "US": [
+            "西雅图 01"
+          ]
+        }
+      },
+      "qx5": {
+        "kind": "provider",
+        "key": "qx5",
+        "round": "round1",
+        "status": 200,
+        "contentType": "text/plain; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "bd68e272e407ecc1cc84d146234c087e4b5ec116c7ce02ad1fcc2a0c5d50fef1",
+        "byteLength": 3281,
+        "names": [
+          "法兰克福 01",
+          "柏林 02",
+          "柏林 03",
+          "慕尼黑 04",
+          "东京 01",
+          "大阪 02",
+          "东京 03",
+          "东京 04",
+          "大阪 05",
+          "狮城 01",
+          "狮城 02",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05",
+          "西雅图 01",
+          "圣何塞 02",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ],
+        "perRegion": {
+          "DE": [
+            "法兰克福 01",
+            "柏林 02",
+            "柏林 03",
+            "慕尼黑 04"
+          ],
+          "JP": [
+            "东京 01",
+            "大阪 02",
+            "东京 03",
+            "东京 04",
+            "大阪 05"
+          ],
+          "SG": [
+            "狮城 01",
+            "狮城 02",
+            "新加坡 03",
+            "狮城 04",
+            "新加坡 05"
+          ],
+          "US": [
+            "西雅图 01",
+            "圣何塞 02",
+            "洛杉矶 03",
+            "达拉斯 04"
+          ]
+        }
+      }
+    },
+    "round2": {
+      "clashExplicit1": {
+        "kind": "provider",
+        "key": "clashExplicit1",
+        "round": "round2",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "4d46fe8061eafe43c424e1250ce19b94ed1f9c0ab6bc3e03eb49ffe33bab7863",
+        "byteLength": 752,
+        "names": [
+          "柏林 02",
+          "大阪 02",
+          "狮城 02",
+          "圣何塞 02"
+        ],
+        "perRegion": {
+          "DE": [
+            "柏林 02"
+          ],
+          "JP": [
+            "大阪 02"
+          ],
+          "SG": [
+            "狮城 02"
+          ],
+          "US": [
+            "圣何塞 02"
+          ]
+        }
+      },
+      "clashExplicit5": {
+        "kind": "provider",
+        "key": "clashExplicit5",
+        "round": "round2",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "6252b823281eae9d45e98378c8d13ccde78b8a3930bfae937942160593924be8",
+        "byteLength": 3362,
+        "names": [
+          "柏林 02",
+          "法兰克福 01",
+          "柏林 03",
+          "慕尼黑 04",
+          "大阪 02",
+          "东京 01",
+          "东京 03",
+          "东京 04",
+          "大阪 05",
+          "狮城 02",
+          "狮城 01",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05",
+          "圣何塞 02",
+          "西雅图 01",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ],
+        "perRegion": {
+          "DE": [
+            "柏林 02",
+            "法兰克福 01",
+            "柏林 03",
+            "慕尼黑 04"
+          ],
+          "JP": [
+            "大阪 02",
+            "东京 01",
+            "东京 03",
+            "东京 04",
+            "大阪 05"
+          ],
+          "SG": [
+            "狮城 02",
+            "狮城 01",
+            "新加坡 03",
+            "狮城 04",
+            "新加坡 05"
+          ],
+          "US": [
+            "圣何塞 02",
+            "西雅图 01",
+            "洛杉矶 03",
+            "达拉斯 04"
+          ]
+        }
+      },
+      "clashOmitted1": {
+        "kind": "provider",
+        "key": "clashOmitted1",
+        "round": "round2",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "4d46fe8061eafe43c424e1250ce19b94ed1f9c0ab6bc3e03eb49ffe33bab7863",
+        "byteLength": 752,
+        "names": [
+          "柏林 02",
+          "大阪 02",
+          "狮城 02",
+          "圣何塞 02"
+        ],
+        "perRegion": {
+          "DE": [
+            "柏林 02"
+          ],
+          "JP": [
+            "大阪 02"
+          ],
+          "SG": [
+            "狮城 02"
+          ],
+          "US": [
+            "圣何塞 02"
+          ]
+        }
+      },
+      "clashOmitted5": {
+        "kind": "provider",
+        "key": "clashOmitted5",
+        "round": "round2",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "6252b823281eae9d45e98378c8d13ccde78b8a3930bfae937942160593924be8",
+        "byteLength": 3362,
+        "names": [
+          "柏林 02",
+          "法兰克福 01",
+          "柏林 03",
+          "慕尼黑 04",
+          "大阪 02",
+          "东京 01",
+          "东京 03",
+          "东京 04",
+          "大阪 05",
+          "狮城 02",
+          "狮城 01",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05",
+          "圣何塞 02",
+          "西雅图 01",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ],
+        "perRegion": {
+          "DE": [
+            "柏林 02",
+            "法兰克福 01",
+            "柏林 03",
+            "慕尼黑 04"
+          ],
+          "JP": [
+            "大阪 02",
+            "东京 01",
+            "东京 03",
+            "东京 04",
+            "大阪 05"
+          ],
+          "SG": [
+            "狮城 02",
+            "狮城 01",
+            "新加坡 03",
+            "狮城 04",
+            "新加坡 05"
+          ],
+          "US": [
+            "圣何塞 02",
+            "西雅图 01",
+            "洛杉矶 03",
+            "达拉斯 04"
+          ]
+        }
+      },
+      "qx1": {
+        "kind": "provider",
+        "key": "qx1",
+        "round": "round2",
+        "status": 200,
+        "contentType": "text/plain; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "c119590ff21149966b199113074589fcbcaae70f4dfd8f9eaa9686ab835f9cf8",
+        "byteLength": 727,
+        "names": [
+          "柏林 02",
+          "大阪 02",
+          "狮城 02",
+          "圣何塞 02"
+        ],
+        "perRegion": {
+          "DE": [
+            "柏林 02"
+          ],
+          "JP": [
+            "大阪 02"
+          ],
+          "SG": [
+            "狮城 02"
+          ],
+          "US": [
+            "圣何塞 02"
+          ]
+        }
+      },
+      "qx5": {
+        "kind": "provider",
+        "key": "qx5",
+        "round": "round2",
+        "status": 200,
+        "contentType": "text/plain; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "9e9aa24302fb999b1927b35c8923f1e4c2aebf1dced90e1d31383fce76f8f5d8",
+        "byteLength": 3281,
+        "names": [
+          "柏林 02",
+          "法兰克福 01",
+          "柏林 03",
+          "慕尼黑 04",
+          "大阪 02",
+          "东京 01",
+          "东京 03",
+          "东京 04",
+          "大阪 05",
+          "狮城 02",
+          "狮城 01",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05",
+          "圣何塞 02",
+          "西雅图 01",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ],
+        "perRegion": {
+          "DE": [
+            "柏林 02",
+            "法兰克福 01",
+            "柏林 03",
+            "慕尼黑 04"
+          ],
+          "JP": [
+            "大阪 02",
+            "东京 01",
+            "东京 03",
+            "东京 04",
+            "大阪 05"
+          ],
+          "SG": [
+            "狮城 02",
+            "狮城 01",
+            "新加坡 03",
+            "狮城 04",
+            "新加坡 05"
+          ],
+          "US": [
+            "圣何塞 02",
+            "西雅图 01",
+            "洛杉矶 03",
+            "达拉斯 04"
+          ]
+        }
+      }
+    },
+    "empty": [
+      {
+        "kind": "provider",
+        "key": "clashExplicit1",
+        "round": "empty_all_restricted",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "8875894e84075c7eab82661951551932cdfe1de11171eeb0b22a0ec83f65d25e",
+        "byteLength": 12,
+        "names": [],
+        "perRegion": {}
+      },
+      {
+        "kind": "provider",
+        "key": "clashOmitted1",
+        "round": "empty_all_restricted",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "8875894e84075c7eab82661951551932cdfe1de11171eeb0b22a0ec83f65d25e",
+        "byteLength": 12,
+        "names": [],
+        "perRegion": {}
+      },
+      {
+        "kind": "provider",
+        "key": "clashOmitted5",
+        "round": "empty_all_restricted",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "8875894e84075c7eab82661951551932cdfe1de11171eeb0b22a0ec83f65d25e",
+        "byteLength": 12,
+        "names": [],
+        "perRegion": {}
+      },
+      {
+        "kind": "provider",
+        "key": "qx1",
+        "round": "empty_all_restricted",
+        "status": 200,
+        "contentType": "text/plain; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "byteLength": 0,
+        "names": [],
+        "perRegion": {}
+      }
+    ]
+  },
+  "fullConfigAudits": {
+    "round1": {
+      "clashExplicit1": {
+        "kind": "full_config",
+        "key": "clashExplicit1",
+        "round": "round1",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "18801c160682b97c03f6fd3c22b93a5f59d5cc043e8b94051da998a3e2243aac",
+        "byteLength": 596,
+        "onlyTargetUrlChanged": true,
+        "pathPreserved": true,
+        "pathLine": "path: provider/shared-provider.yaml",
+        "bomPreserved": false,
+        "crlfPreserved": true,
+        "backupServerRemotePreserved": false
+      },
+      "clashExplicit5": {
+        "kind": "full_config",
+        "key": "clashExplicit5",
+        "round": "round1",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "871ea3d9d7dfd02b7a6b7ea651afc5f8396e002ac2e347565bfdfd1dbf485a27",
+        "byteLength": 596,
+        "onlyTargetUrlChanged": true,
+        "pathPreserved": true,
+        "pathLine": "path: provider/shared-provider.yaml",
+        "bomPreserved": false,
+        "crlfPreserved": true,
+        "backupServerRemotePreserved": false
+      },
+      "clashOmitted1": {
+        "kind": "full_config",
+        "key": "clashOmitted1",
+        "round": "round1",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "00546922690623aa2127ba004c55409ddc2c49c7f98ffa1c3f6051a31526b208",
+        "byteLength": 563,
+        "onlyTargetUrlChanged": true,
+        "pathPreserved": false,
+        "pathLine": null,
+        "bomPreserved": false,
+        "crlfPreserved": true,
+        "backupServerRemotePreserved": false
+      },
+      "clashOmitted5": {
+        "kind": "full_config",
+        "key": "clashOmitted5",
+        "round": "round1",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "e7e79fa5083a0e8678b003fd514fdd10f31ffd91316e0f23f2ae2c0987fd7032",
+        "byteLength": 563,
+        "onlyTargetUrlChanged": true,
+        "pathPreserved": false,
+        "pathLine": null,
+        "bomPreserved": false,
+        "crlfPreserved": true,
+        "backupServerRemotePreserved": false
+      },
+      "qx1": {
+        "kind": "full_config",
+        "key": "qx1",
+        "round": "round1",
+        "status": 200,
+        "contentType": "text/plain; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "2ab2310ca92aad5915bfdb4059af082a16cfa4a2412879260517202df3c06f6c",
+        "byteLength": 882,
+        "onlyTargetUrlChanged": true,
+        "pathPreserved": false,
+        "pathLine": null,
+        "bomPreserved": true,
+        "crlfPreserved": true,
+        "backupServerRemotePreserved": true
+      },
+      "qx5": {
+        "kind": "full_config",
+        "key": "qx5",
+        "round": "round1",
+        "status": 200,
+        "contentType": "text/plain; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "27ee042c691c9f5a654b232997f8535367ed2ef0acc18fb34f73c59a102de4ea",
+        "byteLength": 882,
+        "onlyTargetUrlChanged": true,
+        "pathPreserved": false,
+        "pathLine": null,
+        "bomPreserved": true,
+        "crlfPreserved": true,
+        "backupServerRemotePreserved": true
+      }
+    },
+    "round2": {
+      "clashExplicit1": {
+        "kind": "full_config",
+        "key": "clashExplicit1",
+        "round": "round2",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "18801c160682b97c03f6fd3c22b93a5f59d5cc043e8b94051da998a3e2243aac",
+        "byteLength": 596,
+        "onlyTargetUrlChanged": true,
+        "pathPreserved": true,
+        "pathLine": "path: provider/shared-provider.yaml",
+        "bomPreserved": false,
+        "crlfPreserved": true,
+        "backupServerRemotePreserved": false,
+        "fullConfigStable": true
+      },
+      "clashExplicit5": {
+        "kind": "full_config",
+        "key": "clashExplicit5",
+        "round": "round2",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "871ea3d9d7dfd02b7a6b7ea651afc5f8396e002ac2e347565bfdfd1dbf485a27",
+        "byteLength": 596,
+        "onlyTargetUrlChanged": true,
+        "pathPreserved": true,
+        "pathLine": "path: provider/shared-provider.yaml",
+        "bomPreserved": false,
+        "crlfPreserved": true,
+        "backupServerRemotePreserved": false,
+        "fullConfigStable": true
+      },
+      "clashOmitted1": {
+        "kind": "full_config",
+        "key": "clashOmitted1",
+        "round": "round2",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "00546922690623aa2127ba004c55409ddc2c49c7f98ffa1c3f6051a31526b208",
+        "byteLength": 563,
+        "onlyTargetUrlChanged": true,
+        "pathPreserved": false,
+        "pathLine": null,
+        "bomPreserved": false,
+        "crlfPreserved": true,
+        "backupServerRemotePreserved": false,
+        "fullConfigStable": true
+      },
+      "clashOmitted5": {
+        "kind": "full_config",
+        "key": "clashOmitted5",
+        "round": "round2",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "e7e79fa5083a0e8678b003fd514fdd10f31ffd91316e0f23f2ae2c0987fd7032",
+        "byteLength": 563,
+        "onlyTargetUrlChanged": true,
+        "pathPreserved": false,
+        "pathLine": null,
+        "bomPreserved": false,
+        "crlfPreserved": true,
+        "backupServerRemotePreserved": false,
+        "fullConfigStable": true
+      },
+      "qx1": {
+        "kind": "full_config",
+        "key": "qx1",
+        "round": "round2",
+        "status": 200,
+        "contentType": "text/plain; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "2ab2310ca92aad5915bfdb4059af082a16cfa4a2412879260517202df3c06f6c",
+        "byteLength": 882,
+        "onlyTargetUrlChanged": true,
+        "pathPreserved": false,
+        "pathLine": null,
+        "bomPreserved": true,
+        "crlfPreserved": true,
+        "backupServerRemotePreserved": true,
+        "fullConfigStable": true
+      },
+      "qx5": {
+        "kind": "full_config",
+        "key": "qx5",
+        "round": "round2",
+        "status": 200,
+        "contentType": "text/plain; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "27ee042c691c9f5a654b232997f8535367ed2ef0acc18fb34f73c59a102de4ea",
+        "byteLength": 882,
+        "onlyTargetUrlChanged": true,
+        "pathPreserved": false,
+        "pathLine": null,
+        "bomPreserved": true,
+        "crlfPreserved": true,
+        "backupServerRemotePreserved": true,
+        "fullConfigStable": true
+      }
+    },
+    "empty": [
+      {
+        "kind": "full_config",
+        "key": "clashExplicit1",
+        "round": "empty_all_restricted",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "18801c160682b97c03f6fd3c22b93a5f59d5cc043e8b94051da998a3e2243aac",
+        "byteLength": 596,
+        "onlyTargetUrlChanged": true
+      },
+      {
+        "kind": "full_config",
+        "key": "clashOmitted1",
+        "round": "empty_all_restricted",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "00546922690623aa2127ba004c55409ddc2c49c7f98ffa1c3f6051a31526b208",
+        "byteLength": 563,
+        "onlyTargetUrlChanged": true
+      },
+      {
+        "kind": "full_config",
+        "key": "clashOmitted5",
+        "round": "empty_all_restricted",
+        "status": 200,
+        "contentType": "text/yaml; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "e7e79fa5083a0e8678b003fd514fdd10f31ffd91316e0f23f2ae2c0987fd7032",
+        "byteLength": 563,
+        "onlyTargetUrlChanged": true
+      },
+      {
+        "kind": "full_config",
+        "key": "qx1",
+        "round": "empty_all_restricted",
+        "status": 200,
+        "contentType": "text/plain; charset=utf-8",
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff",
+        "sha256": "2ab2310ca92aad5915bfdb4059af082a16cfa4a2412879260517202df3c06f6c",
+        "byteLength": 882,
+        "onlyTargetUrlChanged": true
+      }
+    ]
+  },
+  "shadowrocket": {
+    "linkChecks": [
+      {
+        "key": "reissued",
+        "label": "东京 03",
+        "url": "https://127.0.0.1:52432/sub/rocket/[REDACTED]",
+        "shortId": "R3R6DR"
+      },
+      {
+        "key": "eligibility_restored",
+        "label": "新加坡 03",
+        "url": "https://127.0.0.1:52432/sub/rocket/[REDACTED]",
+        "shortId": "6H5C5N"
+      }
+    ],
+    "hiddenByLimit": {
+      "node": "东京 03",
+      "issuedAtLimit": 5,
+      "hiddenAtLimit": 1,
+      "linkStillValid": true,
+      "shortId": "M4YF5V",
+      "qrPayload": "ss://[REDACTED]@edge-main-jp-rank-03.proxyhub-fixture.invalid:22002#%E4%B8%9C%E4%BA%AC%2003",
+      "qrPayloadSha256": "837394ca9aab1dde49b8243779c8174174faa2b7bc9ba39c1f929038b97d8699"
+    },
+    "revoke": {
+      "node": "东京 03",
+      "shortId": "M4YF5V",
+      "revokedLinkIds": 1,
+      "oldUrlStatusAfterRevoke": 404,
+      "oldUrlStatusAfterLimitRestored": 404,
+      "newShortId": "R3R6DR",
+      "reusedAfterRevoke": false
+    },
+    "eligibilityLoss": {
+      "node": "新加坡 03",
+      "shortId": "3925U9",
+      "oldUrlStatus": 404,
+      "listStatus": "revoked",
+      "listValid": false,
+      "otherNodeLinkStatus": 200
+    },
+    "eligibilityRestored": {
+      "node": "新加坡 03",
+      "oldUrlStatus": 404,
+      "newShortId": "6H5C5N",
+      "reused": false
+    }
+  },
+  "checks": [
+    {
+      "id": "auth.login",
+      "name": "隔离实例管理员登录成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "sources.add.src-sketch-main",
+      "name": "添加 mock 来源「常用线路」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "sources.add.src-sketch-backup",
+      "name": "添加 mock 来源「备用线路」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "sources.add.src-sketch-travel",
+      "name": "添加 mock 来源「旅行线路」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "sources.list",
+      "name": "三份 mock 来源均已保存且处于启用状态",
+      "passed": true,
+      "expected": 3,
+      "actual": [
+        132,
+        76,
+        38
+      ]
+    },
+    {
+      "id": "tasks.round1.submit_status",
+      "name": "round1：提交手动全量检测返回 202",
+      "passed": true,
+      "expected": 202,
+      "actual": 202
+    },
+    {
+      "id": "tasks.round1.task_created",
+      "name": "round1：调度器创建手动全量任务",
+      "passed": true,
+      "expected": "非空 taskId",
+      "actual": "已创建"
+    },
+    {
+      "id": "tasks.round1.end",
+      "name": "round1：任务正常完成",
+      "passed": true,
+      "expected": {
+        "status": "completed",
+        "endReason": "normal"
+      },
+      "actual": {
+        "status": "completed",
+        "endReason": "normal"
+      }
+    },
+    {
+      "id": "snapshot.round1.status",
+      "name": "round1：首页快照接口返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "snapshot.round1.stats",
+      "name": "round1：首页统计的检测数、受限数、排名数、地区数与分项原因与样例一致",
+      "passed": true,
+      "expected": {
+        "checkedCount": 246,
+        "webRestrictedCount": 59,
+        "rankedNodeCount": 58,
+        "regionCount": 4,
+        "duplicateEgressCount": 85,
+        "egressChangedCount": 6,
+        "latencyFailedCount": 4,
+        "unlocatedCount": 1
+      },
+      "actual": {
+        "checkedCount": 246,
+        "webRestrictedCount": 59,
+        "rankedNodeCount": 58,
+        "regionCount": 4,
+        "duplicateEgressCount": 85,
+        "egressChangedCount": 6,
+        "latencyFailedCount": 4,
+        "unlocatedCount": 1
+      }
+    },
+    {
+      "id": "snapshot.round1.stats_total",
+      "name": "round1：可访问、受限与未知三类之和等于检测总数",
+      "passed": true,
+      "expected": 246,
+      "actual": 246
+    },
+    {
+      "id": "snapshot.round1.ranking.de",
+      "name": "round1：DE 完整排名与样例一致",
+      "passed": true,
+      "expected": [
+        {
+          "name": "法兰克福 01",
+          "latencyMs": 178
+        },
+        {
+          "name": "柏林 02",
+          "latencyMs": 186
+        },
+        {
+          "name": "柏林 03",
+          "latencyMs": 197
+        },
+        {
+          "name": "慕尼黑 04",
+          "latencyMs": 215
+        }
+      ],
+      "actual": [
+        {
+          "name": "法兰克福 01",
+          "latencyMs": 178
+        },
+        {
+          "name": "柏林 02",
+          "latencyMs": 186
+        },
+        {
+          "name": "柏林 03",
+          "latencyMs": 197
+        },
+        {
+          "name": "慕尼黑 04",
+          "latencyMs": 215
+        }
+      ]
+    },
+    {
+      "id": "snapshot.round1.ranking.jp",
+      "name": "round1：JP 完整排名与样例一致",
+      "passed": true,
+      "expected": [
+        {
+          "name": "东京 01",
+          "latencyMs": 41
+        },
+        {
+          "name": "大阪 02",
+          "latencyMs": 53
+        },
+        {
+          "name": "东京 03",
+          "latencyMs": 58
+        },
+        {
+          "name": "东京 04",
+          "latencyMs": 64
+        },
+        {
+          "name": "大阪 05",
+          "latencyMs": 79
+        },
+        {
+          "name": "大阪 06",
+          "latencyMs": 83
+        },
+        {
+          "name": "东京 07",
+          "latencyMs": 86
+        },
+        {
+          "name": "大阪 08",
+          "latencyMs": 89
+        },
+        {
+          "name": "东京 09",
+          "latencyMs": 92
+        },
+        {
+          "name": "大阪 10",
+          "latencyMs": 95
+        },
+        {
+          "name": "东京 11",
+          "latencyMs": 98
+        },
+        {
+          "name": "大阪 12",
+          "latencyMs": 101
+        },
+        {
+          "name": "东京 13",
+          "latencyMs": 104
+        },
+        {
+          "name": "大阪 14",
+          "latencyMs": 107
+        },
+        {
+          "name": "东京 15",
+          "latencyMs": 110
+        },
+        {
+          "name": "大阪 16",
+          "latencyMs": 113
+        },
+        {
+          "name": "东京 17",
+          "latencyMs": 116
+        },
+        {
+          "name": "大阪 18",
+          "latencyMs": 119
+        },
+        {
+          "name": "东京 19",
+          "latencyMs": 122
+        },
+        {
+          "name": "大阪 20",
+          "latencyMs": 125
+        },
+        {
+          "name": "东京 21",
+          "latencyMs": 128
+        },
+        {
+          "name": "大阪 22",
+          "latencyMs": 131
+        },
+        {
+          "name": "东京 23",
+          "latencyMs": 134
+        },
+        {
+          "name": "大阪 24",
+          "latencyMs": 137
+        },
+        {
+          "name": "东京 25",
+          "latencyMs": 140
+        }
+      ],
+      "actual": [
+        {
+          "name": "东京 01",
+          "latencyMs": 41
+        },
+        {
+          "name": "大阪 02",
+          "latencyMs": 53
+        },
+        {
+          "name": "东京 03",
+          "latencyMs": 58
+        },
+        {
+          "name": "东京 04",
+          "latencyMs": 64
+        },
+        {
+          "name": "大阪 05",
+          "latencyMs": 79
+        },
+        {
+          "name": "大阪 06",
+          "latencyMs": 83
+        },
+        {
+          "name": "东京 07",
+          "latencyMs": 86
+        },
+        {
+          "name": "大阪 08",
+          "latencyMs": 89
+        },
+        {
+          "name": "东京 09",
+          "latencyMs": 92
+        },
+        {
+          "name": "大阪 10",
+          "latencyMs": 95
+        },
+        {
+          "name": "东京 11",
+          "latencyMs": 98
+        },
+        {
+          "name": "大阪 12",
+          "latencyMs": 101
+        },
+        {
+          "name": "东京 13",
+          "latencyMs": 104
+        },
+        {
+          "name": "大阪 14",
+          "latencyMs": 107
+        },
+        {
+          "name": "东京 15",
+          "latencyMs": 110
+        },
+        {
+          "name": "大阪 16",
+          "latencyMs": 113
+        },
+        {
+          "name": "东京 17",
+          "latencyMs": 116
+        },
+        {
+          "name": "大阪 18",
+          "latencyMs": 119
+        },
+        {
+          "name": "东京 19",
+          "latencyMs": 122
+        },
+        {
+          "name": "大阪 20",
+          "latencyMs": 125
+        },
+        {
+          "name": "东京 21",
+          "latencyMs": 128
+        },
+        {
+          "name": "大阪 22",
+          "latencyMs": 131
+        },
+        {
+          "name": "东京 23",
+          "latencyMs": 134
+        },
+        {
+          "name": "大阪 24",
+          "latencyMs": 137
+        },
+        {
+          "name": "东京 25",
+          "latencyMs": 140
+        }
+      ]
+    },
+    {
+      "id": "snapshot.round1.ranking.sg",
+      "name": "round1：SG 完整排名与样例一致",
+      "passed": true,
+      "expected": [
+        {
+          "name": "狮城 01",
+          "latencyMs": 62
+        },
+        {
+          "name": "狮城 02",
+          "latencyMs": 65
+        },
+        {
+          "name": "新加坡 03",
+          "latencyMs": 72
+        },
+        {
+          "name": "狮城 04",
+          "latencyMs": 74
+        },
+        {
+          "name": "新加坡 05",
+          "latencyMs": 87
+        },
+        {
+          "name": "狮城 06",
+          "latencyMs": 92
+        },
+        {
+          "name": "狮城 07",
+          "latencyMs": 96
+        },
+        {
+          "name": "狮城 08",
+          "latencyMs": 100
+        },
+        {
+          "name": "狮城 09",
+          "latencyMs": 104
+        },
+        {
+          "name": "狮城 10",
+          "latencyMs": 108
+        },
+        {
+          "name": "狮城 11",
+          "latencyMs": 112
+        },
+        {
+          "name": "狮城 12",
+          "latencyMs": 116
+        },
+        {
+          "name": "狮城 13",
+          "latencyMs": 120
+        },
+        {
+          "name": "狮城 14",
+          "latencyMs": 124
+        },
+        {
+          "name": "狮城 15",
+          "latencyMs": 128
+        },
+        {
+          "name": "狮城 16",
+          "latencyMs": 132
+        },
+        {
+          "name": "狮城 17",
+          "latencyMs": 136
+        },
+        {
+          "name": "狮城 18",
+          "latencyMs": 140
+        },
+        {
+          "name": "狮城 19",
+          "latencyMs": 144
+        },
+        {
+          "name": "狮城 20",
+          "latencyMs": 148
+        },
+        {
+          "name": "狮城 21",
+          "latencyMs": 152
+        },
+        {
+          "name": "狮城 22",
+          "latencyMs": 156
+        },
+        {
+          "name": "狮城 23",
+          "latencyMs": 160
+        },
+        {
+          "name": "狮城 24",
+          "latencyMs": 164
+        },
+        {
+          "name": "狮城 25",
+          "latencyMs": 168
+        }
+      ],
+      "actual": [
+        {
+          "name": "狮城 01",
+          "latencyMs": 62
+        },
+        {
+          "name": "狮城 02",
+          "latencyMs": 65
+        },
+        {
+          "name": "新加坡 03",
+          "latencyMs": 72
+        },
+        {
+          "name": "狮城 04",
+          "latencyMs": 74
+        },
+        {
+          "name": "新加坡 05",
+          "latencyMs": 87
+        },
+        {
+          "name": "狮城 06",
+          "latencyMs": 92
+        },
+        {
+          "name": "狮城 07",
+          "latencyMs": 96
+        },
+        {
+          "name": "狮城 08",
+          "latencyMs": 100
+        },
+        {
+          "name": "狮城 09",
+          "latencyMs": 104
+        },
+        {
+          "name": "狮城 10",
+          "latencyMs": 108
+        },
+        {
+          "name": "狮城 11",
+          "latencyMs": 112
+        },
+        {
+          "name": "狮城 12",
+          "latencyMs": 116
+        },
+        {
+          "name": "狮城 13",
+          "latencyMs": 120
+        },
+        {
+          "name": "狮城 14",
+          "latencyMs": 124
+        },
+        {
+          "name": "狮城 15",
+          "latencyMs": 128
+        },
+        {
+          "name": "狮城 16",
+          "latencyMs": 132
+        },
+        {
+          "name": "狮城 17",
+          "latencyMs": 136
+        },
+        {
+          "name": "狮城 18",
+          "latencyMs": 140
+        },
+        {
+          "name": "狮城 19",
+          "latencyMs": 144
+        },
+        {
+          "name": "狮城 20",
+          "latencyMs": 148
+        },
+        {
+          "name": "狮城 21",
+          "latencyMs": 152
+        },
+        {
+          "name": "狮城 22",
+          "latencyMs": 156
+        },
+        {
+          "name": "狮城 23",
+          "latencyMs": 160
+        },
+        {
+          "name": "狮城 24",
+          "latencyMs": 164
+        },
+        {
+          "name": "狮城 25",
+          "latencyMs": 168
+        }
+      ]
+    },
+    {
+      "id": "snapshot.round1.ranking.us",
+      "name": "round1：US 完整排名与样例一致",
+      "passed": true,
+      "expected": [
+        {
+          "name": "西雅图 01",
+          "latencyMs": 135
+        },
+        {
+          "name": "圣何塞 02",
+          "latencyMs": 149
+        },
+        {
+          "name": "洛杉矶 03",
+          "latencyMs": 158
+        },
+        {
+          "name": "达拉斯 04",
+          "latencyMs": 191
+        }
+      ],
+      "actual": [
+        {
+          "name": "西雅图 01",
+          "latencyMs": 135
+        },
+        {
+          "name": "圣何塞 02",
+          "latencyMs": 149
+        },
+        {
+          "name": "洛杉矶 03",
+          "latencyMs": 158
+        },
+        {
+          "name": "达拉斯 04",
+          "latencyMs": 191
+        }
+      ]
+    },
+    {
+      "id": "round1.published",
+      "name": "第一轮全量检测完成并发布",
+      "passed": true,
+      "expected": {
+        "state": "published",
+        "publishedAt": "非空"
+      },
+      "actual": {
+        "state": "published",
+        "publishedAt": "2026-12-16T20:21:41.335Z"
+      }
+    },
+    {
+      "id": "templates.preview.clashExplicit.status",
+      "name": "模板预览「path-explicit.yaml」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "templates.preview.clashOmitted.status",
+      "name": "模板预览「path-omitted.yaml」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "templates.preview.qxFidelity.status",
+      "name": "模板预览「fidelity-bom-crlf.conf」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "templates.preview.clash_auto",
+      "name": "Clash path 模板只有一个目标，自动选中 main",
+      "passed": true,
+      "expected": {
+        "selectionMode": "auto_select",
+        "selectedTargetId": "main"
+      },
+      "actual": {
+        "selectionMode": "auto_select",
+        "selectedTargetId": "main"
+      }
+    },
+    {
+      "id": "templates.preview.qx_selected_line",
+      "name": "QX 多项模板按原文件行号选中第 7 行",
+      "passed": true,
+      "expected": {
+        "selectionMode": "multi_select",
+        "selectedTargetId": "line:7"
+      },
+      "actual": {
+        "selectionMode": "multi_select",
+        "selectedTargetId": "line:7"
+      }
+    },
+    {
+      "id": "templates.preview.no_path_warning",
+      "name": "模板预览不显示路径冲突检测或提示",
+      "passed": true,
+      "expected": "不含路径冲突提示",
+      "actual": "已核对预览响应"
+    },
+    {
+      "id": "templates.preview.redacted",
+      "name": "模板预览不回显完整 URL 或令牌",
+      "passed": true,
+      "expected": "仅脱敏域名",
+      "actual": "已核对预览响应"
+    },
+    {
+      "id": "configs.clashExplicit1.create_status",
+      "name": "创建配置「Clash 显式上限 1」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.clashExplicit1.limit",
+      "name": "配置「Clash 显式上限 1」保存的地区上限正确",
+      "passed": true,
+      "expected": 1,
+      "actual": 1
+    },
+    {
+      "id": "configs.clashExplicit5.create_status",
+      "name": "创建配置「Clash 显式上限 5」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.clashExplicit5.limit",
+      "name": "配置「Clash 显式上限 5」保存的地区上限正确",
+      "passed": true,
+      "expected": 5,
+      "actual": 5
+    },
+    {
+      "id": "configs.clashOmitted1.create_status",
+      "name": "创建配置「Clash 省略上限 1」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.clashOmitted1.limit",
+      "name": "配置「Clash 省略上限 1」保存的地区上限正确",
+      "passed": true,
+      "expected": 1,
+      "actual": 1
+    },
+    {
+      "id": "configs.clashOmitted5.create_status",
+      "name": "创建配置「Clash 省略上限 5」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.clashOmitted5.limit",
+      "name": "配置「Clash 省略上限 5」保存的地区上限正确",
+      "passed": true,
+      "expected": 5,
+      "actual": 5
+    },
+    {
+      "id": "configs.qx1.create_status",
+      "name": "创建配置「QX 上限 1」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.qx1.limit",
+      "name": "配置「QX 上限 1」保存的地区上限正确",
+      "passed": true,
+      "expected": 1,
+      "actual": 1
+    },
+    {
+      "id": "configs.qx5.create_status",
+      "name": "创建配置「QX 上限 5」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.qx5.limit",
+      "name": "配置「QX 上限 5」保存的地区上限正确",
+      "passed": true,
+      "expected": 5,
+      "actual": 5
+    },
+    {
+      "id": "configs.independent_identity",
+      "name": "六份配置的标识、短编号、完整配置令牌与专属节点令牌均互相独立",
+      "passed": true,
+      "expected": {
+        "configs": 6,
+        "ids": 6,
+        "shortIds": 6,
+        "subTokens": 6,
+        "providerTokens": 6
+      },
+      "actual": {
+        "configs": 6,
+        "ids": 6,
+        "shortIds": 6,
+        "subTokens": 6,
+        "providerTokens": 6
+      }
+    },
+    {
+      "id": "home.limit10.status",
+      "name": "首页上限切换到 10 成功",
+      "passed": true,
+      "expected": 10,
+      "actual": 10
+    },
+    {
+      "id": "home.limit10.snapshot",
+      "name": "首页快照显示上限 10 且完整排名不因上限截断",
+      "passed": true,
+      "expected": {
+        "limit": 10,
+        "jpRanked": 25,
+        "sgRanked": 25,
+        "usRanked": 4,
+        "deRanked": 4
+      },
+      "actual": {
+        "limit": 10,
+        "deRanked": 4,
+        "jpRanked": 25,
+        "sgRanked": 25,
+        "usRanked": 4
+      }
+    },
+    {
+      "id": "configs.clashExplicit1.round1.status",
+      "name": "round1：完整配置「Clash 显式上限 1」下载返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.clashExplicit1.round1.headers",
+      "name": "round1：完整配置「Clash 显式上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "configs.clashExplicit1.round1.byte_exact",
+      "name": "round1：完整配置「Clash 显式上限 1」仅替换选中 URL 字节，其余字节逐字一致",
+      "passed": true,
+      "expected": {
+        "templateSha256": "23f13d5e28380568045c363551c4e72c00dbb25dc56bdf9903eb3cab29779850",
+        "targetId": "main",
+        "byteSpan": {
+          "start": 345,
+          "length": 94
+        },
+        "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]"
+      },
+      "actual": {
+        "contentType": "text/yaml; charset=utf-8",
+        "byteLength": 596,
+        "sha256": "18801c160682b97c03f6fd3c22b93a5f59d5cc043e8b94051da998a3e2243aac"
+      }
+    },
+    {
+      "id": "configs.clashExplicit1.round1.no_other_provider_clashExplicit5",
+      "name": "round1：完整配置「Clash 显式上限 1」不包含「Clash 显式上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit1.round1.no_other_provider_clashOmitted1",
+      "name": "round1：完整配置「Clash 显式上限 1」不包含「Clash 省略上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit1.round1.no_other_provider_clashOmitted5",
+      "name": "round1：完整配置「Clash 显式上限 1」不包含「Clash 省略上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit1.round1.no_other_provider_qx1",
+      "name": "round1：完整配置「Clash 显式上限 1」不包含「QX 上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit1.round1.no_other_provider_qx5",
+      "name": "round1：完整配置「Clash 显式上限 1」不包含「QX 上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit1.round1.path_preserved",
+      "name": "round1：Clash 显式 path 原样保留",
+      "passed": true,
+      "expected": {
+        "expectedLine": "path: provider/shared-provider.yaml",
+        "count": 1
+      },
+      "actual": {
+        "expectedLine": "path: provider/shared-provider.yaml",
+        "count": 1
+      }
+    },
+    {
+      "id": "providers.clashExplicit1.round1.status",
+      "name": "round1：专属节点订阅「Clash 显式上限 1」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.clashExplicit1.round1.headers",
+      "name": "round1：专属节点订阅「Clash 显式上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.clashExplicit1.round1.nodes",
+      "name": "round1：专属节点订阅「Clash 显式上限 1」按上限 1 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "法兰克福 01"
+        ],
+        "JP": [
+          "东京 01"
+        ],
+        "SG": [
+          "狮城 01"
+        ],
+        "US": [
+          "西雅图 01"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "法兰克福 01"
+        ],
+        "JP": [
+          "东京 01"
+        ],
+        "SG": [
+          "狮城 01"
+        ],
+        "US": [
+          "西雅图 01"
+        ]
+      }
+    },
+    {
+      "id": "configs.clashExplicit5.round1.status",
+      "name": "round1：完整配置「Clash 显式上限 5」下载返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.clashExplicit5.round1.headers",
+      "name": "round1：完整配置「Clash 显式上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "configs.clashExplicit5.round1.byte_exact",
+      "name": "round1：完整配置「Clash 显式上限 5」仅替换选中 URL 字节，其余字节逐字一致",
+      "passed": true,
+      "expected": {
+        "templateSha256": "23f13d5e28380568045c363551c4e72c00dbb25dc56bdf9903eb3cab29779850",
+        "targetId": "main",
+        "byteSpan": {
+          "start": 345,
+          "length": 94
+        },
+        "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]"
+      },
+      "actual": {
+        "contentType": "text/yaml; charset=utf-8",
+        "byteLength": 596,
+        "sha256": "871ea3d9d7dfd02b7a6b7ea651afc5f8396e002ac2e347565bfdfd1dbf485a27"
+      }
+    },
+    {
+      "id": "configs.clashExplicit5.round1.no_other_provider_clashExplicit1",
+      "name": "round1：完整配置「Clash 显式上限 5」不包含「Clash 显式上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit5.round1.no_other_provider_clashOmitted1",
+      "name": "round1：完整配置「Clash 显式上限 5」不包含「Clash 省略上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit5.round1.no_other_provider_clashOmitted5",
+      "name": "round1：完整配置「Clash 显式上限 5」不包含「Clash 省略上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit5.round1.no_other_provider_qx1",
+      "name": "round1：完整配置「Clash 显式上限 5」不包含「QX 上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit5.round1.no_other_provider_qx5",
+      "name": "round1：完整配置「Clash 显式上限 5」不包含「QX 上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit5.round1.path_preserved",
+      "name": "round1：Clash 显式 path 原样保留",
+      "passed": true,
+      "expected": {
+        "expectedLine": "path: provider/shared-provider.yaml",
+        "count": 1
+      },
+      "actual": {
+        "expectedLine": "path: provider/shared-provider.yaml",
+        "count": 1
+      }
+    },
+    {
+      "id": "providers.clashExplicit5.round1.status",
+      "name": "round1：专属节点订阅「Clash 显式上限 5」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.clashExplicit5.round1.headers",
+      "name": "round1：专属节点订阅「Clash 显式上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.clashExplicit5.round1.nodes",
+      "name": "round1：专属节点订阅「Clash 显式上限 5」按上限 5 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "法兰克福 01",
+          "柏林 02",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "东京 01",
+          "大阪 02",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 01",
+          "狮城 02",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "西雅图 01",
+          "圣何塞 02",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "法兰克福 01",
+          "柏林 02",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "东京 01",
+          "大阪 02",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 01",
+          "狮城 02",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "西雅图 01",
+          "圣何塞 02",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      }
+    },
+    {
+      "id": "configs.clashOmitted1.round1.status",
+      "name": "round1：完整配置「Clash 省略上限 1」下载返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.clashOmitted1.round1.headers",
+      "name": "round1：完整配置「Clash 省略上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "configs.clashOmitted1.round1.byte_exact",
+      "name": "round1：完整配置「Clash 省略上限 1」仅替换选中 URL 字节，其余字节逐字一致",
+      "passed": true,
+      "expected": {
+        "templateSha256": "f531398d708e14fca323049081c43f5fb8798439a24e661cbd90349cf7d640ee",
+        "targetId": "main",
+        "byteSpan": {
+          "start": 352,
+          "length": 92
+        },
+        "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]"
+      },
+      "actual": {
+        "contentType": "text/yaml; charset=utf-8",
+        "byteLength": 563,
+        "sha256": "00546922690623aa2127ba004c55409ddc2c49c7f98ffa1c3f6051a31526b208"
+      }
+    },
+    {
+      "id": "configs.clashOmitted1.round1.no_other_provider_clashExplicit1",
+      "name": "round1：完整配置「Clash 省略上限 1」不包含「Clash 显式上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted1.round1.no_other_provider_clashExplicit5",
+      "name": "round1：完整配置「Clash 省略上限 1」不包含「Clash 显式上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted1.round1.no_other_provider_clashOmitted5",
+      "name": "round1：完整配置「Clash 省略上限 1」不包含「Clash 省略上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted1.round1.no_other_provider_qx1",
+      "name": "round1：完整配置「Clash 省略上限 1」不包含「QX 上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted1.round1.no_other_provider_qx5",
+      "name": "round1：完整配置「Clash 省略上限 1」不包含「QX 上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted1.round1.path_omitted",
+      "name": "round1：Clash 省略 path 时未补写 path",
+      "passed": true,
+      "expected": {
+        "hasPathLine": false,
+        "templateHasPathLine": false
+      },
+      "actual": {
+        "hasPathLine": false,
+        "templateHasPathLine": false
+      }
+    },
+    {
+      "id": "providers.clashOmitted1.round1.status",
+      "name": "round1：专属节点订阅「Clash 省略上限 1」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.clashOmitted1.round1.headers",
+      "name": "round1：专属节点订阅「Clash 省略上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.clashOmitted1.round1.nodes",
+      "name": "round1：专属节点订阅「Clash 省略上限 1」按上限 1 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "法兰克福 01"
+        ],
+        "JP": [
+          "东京 01"
+        ],
+        "SG": [
+          "狮城 01"
+        ],
+        "US": [
+          "西雅图 01"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "法兰克福 01"
+        ],
+        "JP": [
+          "东京 01"
+        ],
+        "SG": [
+          "狮城 01"
+        ],
+        "US": [
+          "西雅图 01"
+        ]
+      }
+    },
+    {
+      "id": "configs.clashOmitted5.round1.status",
+      "name": "round1：完整配置「Clash 省略上限 5」下载返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.clashOmitted5.round1.headers",
+      "name": "round1：完整配置「Clash 省略上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "configs.clashOmitted5.round1.byte_exact",
+      "name": "round1：完整配置「Clash 省略上限 5」仅替换选中 URL 字节，其余字节逐字一致",
+      "passed": true,
+      "expected": {
+        "templateSha256": "f531398d708e14fca323049081c43f5fb8798439a24e661cbd90349cf7d640ee",
+        "targetId": "main",
+        "byteSpan": {
+          "start": 352,
+          "length": 92
+        },
+        "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]"
+      },
+      "actual": {
+        "contentType": "text/yaml; charset=utf-8",
+        "byteLength": 563,
+        "sha256": "e7e79fa5083a0e8678b003fd514fdd10f31ffd91316e0f23f2ae2c0987fd7032"
+      }
+    },
+    {
+      "id": "configs.clashOmitted5.round1.no_other_provider_clashExplicit1",
+      "name": "round1：完整配置「Clash 省略上限 5」不包含「Clash 显式上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted5.round1.no_other_provider_clashExplicit5",
+      "name": "round1：完整配置「Clash 省略上限 5」不包含「Clash 显式上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted5.round1.no_other_provider_clashOmitted1",
+      "name": "round1：完整配置「Clash 省略上限 5」不包含「Clash 省略上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted5.round1.no_other_provider_qx1",
+      "name": "round1：完整配置「Clash 省略上限 5」不包含「QX 上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted5.round1.no_other_provider_qx5",
+      "name": "round1：完整配置「Clash 省略上限 5」不包含「QX 上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted5.round1.path_omitted",
+      "name": "round1：Clash 省略 path 时未补写 path",
+      "passed": true,
+      "expected": {
+        "hasPathLine": false,
+        "templateHasPathLine": false
+      },
+      "actual": {
+        "hasPathLine": false,
+        "templateHasPathLine": false
+      }
+    },
+    {
+      "id": "providers.clashOmitted5.round1.status",
+      "name": "round1：专属节点订阅「Clash 省略上限 5」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.clashOmitted5.round1.headers",
+      "name": "round1：专属节点订阅「Clash 省略上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.clashOmitted5.round1.nodes",
+      "name": "round1：专属节点订阅「Clash 省略上限 5」按上限 5 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "法兰克福 01",
+          "柏林 02",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "东京 01",
+          "大阪 02",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 01",
+          "狮城 02",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "西雅图 01",
+          "圣何塞 02",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "法兰克福 01",
+          "柏林 02",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "东京 01",
+          "大阪 02",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 01",
+          "狮城 02",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "西雅图 01",
+          "圣何塞 02",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      }
+    },
+    {
+      "id": "configs.qx1.round1.status",
+      "name": "round1：完整配置「QX 上限 1」下载返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.qx1.round1.headers",
+      "name": "round1：完整配置「QX 上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "configs.qx1.round1.byte_exact",
+      "name": "round1：完整配置「QX 上限 1」仅替换选中 URL 字节，其余字节逐字一致",
+      "passed": true,
+      "expected": {
+        "templateSha256": "5da541f14c5534a37fe4c479e7f00f5a35372c2c65a9992ee6f09f62a9dc7c36",
+        "targetId": "line:7",
+        "byteSpan": {
+          "start": 269,
+          "length": 105
+        },
+        "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]"
+      },
+      "actual": {
+        "contentType": "text/plain; charset=utf-8",
+        "byteLength": 882,
+        "sha256": "2ab2310ca92aad5915bfdb4059af082a16cfa4a2412879260517202df3c06f6c"
+      }
+    },
+    {
+      "id": "configs.qx1.round1.no_other_provider_clashExplicit1",
+      "name": "round1：完整配置「QX 上限 1」不包含「Clash 显式上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx1.round1.no_other_provider_clashExplicit5",
+      "name": "round1：完整配置「QX 上限 1」不包含「Clash 显式上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx1.round1.no_other_provider_clashOmitted1",
+      "name": "round1：完整配置「QX 上限 1」不包含「Clash 省略上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx1.round1.no_other_provider_clashOmitted5",
+      "name": "round1：完整配置「QX 上限 1」不包含「Clash 省略上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx1.round1.no_other_provider_qx5",
+      "name": "round1：完整配置「QX 上限 1」不包含「QX 上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx1.round1.qx_bom_crlf_backup",
+      "name": "round1：QX 配置保留 BOM、CRLF 与备用 server_remote 行",
+      "passed": true,
+      "expected": {
+        "bom": true,
+        "crlf": true,
+        "backupLine": true
+      },
+      "actual": {
+        "bom": true,
+        "crlf": true,
+        "backupLine": true
+      }
+    },
+    {
+      "id": "providers.qx1.round1.status",
+      "name": "round1：专属节点订阅「QX 上限 1」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.qx1.round1.headers",
+      "name": "round1：专属节点订阅「QX 上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.qx1.round1.nodes",
+      "name": "round1：专属节点订阅「QX 上限 1」按上限 1 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "法兰克福 01"
+        ],
+        "JP": [
+          "东京 01"
+        ],
+        "SG": [
+          "狮城 01"
+        ],
+        "US": [
+          "西雅图 01"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "法兰克福 01"
+        ],
+        "JP": [
+          "东京 01"
+        ],
+        "SG": [
+          "狮城 01"
+        ],
+        "US": [
+          "西雅图 01"
+        ]
+      }
+    },
+    {
+      "id": "configs.qx5.round1.status",
+      "name": "round1：完整配置「QX 上限 5」下载返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.qx5.round1.headers",
+      "name": "round1：完整配置「QX 上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "configs.qx5.round1.byte_exact",
+      "name": "round1：完整配置「QX 上限 5」仅替换选中 URL 字节，其余字节逐字一致",
+      "passed": true,
+      "expected": {
+        "templateSha256": "5da541f14c5534a37fe4c479e7f00f5a35372c2c65a9992ee6f09f62a9dc7c36",
+        "targetId": "line:7",
+        "byteSpan": {
+          "start": 269,
+          "length": 105
+        },
+        "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]"
+      },
+      "actual": {
+        "contentType": "text/plain; charset=utf-8",
+        "byteLength": 882,
+        "sha256": "27ee042c691c9f5a654b232997f8535367ed2ef0acc18fb34f73c59a102de4ea"
+      }
+    },
+    {
+      "id": "configs.qx5.round1.no_other_provider_clashExplicit1",
+      "name": "round1：完整配置「QX 上限 5」不包含「Clash 显式上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx5.round1.no_other_provider_clashExplicit5",
+      "name": "round1：完整配置「QX 上限 5」不包含「Clash 显式上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx5.round1.no_other_provider_clashOmitted1",
+      "name": "round1：完整配置「QX 上限 5」不包含「Clash 省略上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx5.round1.no_other_provider_clashOmitted5",
+      "name": "round1：完整配置「QX 上限 5」不包含「Clash 省略上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx5.round1.no_other_provider_qx1",
+      "name": "round1：完整配置「QX 上限 5」不包含「QX 上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx5.round1.qx_bom_crlf_backup",
+      "name": "round1：QX 配置保留 BOM、CRLF 与备用 server_remote 行",
+      "passed": true,
+      "expected": {
+        "bom": true,
+        "crlf": true,
+        "backupLine": true
+      },
+      "actual": {
+        "bom": true,
+        "crlf": true,
+        "backupLine": true
+      }
+    },
+    {
+      "id": "providers.qx5.round1.status",
+      "name": "round1：专属节点订阅「QX 上限 5」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.qx5.round1.headers",
+      "name": "round1：专属节点订阅「QX 上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.qx5.round1.nodes",
+      "name": "round1：专属节点订阅「QX 上限 5」按上限 5 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "法兰克福 01",
+          "柏林 02",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "东京 01",
+          "大阪 02",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 01",
+          "狮城 02",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "西雅图 01",
+          "圣何塞 02",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "法兰克福 01",
+          "柏林 02",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "东京 01",
+          "大阪 02",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 01",
+          "狮城 02",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "西雅图 01",
+          "圣何塞 02",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      }
+    },
+    {
+      "id": "probe.no_extra.round1_reads",
+      "name": "第一轮创建配置、切换首页上限及读取订阅均未新增任务、拉取或探测",
+      "passed": true,
+      "expected": {
+        "taskCount": 4,
+        "executorRuns": 4,
+        "fetchCalls": 6
+      },
+      "actual": {
+        "taskCount": 4,
+        "executorRuns": 4,
+        "fetchCalls": 6
+      }
+    },
+    {
+      "id": "tasks.round2.submit_status",
+      "name": "round2：提交手动全量检测返回 202",
+      "passed": true,
+      "expected": 202,
+      "actual": 202
+    },
+    {
+      "id": "tasks.round2.task_created",
+      "name": "round2：调度器创建手动全量任务",
+      "passed": true,
+      "expected": "非空 taskId",
+      "actual": "已创建"
+    },
+    {
+      "id": "tasks.round2.end",
+      "name": "round2：任务正常完成",
+      "passed": true,
+      "expected": {
+        "status": "completed",
+        "endReason": "normal"
+      },
+      "actual": {
+        "status": "completed",
+        "endReason": "normal"
+      }
+    },
+    {
+      "id": "snapshot.round2.status",
+      "name": "round2：首页快照接口返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "snapshot.round2.stats",
+      "name": "round2：首页统计的检测数、受限数、排名数、地区数与分项原因与样例一致",
+      "passed": true,
+      "expected": {
+        "checkedCount": 246,
+        "webRestrictedCount": 59,
+        "rankedNodeCount": 58,
+        "regionCount": 4,
+        "duplicateEgressCount": 85,
+        "egressChangedCount": 6,
+        "latencyFailedCount": 4,
+        "unlocatedCount": 1
+      },
+      "actual": {
+        "checkedCount": 246,
+        "webRestrictedCount": 59,
+        "rankedNodeCount": 58,
+        "regionCount": 4,
+        "duplicateEgressCount": 85,
+        "egressChangedCount": 6,
+        "latencyFailedCount": 4,
+        "unlocatedCount": 1
+      }
+    },
+    {
+      "id": "snapshot.round2.stats_total",
+      "name": "round2：可访问、受限与未知三类之和等于检测总数",
+      "passed": true,
+      "expected": 246,
+      "actual": 246
+    },
+    {
+      "id": "snapshot.round2.ranking.de",
+      "name": "round2：DE 完整排名与样例一致",
+      "passed": true,
+      "expected": [
+        {
+          "name": "柏林 02",
+          "latencyMs": 178
+        },
+        {
+          "name": "法兰克福 01",
+          "latencyMs": 186
+        },
+        {
+          "name": "柏林 03",
+          "latencyMs": 197
+        },
+        {
+          "name": "慕尼黑 04",
+          "latencyMs": 215
+        }
+      ],
+      "actual": [
+        {
+          "name": "柏林 02",
+          "latencyMs": 178
+        },
+        {
+          "name": "法兰克福 01",
+          "latencyMs": 186
+        },
+        {
+          "name": "柏林 03",
+          "latencyMs": 197
+        },
+        {
+          "name": "慕尼黑 04",
+          "latencyMs": 215
+        }
+      ]
+    },
+    {
+      "id": "snapshot.round2.ranking.jp",
+      "name": "round2：JP 完整排名与样例一致",
+      "passed": true,
+      "expected": [
+        {
+          "name": "大阪 02",
+          "latencyMs": 41
+        },
+        {
+          "name": "东京 01",
+          "latencyMs": 53
+        },
+        {
+          "name": "东京 03",
+          "latencyMs": 58
+        },
+        {
+          "name": "东京 04",
+          "latencyMs": 64
+        },
+        {
+          "name": "大阪 05",
+          "latencyMs": 79
+        },
+        {
+          "name": "大阪 06",
+          "latencyMs": 83
+        },
+        {
+          "name": "东京 07",
+          "latencyMs": 86
+        },
+        {
+          "name": "大阪 08",
+          "latencyMs": 89
+        },
+        {
+          "name": "东京 09",
+          "latencyMs": 92
+        },
+        {
+          "name": "大阪 10",
+          "latencyMs": 95
+        },
+        {
+          "name": "东京 11",
+          "latencyMs": 98
+        },
+        {
+          "name": "大阪 12",
+          "latencyMs": 101
+        },
+        {
+          "name": "东京 13",
+          "latencyMs": 104
+        },
+        {
+          "name": "大阪 14",
+          "latencyMs": 107
+        },
+        {
+          "name": "东京 15",
+          "latencyMs": 110
+        },
+        {
+          "name": "大阪 16",
+          "latencyMs": 113
+        },
+        {
+          "name": "东京 17",
+          "latencyMs": 116
+        },
+        {
+          "name": "大阪 18",
+          "latencyMs": 119
+        },
+        {
+          "name": "东京 19",
+          "latencyMs": 122
+        },
+        {
+          "name": "大阪 20",
+          "latencyMs": 125
+        },
+        {
+          "name": "东京 21",
+          "latencyMs": 128
+        },
+        {
+          "name": "大阪 22",
+          "latencyMs": 131
+        },
+        {
+          "name": "东京 23",
+          "latencyMs": 134
+        },
+        {
+          "name": "大阪 24",
+          "latencyMs": 137
+        },
+        {
+          "name": "东京 25",
+          "latencyMs": 140
+        }
+      ],
+      "actual": [
+        {
+          "name": "大阪 02",
+          "latencyMs": 41
+        },
+        {
+          "name": "东京 01",
+          "latencyMs": 53
+        },
+        {
+          "name": "东京 03",
+          "latencyMs": 58
+        },
+        {
+          "name": "东京 04",
+          "latencyMs": 64
+        },
+        {
+          "name": "大阪 05",
+          "latencyMs": 79
+        },
+        {
+          "name": "大阪 06",
+          "latencyMs": 83
+        },
+        {
+          "name": "东京 07",
+          "latencyMs": 86
+        },
+        {
+          "name": "大阪 08",
+          "latencyMs": 89
+        },
+        {
+          "name": "东京 09",
+          "latencyMs": 92
+        },
+        {
+          "name": "大阪 10",
+          "latencyMs": 95
+        },
+        {
+          "name": "东京 11",
+          "latencyMs": 98
+        },
+        {
+          "name": "大阪 12",
+          "latencyMs": 101
+        },
+        {
+          "name": "东京 13",
+          "latencyMs": 104
+        },
+        {
+          "name": "大阪 14",
+          "latencyMs": 107
+        },
+        {
+          "name": "东京 15",
+          "latencyMs": 110
+        },
+        {
+          "name": "大阪 16",
+          "latencyMs": 113
+        },
+        {
+          "name": "东京 17",
+          "latencyMs": 116
+        },
+        {
+          "name": "大阪 18",
+          "latencyMs": 119
+        },
+        {
+          "name": "东京 19",
+          "latencyMs": 122
+        },
+        {
+          "name": "大阪 20",
+          "latencyMs": 125
+        },
+        {
+          "name": "东京 21",
+          "latencyMs": 128
+        },
+        {
+          "name": "大阪 22",
+          "latencyMs": 131
+        },
+        {
+          "name": "东京 23",
+          "latencyMs": 134
+        },
+        {
+          "name": "大阪 24",
+          "latencyMs": 137
+        },
+        {
+          "name": "东京 25",
+          "latencyMs": 140
+        }
+      ]
+    },
+    {
+      "id": "snapshot.round2.ranking.sg",
+      "name": "round2：SG 完整排名与样例一致",
+      "passed": true,
+      "expected": [
+        {
+          "name": "狮城 02",
+          "latencyMs": 62
+        },
+        {
+          "name": "狮城 01",
+          "latencyMs": 65
+        },
+        {
+          "name": "新加坡 03",
+          "latencyMs": 72
+        },
+        {
+          "name": "狮城 04",
+          "latencyMs": 74
+        },
+        {
+          "name": "新加坡 05",
+          "latencyMs": 87
+        },
+        {
+          "name": "狮城 06",
+          "latencyMs": 92
+        },
+        {
+          "name": "狮城 07",
+          "latencyMs": 96
+        },
+        {
+          "name": "狮城 08",
+          "latencyMs": 100
+        },
+        {
+          "name": "狮城 09",
+          "latencyMs": 104
+        },
+        {
+          "name": "狮城 10",
+          "latencyMs": 108
+        },
+        {
+          "name": "狮城 11",
+          "latencyMs": 112
+        },
+        {
+          "name": "狮城 12",
+          "latencyMs": 116
+        },
+        {
+          "name": "狮城 13",
+          "latencyMs": 120
+        },
+        {
+          "name": "狮城 14",
+          "latencyMs": 124
+        },
+        {
+          "name": "狮城 15",
+          "latencyMs": 128
+        },
+        {
+          "name": "狮城 16",
+          "latencyMs": 132
+        },
+        {
+          "name": "狮城 17",
+          "latencyMs": 136
+        },
+        {
+          "name": "狮城 18",
+          "latencyMs": 140
+        },
+        {
+          "name": "狮城 19",
+          "latencyMs": 144
+        },
+        {
+          "name": "狮城 20",
+          "latencyMs": 148
+        },
+        {
+          "name": "狮城 21",
+          "latencyMs": 152
+        },
+        {
+          "name": "狮城 22",
+          "latencyMs": 156
+        },
+        {
+          "name": "狮城 23",
+          "latencyMs": 160
+        },
+        {
+          "name": "狮城 24",
+          "latencyMs": 164
+        },
+        {
+          "name": "狮城 25",
+          "latencyMs": 168
+        }
+      ],
+      "actual": [
+        {
+          "name": "狮城 02",
+          "latencyMs": 62
+        },
+        {
+          "name": "狮城 01",
+          "latencyMs": 65
+        },
+        {
+          "name": "新加坡 03",
+          "latencyMs": 72
+        },
+        {
+          "name": "狮城 04",
+          "latencyMs": 74
+        },
+        {
+          "name": "新加坡 05",
+          "latencyMs": 87
+        },
+        {
+          "name": "狮城 06",
+          "latencyMs": 92
+        },
+        {
+          "name": "狮城 07",
+          "latencyMs": 96
+        },
+        {
+          "name": "狮城 08",
+          "latencyMs": 100
+        },
+        {
+          "name": "狮城 09",
+          "latencyMs": 104
+        },
+        {
+          "name": "狮城 10",
+          "latencyMs": 108
+        },
+        {
+          "name": "狮城 11",
+          "latencyMs": 112
+        },
+        {
+          "name": "狮城 12",
+          "latencyMs": 116
+        },
+        {
+          "name": "狮城 13",
+          "latencyMs": 120
+        },
+        {
+          "name": "狮城 14",
+          "latencyMs": 124
+        },
+        {
+          "name": "狮城 15",
+          "latencyMs": 128
+        },
+        {
+          "name": "狮城 16",
+          "latencyMs": 132
+        },
+        {
+          "name": "狮城 17",
+          "latencyMs": 136
+        },
+        {
+          "name": "狮城 18",
+          "latencyMs": 140
+        },
+        {
+          "name": "狮城 19",
+          "latencyMs": 144
+        },
+        {
+          "name": "狮城 20",
+          "latencyMs": 148
+        },
+        {
+          "name": "狮城 21",
+          "latencyMs": 152
+        },
+        {
+          "name": "狮城 22",
+          "latencyMs": 156
+        },
+        {
+          "name": "狮城 23",
+          "latencyMs": 160
+        },
+        {
+          "name": "狮城 24",
+          "latencyMs": 164
+        },
+        {
+          "name": "狮城 25",
+          "latencyMs": 168
+        }
+      ]
+    },
+    {
+      "id": "snapshot.round2.ranking.us",
+      "name": "round2：US 完整排名与样例一致",
+      "passed": true,
+      "expected": [
+        {
+          "name": "圣何塞 02",
+          "latencyMs": 135
+        },
+        {
+          "name": "西雅图 01",
+          "latencyMs": 149
+        },
+        {
+          "name": "洛杉矶 03",
+          "latencyMs": 158
+        },
+        {
+          "name": "达拉斯 04",
+          "latencyMs": 191
+        }
+      ],
+      "actual": [
+        {
+          "name": "圣何塞 02",
+          "latencyMs": 135
+        },
+        {
+          "name": "西雅图 01",
+          "latencyMs": 149
+        },
+        {
+          "name": "洛杉矶 03",
+          "latencyMs": 158
+        },
+        {
+          "name": "达拉斯 04",
+          "latencyMs": 191
+        }
+      ]
+    },
+    {
+      "id": "round2.published_new",
+      "name": "第二轮排名互换后发布新批次",
+      "passed": true,
+      "expected": "第二轮发布时间变化",
+      "actual": {
+        "round1": "2026-12-16T20:21:41.335Z",
+        "round2": "2026-12-16T20:21:41.583Z"
+      }
+    },
+    {
+      "id": "configs.clashExplicit1.round2.status",
+      "name": "round2：完整配置「Clash 显式上限 1」下载返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.clashExplicit1.round2.headers",
+      "name": "round2：完整配置「Clash 显式上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "configs.clashExplicit1.round2.byte_exact",
+      "name": "round2：完整配置「Clash 显式上限 1」仅替换选中 URL 字节，其余字节逐字一致",
+      "passed": true,
+      "expected": {
+        "templateSha256": "23f13d5e28380568045c363551c4e72c00dbb25dc56bdf9903eb3cab29779850",
+        "targetId": "main",
+        "byteSpan": {
+          "start": 345,
+          "length": 94
+        },
+        "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]"
+      },
+      "actual": {
+        "contentType": "text/yaml; charset=utf-8",
+        "byteLength": 596,
+        "sha256": "18801c160682b97c03f6fd3c22b93a5f59d5cc043e8b94051da998a3e2243aac"
+      }
+    },
+    {
+      "id": "configs.clashExplicit1.round2.no_other_provider_clashExplicit5",
+      "name": "round2：完整配置「Clash 显式上限 1」不包含「Clash 显式上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit1.round2.no_other_provider_clashOmitted1",
+      "name": "round2：完整配置「Clash 显式上限 1」不包含「Clash 省略上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit1.round2.no_other_provider_clashOmitted5",
+      "name": "round2：完整配置「Clash 显式上限 1」不包含「Clash 省略上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit1.round2.no_other_provider_qx1",
+      "name": "round2：完整配置「Clash 显式上限 1」不包含「QX 上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit1.round2.no_other_provider_qx5",
+      "name": "round2：完整配置「Clash 显式上限 1」不包含「QX 上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit1.round2.path_preserved",
+      "name": "round2：Clash 显式 path 原样保留",
+      "passed": true,
+      "expected": {
+        "expectedLine": "path: provider/shared-provider.yaml",
+        "count": 1
+      },
+      "actual": {
+        "expectedLine": "path: provider/shared-provider.yaml",
+        "count": 1
+      }
+    },
+    {
+      "id": "providers.clashExplicit1.round2.status",
+      "name": "round2：专属节点订阅「Clash 显式上限 1」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.clashExplicit1.round2.headers",
+      "name": "round2：专属节点订阅「Clash 显式上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.clashExplicit1.round2.nodes",
+      "name": "round2：专属节点订阅「Clash 显式上限 1」按上限 1 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "柏林 02"
+        ],
+        "JP": [
+          "大阪 02"
+        ],
+        "SG": [
+          "狮城 02"
+        ],
+        "US": [
+          "圣何塞 02"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "柏林 02"
+        ],
+        "JP": [
+          "大阪 02"
+        ],
+        "SG": [
+          "狮城 02"
+        ],
+        "US": [
+          "圣何塞 02"
+        ]
+      }
+    },
+    {
+      "id": "configs.clashExplicit5.round2.status",
+      "name": "round2：完整配置「Clash 显式上限 5」下载返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.clashExplicit5.round2.headers",
+      "name": "round2：完整配置「Clash 显式上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "configs.clashExplicit5.round2.byte_exact",
+      "name": "round2：完整配置「Clash 显式上限 5」仅替换选中 URL 字节，其余字节逐字一致",
+      "passed": true,
+      "expected": {
+        "templateSha256": "23f13d5e28380568045c363551c4e72c00dbb25dc56bdf9903eb3cab29779850",
+        "targetId": "main",
+        "byteSpan": {
+          "start": 345,
+          "length": 94
+        },
+        "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]"
+      },
+      "actual": {
+        "contentType": "text/yaml; charset=utf-8",
+        "byteLength": 596,
+        "sha256": "871ea3d9d7dfd02b7a6b7ea651afc5f8396e002ac2e347565bfdfd1dbf485a27"
+      }
+    },
+    {
+      "id": "configs.clashExplicit5.round2.no_other_provider_clashExplicit1",
+      "name": "round2：完整配置「Clash 显式上限 5」不包含「Clash 显式上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit5.round2.no_other_provider_clashOmitted1",
+      "name": "round2：完整配置「Clash 显式上限 5」不包含「Clash 省略上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit5.round2.no_other_provider_clashOmitted5",
+      "name": "round2：完整配置「Clash 显式上限 5」不包含「Clash 省略上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit5.round2.no_other_provider_qx1",
+      "name": "round2：完整配置「Clash 显式上限 5」不包含「QX 上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit5.round2.no_other_provider_qx5",
+      "name": "round2：完整配置「Clash 显式上限 5」不包含「QX 上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashExplicit5.round2.path_preserved",
+      "name": "round2：Clash 显式 path 原样保留",
+      "passed": true,
+      "expected": {
+        "expectedLine": "path: provider/shared-provider.yaml",
+        "count": 1
+      },
+      "actual": {
+        "expectedLine": "path: provider/shared-provider.yaml",
+        "count": 1
+      }
+    },
+    {
+      "id": "providers.clashExplicit5.round2.status",
+      "name": "round2：专属节点订阅「Clash 显式上限 5」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.clashExplicit5.round2.headers",
+      "name": "round2：专属节点订阅「Clash 显式上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.clashExplicit5.round2.nodes",
+      "name": "round2：专属节点订阅「Clash 显式上限 5」按上限 5 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "柏林 02",
+          "法兰克福 01",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "大阪 02",
+          "东京 01",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 02",
+          "狮城 01",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "圣何塞 02",
+          "西雅图 01",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "柏林 02",
+          "法兰克福 01",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "大阪 02",
+          "东京 01",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 02",
+          "狮城 01",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "圣何塞 02",
+          "西雅图 01",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      }
+    },
+    {
+      "id": "configs.clashOmitted1.round2.status",
+      "name": "round2：完整配置「Clash 省略上限 1」下载返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.clashOmitted1.round2.headers",
+      "name": "round2：完整配置「Clash 省略上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "configs.clashOmitted1.round2.byte_exact",
+      "name": "round2：完整配置「Clash 省略上限 1」仅替换选中 URL 字节，其余字节逐字一致",
+      "passed": true,
+      "expected": {
+        "templateSha256": "f531398d708e14fca323049081c43f5fb8798439a24e661cbd90349cf7d640ee",
+        "targetId": "main",
+        "byteSpan": {
+          "start": 352,
+          "length": 92
+        },
+        "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]"
+      },
+      "actual": {
+        "contentType": "text/yaml; charset=utf-8",
+        "byteLength": 563,
+        "sha256": "00546922690623aa2127ba004c55409ddc2c49c7f98ffa1c3f6051a31526b208"
+      }
+    },
+    {
+      "id": "configs.clashOmitted1.round2.no_other_provider_clashExplicit1",
+      "name": "round2：完整配置「Clash 省略上限 1」不包含「Clash 显式上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted1.round2.no_other_provider_clashExplicit5",
+      "name": "round2：完整配置「Clash 省略上限 1」不包含「Clash 显式上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted1.round2.no_other_provider_clashOmitted5",
+      "name": "round2：完整配置「Clash 省略上限 1」不包含「Clash 省略上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted1.round2.no_other_provider_qx1",
+      "name": "round2：完整配置「Clash 省略上限 1」不包含「QX 上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted1.round2.no_other_provider_qx5",
+      "name": "round2：完整配置「Clash 省略上限 1」不包含「QX 上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted1.round2.path_omitted",
+      "name": "round2：Clash 省略 path 时未补写 path",
+      "passed": true,
+      "expected": {
+        "hasPathLine": false,
+        "templateHasPathLine": false
+      },
+      "actual": {
+        "hasPathLine": false,
+        "templateHasPathLine": false
+      }
+    },
+    {
+      "id": "providers.clashOmitted1.round2.status",
+      "name": "round2：专属节点订阅「Clash 省略上限 1」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.clashOmitted1.round2.headers",
+      "name": "round2：专属节点订阅「Clash 省略上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.clashOmitted1.round2.nodes",
+      "name": "round2：专属节点订阅「Clash 省略上限 1」按上限 1 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "柏林 02"
+        ],
+        "JP": [
+          "大阪 02"
+        ],
+        "SG": [
+          "狮城 02"
+        ],
+        "US": [
+          "圣何塞 02"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "柏林 02"
+        ],
+        "JP": [
+          "大阪 02"
+        ],
+        "SG": [
+          "狮城 02"
+        ],
+        "US": [
+          "圣何塞 02"
+        ]
+      }
+    },
+    {
+      "id": "configs.clashOmitted5.round2.status",
+      "name": "round2：完整配置「Clash 省略上限 5」下载返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.clashOmitted5.round2.headers",
+      "name": "round2：完整配置「Clash 省略上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "configs.clashOmitted5.round2.byte_exact",
+      "name": "round2：完整配置「Clash 省略上限 5」仅替换选中 URL 字节，其余字节逐字一致",
+      "passed": true,
+      "expected": {
+        "templateSha256": "f531398d708e14fca323049081c43f5fb8798439a24e661cbd90349cf7d640ee",
+        "targetId": "main",
+        "byteSpan": {
+          "start": 352,
+          "length": 92
+        },
+        "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]"
+      },
+      "actual": {
+        "contentType": "text/yaml; charset=utf-8",
+        "byteLength": 563,
+        "sha256": "e7e79fa5083a0e8678b003fd514fdd10f31ffd91316e0f23f2ae2c0987fd7032"
+      }
+    },
+    {
+      "id": "configs.clashOmitted5.round2.no_other_provider_clashExplicit1",
+      "name": "round2：完整配置「Clash 省略上限 5」不包含「Clash 显式上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted5.round2.no_other_provider_clashExplicit5",
+      "name": "round2：完整配置「Clash 省略上限 5」不包含「Clash 显式上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted5.round2.no_other_provider_clashOmitted1",
+      "name": "round2：完整配置「Clash 省略上限 5」不包含「Clash 省略上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted5.round2.no_other_provider_qx1",
+      "name": "round2：完整配置「Clash 省略上限 5」不包含「QX 上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted5.round2.no_other_provider_qx5",
+      "name": "round2：完整配置「Clash 省略上限 5」不包含「QX 上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.clashOmitted5.round2.path_omitted",
+      "name": "round2：Clash 省略 path 时未补写 path",
+      "passed": true,
+      "expected": {
+        "hasPathLine": false,
+        "templateHasPathLine": false
+      },
+      "actual": {
+        "hasPathLine": false,
+        "templateHasPathLine": false
+      }
+    },
+    {
+      "id": "providers.clashOmitted5.round2.status",
+      "name": "round2：专属节点订阅「Clash 省略上限 5」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.clashOmitted5.round2.headers",
+      "name": "round2：专属节点订阅「Clash 省略上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.clashOmitted5.round2.nodes",
+      "name": "round2：专属节点订阅「Clash 省略上限 5」按上限 5 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "柏林 02",
+          "法兰克福 01",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "大阪 02",
+          "东京 01",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 02",
+          "狮城 01",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "圣何塞 02",
+          "西雅图 01",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "柏林 02",
+          "法兰克福 01",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "大阪 02",
+          "东京 01",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 02",
+          "狮城 01",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "圣何塞 02",
+          "西雅图 01",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      }
+    },
+    {
+      "id": "configs.qx1.round2.status",
+      "name": "round2：完整配置「QX 上限 1」下载返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.qx1.round2.headers",
+      "name": "round2：完整配置「QX 上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "configs.qx1.round2.byte_exact",
+      "name": "round2：完整配置「QX 上限 1」仅替换选中 URL 字节，其余字节逐字一致",
+      "passed": true,
+      "expected": {
+        "templateSha256": "5da541f14c5534a37fe4c479e7f00f5a35372c2c65a9992ee6f09f62a9dc7c36",
+        "targetId": "line:7",
+        "byteSpan": {
+          "start": 269,
+          "length": 105
+        },
+        "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]"
+      },
+      "actual": {
+        "contentType": "text/plain; charset=utf-8",
+        "byteLength": 882,
+        "sha256": "2ab2310ca92aad5915bfdb4059af082a16cfa4a2412879260517202df3c06f6c"
+      }
+    },
+    {
+      "id": "configs.qx1.round2.no_other_provider_clashExplicit1",
+      "name": "round2：完整配置「QX 上限 1」不包含「Clash 显式上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx1.round2.no_other_provider_clashExplicit5",
+      "name": "round2：完整配置「QX 上限 1」不包含「Clash 显式上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx1.round2.no_other_provider_clashOmitted1",
+      "name": "round2：完整配置「QX 上限 1」不包含「Clash 省略上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx1.round2.no_other_provider_clashOmitted5",
+      "name": "round2：完整配置「QX 上限 1」不包含「Clash 省略上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx1.round2.no_other_provider_qx5",
+      "name": "round2：完整配置「QX 上限 1」不包含「QX 上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx1.round2.qx_bom_crlf_backup",
+      "name": "round2：QX 配置保留 BOM、CRLF 与备用 server_remote 行",
+      "passed": true,
+      "expected": {
+        "bom": true,
+        "crlf": true,
+        "backupLine": true
+      },
+      "actual": {
+        "bom": true,
+        "crlf": true,
+        "backupLine": true
+      }
+    },
+    {
+      "id": "providers.qx1.round2.status",
+      "name": "round2：专属节点订阅「QX 上限 1」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.qx1.round2.headers",
+      "name": "round2：专属节点订阅「QX 上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.qx1.round2.nodes",
+      "name": "round2：专属节点订阅「QX 上限 1」按上限 1 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "柏林 02"
+        ],
+        "JP": [
+          "大阪 02"
+        ],
+        "SG": [
+          "狮城 02"
+        ],
+        "US": [
+          "圣何塞 02"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "柏林 02"
+        ],
+        "JP": [
+          "大阪 02"
+        ],
+        "SG": [
+          "狮城 02"
+        ],
+        "US": [
+          "圣何塞 02"
+        ]
+      }
+    },
+    {
+      "id": "configs.qx5.round2.status",
+      "name": "round2：完整配置「QX 上限 5」下载返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "configs.qx5.round2.headers",
+      "name": "round2：完整配置「QX 上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "configs.qx5.round2.byte_exact",
+      "name": "round2：完整配置「QX 上限 5」仅替换选中 URL 字节，其余字节逐字一致",
+      "passed": true,
+      "expected": {
+        "templateSha256": "5da541f14c5534a37fe4c479e7f00f5a35372c2c65a9992ee6f09f62a9dc7c36",
+        "targetId": "line:7",
+        "byteSpan": {
+          "start": 269,
+          "length": 105
+        },
+        "providerUrl": "https://127.0.0.1:52432/sub/provider/[REDACTED]"
+      },
+      "actual": {
+        "contentType": "text/plain; charset=utf-8",
+        "byteLength": 882,
+        "sha256": "27ee042c691c9f5a654b232997f8535367ed2ef0acc18fb34f73c59a102de4ea"
+      }
+    },
+    {
+      "id": "configs.qx5.round2.no_other_provider_clashExplicit1",
+      "name": "round2：完整配置「QX 上限 5」不包含「Clash 显式上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx5.round2.no_other_provider_clashExplicit5",
+      "name": "round2：完整配置「QX 上限 5」不包含「Clash 显式上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx5.round2.no_other_provider_clashOmitted1",
+      "name": "round2：完整配置「QX 上限 5」不包含「Clash 省略上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx5.round2.no_other_provider_clashOmitted5",
+      "name": "round2：完整配置「QX 上限 5」不包含「Clash 省略上限 5」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx5.round2.no_other_provider_qx1",
+      "name": "round2：完整配置「QX 上限 5」不包含「QX 上限 1」的专属节点地址",
+      "passed": true,
+      "expected": false,
+      "actual": true
+    },
+    {
+      "id": "configs.qx5.round2.qx_bom_crlf_backup",
+      "name": "round2：QX 配置保留 BOM、CRLF 与备用 server_remote 行",
+      "passed": true,
+      "expected": {
+        "bom": true,
+        "crlf": true,
+        "backupLine": true
+      },
+      "actual": {
+        "bom": true,
+        "crlf": true,
+        "backupLine": true
+      }
+    },
+    {
+      "id": "providers.qx5.round2.status",
+      "name": "round2：专属节点订阅「QX 上限 5」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.qx5.round2.headers",
+      "name": "round2：专属节点订阅「QX 上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.qx5.round2.nodes",
+      "name": "round2：专属节点订阅「QX 上限 5」按上限 5 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "柏林 02",
+          "法兰克福 01",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "大阪 02",
+          "东京 01",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 02",
+          "狮城 01",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "圣何塞 02",
+          "西雅图 01",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "柏林 02",
+          "法兰克福 01",
+          "柏林 03",
+          "慕尼黑 04"
+        ],
+        "JP": [
+          "大阪 02",
+          "东京 01",
+          "东京 03",
+          "东京 04",
+          "大阪 05"
+        ],
+        "SG": [
+          "狮城 02",
+          "狮城 01",
+          "新加坡 03",
+          "狮城 04",
+          "新加坡 05"
+        ],
+        "US": [
+          "圣何塞 02",
+          "西雅图 01",
+          "洛杉矶 03",
+          "达拉斯 04"
+        ]
+      }
+    },
+    {
+      "id": "round2.full_config_stable",
+      "name": "两轮之间完整配置响应字节保持稳定，仅取决于配置地址",
+      "passed": true,
+      "expected": true,
+      "actual": [
+        {
+          "key": "clashExplicit1",
+          "sha256": "18801c160682b97c03f6fd3c22b93a5f59d5cc043e8b94051da998a3e2243aac",
+          "round1Sha256": "18801c160682b97c03f6fd3c22b93a5f59d5cc043e8b94051da998a3e2243aac"
+        },
+        {
+          "key": "clashExplicit5",
+          "sha256": "871ea3d9d7dfd02b7a6b7ea651afc5f8396e002ac2e347565bfdfd1dbf485a27",
+          "round1Sha256": "871ea3d9d7dfd02b7a6b7ea651afc5f8396e002ac2e347565bfdfd1dbf485a27"
+        },
+        {
+          "key": "clashOmitted1",
+          "sha256": "00546922690623aa2127ba004c55409ddc2c49c7f98ffa1c3f6051a31526b208",
+          "round1Sha256": "00546922690623aa2127ba004c55409ddc2c49c7f98ffa1c3f6051a31526b208"
+        },
+        {
+          "key": "clashOmitted5",
+          "sha256": "e7e79fa5083a0e8678b003fd514fdd10f31ffd91316e0f23f2ae2c0987fd7032",
+          "round1Sha256": "e7e79fa5083a0e8678b003fd514fdd10f31ffd91316e0f23f2ae2c0987fd7032"
+        },
+        {
+          "key": "qx1",
+          "sha256": "2ab2310ca92aad5915bfdb4059af082a16cfa4a2412879260517202df3c06f6c",
+          "round1Sha256": "2ab2310ca92aad5915bfdb4059af082a16cfa4a2412879260517202df3c06f6c"
+        },
+        {
+          "key": "qx5",
+          "sha256": "27ee042c691c9f5a654b232997f8535367ed2ef0acc18fb34f73c59a102de4ea",
+          "round1Sha256": "27ee042c691c9f5a654b232997f8535367ed2ef0acc18fb34f73c59a102de4ea"
+        }
+      ]
+    },
+    {
+      "id": "probe.no_extra.round2_reads",
+      "name": "两轮订阅读取不新增任务或探测（第二轮仅新增一次手动全量任务）",
+      "passed": true,
+      "expected": {
+        "taskCount": 5,
+        "executorRuns": 5,
+        "fetchCalls": 9
+      },
+      "actual": {
+        "taskCount": 5,
+        "executorRuns": 5,
+        "fetchCalls": 9
+      }
+    },
+    {
+      "id": "delete.clashExplicit5.status",
+      "name": "删除配置「Clash 显式上限 5」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "delete.clashExplicit5.revoked_links",
+      "name": "删除配置「Clash 显式上限 5」同时撤销完整配置与专属节点两个链接",
+      "passed": true,
+      "expected": 2,
+      "actual": 2
+    },
+    {
+      "id": "delete.clashExplicit5.config_url_404",
+      "name": "删除后「Clash 显式上限 5」旧完整配置地址返回 404",
+      "passed": true,
+      "expected": {
+        "status": 404,
+        "cacheControl": "no-store"
+      },
+      "actual": {
+        "status": 404,
+        "cacheControl": "no-store"
+      }
+    },
+    {
+      "id": "delete.clashExplicit5.provider_url_404",
+      "name": "删除后「Clash 显式上限 5」旧专属节点地址返回 404",
+      "passed": true,
+      "expected": {
+        "status": 404,
+        "cacheControl": "no-store"
+      },
+      "actual": {
+        "status": 404,
+        "cacheControl": "no-store"
+      }
+    },
+    {
+      "id": "providers.clashExplicit1.after_delete_clashExplicit5.status",
+      "name": "after_delete_clashExplicit5：专属节点订阅「Clash 显式上限 1」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.clashExplicit1.after_delete_clashExplicit5.headers",
+      "name": "after_delete_clashExplicit5：专属节点订阅「Clash 显式上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.clashExplicit1.after_delete_clashExplicit5.nodes",
+      "name": "after_delete_clashExplicit5：专属节点订阅「Clash 显式上限 1」按上限 1 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "柏林 02"
+        ],
+        "JP": [
+          "大阪 02"
+        ],
+        "SG": [
+          "狮城 02"
+        ],
+        "US": [
+          "圣何塞 02"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "柏林 02"
+        ],
+        "JP": [
+          "大阪 02"
+        ],
+        "SG": [
+          "狮城 02"
+        ],
+        "US": [
+          "圣何塞 02"
+        ]
+      }
+    },
+    {
+      "id": "delete.clashExplicit5.survivor_refresh",
+      "name": "删除「Clash 显式上限 5」后「Clash 显式上限 1」仍可按原上限刷新",
+      "passed": true,
+      "expected": "非空节点列表",
+      "actual": 4
+    },
+    {
+      "id": "delete.clashExplicit5.no_extra_activity",
+      "name": "删除「Clash 显式上限 5」与读取幸存配置不新增任务或探测",
+      "passed": true,
+      "expected": {
+        "taskCount": 5,
+        "executorRuns": 5,
+        "fetchCalls": 9
+      },
+      "actual": {
+        "taskCount": 5,
+        "executorRuns": 5,
+        "fetchCalls": 9
+      }
+    },
+    {
+      "id": "delete.qx5.status",
+      "name": "删除配置「QX 上限 5」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "delete.qx5.revoked_links",
+      "name": "删除配置「QX 上限 5」同时撤销完整配置与专属节点两个链接",
+      "passed": true,
+      "expected": 2,
+      "actual": 2
+    },
+    {
+      "id": "delete.qx5.config_url_404",
+      "name": "删除后「QX 上限 5」旧完整配置地址返回 404",
+      "passed": true,
+      "expected": {
+        "status": 404,
+        "cacheControl": "no-store"
+      },
+      "actual": {
+        "status": 404,
+        "cacheControl": "no-store"
+      }
+    },
+    {
+      "id": "delete.qx5.provider_url_404",
+      "name": "删除后「QX 上限 5」旧专属节点地址返回 404",
+      "passed": true,
+      "expected": {
+        "status": 404,
+        "cacheControl": "no-store"
+      },
+      "actual": {
+        "status": 404,
+        "cacheControl": "no-store"
+      }
+    },
+    {
+      "id": "providers.qx1.after_delete_qx5.status",
+      "name": "after_delete_qx5：专属节点订阅「QX 上限 1」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "providers.qx1.after_delete_qx5.headers",
+      "name": "after_delete_qx5：专属节点订阅「QX 上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "providers.qx1.after_delete_qx5.nodes",
+      "name": "after_delete_qx5：专属节点订阅「QX 上限 1」按上限 1 返回当轮节点",
+      "passed": true,
+      "expected": {
+        "DE": [
+          "柏林 02"
+        ],
+        "JP": [
+          "大阪 02"
+        ],
+        "SG": [
+          "狮城 02"
+        ],
+        "US": [
+          "圣何塞 02"
+        ]
+      },
+      "actual": {
+        "DE": [
+          "柏林 02"
+        ],
+        "JP": [
+          "大阪 02"
+        ],
+        "SG": [
+          "狮城 02"
+        ],
+        "US": [
+          "圣何塞 02"
+        ]
+      }
+    },
+    {
+      "id": "delete.qx5.survivor_refresh",
+      "name": "删除「QX 上限 5」后「QX 上限 1」仍可按原上限刷新",
+      "passed": true,
+      "expected": "非空节点列表",
+      "actual": 4
+    },
+    {
+      "id": "delete.qx5.no_extra_activity",
+      "name": "删除「QX 上限 5」与读取幸存配置不新增任务或探测",
+      "passed": true,
+      "expected": {
+        "taskCount": 5,
+        "executorRuns": 5,
+        "fetchCalls": 9
+      },
+      "actual": {
+        "taskCount": 5,
+        "executorRuns": 5,
+        "fetchCalls": 9
+      }
+    },
+    {
+      "id": "shadowrocket.third_rank_nodes",
+      "name": "第二轮 JP/SG 第 3 名与样例一致（仅调整上限时仍保留资格）",
+      "passed": true,
+      "expected": {
+        "jp": "东京 03",
+        "sg": "新加坡 03"
+      },
+      "actual": {
+        "jp": "东京 03",
+        "sg": "新加坡 03"
+      }
+    },
+    {
+      "id": "shadowrocket.home_limit_5",
+      "name": "首页上限切换到 5 成功",
+      "passed": true,
+      "expected": 5,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.hidden.issue",
+      "name": "签发小火箭单节点链接「东京 03」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.hidden.url_kind",
+      "name": "小火箭链接「东京 03」使用 /sub/rocket/ 路径",
+      "passed": true,
+      "expected": "/sub/rocket/[REDACTED]",
+      "actual": "https://127.0.0.1:52432/sub/rocket/[REDACTED]"
+    },
+    {
+      "id": "shadowrocket.hidden.fetch_ok",
+      "name": "小火箭订阅「东京 03」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.hidden.headers",
+      "name": "小火箭订阅「东京 03」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "shadowrocket.hidden.qr_matches",
+      "name": "小火箭订阅内容解码后与二维码分享链接一致（东京 03）",
+      "passed": true,
+      "expected": "ss://[REDACTED]@edge-main-jp-rank-03.proxyhub-fixture.invalid:22002#%E4%B8%9C%E4%BA%AC%2003",
+      "actual": "ss://[REDACTED]@edge-main-jp-rank-03.proxyhub-fixture.invalid:22002#%E4%B8%9C%E4%BA%AC%2003"
+    },
+    {
+      "id": "shadowrocket.hidden.qr_format",
+      "name": "二维码导入数据为单节点分享链接（东京 03）",
+      "passed": true,
+      "expected": "ss://[REDACTED]@...",
+      "actual": "ss://[REDACTED]@edge-main-jp-rank-03.proxyhub-fixture.invalid:22002#%E4%B8%9C%E4%BA%AC%2003"
+    },
+    {
+      "id": "shadowrocket.home_limit_1",
+      "name": "首页上限切换到 1 成功",
+      "passed": true,
+      "expected": 1,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.hidden.still_valid",
+      "name": "首页上限 5→1 后，仅因上限隐藏的第 3 名小火箭链接仍返回 200",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "cacheControl": "no-store"
+      },
+      "actual": {
+        "status": 200,
+        "cacheControl": "no-store"
+      }
+    },
+    {
+      "id": "shadowrocket.hidden.listed_valid",
+      "name": "管理链接中仅因上限隐藏的第 3 名仍为有效状态",
+      "passed": true,
+      "expected": {
+        "status": "valid",
+        "valid": true,
+        "nodeName": "东京 03"
+      },
+      "actual": {
+        "status": "valid",
+        "valid": true,
+        "nodeName": "东京 03"
+      }
+    },
+    {
+      "id": "shadowrocket.hidden.in_ranking",
+      "name": "仅因上限隐藏的节点仍在完整排名中（非失去资格）",
+      "passed": true,
+      "expected": "节点仍在排名",
+      "actual": "存在"
+    },
+    {
+      "id": "shadowrocket.revoke.status",
+      "name": "管理链接主动撤销返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.revoke.ids",
+      "name": "撤销仅影响所选单节点链接",
+      "passed": true,
+      "expected": 1,
+      "actual": 1
+    },
+    {
+      "id": "shadowrocket.revoke.old_404",
+      "name": "撤销后旧小火箭地址返回 404 且禁止缓存",
+      "passed": true,
+      "expected": {
+        "status": 404,
+        "cacheControl": "no-store"
+      },
+      "actual": {
+        "status": 404,
+        "cacheControl": "no-store"
+      }
+    },
+    {
+      "id": "shadowrocket.home_limit_5",
+      "name": "首页上限切换到 5 成功",
+      "passed": true,
+      "expected": 5,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.revoke.no_revive",
+      "name": "首页上限改回 5 后已撤销地址仍返回 404",
+      "passed": true,
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "id": "shadowrocket.revoke.list_status",
+      "name": "管理链接历史中撤销记录标记为 revoked",
+      "passed": true,
+      "expected": {
+        "status": "revoked",
+        "valid": false
+      },
+      "actual": {
+        "status": "revoked",
+        "valid": false
+      }
+    },
+    {
+      "id": "shadowrocket.reissued.issue",
+      "name": "签发小火箭单节点链接「东京 03」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.reissued.url_kind",
+      "name": "小火箭链接「东京 03」使用 /sub/rocket/ 路径",
+      "passed": true,
+      "expected": "/sub/rocket/[REDACTED]",
+      "actual": "https://127.0.0.1:52432/sub/rocket/[REDACTED]"
+    },
+    {
+      "id": "shadowrocket.revoke.new_url",
+      "name": "撤销后重新签发得到不同地址与新短编号",
+      "passed": true,
+      "expected": {
+        "differentUrl": true,
+        "differentShortId": true,
+        "reused": false
+      },
+      "actual": {
+        "differentUrl": true,
+        "differentShortId": true,
+        "reused": false
+      }
+    },
+    {
+      "id": "shadowrocket.reissued.fetch_ok",
+      "name": "小火箭订阅「东京 03」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.reissued.headers",
+      "name": "小火箭订阅「东京 03」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "shadowrocket.reissued.qr_matches",
+      "name": "小火箭订阅内容解码后与二维码分享链接一致（东京 03）",
+      "passed": true,
+      "expected": "ss://[REDACTED]@edge-main-jp-rank-03.proxyhub-fixture.invalid:22002#%E4%B8%9C%E4%BA%AC%2003",
+      "actual": "ss://[REDACTED]@edge-main-jp-rank-03.proxyhub-fixture.invalid:22002#%E4%B8%9C%E4%BA%AC%2003"
+    },
+    {
+      "id": "shadowrocket.reissued.qr_format",
+      "name": "二维码导入数据为单节点分享链接（东京 03）",
+      "passed": true,
+      "expected": "ss://[REDACTED]@...",
+      "actual": "ss://[REDACTED]@edge-main-jp-rank-03.proxyhub-fixture.invalid:22002#%E4%B8%9C%E4%BA%AC%2003"
+    },
+    {
+      "id": "shadowrocket.eligibility_loss.issue",
+      "name": "签发小火箭单节点链接「新加坡 03」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.eligibility_loss.url_kind",
+      "name": "小火箭链接「新加坡 03」使用 /sub/rocket/ 路径",
+      "passed": true,
+      "expected": "/sub/rocket/[REDACTED]",
+      "actual": "https://127.0.0.1:52432/sub/rocket/[REDACTED]"
+    },
+    {
+      "id": "shadowrocket.eligibility_loss.fetch_ok",
+      "name": "小火箭订阅「新加坡 03」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.eligibility_loss.headers",
+      "name": "小火箭订阅「新加坡 03」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "shadowrocket.eligibility_loss.qr_matches",
+      "name": "小火箭订阅内容解码后与二维码分享链接一致（新加坡 03）",
+      "passed": true,
+      "expected": "ss://[REDACTED]@edge-main-sg-rank-03.proxyhub-fixture.invalid:22055#%E6%96%B0%E5%8A%A0%E5%9D%A1%2003",
+      "actual": "ss://[REDACTED]@edge-main-sg-rank-03.proxyhub-fixture.invalid:22055#%E6%96%B0%E5%8A%A0%E5%9D%A1%2003"
+    },
+    {
+      "id": "shadowrocket.eligibility_loss.qr_format",
+      "name": "二维码导入数据为单节点分享链接（新加坡 03）",
+      "passed": true,
+      "expected": "ss://[REDACTED]@...",
+      "actual": "ss://[REDACTED]@edge-main-sg-rank-03.proxyhub-fixture.invalid:22055#%E6%96%B0%E5%8A%A0%E5%9D%A1%2003"
+    },
+    {
+      "id": "tasks.eligibility_loss.submit_status",
+      "name": "eligibility_loss：提交手动全量检测返回 202",
+      "passed": true,
+      "expected": 202,
+      "actual": 202
+    },
+    {
+      "id": "tasks.eligibility_loss.task_created",
+      "name": "eligibility_loss：调度器创建手动全量任务",
+      "passed": true,
+      "expected": "非空 taskId",
+      "actual": "已创建"
+    },
+    {
+      "id": "tasks.eligibility_loss.end",
+      "name": "eligibility_loss：任务正常完成",
+      "passed": true,
+      "expected": {
+        "status": "completed",
+        "endReason": "normal"
+      },
+      "actual": {
+        "status": "completed",
+        "endReason": "normal"
+      }
+    },
+    {
+      "id": "snapshot.eligibility_loss.status",
+      "name": "eligibility_loss：首页快照接口返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.eligibility_loss.round_stats",
+      "name": "实际失去资格轮：该节点退出 SG 排名并由同出口下一候选接替，整轮正常完成",
+      "passed": true,
+      "expected": {
+        "checkedCount": 246,
+        "nodeAbsent": true,
+        "replacementPresent": "新加坡 03 备用03"
+      },
+      "actual": {
+        "checkedCount": 246,
+        "nodeAbsent": true,
+        "replacementPresent": "新加坡 03 备用03"
+      }
+    },
+    {
+      "id": "shadowrocket.eligibility_loss.old_404",
+      "name": "节点实际失去资格后旧小火箭地址返回 404",
+      "passed": true,
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "id": "shadowrocket.eligibility_loss.list_status",
+      "name": "节点失去资格后旧链接被标记为已撤销且永久失效",
+      "passed": true,
+      "expected": {
+        "status": "revoked",
+        "valid": false,
+        "revokedReason": "eligibility_changed"
+      },
+      "actual": {
+        "status": "revoked",
+        "valid": false,
+        "revokedReason": "eligibility_changed"
+      }
+    },
+    {
+      "id": "shadowrocket.eligibility_loss.other_link_unaffected",
+      "name": "另一节点（JP 第 3 名）的小火箭链接保持有效",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "tasks.eligibility_restored.submit_status",
+      "name": "eligibility_restored：提交手动全量检测返回 202",
+      "passed": true,
+      "expected": 202,
+      "actual": 202
+    },
+    {
+      "id": "tasks.eligibility_restored.task_created",
+      "name": "eligibility_restored：调度器创建手动全量任务",
+      "passed": true,
+      "expected": "非空 taskId",
+      "actual": "已创建"
+    },
+    {
+      "id": "tasks.eligibility_restored.end",
+      "name": "eligibility_restored：任务正常完成",
+      "passed": true,
+      "expected": {
+        "status": "completed",
+        "endReason": "normal"
+      },
+      "actual": {
+        "status": "completed",
+        "endReason": "normal"
+      }
+    },
+    {
+      "id": "snapshot.eligibility_restored.status",
+      "name": "eligibility_restored：首页快照接口返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.eligibility_restored.in_ranking",
+      "name": "节点恢复资格后重新进入 SG 排名",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "id": "shadowrocket.eligibility_restored.old_still_404",
+      "name": "节点再次入选后旧地址仍返回 404（不会自动恢复）",
+      "passed": true,
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "id": "shadowrocket.eligibility_restored.issue",
+      "name": "签发小火箭单节点链接「新加坡 03」成功",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.eligibility_restored.url_kind",
+      "name": "小火箭链接「新加坡 03」使用 /sub/rocket/ 路径",
+      "passed": true,
+      "expected": "/sub/rocket/[REDACTED]",
+      "actual": "https://127.0.0.1:52432/sub/rocket/[REDACTED]"
+    },
+    {
+      "id": "shadowrocket.eligibility_restored.new_link",
+      "name": "再次入选后需重新生成新的小火箭地址",
+      "passed": true,
+      "expected": {
+        "differentUrl": true,
+        "differentShortId": true,
+        "reused": false
+      },
+      "actual": {
+        "differentUrl": true,
+        "differentShortId": true,
+        "reused": false
+      }
+    },
+    {
+      "id": "shadowrocket.eligibility_restored.fetch_ok",
+      "name": "小火箭订阅「新加坡 03」返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "shadowrocket.eligibility_restored.headers",
+      "name": "小火箭订阅「新加坡 03」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "shadowrocket.eligibility_restored.qr_matches",
+      "name": "小火箭订阅内容解码后与二维码分享链接一致（新加坡 03）",
+      "passed": true,
+      "expected": "ss://[REDACTED]@edge-main-sg-rank-03.proxyhub-fixture.invalid:22055#%E6%96%B0%E5%8A%A0%E5%9D%A1%2003",
+      "actual": "ss://[REDACTED]@edge-main-sg-rank-03.proxyhub-fixture.invalid:22055#%E6%96%B0%E5%8A%A0%E5%9D%A1%2003"
+    },
+    {
+      "id": "shadowrocket.eligibility_restored.qr_format",
+      "name": "二维码导入数据为单节点分享链接（新加坡 03）",
+      "passed": true,
+      "expected": "ss://[REDACTED]@...",
+      "actual": "ss://[REDACTED]@edge-main-sg-rank-03.proxyhub-fixture.invalid:22055#%E6%96%B0%E5%8A%A0%E5%9D%A1%2003"
+    },
+    {
+      "id": "tasks.empty_all_restricted.submit_status",
+      "name": "empty_all_restricted：提交手动全量检测返回 202",
+      "passed": true,
+      "expected": 202,
+      "actual": 202
+    },
+    {
+      "id": "tasks.empty_all_restricted.task_created",
+      "name": "empty_all_restricted：调度器创建手动全量任务",
+      "passed": true,
+      "expected": "非空 taskId",
+      "actual": "已创建"
+    },
+    {
+      "id": "tasks.empty_all_restricted.end",
+      "name": "empty_all_restricted：任务正常完成",
+      "passed": true,
+      "expected": {
+        "status": "completed",
+        "endReason": "normal"
+      },
+      "actual": {
+        "status": "completed",
+        "endReason": "normal"
+      }
+    },
+    {
+      "id": "snapshot.empty_all_restricted.status",
+      "name": "empty_all_restricted：首页快照接口返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "empty.home_state",
+      "name": "全部明确受限后发布空结果，首页状态为已发布空结果",
+      "passed": true,
+      "expected": "published_empty",
+      "actual": "published_empty"
+    },
+    {
+      "id": "empty.home_stats",
+      "name": "空结果轮仍统计 246 个检测候选且 0 个可排名",
+      "passed": true,
+      "expected": {
+        "checkedCount": 246,
+        "rankedNodeCount": 0,
+        "regionCount": 0
+      },
+      "actual": {
+        "checkedCount": 246,
+        "rankedNodeCount": 0,
+        "regionCount": 0
+      }
+    },
+    {
+      "id": "empty.provider.clashExplicit1.status",
+      "name": "空结果：专属节点订阅「Clash 显式上限 1」仍返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "empty.provider.clashExplicit1.headers",
+      "name": "空结果：专属节点订阅「Clash 显式上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "empty.provider.clashExplicit1.empty_list",
+      "name": "空结果：专属节点订阅「Clash 显式上限 1」返回空节点列表",
+      "passed": true,
+      "expected": {
+        "count": 0,
+        "body": "proxies: []\n"
+      },
+      "actual": {
+        "count": 0,
+        "body": "proxies: []\n"
+      }
+    },
+    {
+      "id": "empty.config.clashExplicit1.status",
+      "name": "空结果：完整配置「Clash 显式上限 1」仍返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "empty.config.clashExplicit1.byte_exact",
+      "name": "空结果：完整配置「Clash 显式上限 1」字节保持不变，仅引用自身专属节点地址",
+      "passed": true,
+      "expected": {
+        "templateSha256": "23f13d5e28380568045c363551c4e72c00dbb25dc56bdf9903eb3cab29779850",
+        "byteSpan": {
+          "start": 345,
+          "length": 94
+        }
+      },
+      "actual": {
+        "sha256": "18801c160682b97c03f6fd3c22b93a5f59d5cc043e8b94051da998a3e2243aac",
+        "byteLength": 596
+      }
+    },
+    {
+      "id": "empty.provider.clashOmitted1.status",
+      "name": "空结果：专属节点订阅「Clash 省略上限 1」仍返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "empty.provider.clashOmitted1.headers",
+      "name": "空结果：专属节点订阅「Clash 省略上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "empty.provider.clashOmitted1.empty_list",
+      "name": "空结果：专属节点订阅「Clash 省略上限 1」返回空节点列表",
+      "passed": true,
+      "expected": {
+        "count": 0,
+        "body": "proxies: []\n"
+      },
+      "actual": {
+        "count": 0,
+        "body": "proxies: []\n"
+      }
+    },
+    {
+      "id": "empty.config.clashOmitted1.status",
+      "name": "空结果：完整配置「Clash 省略上限 1」仍返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "empty.config.clashOmitted1.byte_exact",
+      "name": "空结果：完整配置「Clash 省略上限 1」字节保持不变，仅引用自身专属节点地址",
+      "passed": true,
+      "expected": {
+        "templateSha256": "f531398d708e14fca323049081c43f5fb8798439a24e661cbd90349cf7d640ee",
+        "byteSpan": {
+          "start": 352,
+          "length": 92
+        }
+      },
+      "actual": {
+        "sha256": "00546922690623aa2127ba004c55409ddc2c49c7f98ffa1c3f6051a31526b208",
+        "byteLength": 563
+      }
+    },
+    {
+      "id": "empty.provider.clashOmitted5.status",
+      "name": "空结果：专属节点订阅「Clash 省略上限 5」仍返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "empty.provider.clashOmitted5.headers",
+      "name": "空结果：专属节点订阅「Clash 省略上限 5」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "empty.provider.clashOmitted5.empty_list",
+      "name": "空结果：专属节点订阅「Clash 省略上限 5」返回空节点列表",
+      "passed": true,
+      "expected": {
+        "count": 0,
+        "body": "proxies: []\n"
+      },
+      "actual": {
+        "count": 0,
+        "body": "proxies: []\n"
+      }
+    },
+    {
+      "id": "empty.config.clashOmitted5.status",
+      "name": "空结果：完整配置「Clash 省略上限 5」仍返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "empty.config.clashOmitted5.byte_exact",
+      "name": "空结果：完整配置「Clash 省略上限 5」字节保持不变，仅引用自身专属节点地址",
+      "passed": true,
+      "expected": {
+        "templateSha256": "f531398d708e14fca323049081c43f5fb8798439a24e661cbd90349cf7d640ee",
+        "byteSpan": {
+          "start": 352,
+          "length": 92
+        }
+      },
+      "actual": {
+        "sha256": "e7e79fa5083a0e8678b003fd514fdd10f31ffd91316e0f23f2ae2c0987fd7032",
+        "byteLength": 563
+      }
+    },
+    {
+      "id": "empty.provider.qx1.status",
+      "name": "空结果：专属节点订阅「QX 上限 1」仍返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "empty.provider.qx1.headers",
+      "name": "空结果：专属节点订阅「QX 上限 1」禁止缓存并设置 nosniff",
+      "passed": true,
+      "expected": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      },
+      "actual": {
+        "cacheControl": "no-store",
+        "pragma": "no-cache",
+        "nosniff": "nosniff"
+      }
+    },
+    {
+      "id": "empty.provider.qx1.empty_list",
+      "name": "空结果：专属节点订阅「QX 上限 1」返回空节点列表",
+      "passed": true,
+      "expected": {
+        "count": 0,
+        "body": ""
+      },
+      "actual": {
+        "count": 0,
+        "body": ""
+      }
+    },
+    {
+      "id": "empty.config.qx1.status",
+      "name": "空结果：完整配置「QX 上限 1」仍返回 200",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "id": "empty.config.qx1.byte_exact",
+      "name": "空结果：完整配置「QX 上限 1」字节保持不变，仅引用自身专属节点地址",
+      "passed": true,
+      "expected": {
+        "templateSha256": "5da541f14c5534a37fe4c479e7f00f5a35372c2c65a9992ee6f09f62a9dc7c36",
+        "byteSpan": {
+          "start": 269,
+          "length": 105
+        }
+      },
+      "actual": {
+        "sha256": "2ab2310ca92aad5915bfdb4059af082a16cfa4a2412879260517202df3c06f6c",
+        "byteLength": 882
+      }
+    },
+    {
+      "id": "empty.shadowrocket_links_ineligible",
+      "name": "空结果后已发小火箭链接均标记失效且不可读取",
+      "passed": true,
+      "expected": {
+        "everyValid": false,
+        "everyStatus": "revoked",
+        "atLeastOneRevokedReason": "eligibility_changed"
+      },
+      "actual": [
+        {
+          "shortId": "6H5C5N",
+          "status": "revoked",
+          "valid": false,
+          "revokedReason": "eligibility_changed"
+        },
+        {
+          "shortId": "3925U9",
+          "status": "revoked",
+          "valid": false,
+          "revokedReason": "eligibility_changed"
+        },
+        {
+          "shortId": "R3R6DR",
+          "status": "revoked",
+          "valid": false,
+          "revokedReason": "eligibility_changed"
+        },
+        {
+          "shortId": "M4YF5V",
+          "status": "revoked",
+          "valid": false,
+          "revokedReason": "ph26-user-revoke"
+        }
+      ]
+    },
+    {
+      "id": "empty.rocket.reissued.http",
+      "name": "空结果后小火箭链接「东京 03」返回 404",
+      "passed": true,
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "id": "empty.rocket.eligibility_restored.http",
+      "name": "空结果后小火箭链接「新加坡 03」返回 404",
+      "passed": true,
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "id": "clientPreflight.no_operated_clients",
+      "name": "本次未操作任何真实客户端配置（Clash / QX / Shadowrocket 均标记 blocked）",
+      "passed": true,
+      "expected": {
+        "operated": false,
+        "configModified": false
+      },
+      "actual": {
+        "clash": {
+          "operated": false,
+          "configModified": false
+        },
+        "qx": false,
+        "rocket": false
+      }
+    }
+  ],
+  "checkSummary": {
+    "total": 296,
+    "passed": 296,
+    "failed": 0
+  },
+  "pendingClientVerification": {
+    "status": "blocked",
+    "clients": {
+      "clash": [
+        "导入每地区上限 1 与 5 的两份完整配置（显式 path 与省略 path 各一组）",
+        "首页切至 10 后核对两份配置仍按各自上限返回节点",
+        "两轮排名互换后核对整份配置下载与内嵌 Provider 手动更新",
+        "显式同 path：切换配置、离线启动、在线手动更新、空结果后的节点与本地缓存文件残留",
+        "省略 path：独立缓存文件与切换/离线/在线/更新表现",
+        "删除一份配置后另一份可刷新；空结果服务端空列表与客户端旧缓存残留",
+        "记录客户端版本、节点可见清单、缓存文件状态与脱敏截图"
+      ],
+      "quantumultX": [
+        "iPhone 安装 Quantumult X 并记录 iOS 与客户端版本",
+        "导入每地区上限 1 与 5 的两份完整配置，首页设 10 后核对各自 server_remote 节点数",
+        "两轮排名互换后分别刷新整份配置与内嵌 server_remote，记录节点清单",
+        "切换配置、离线/在线、手动更新、删除一份与空结果后的客户端表现与缓存残留",
+        "记录脱敏截图与时间"
+      ],
+      "shadowrocket": [
+        "iPhone 安装 Shadowrocket 并记录 iOS 与客户端版本",
+        "导入单节点订阅链接与二维码，分别记录可见节点与时间",
+        "验证仅因首页上限隐藏（上限 5→1 的第 3 名）时链接仍有效且可导入",
+        "验证主动撤销后旧链接失效、客户端已保存副本残留",
+        "验证实际失去资格（受限/去重落选）后旧链接永久失效与再次入选需重新生成",
+        "记录脱敏截图与时间"
+      ]
+    },
+    "screenshots": {
+      "captured": 0,
+      "note": "未获取真机/客户端截图：屏幕锁定且无 iOS 设备；没有使用模拟或文件结果冒充截图。",
+      "expected": [
+        "ClashX Meta / Clash 客户端版本与每地区上限 1、5 配置导入后的节点列表（两轮各一张）",
+        "Clash 显式 path 与省略 path 切换、离线、在线手动更新、空结果后的节点与缓存文件状态",
+        "Quantumult X 版本、两份配置导入与两轮 server_remote 刷新后的节点列表",
+        "Shadowrocket 版本、单链接导入、二维码扫码导入、隐藏仍有效、撤销/失去资格后的客户端状态"
+      ]
+    },
+    "prerequisitesForClientRun": [
+      "先在测试设备备份现有客户端配置（含 Clash 配置列表与 QX/Shadowrocket 当前配置），记录客户端与系统版本。",
+      "准备测试设备可信任且可达的 HTTPS 基址（或按测试设备信任测试 CA 的明确步骤）；Mihomo/Clash 对未信任的本地自签证书会拒绝拉取。",
+      "Clash 需在已解锁的桌面会话中通过 GUI 或获授权自动化导入、切换、禁用/启用网络、手动更新 Provider 与截图；不得改动正在承载用户日常网络的配置。",
+      "Quantumult X 与 Shadowrocket 需在获准的 iOS 真机上执行并截图；模拟器与文件解析不能替代。"
+    ]
+  },
+  "observations": [
+    {
+      "id": "snapshot.round1.stats_accessibility_semantics",
+      "note": "首页快照统计将网页可访问但排名不合格的节点（egress_changed / latency_failed / region_unknown）计入 webUnknownCount，与验收结果对照表「154 网页可访问 / 33 未知」口径不同；属既有首页统计实现差异，非 PH26 设备范围。",
+      "expectedFromFixture": {
+        "webAccessibleCount": 154,
+        "webUnknownCount": 33,
+        "webRestrictedCount": 59
+      },
+      "actualFromSnapshot": {
+        "webAccessibleCount": 143,
+        "webUnknownCount": 44,
+        "webRestrictedCount": 59
+      }
+    },
+    {
+      "id": "snapshot.round2.stats_accessibility_semantics",
+      "note": "首页快照统计将网页可访问但排名不合格的节点（egress_changed / latency_failed / region_unknown）计入 webUnknownCount，与验收结果对照表「154 网页可访问 / 33 未知」口径不同；属既有首页统计实现差异，非 PH26 设备范围。",
+      "expectedFromFixture": {
+        "webAccessibleCount": 154,
+        "webUnknownCount": 33,
+        "webRestrictedCount": 59
+      },
+      "actualFromSnapshot": {
+        "webAccessibleCount": 143,
+        "webUnknownCount": 44,
+        "webRestrictedCount": 59
+      }
+    }
+  ],
+  "operationLog": [
+    {
+      "seq": 1,
+      "method": "POST",
+      "path": "/api/sessions",
+      "status": 200,
+      "durationMs": 23.7,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 2,
+      "method": "POST",
+      "path": "/api/sources",
+      "status": 200,
+      "durationMs": 53.4,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 3,
+      "method": "POST",
+      "path": "/api/sources",
+      "status": 200,
+      "durationMs": 28.51,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 4,
+      "method": "POST",
+      "path": "/api/sources",
+      "status": 200,
+      "durationMs": 24.86,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 5,
+      "method": "GET",
+      "path": "/api/sources",
+      "status": 200,
+      "durationMs": 2.86,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 6,
+      "method": "POST",
+      "path": "/api/tasks",
+      "status": 202,
+      "durationMs": 71.33,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 7,
+      "method": "GET",
+      "path": "/api/home/snapshot",
+      "status": 200,
+      "durationMs": 5.94,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 8,
+      "method": "POST",
+      "path": "/api/templates/preview",
+      "status": 200,
+      "durationMs": 3.15,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 9,
+      "method": "POST",
+      "path": "/api/templates/preview",
+      "status": 200,
+      "durationMs": 2.74,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 10,
+      "method": "POST",
+      "path": "/api/templates/preview",
+      "status": 200,
+      "durationMs": 2.65,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 11,
+      "method": "POST",
+      "path": "/api/config-subscriptions",
+      "status": 200,
+      "durationMs": 16.39,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 12,
+      "method": "POST",
+      "path": "/api/config-subscriptions",
+      "status": 200,
+      "durationMs": 13.64,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 13,
+      "method": "POST",
+      "path": "/api/config-subscriptions",
+      "status": 200,
+      "durationMs": 12.69,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 14,
+      "method": "POST",
+      "path": "/api/config-subscriptions",
+      "status": 200,
+      "durationMs": 12.17,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 15,
+      "method": "POST",
+      "path": "/api/config-subscriptions",
+      "status": 200,
+      "durationMs": 12.97,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 16,
+      "method": "POST",
+      "path": "/api/config-subscriptions",
+      "status": 200,
+      "durationMs": 17.09,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 17,
+      "method": "PUT",
+      "path": "/api/preferences/home-limit",
+      "status": 200,
+      "durationMs": 2.44,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 18,
+      "method": "GET",
+      "path": "/api/home/snapshot",
+      "status": 200,
+      "durationMs": 4.7,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 19,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 4.14,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 20,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 3.22,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 21,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.63,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 22,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.83,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 23,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.43,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 24,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.87,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 25,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.54,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 26,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 3.01,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 27,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.46,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 28,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.85,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 29,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.29,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 30,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.61,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 31,
+      "method": "POST",
+      "path": "/api/tasks",
+      "status": 202,
+      "durationMs": 100.28,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 32,
+      "method": "GET",
+      "path": "/api/home/snapshot",
+      "status": 200,
+      "durationMs": 5.57,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 33,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 3.17,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 34,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 3.03,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 35,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.97,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 36,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 3.07,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 37,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.55,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 38,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.47,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 39,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.45,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 40,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.61,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 41,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 1.93,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 42,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.76,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 43,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.09,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 44,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.37,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 45,
+      "method": "DELETE",
+      "path": "/api/config-subscriptions/[id]",
+      "status": 200,
+      "durationMs": 2.87,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 46,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 404,
+      "durationMs": 1.66,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 47,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 404,
+      "durationMs": 1.5,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 48,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.33,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 49,
+      "method": "DELETE",
+      "path": "/api/config-subscriptions/[id]",
+      "status": 200,
+      "durationMs": 2.55,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 50,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 404,
+      "durationMs": 1.88,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 51,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 404,
+      "durationMs": 1.72,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 52,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.47,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 53,
+      "method": "GET",
+      "path": "/api/home/snapshot",
+      "status": 200,
+      "durationMs": 4.2,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 54,
+      "method": "PUT",
+      "path": "/api/preferences/home-limit",
+      "status": 200,
+      "durationMs": 1.9,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 55,
+      "method": "POST",
+      "path": "/api/links/shadowrocket",
+      "status": 200,
+      "durationMs": 4.11,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 56,
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.33,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 57,
+      "method": "PUT",
+      "path": "/api/preferences/home-limit",
+      "status": 200,
+      "durationMs": 1.97,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 58,
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.82,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 59,
+      "method": "GET",
+      "path": "/api/links?kind=shadowrocket_node",
+      "status": 200,
+      "durationMs": 2.91,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 60,
+      "method": "POST",
+      "path": "/api/links/[id]/revoke",
+      "status": 200,
+      "durationMs": 3.44,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 61,
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 404,
+      "durationMs": 2.29,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 62,
+      "method": "PUT",
+      "path": "/api/preferences/home-limit",
+      "status": 200,
+      "durationMs": 2.53,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 63,
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 404,
+      "durationMs": 2.03,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 64,
+      "method": "GET",
+      "path": "/api/links?kind=shadowrocket_node&includeRevoked=true",
+      "status": 200,
+      "durationMs": 2.12,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 65,
+      "method": "POST",
+      "path": "/api/links/shadowrocket",
+      "status": 200,
+      "durationMs": 15.98,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 66,
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.91,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 67,
+      "method": "POST",
+      "path": "/api/links/shadowrocket",
+      "status": 200,
+      "durationMs": 3.93,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 68,
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.93,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 69,
+      "method": "POST",
+      "path": "/api/tasks",
+      "status": 202,
+      "durationMs": 79.84,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 70,
+      "method": "GET",
+      "path": "/api/home/snapshot",
+      "status": 200,
+      "durationMs": 5.65,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 71,
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 404,
+      "durationMs": 2.39,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 72,
+      "method": "GET",
+      "path": "/api/links?kind=shadowrocket_node&includeRevoked=true",
+      "status": 200,
+      "durationMs": 2.93,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 73,
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.83,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 74,
+      "method": "POST",
+      "path": "/api/tasks",
+      "status": 202,
+      "durationMs": 75.9,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 75,
+      "method": "GET",
+      "path": "/api/home/snapshot",
+      "status": 200,
+      "durationMs": 5.05,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 76,
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 404,
+      "durationMs": 2.42,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 77,
+      "method": "POST",
+      "path": "/api/links/shadowrocket",
+      "status": 200,
+      "durationMs": 3.74,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 78,
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.46,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 79,
+      "method": "POST",
+      "path": "/api/tasks",
+      "status": 202,
+      "durationMs": 81.58,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 80,
+      "method": "GET",
+      "path": "/api/home/snapshot",
+      "status": 200,
+      "durationMs": 5.53,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 81,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 3.13,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 82,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 3.21,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 83,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.1,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 84,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.83,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 85,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 1.99,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 86,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.94,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 87,
+      "method": "GET",
+      "path": "/sub/provider/[REDACTED]",
+      "status": 200,
+      "durationMs": 2.44,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 88,
+      "method": "GET",
+      "path": "/sub/config/[REDACTED]",
+      "status": 200,
+      "durationMs": 3.69,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 89,
+      "method": "GET",
+      "path": "/api/links?kind=shadowrocket_node&includeRevoked=true",
+      "status": 200,
+      "durationMs": 4.7,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 90,
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 404,
+      "durationMs": 5.1,
+      "cacheControl": "no-store"
+    },
+    {
+      "seq": 91,
+      "method": "GET",
+      "path": "/sub/rocket/[REDACTED]",
+      "status": 404,
+      "durationMs": 3.6,
+      "cacheControl": "no-store"
+    }
+  ],
+  "limitations": [
+    "未操作真实 Clash/QX/Shadowrocket 客户端，未生成设备截图；clientPreflight 仅记录前置与阻断原因。",
+    "服务端空结果/删除只证明 ProxyHub 响应；客户端旧缓存残留需在真机刷新时另行记录，不作为 ProxyHub 通过条件。",
+    "显式同 path 下的终端缓存残留与省略 path 的独立缓存行为需真机复核；既有 multi-sub 实验仅作背景参考。",
+    "未使用真实线路或真实 Gemini 页面；本脚本使用受控执行器与脱敏 fixtures。"
+  ]
+}
