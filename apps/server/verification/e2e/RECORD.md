@@ -2,8 +2,9 @@
 
 - 验证入口：`uv run apps/server/verification/e2e/run.py --output record.json`
 - 原始记录：`apps/server/verification/e2e/record.json`（脱敏；写盘前递归替换全部订阅令牌与查询令牌）
-- 验证时间：2026-12-17 03:57（Asia/Shanghai，UTC 2026-12-16T19:57Z）
-- 结论：**受控环境 44/44 项检查通过**（镜像构建 + 空数据卷初始化 + 真实页面流程 + API 契约核对 + 真实 Mihomo/无头 Chromium 探测 + 分发与安全边界）。
+- 验证时间：2026-12-17 04:02（Asia/Shanghai，UTC 2026-12-16T20:02Z）
+- 基线：已 rebase 到含 PH24 旧备份隔离恢复的 master（`9a28b88`），数据库 schema v5（含 `recovery_state` 隔离表）
+- 结论：**受控环境 49/49 项检查通过**（镜像构建 + 空数据卷初始化 + 真实页面流程 + API 契约核对 + 真实 Mihomo/无头 Chromium 探测 + 分发与安全边界 + PH24 恢复入口/隔离守卫集成）。
 
 ## 1. 证据分类（请勿混用）
 
@@ -19,15 +20,15 @@
 
 | 项 | 值 |
 | --- | --- |
-| 分支 / HEAD | `Billin9/ph23-integration`（见 `record.json` 的 `branch`/`head`） |
+| 分支 / HEAD | `Billin9/ph23-integration`（记录生成自 `141be13`，见 `record.json` 的 `branch`/`head`） |
 | 宿主机 | macOS 27.0.1 arm64，Docker 29.8.2（OrbStack Linux arm64 引擎） |
-| 镜像 | `proxyhub/app:e2e-83386`，ID `sha256:5bc6b17d...`，未压缩 859.4 MiB，仅 `EXPOSE 8080/tcp` |
-| 镜像内容 | Node 24.24.0、Mihomo v1.19.34、Playwright 1.66.0、`chromium_headless_shell-1259`（Google Chrome for Testing 160.0.8195.19）、应用 `/app`、数据卷 `/data`、非 root 用户 `proxyhub`（uid 10001） |
+| 镜像 | `proxyhub/app:e2e-88322`，ID `sha256:66c1eff2...`，未压缩 859.6 MiB，仅 `EXPOSE 8080/tcp` |
+| 镜像内容 | Node 24.24.0、Mihomo v1.19.34、Playwright 1.66.0、`chromium_headless_shell-1259`（Google Chrome for Testing 160.0.8195.19）、应用 `/app`（含 `admin-cli.js` 与 `recovery-cli.js`）、数据卷 `/data`、SQLite schema v5、非 root 用户 `proxyhub`（uid 10001） |
 | 受控网络 | `mock-network.mjs`（Node 标准库）：HTTPS 8443（`hub.mock.test` 反向代理、`sources.mock.test` 订阅、`geoip.mock.test` GeoIP）、5 个 Shadowsocks 监听端口 24001–24005、每节点出口/页面/延迟目标 |
 
 受控网络与测试证书只存在于隔离测试容器；应用容器不向宿主机发布端口，仅通过测试反向代理以 `https://hub.mock.test:<动态端口>` 访问，`PROXYHUB_PUBLIC_BASE_URL` 与该 HTTPS 基址一致。
 
-## 3. 覆盖与结果摘要（`record.json.checks` 共 44 项）
+## 3. 覆盖与结果摘要（`record.json.checks` 共 49 项）
 
 | 完成标准 | 检查项（节选） | 实际结果 |
 | --- | --- | --- |
@@ -41,8 +42,9 @@
 | 小火箭链接与二维码 | `shadowrocket.link_qr`、`shadowrocket.reuse`、`ui.full_flow` 步骤 8 | 单节点链接复用；二维码内容与 `/sub/rocket/<token>` 解码后的分享链接一致；页面二维码可见 |
 | 复制和订阅读取不新增探测 | `probe.no_extra_on_reads`、`probe.no_extra_tasks` | 快捷复制、配置创建/读取、专属节点刷新、小火箭签发/读取、撤销与首页上限调整前后，拉取/SS/出口/页面/延迟/GeoIP 计数与任务轮次完全不变 |
 | 可信 HTTPS 基址与真实响应 | `security.trusted_https`、`security.sensitive_headers`、`security.tokens_present` | 使用测试 CA 严格校验证书链与 `hub.mock.test` 主机名；全部生成地址以该 HTTPS 基址开头；敏感订阅响应带 `Cache-Control: no-store`、`Pragma: no-cache`、`X-Content-Type-Options: nosniff`，代理返回 `x-proxy-cache: BYPASS` |
-| 反向代理与应用不记录令牌、不缓存敏感响应 | `security.logs_no_tokens`、`security.sensitive_headers`、`mockNetworkStats.proxyLogContainsRawToken=false` | 代理访问日志与应用日志（约 252 行）均不含任何签发令牌或测试查询令牌；均存在 `[REDACTED]` 脱敏标记；参考反向代理配置见 `docker/nginx-proxy.conf.example` |
+| 反向代理与应用不记录令牌、不缓存敏感响应 | `security.logs_no_tokens`、`security.sensitive_headers`、`mockNetworkStats.proxyLogContainsRawToken=false` | 代理访问日志与应用日志（262 行）均不含任何签发令牌或测试查询令牌；均存在 `[REDACTED]` 脱敏标记；参考反向代理配置见 `docker/nginx-proxy.conf.example` |
 | 仅暴露应用服务 | `exposure.image_ports`、`exposure.app_host_ports`、`exposure.listeners` | 镜像仅声明 `8080/tcp`；应用容器未向宿主机发布端口；容器内非回环监听仅 `0.0.0.0:8080`；Mihomo 控制端口仅 `127.0.0.1`，从受控网络侧访问被拒绝 |
+| PH24 恢复入口与隔离守卫集成 | `recovery.image_paths`、`recovery.wrapper_status`、`recovery.wrapper_export_trust`、`recovery.volume_isolation_guard`、`recovery.env_isolation_startup` | 镜像保留 `/app/apps/server/dist/admin-cli.js` 与 `recovery-cli.js`；宿主机 `docker/recovery.sh status` 读取数据卷正常、`export-trust` 导出 0600 可信状态记录（仅核对结构，不落记录）；`isolate` 后 `/api/health`、`/` 与订阅地址均返回 `503 RECOVERY_ISOLATED` 且带禁缓存头；`PROXYHUB_RECOVERY_ISOLATED=1` 启动时全部 HTTP 请求 503 且未启动 Mihomo 探测内核 |
 | 可复建镜像 | `docker buildx build ...`（`record.json.build`） | 多阶段固定 Node/Python/Mihomo 基础镜像 digest 与 Playwright 版本，使用 `pnpm-lock.yaml` 冻结安装；产物为 `docker/Dockerfile` |
 
 完整逐项 expected/actual、脱敏操作日志（`operationLog`）与 UI 流程步骤见 `record.json`；记录中所有 `/sub/<类型>/<令牌>` 已替换为 `[REDACTED]`，不含管理员密码、Cookie 或节点凭据。
@@ -54,7 +56,7 @@
 uv run apps/server/verification/e2e/run.py --output record.json
 
 # 复用已构建镜像
-uv run apps/server/verification/e2e/run.py --no-build --image proxyhub/app:e2e-81709 --output record.json
+uv run apps/server/verification/e2e/run.py --no-build --image proxyhub/app:e2e-88322 --output record.json
 
 # 仅更新页面流程或受控网络后可单独核对：
 # 1) 应用镜像默认命令 app；2) 自检入口仍为 `selfcheck`；3) 受控网络脚本见 mock-network.mjs
@@ -71,5 +73,5 @@ uv run apps/server/verification/e2e/run.py --no-build --image proxyhub/app:e2e-8
 
 - 真实第三方代理线路、真实 Gemini 页面（含受限/验证码/登录拦截反例）与真实设备客户端导入/缓存行为未在本次验证；需在获准环境补充。
 - `linux/amd64` 原生运行（本次仅验证 `linux/arm64`）、200/2000 候选、1/10/100 份订阅与长时间负载/并发对照（浏览器并发 1/2/4）留待 PH27/PH28。
-- 旧卷恢复、写满/断电与换发中断重启（PH24/PH26）不在本次范围。
+- PH24 交互式恢复（按可信记录还原/确认换发）的完整流程由 PH24 单元测试与 HTTP 测试覆盖（`pnpm check` 中包含）；本次镜像级 e2e 验证了恢复入口与隔离守卫，未执行交互式恢复；旧卷恢复与换发中断重启（PH26）待测。
 - Mihomo 为 GPL-3.0；镜像未发布，发布前需维护者完成许可与分发合规核对。

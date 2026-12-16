@@ -81,5 +81,5 @@
 
 - 验证入口：`uv run apps/server/verification/e2e/run.py`（默认构建镜像并输出 `apps/server/verification/e2e/record.json`）
 - 环境分类：受控环境（受控 HTTPS 反向代理/订阅源、受控 Shadowsocks 出口、模拟 Gemini 页面与 GeoIP）；**不是**真实第三方线路或真实设备验收。
-- 覆盖：空数据卷初始化管理员、页面添加两份受控订阅、关闭重开任务进度、逐节点真实 Mihomo + 无头 Chromium 检测、去重排名与首版发布、快捷地址、命名配置（上限 1/5 与首页上限 10 独立）、专属节点刷新、小火箭链接与二维码、复制/订阅读取不新增探测、可信 HTTPS 基址与日志脱敏、敏感响应禁缓存、仅暴露应用服务端口。
+- 覆盖：空数据卷初始化管理员、页面添加两份受控订阅、关闭重开任务进度、逐节点真实 Mihomo + 无头 Chromium 检测、去重排名与首版发布、快捷地址、命名配置（上限 1/5 与首页上限 10 独立）、专属节点刷新、小火箭链接与二维码、复制/订阅读取不新增探测、可信 HTTPS 基址与日志脱敏、敏感响应禁缓存、仅暴露应用服务端口，以及 PH24 恢复 CLI / `docker/recovery.sh` 入口与隔离守卫（隔离期间全部 HTTP 请求 503 `RECOVERY_ISOLATED`、不启动 Mihomo）。
 - 结果与版本见 `apps/server/verification/e2e/RECORD.md` 与 `record.json`；PH03 自检记录仍保留在本文件前部，作为运行环境基线。
