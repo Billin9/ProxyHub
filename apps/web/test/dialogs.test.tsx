@@ -68,12 +68,12 @@ describe('弹窗层级、焦点与键盘交互', () => {
 
   it('订阅详情菜单参与 Esc 层级，关闭后焦点返回「…」按钮', async () => {
     const { api, user } = await renderLoggedInApp();
-    await api.subscriptions.create(
+    const seeded = await api.subscriptions.create(
       {
         name: '日常精简版',
         client: 'clash',
-        file: '日常使用.yaml',
-        target: '主力线路',
+        template: { kind: 'stored', templateVersionId: 'tpl-clash-daily' },
+        targetId: '主力线路',
         limit: 5,
       },
       'seed-request-1',
@@ -84,7 +84,9 @@ describe('弹窗层级、焦点与键盘交互', () => {
     const dialog = await screen.findByRole('dialog', { name: /配置订阅/ });
     expect(await within(dialog).findByText('日常精简版')).toBeInTheDocument();
 
-    const moreButton = within(dialog).getByRole('button', { name: '「日常精简版」的详情和操作' });
+    const moreButton = within(dialog).getByRole('button', {
+      name: `「日常精简版」#${seeded.shortId} 的详情和操作`,
+    });
     await user.click(moreButton);
     const menu = await screen.findByRole('group', { name: '订阅详情和操作' });
     expect(within(menu).getByRole('button', { name: '重命名' })).toHaveFocus();

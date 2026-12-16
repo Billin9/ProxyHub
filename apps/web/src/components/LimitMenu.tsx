@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import {
   REGION_LIMIT_PRESETS,
   parseRegionLimitInput,
@@ -70,8 +70,7 @@ export function LimitMenu({
     setView('custom');
   };
 
-  const handleCustomSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const applyCustom = () => {
     const parsed = parseRegionLimitInput(customText);
     if (parsed === null) {
       setError('请填写有效的正整数');
@@ -79,6 +78,12 @@ export function LimitMenu({
       return;
     }
     apply(parsed);
+  };
+
+  const handleCustomKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    applyCustom();
   };
 
   const close = () => setOpen(false);
@@ -119,13 +124,7 @@ export function LimitMenu({
               自定义数量…
             </button>
           </div>
-          <form
-            className="custom-limit-form"
-            hidden={view !== 'custom'}
-            noValidate
-            autoComplete="off"
-            onSubmit={handleCustomSubmit}
-          >
+          <div className="custom-limit-form" hidden={view !== 'custom'}>
             <label htmlFor={inputId}>每个地区最多保留</label>
             <input
               ref={inputRef}
@@ -138,6 +137,7 @@ export function LimitMenu({
                 setCustomText(event.target.value);
                 if (error) setError('');
               }}
+              onKeyDown={handleCustomKeyDown}
               aria-describedby={error ? errorId : undefined}
               aria-invalid={error ? true : undefined}
             />
@@ -150,11 +150,11 @@ export function LimitMenu({
               <button type="button" className="plain" onClick={close}>
                 取消
               </button>
-              <button type="submit" className="strong">
+              <button type="button" className="strong" onClick={applyCustom}>
                 应用
               </button>
             </div>
-          </form>
+          </div>
         </Menu>
       ) : null}
     </span>

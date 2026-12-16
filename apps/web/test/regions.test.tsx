@@ -125,42 +125,47 @@ describe('配置订阅区域（模拟接口）', () => {
 
     // 切换客户端与模板/替换项
     await user.click(within(dialog).getByRole('radio', { name: 'Quantumult X' }));
-    expect(within(dialog).getByLabelText('选择模板文件')).toHaveValue('日常使用.conf');
+    expect(within(dialog).getByLabelText('选择模板文件')).toHaveValue('tpl-qx-daily');
     expect(within(dialog).getByText(/server_remote/)).toBeInTheDocument();
-    await user.selectOptions(within(dialog).getByLabelText('选择模板文件'), '出差使用.conf');
+    await user.selectOptions(within(dialog).getByLabelText('选择模板文件'), 'tpl-qx-travel');
     expect(within(dialog).getByRole('radio', { name: /出差线路/ })).toBeChecked();
 
     await user.click(within(dialog).getByRole('radio', { name: 'Clash' }));
-    await user.selectOptions(within(dialog).getByLabelText('选择模板文件'), '日常使用.yaml');
+    await user.selectOptions(within(dialog).getByLabelText('选择模板文件'), 'tpl-clash-daily');
     await user.click(within(dialog).getByRole('radio', { name: /备用线路/ }));
     expect(within(dialog).getByText(/仅替换「/)).toHaveTextContent('备用线路');
 
     await user.click(within(dialog).getByRole('button', { name: '保存并复制链接' }));
 
+    const stored = await api.subscriptions.list();
+    expect(stored).toHaveLength(1);
+    const saved = stored[0]!;
     expect(await within(dialog).findByText('日常精简版')).toBeInTheDocument();
+    expect(within(dialog).getByText(`#${saved.shortId}`)).toBeInTheDocument();
     expect(within(dialog).getByText('Clash · 日常使用.yaml · 备用线路')).toBeInTheDocument();
     expect(within(dialog).getByText('3 个')).toBeInTheDocument();
-    expect(await screen.findByText('已保存订阅「日常精简版」')).toBeInTheDocument();
+    expect(await screen.findByText(`已保存订阅「日常精简版」#${saved.shortId}`)).toBeInTheDocument();
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith('https://proxyhub.example/config/cfg-1'),
     );
-    const stored = await api.subscriptions.list();
-    expect(stored).toHaveLength(1);
-    expect(stored[0]).toMatchObject({
+    expect(saved).toMatchObject({
       name: '日常精简版',
       client: 'clash',
       file: '日常使用.yaml',
-      target: '备用线路',
+      targetId: '备用线路',
+      targetLabel: '备用线路',
       limit: 3,
     });
-    const originalLink = stored[0]?.link;
+    const originalLink = saved.link;
 
     // 首页上限没有被表单内调整改动
     expect(screen.queryByRole('heading', { name: '管理员登录' })).not.toBeInTheDocument();
     expect(document.querySelector('.app-shell')).not.toBeNull();
 
     // 详情菜单 → 重命名（链接保持不变）
-    await user.click(within(dialog).getByRole('button', { name: '「日常精简版」的详情和操作' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: `「日常精简版」#${saved.shortId} 的详情和操作` }),
+    );
     const moreMenu = await screen.findByRole('group', { name: '订阅详情和操作' });
     await user.click(within(moreMenu).getByRole('button', { name: '重命名' }));
     expect(await within(dialog).findByRole('heading', { name: '重命名订阅' })).toBeInTheDocument();
@@ -174,11 +179,16 @@ describe('配置订阅区域（模拟接口）', () => {
     await user.type(renameInput, '日常完整版');
     await user.click(within(dialog).getByRole('button', { name: '保存' }));
     expect(await within(dialog).findByText('日常完整版')).toBeInTheDocument();
-    expect(await within(dialog).findByRole('button', { name: '「日常完整版」的详情和操作' })).toHaveFocus();
+    const renamedMore = within(dialog).getByRole('button', {
+      name: `「日常完整版」#${saved.shortId} 的详情和操作`,
+    });
+    expect(await within(dialog).findByRole('button', {
+      name: `「日常完整版」#${saved.shortId} 的详情和操作`,
+    })).toHaveFocus();
     expect((await api.subscriptions.list())[0]?.link).toBe(originalLink);
 
     // 删除确认：取消返回列表并回到「…」；确认后列表为空则回到新建表单
-    await user.click(within(dialog).getByRole('button', { name: '「日常完整版」的详情和操作' }));
+    await user.click(renamedMore);
     const menuAgain = await screen.findByRole('group', { name: '订阅详情和操作' });
     await user.click(within(menuAgain).getByRole('button', { name: '删除' }));
     expect(await within(dialog).findByRole('heading', { name: '删除配置订阅' })).toBeInTheDocument();
@@ -186,9 +196,15 @@ describe('配置订阅区域（模拟接口）', () => {
     expect(cancelButton).toHaveFocus();
     expect(within(dialog).getByText(/完整配置链接和专属节点订阅将同时失效/)).toBeInTheDocument();
     await user.click(cancelButton);
-    expect(within(dialog).getByRole('button', { name: '「日常完整版」的详情和操作' })).toHaveFocus();
+    expect(
+      await within(dialog).findByRole('button', {
+        name: `「日常完整版」#${saved.shortId} 的详情和操作`,
+      }),
+    ).toHaveFocus();
 
-    await user.click(within(dialog).getByRole('button', { name: '「日常完整版」的详情和操作' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: `「日常完整版」#${saved.shortId} 的详情和操作` }),
+    );
     await user.click(
       within(await screen.findByRole('group', { name: '订阅详情和操作' })).getByRole('button', {
         name: '删除',
@@ -196,7 +212,7 @@ describe('配置订阅区域（模拟接口）', () => {
     );
     await user.click(await within(dialog).findByRole('button', { name: '确认删除' }));
     expect(await within(dialog).findByRole('heading', { name: '新建配置订阅' })).toBeInTheDocument();
-    expect(await screen.findByText('已删除订阅「日常完整版」')).toBeInTheDocument();
+    expect(await screen.findByText(`已删除订阅「日常完整版」#${saved.shortId}`)).toBeInTheDocument();
     expect(await api.subscriptions.list()).toHaveLength(0);
   });
 
@@ -212,12 +228,12 @@ describe('配置订阅区域（模拟接口）', () => {
       writable: true,
     });
     stubExecCommand(false);
-    await api.subscriptions.create(
+    const created = await api.subscriptions.create(
       {
         name: '日常精简版',
         client: 'clash',
-        file: '日常使用.yaml',
-        target: '主力线路',
+        template: { kind: 'stored', templateVersionId: 'tpl-clash-daily' },
+        targetId: '主力线路',
         limit: 1,
       },
       'seed-request-2',
@@ -227,19 +243,20 @@ describe('配置订阅区域（模拟接口）', () => {
     const dialog = await screen.findByRole('dialog', { name: /配置订阅/ });
     expect(await within(dialog).findByText('日常精简版')).toBeInTheDocument();
 
-    const copyButton = within(dialog).getByRole('button', { name: '复制「日常精简版」的链接' });
+    const copyLabel = `复制「日常精简版」#${created.shortId} 的链接`;
+    const copyButton = within(dialog).getByRole('button', { name: copyLabel });
     await user.click(copyButton);
     expect(await within(dialog).findByText('复制失败，重试')).toBeInTheDocument();
     expect(
-      await screen.findByText('复制「日常精简版」的链接：复制失败，请重试'),
+      await screen.findByText(`${copyLabel}：复制失败，请重试`),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole('button', { name: '复制「日常精简版」的链接，复制失败，请重试' }),
+      within(dialog).getByRole('button', { name: `${copyLabel}，复制失败，请重试` }),
     ).toBeInTheDocument();
 
     const writeText = stubClipboard(async () => undefined);
     await user.click(
-      within(dialog).getByRole('button', { name: '复制「日常精简版」的链接，复制失败，请重试' }),
+      within(dialog).getByRole('button', { name: `${copyLabel}，复制失败，请重试` }),
     );
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith('https://proxyhub.example/config/cfg-1'),

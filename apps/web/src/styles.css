@@ -1611,6 +1611,7 @@ button.remove:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 10px 13px;
   border: 1px dashed #c2cfe3;
@@ -1622,6 +1623,24 @@ button.remove:hover {
   font-weight: 540;
   overflow-wrap: anywhere;
   min-width: 0;
+}
+
+.doc-file {
+  min-width: 0;
+}
+
+.doc-file .tiny {
+  display: block;
+  margin-top: 3px;
+}
+
+.doc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-left: auto;
 }
 
 .file-picker {
@@ -1637,7 +1656,8 @@ button.remove:hover {
   font-weight: 530;
 }
 
-.file-picker select {
+.file-picker select,
+.file-picker input[type="file"] {
   opacity: 0;
   position: absolute;
   inset: 0;
@@ -1649,6 +1669,10 @@ button.remove:hover {
   cursor: pointer;
 }
 
+.upload-picker {
+  position: relative;
+}
+
 .file-picker:focus-within {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
@@ -1658,6 +1682,20 @@ button.remove:hover {
   font-size: 13px;
   font-weight: 530;
   margin-bottom: 8px;
+}
+
+.caption .target-mode {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.preview-loading {
+  margin: -12px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .choice {
@@ -1685,10 +1723,34 @@ button.remove:hover {
   flex: none;
 }
 
-.choice span {
+.choice > span {
   margin-left: auto;
   color: var(--muted);
   font-size: 12px;
+}
+
+.choice .choice-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin-left: 0;
+  color: inherit;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.choice > .replace,
+.choice > .keep {
+  flex: none;
+  align-self: center;
+}
+
+.masked-domain {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .choice .replace {
@@ -1701,15 +1763,110 @@ button.remove:hover {
 }
 
 .changes {
-  padding: 14px 0 19px;
+  padding: 12px 0 8px;
   font-size: 13px;
   line-height: 1.7;
   color: var(--muted);
 }
 
+.changes .backup-note {
+  display: block;
+  margin-top: 4px;
+}
+
+.template-preview {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 12px;
+  color: #334769;
+}
+
+.preview-head {
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.preview-row {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.preview-row > span:first-child {
+  color: var(--muted);
+}
+
+.preview-row > span:last-child {
+  overflow-wrap: anywhere;
+}
+
+.preview-row code {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #334769;
+}
+
+.template-notes {
+  margin: 2px 0 18px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.template-notes p + p {
+  margin-top: 4px;
+}
+
 .qx-note {
   display: block;
   margin-top: 4px;
+}
+
+.form-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.confirm-text {
+  padding: 10px 12px;
+  border: 1px solid #c7d8fb;
+  border-radius: 10px;
+  background: #f4f8ff;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #263753;
+}
+
+.confirm-text strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.confirm-text span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.post-save-notice {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid #ecd3a4;
+  border-radius: 10px;
+  background: #fff8ea;
+  color: #7a4a06;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .generate-button {
@@ -1832,6 +1989,34 @@ button.remove:hover {
 
 .config-more .more-info strong {
   font-size: 14px;
+}
+
+.config-info strong {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.config-info .config-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-short-id {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.config-row.is-new {
+  border-radius: 8px;
+  background: #f2f7ff;
 }
 
 /* 结果、导出与反馈 */
