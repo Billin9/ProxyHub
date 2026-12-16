@@ -1,0 +1,30 @@
+export const SERVICE_NAME = 'proxyhub';
+export const CONTRACT_VERSION = '1';
+
+export const API_PREFIX = '/api';
+export const ROUTES = {
+  health: '/api/health',
+  sample: '/api/sample',
+} as const;
+
+/** 对外监听默认值：容器内监听所有接口，由反向代理提供 HTTPS。 */
+export const DEFAULT_HOST = '0.0.0.0';
+export const DEFAULT_PORT = 8787;
+export const DEFAULT_DATA_DIR = './data';
+
+export const DB_FILENAME = 'proxyhub.sqlite';
+export const DATA_SUBDIRS = ['sources', 'templates', 'mihomo'] as const;
+
+/** 内部控制端口与探测监听器只绑定容器内回环地址，不向宿主机发布。 */
+export const INTERNAL_BIND_HOST = '127.0.0.1';
+
+/** 客户端在请求头携带请求标识（UUID）；响应 JSON 回显 requestId，并在响应头返回 X-Request-Id。 */
+export const REQUEST_ID_HEADER = 'Idempotency-Key';
+export const RESPONSE_REQUEST_ID_HEADER = 'X-Request-Id';
+
+export const ENV_KEYS = {
+  host: 'PROXYHUB_HOST',
+  port: 'PROXYHUB_PORT',
+  dataDir: 'PROXYHUB_DATA_DIR',
+  webDir: 'PROXYHUB_WEB_DIR',
+} as const;
