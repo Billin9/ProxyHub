@@ -722,6 +722,19 @@ test('单源立即更新失败保留缓存并复测；换链失败不切换；�
     const listAfterDelete = await getJson<ApiSourceItem[]>(ctx, ROUTES.sources);
     assert.deepEqual(listAfterDelete.data.map((item) => item.id), [a.id]);
 
+    // 停用最后一源后首页回到「全部停用」引导状态
+    const disabledLast = await sendJson<ApiSourceActionResult>(
+      ctx,
+      'POST',
+      `${ROUTES.sources}/${a.id}/enabled`,
+      { enabled: false },
+    );
+    assert.equal(disabledLast.data.ok, true);
+    const disabledHome = await getJson<ApiHomeSnapshot>(ctx, ROUTES.homeSnapshot);
+    assert.equal(disabledHome.data.state, 'unpublished');
+    assert.equal(disabledHome.data.unpublishedReason, 'all_disabled');
+    assert.equal(disabledHome.data.regions.length, 0);
+
     // 删除最后一源后发布结果归零并引导添加来源
     const removedLast = await sendJson<ApiSourceActionResult>(
       ctx,
@@ -731,7 +744,8 @@ test('单源立即更新失败保留缓存并复测；换链失败不切换；�
     );
     assert.equal(removedLast.data.ok, true);
     const emptyHome = await getJson<ApiHomeSnapshot>(ctx, ROUTES.homeSnapshot);
-    assert.equal(emptyHome.data.state, 'published_empty');
+    assert.equal(emptyHome.data.state, 'unpublished');
+    assert.equal(emptyHome.data.unpublishedReason, 'no_sources');
     assert.equal(emptyHome.data.regions.length, 0);
   } finally {
     await ctx.dispose();

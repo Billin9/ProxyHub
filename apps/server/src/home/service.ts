@@ -375,25 +375,34 @@ export function buildHomeSnapshot(storage: ProxyHubStorage): ApiHomeSnapshot {
       }
     }
 
+    // 删除最后一源、全部停用或仅剩无缓存的启用来源时，即使此前发布过空批次，
+    // 首页也应回到未发布引导状态（不显示旧节点作为当前结果）。
+    const allSources = tx.sources.listSources();
+    const allDisabled =
+      allSources.length > 0 && allSources.every((source) => !source.enabled);
+    const enabledWithoutCache =
+      allSources.length > 0 &&
+      allSources
+        .filter((source) => source.enabled)
+        .every((source) => source.listVersion === 0);
+    const guidanceState =
+      regions.length === 0 && (allSources.length === 0 || allDisabled || enabledWithoutCache);
+    const state: ApiHomeSnapshot['state'] =
+      status.state === 'unpublished' || guidanceState ? 'unpublished' : status.state;
     let unpublishedReason: ApiHomeSnapshot['unpublishedReason'] = null;
-    if (status.state === 'unpublished') {
-      const sources = tx.sources.listSources();
-      if (sources.length === 0) {
+    if (state === 'unpublished') {
+      if (allSources.length === 0) {
         unpublishedReason = 'no_sources';
-      } else if (sources.every((source) => !source.enabled)) {
+      } else if (allDisabled) {
         unpublishedReason = 'all_disabled';
-      } else if (
-        sources
-          .filter((source) => source.enabled)
-          .every((source) => source.listVersion === 0)
-      ) {
+      } else if (enabledWithoutCache) {
         unpublishedReason = 'no_cache_failed';
       }
     }
 
     return {
       limit,
-      state: status.state,
+      state,
       regions,
       stats,
       scope,
