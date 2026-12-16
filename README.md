@@ -72,11 +72,29 @@ pnpm --filter @proxyhub/web run dev
 ```sh
 pnpm typecheck   # 契约、后端（含测试）、前端类型检查
 pnpm test        # 先构建，再运行契约测试、后端 HTTP 测试（node --test）与前端界面测试（Vitest）
+pnpm test:core   # 筛选、模板与导入核心测试（CI 同步执行）
 pnpm check       # typecheck + test
+pnpm check:public # 公开内容/敏感信息与第三方声明检查
+uv run fixtures/tools/validate_fixtures.py # 脱敏 fixtures 校验
 
 # PH25 故障验收（临时数据卷 + 受控执行器 + 虚拟时钟，约 6 秒；需先 pnpm build）
 node apps/server/verification/faults/run.ts
+
+# PH29 干净环境 Docker 生命周期复验（启动/可信 HTTPS 基址/数据卷/管理员初始化/
+# 订阅导入/重启与重建/旧备份两条恢复路径；审计约 10 秒 + 镜像构建）
+uv run apps/server/verification/delivery/run.py
 ```
+
+持续集成（GitHub Actions）见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：构建后依次执行筛选/模板/导入核心测试、全量 `pnpm check`、脱敏 fixtures 校验、`pnpm check:public` 与浏览器 e2e。
+
+## 交付与自托管文档
+
+- 13 组验收对照表（含未验证项与复测方法）：[`delivery/acceptance-matrix.md`](delivery/acceptance-matrix.md)
+- Docker 部署、重启与旧备份恢复（可公开自托管说明及能力边界）：[`delivery/deployment-and-recovery.md`](delivery/deployment-and-recovery.md)
+- 脱敏示例索引：[`delivery/sanitized-examples.md`](delivery/sanitized-examples.md)
+- 维护者发布前检查结果与待解决问题：[`delivery/release-readiness.md`](delivery/release-readiness.md)
+- 第三方组件与分发许可核对：[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。项目自身 `LICENSE` 尚未选定；Mihomo 为 GPL-3.0（官方镜像标签写 MIT 且未附带许可证文本，发布镜像前需维护者完成合规处理）。
+- PH29 干净环境复验记录：[`apps/server/verification/delivery/RECORD.md`](apps/server/verification/delivery/RECORD.md)
 
 手工冒烟（服务已启动时）：
 
@@ -138,4 +156,5 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 - 数据库迁移、持久化建库与短事务接口已由 PH04 实现（当前 schema 版本 5）；旧备份隔离恢复与链接换发流程已由 PH24 实现（`apps/server/src/recovery/`，迁移 `5:recovery-isolation`），宿主机入口为 `pnpm recovery` 与 `docker/recovery.sh`，隔离期间全部 HTTP 请求返回 `503 RECOVERY_ISOLATED`。
 - PH25 故障验收脚本、发布版本与令牌对照表、脱敏日志与复现矩阵位于 `apps/server/verification/faults/`（入口 `run.ts`，报告 `RECORD.md`，原始记录 `record.json`），覆盖缓存回退、发布一致性、断电与旧卷恢复、撤销与分发权限及 13-B 早到通过/中断；运行前需 `pnpm build`。
 - PH27 受控环境下的单容器压测（200/2,000 候选、1/10/100 份订阅、浏览器并发 1/2/4、慢源/超限/异常压缩、10,000 行渲染、早到通过与整轮中断）已完成，脚本与 arm64/amd64 记录见 [`apps/server/verification/load/`](apps/server/verification/load/RECORD.md)。
-- 真实第三方线路、真实 Gemini 页面反例、真实设备客户端与长时间真实负载仍待后续任务在获准环境验证。
+- 真实第三方线路、真实 Gemini 页面反例、真实设备客户端（Clash / Quantumult X / Shadowrocket）与长时间真实负载仍待后续任务在获准环境验证（第 12 组真机 0/3 blocked；详见 [`delivery/acceptance-matrix.md`](delivery/acceptance-matrix.md) 与 [`delivery/release-readiness.md`](delivery/release-readiness.md)）。
+- 项目自身许可证（`LICENSE`）尚未选定；Mihomo GPL-3.0 分发合规与第三方声明打包见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。

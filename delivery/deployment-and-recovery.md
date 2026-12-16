@@ -1,0 +1,237 @@
+# ProxyHub V1 自托管部署、重启与恢复说明
+
+适用版本：ProxyHub 首版（单容器镜像，Node.js 应用 + Mihomo 探测内核 + 无头 Chromium）。
+本说明面向自托管部署者；实现细节与完整接口约定见 [`docker/README.md`](../docker/README.md)、[`apps/server/src/recovery/README.md`](../apps/server/src/recovery/README.md) 与 [`packages/contracts/`](../packages/contracts/)。
+本次干净环境复验记录见 [`apps/server/verification/delivery/RECORD.md`](../apps/server/verification/delivery/RECORD.md)。
+
+> 能力边界先说结论：ProxyHub 只负责服务端筛选、发布和分发地址。客户端本地缓存何时刷新、已导入的模板/二维码副本、以及匿名网页检测能证明什么，都有明确边界，见第 7 节。
+
+## 1. 部署形态与前置要求
+
+- 单个 Docker 容器同时运行：管理页面/API、订阅分发、调度、Mihomo（仅绑定容器内回环）、无头 Chromium（Playwright）。
+- 应用只监听一个对外端口（默认容器内 `8080`，镜像仅 `EXPOSE 8080/tcp`）；**不要发布** Mihomo 控制端口或探测监听器（它们只在容器内 `127.0.0.1` 绑定）。
+- 由部署者的 HTTPS 反向代理终止 TLS，并把 `PROXYHUB_PUBLIC_BASE_URL` 设为客户端实际访问的可信 HTTPS 基址（例如 `https://proxyhub.example.com`，可带路径前缀）。未配置可信 HTTPS 基址时，管理登录来源校验回退同源规则，但**不能签发/复制订阅链接**（返回 `503 BASE_URL_REQUIRED`）。
+- 持久化数据放在 `/data` 命名卷或绑定目录；容器以非 root 用户 `proxyhub`（uid/gid `10001`）运行，挂载目录需对该用户可写。
+- 部署前准备：Docker（含 buildx）或已构建镜像、可被客户端信任的 HTTPS 证书、反向代理（参考 [`docker/nginx-proxy.conf.example`](../docker/nginx-proxy.conf.example)）；没有默认管理密码。
+- 本仓库当前**未对外发布镜像**；发布前需完成 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) 中的许可与项目许可证事项。
+
+## 2. 构建镜像
+
+在仓库根目录执行（构建上下文为仓库根目录）：
+
+```sh
+# 以 arm64 为例；amd64 改 --platform linux/amd64
+docker buildx build --load --platform linux/arm64 \
+  -f docker/Dockerfile -t proxyhub/app:local .
+```
+
+需要无缓存复建时追加 `--no-cache`。已验证构建结果：`linux/arm64` 859.6 MiB（PH23/PH27/PH29 记录），`linux/amd64` 为 arm64 引擎模拟验证（842.1–859.6 MiB，非原生 amd64 硬件性能）。
+
+## 3. 启动容器、数据卷与可信 HTTPS 基址
+
+推荐使用 [`docker/compose.example.yml`](../docker/compose.example.yml)（把 `PROXYHUB_PUBLIC_BASE_URL` 改为自己的可信 HTTPS 基址）：
+
+```sh
+# 编辑 compose 示例中的 PROXYHUB_PUBLIC_BASE_URL / 镜像/卷配置后：
+docker compose -f docker/compose.example.yml up -d
+```
+
+等价的 `docker run` 命令（仅发布应用端口到宿主回环，由反向代理转发）：
+
+```sh
+docker volume create proxyhub-data
+docker run -d --name proxyhub \
+  -p 127.0.0.1:8080:8080 \
+  -e PROXYHUB_PUBLIC_BASE_URL=https://proxyhub.example.com \
+  -v proxyhub-data:/data \
+  --security-opt no-new-privileges:true \
+  proxyhub/app:local
+```
+
+反向代理接入要点（参考 [`docker/nginx-proxy.conf.example`](../docker/nginx-proxy.conf.example)）：
+
+- 反向代理的对外 HTTPS 基址必须与 `PROXYHUB_PUBLIC_BASE_URL` **完全一致**（scheme/host/port/路径前缀）；管理写入会拒绝跨站 Origin。
+- 禁用代理缓存（`proxy_cache off`、`proxy_no_cache 1`、`proxy_cache_bypass 1`），不要把 `/sub/` 路径写入未脱敏访问日志；应用自身也返回 `Cache-Control: no-store`、`Pragma: no-cache`、`X-Content-Type-Options: nosniff`。
+- 访问日志必须对 `/sub/<类型>/<令牌>` 与查询参数中的令牌脱敏，不记录 `Authorization`、`Cookie` 或请求体；应用日志同样以 `[REDACTED]` 脱敏。
+- 生产部署不要设置 `PROXYHUB_ISOLATED_TEST_MODE`、`PROXYHUB_TEST_IGNORE_CERT_ERRORS`、`PROXYHUB_TEST_ALLOWED_ADDRESSES` 等测试开关（仅供隔离验证）。
+
+资源与探测目标环境变量（完整表见 [`docker/README.md`](../docker/README.md)）：
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的可信 HTTPS 基址；生产必须设置 |
+| `PROXYHUB_DATA_DIR` | `/data`（镜像内） | 持久化目录，挂载数据卷 |
+| `PROXYHUB_HOST` / `PROXYHUB_PORT` | `0.0.0.0` / `8080`（镜像内） | 容器内监听；对宿主机仅经反向代理 |
+| `PROXYHUB_MIHOMO_BINARY` | `/usr/local/bin/mihomo` | 镜像内固定 Mihomo |
+| `PROXYHUB_EGRESS_URL` | `https://api.ipify.org?format=json` | 经节点查询出口 IP 的 HTTPS 接口 |
+| `PROXYHUB_LATENCY_URL` | `https://www.google.com/generate_204` | 统一延迟目标（Mihomo 延迟 API，毫秒用于排名） |
+| `PROXYHUB_GEMINI_URL` | `https://gemini.google.com/` | 无头 Chromium 访问的 Gemini 提问界面 |
+| `PROXYHUB_GEOIP_URL_TEMPLATE` | 未设置 | 出口 GeoIP 解析模板，需含 `{ip}` 并返回两位地区码或 JSON 地区字段 |
+| `PROXYHUB_LIGHTWEIGHT_CONCURRENCY` / `PROXYHUB_BROWSER_CONCURRENCY` / `PROXYHUB_MAX_PAGES_PER_NODE` | `12` / `2` / `1` | 首版实测默认并发；管理页面不暴露 |
+| `PROXYHUB_PAGE_TIMEOUT_MS` / `PROXYHUB_ITEM_TIMEOUT_MS` / `PROXYHUB_ROUND_TIMEOUT_MS` | `30000` / `30000` / `1800000` | 单页、单项、整轮超时（毫秒） |
+| `PROXYHUB_RECOVERY_ISOLATED` | 未设置 | 宿主机强制恢复隔离开关，仅恢复旧备份时临时使用（见第 5 节） |
+
+建议在获准环境核验出口/延迟/Gemini/GeoIP 目标地址后再上线；默认目标仅作为首版起始值。
+
+## 4. 管理员初始化、订阅导入与日常重启
+
+### 4.1 首次初始化管理员密码
+
+空数据卷启动后处于未初始化状态，不开放管理功能，也没有默认密码。在宿主机通过 Docker 交互入口设置（密码只在容器内终端输入，不回显、不经过宿主机参数或日志）：
+
+```sh
+PROXYHUB_CONTAINER=proxyhub docker/admin-password.sh init
+```
+
+初始化为不可重复执行；忘记密码时在宿主机重置（清除全部管理会话，但**不改动订阅链接、模板与缓存**）：
+
+```sh
+PROXYHUB_CONTAINER=proxyhub docker/admin-password.sh reset
+```
+
+服务停止时也可挂载同一数据卷启动一次性容器执行 `node /app/apps/server/dist/admin-cli.js init|reset`。本地开发等价命令：`pnpm admin init|reset`。
+
+初始化后打开管理页面登录（单个管理员，仅管理密码；可勾选「保持登录 30 天」）。登录失败有限流；退出登录只失效当前会话；修改密码（页面）或宿主机重置后全部旧管理会话失效，需要重新登录。
+
+### 4.2 订阅导入与发布
+
+1. 登录后打开「订阅源」→「添加订阅」，填写名称与完整 HTTPS 订阅链接。添加时立即拉取并保存完整原始节点清单，然后开始检测；之后每天 03:00（UTC+8）自动全量更新，也可在首页点「重新检测」或对单行点「立即更新」。
+2. 检测完成后首页展示排名、各地区的入选数与未入选原因；「已检测 … 个节点」可查看分项统计。每地区默认上限 5，可切换 1/3/5/10 或自定义正整数；首页与每份命名配置各自保存上限。
+3. 分发入口：首页「复制 Clash Provider」/「复制 QX Server Remote」快捷节点地址；「配置订阅」创建固定完整配置链接（每份引用独立专属节点地址）；节点行「小火箭」生成 Shadowrocket 单节点订阅/二维码。所有地址均以 `PROXYHUB_PUBLIC_BASE_URL` 为前缀，令牌独立、可撤销，查询参数不能改变上限。
+4. 订阅源链接失效、超时、返回空/不完整/超限清单时保留上次缓存并继续复测；「订阅源」中显示失败原因、上次成功拉取时间与「正在使用缓存」。首次拉取失败且无缓存时提示「暂无可用缓存」并跳过该源。
+
+### 4.3 正常重启与使用原数据卷重建
+
+**正常重启容器、停止后用原数据卷重建容器、日常改密、忘记密码重置，均不隔离、不换发订阅链接。**
+
+```sh
+docker restart proxyhub
+# 或使用同一数据卷重建容器（先 docker rm -f proxyhub，再执行第 3 节 docker run）
+```
+
+重启/重建后保留：管理员密码、未过期管理会话、订阅源与原始节点缓存、模板、命名配置、已发布排名、已签发且仍有效的地址、撤销记录与首页偏好。验证记录：PH25 恢复矩阵与 PH29 干净容器 `restart.same_container`、`restart.recreate_same_volume`、`restart.not_isolated`。
+
+## 5. 旧备份恢复（数据卷回滚）
+
+> 直接覆盖原数据卷时，卷内密码、会话与撤销记录可能一起回滚，系统无法仅凭卷内数据识别。恢复历史备份必须先在宿主机隔离服务并停止对外端口，再挂载旧卷；恢复确认只能在宿主机完成，管理页面/旧会话/HTTP 接口没有恢复确认入口。
+
+### 5.1 恢复前隔离
+
+```sh
+# 1) 停止原服务（确保端口不再对外）
+docker stop proxyhub
+
+# 2) 在宿主机导出/备份可信状态记录（仅健康实例可导出；文件 0600，含敏感摘要，不要与备份卷放在一起）
+#    注意：应在较早的健康实例上提前执行并安全保存，供以后恢复核对
+PROXYHUB_CONTAINER=proxyhub docker/recovery.sh export-trust /secure/host/proxyhub-trusted-state.json
+
+# 3) 挂载历史备份卷后，先将其置为恢复隔离（可用一次性容器；随后正常启动服务）
+docker run --rm -v proxyhub-data:/data --entrypoint node proxyhub/app:local \
+  /app/apps/server/dist/recovery-cli.js isolate
+docker start proxyhub    # 或按第 3 节重新创建容器并挂载该卷
+
+# 或者跳过第 3 步，以环境变量强制隔离启动（移除变量并重启前始终隔离）：
+# docker run -d ... -e PROXYHUB_RECOVERY_ISOLATED=1 ... proxyhub/app:local
+```
+
+隔离期间（无论在启动前写入卷内隔离，还是用 `PROXYHUB_RECOVERY_ISOLATED=1` 启动）**全部 HTTP 请求**（管理接口、静态页面、`/api/health`、登录、订阅地址、404 路径）统一返回：
+
+```json
+{ "requestId": "…", "error": { "code": "RECOVERY_ISOLATED", "message": "服务处于恢复隔离状态，暂不对外开放" } }
+```
+
+状态码 `503`，带 `Cache-Control: no-store`、`Pragma: no-cache`、`X-Content-Type-Options: nosniff`，不设置 Cookie、不返回业务内容或令牌、不启动 Mihomo。取消恢复、恢复失败或中途重启都保持隔离。
+
+```sh
+PROXYHUB_CONTAINER=proxyhub docker/recovery.sh status   # 查看隔离状态/最近恢复/影响范围
+```
+
+### 5.2 路径 A：按外部可信状态记录还原权限（可核实当前有效状态）
+
+如果持有备份之外、且能覆盖备份中全部安全变更的可信状态记录，可先核对再还原（仍为宿主机交互入口）：
+
+```sh
+PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover \
+  --trusted-record /secure/host/proxyhub-trusted-state.json
+# 核对成功会显示摘要，按提示输入「确认」
+```
+
+核对成功并在同一写事务内恢复：管理密码按可信记录替换；旧备份中的管理会话按记录撤销/恢复；备份中原本有效但可信记录已撤销的地址保持失效（不会复活）；可信记录中仍有效（含备份之后新建且对应配置在旧卷存在）的地址继续有效；已删除配置保持删除。原始节点清单、模板、配置记录、首页偏好与发布结果保持不变。任何校验失败整体回滚并保持隔离；失败/记录不可核实会转入路径 B 的影响确认流程。
+
+### 5.3 路径 B：无法核实时确认换发全部链接
+
+没有可信记录或无法核实时，宿主机入口会列出影响范围（旧管理会话数、四类旧地址数量、配置订阅数等），要求输入 `确认` 并交互设置新的管理密码：
+
+```sh
+PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover
+# 按提示输入「确认」，再输入两次新的管理密码（8–128 字符，不能与当前密码相同）
+```
+
+确认后在单个写事务内完成（任一步失败整体回滚并保持隔离）：
+
+1. 重设管理密码并清除全部管理会话（旧密码/旧会话立即失效）。
+2. 使全部旧快捷 Clash/QX、完整配置、配置专属节点、小火箭单节点地址失效（写入撤销记录，旧令牌永不复用）。
+3. 为仍有资格的资源换发新地址：每份未删除配置换发新的完整配置链接 + 专属节点链接（完整配置内引用同步更新），原快捷客户端/上限组合各换发新快捷地址，仍合格的节点换发新的小火箭链接；已失去资格的节点不换发。**不触发重新检测**，原始节点清单/模板/配置记录/首页偏好/发布结果保留。
+4. 校验新凭据、旧地址全部失效、新地址可解析后才解除隔离。
+
+恢复完成后：
+
+- 若使用卷内隔离，运行中的服务在下一次请求自动恢复对外；若使用 `PROXYHUB_RECOVERY_ISOLATED=1`，需移除该环境变量并重启容器。
+- 用新密码登录，在「管理链接」和「配置订阅」领取新地址；所有设备需要重新导入，旧地址无法恢复。
+- 退出码：`0` 完成并解除隔离，`1` 取消/业务失败（保持隔离），`2` 参数错误，`130` 交互中断。
+- 宿主机 `docker/recovery.sh` 假定目标容器正在运行并挂载数据卷；容器停止时可用一次性容器执行 `node /app/apps/server/dist/recovery-cli.js isolate|recover|status|export-trust`。
+
+### 5.4 本次干净环境容器复验结果（2026-12-17）
+
+使用 `proxyhub/app:ph29-delivery`（ID `sha256:21c479e5…`，859.6 MiB，`--no-cache` 构建 24.1 秒，Node 24.24.0 / Mihomo v1.19.34 / Playwright 1.66.0 / Chrome Headless Shell 160.0.8195.19）在全新网络、命名卷与容器上执行 [`apps/server/verification/delivery/run.py`](../apps/server/verification/delivery/run.py)，**36/36 项检查通过**：
+
+- 空数据卷启动健康检查 200，自动创建 `proxyhub.sqlite` 与 `sources/`；镜像仅声明 `8080/tcp`，容器无宿主机发布端口、非 root 用户运行。
+- 经测试 CA 严格校验的可信 HTTPS 基址访问；跨站 `Origin` 写请求 403 `CSRF_REJECTED`；`docker/admin-password.sh init` 初始化成功且不泄露密码；登录 Cookie 带 `Secure; HttpOnly; SameSite=Strict`。
+- 通过受控 HTTPS 导入两份订阅（3+2 节点），全量检测 5 检测 / 4 可访问 / 1 受限 / 3 排名出口，发布 JP `B 共享`、`A 大阪` 与 SG `B 新加坡`；快捷 Clash 上限 1 地址以可信基址开头，返回 2 节点且禁缓存。
+- 同容器重启与原数据卷重建：会话仍有效、来源缓存 3/2、快照 `published`、既有快捷地址 200 且重复签发复用同一 URL/短编号，不隔离、不换发。
+- 备份旧卷副本并在当前实例改密、撤销旧地址、新建地址后：
+  - **可信记录路径**：离线 `recovery-cli isolate` → 首次请求 health/root/登录/旧会话/管理接口/旧地址全部 503 `RECOVERY_ISOLATED`、`no-store`、无 Cookie；`recover --trusted-record` 成功且输出不含密码/令牌/哈希；恢复后旧密码 401、可信密码 200、旧会话 401、旧地址 404、备份后新建地址 200（2 节点）、来源缓存与发布结果保留。
+  - **确认换发路径**：同样隔离并验证首次请求全部 503；`recover` 输入确认与新密码后退出码 0；旧密码 401、新密码 200、旧会话 401、旧地址 404；换发后的快捷地址为新 URL/新短编号且 200（2 节点）；来源缓存 3/2、快照 `published`。
+- 容器日志不包含管理员密码或订阅令牌，订阅路径以 `[REDACTED]` 脱敏。
+
+## 6. 数据卷备份建议
+
+- 数据卷包含 SQLite 数据库（`proxyhub.sqlite`）、来源原始清单（`sources/`）、模板（`templates/`）等；备份前先停止写入或停止容器（避免 SQLite 热拷贝不一致），保留卷的整体快照。
+- 另在健康实例上通过 `docker/recovery.sh export-trust <宿主机文件>` 定期导出可信状态记录并保管在宿主机可信位置（权限 0600；含密码哈希、会话摘要、链接令牌与撤销状态；**不要**与备份卷放在一起，也不要提交到仓库）。
+- 恢复历史备份时遵循第 5 节；不要直接覆盖正在运行的实例卷。
+
+## 7. 能力边界（客户端缓存、二维码与匿名网页检测）
+
+### 7.1 手动更新客户端缓存
+
+- ProxyHub 只能确保服务端在排名/模板变化后返回新内容（以及空结果/撤销后的 404）；**无法强制客户端刷新本地缓存**，也无法远程清除客户端已保存的旧节点。
+- Clash/Mihomo 会按 `interval` 与本地缓存文件新鲜度决定是否重新拉取 provider；缓存仍新鲜时重启客户端不一定会重新请求。需要时请在客户端手动更新 Provider/刷新配置或清理缓存。
+- Clash 模板中的 `path` 原样保留（不检测、不提示冲突）：同一设备上若多个配置显式使用相同 `path`，客户端可能复用同一本地缓存文件，切换配置时看到另一份缓存内容；省略 `path` 时不同订阅 URL 通常使用独立缓存文件。以上来自设计约束与隔离 Mihomo 背景实验（`multi-sub`，未随仓库分发），**未在真实 Clash/QX 客户端 GUI 上验收**（第 12 组真机未验证）。
+- 发布空结果后，客户端可能仍显示旧缓存节点（空结果不会自动清掉 Clash/Mihomo 旧缓存），需按客户端操作手动更新/重新导入；客户端缓存残留不作为 ProxyHub 通过或失败条件。
+- 使用新版模板需要新建配置订阅并导入新链接；QX 的配置导入与资源添加是不同操作，更换模板时可能需要手动重新下载配置；导入前请备份设备配置。
+
+### 7.2 二维码与已导入副本
+
+- 小火箭二维码数据是生成当时的节点分享链接（`qrPayload` 与 `/sub/rocket/<token>` 返回体解码后的分享链接一致），包含节点连接凭据但不含订阅令牌。
+- 客户端扫码/导入后保存的是本地副本；服务端撤销链接、节点失去资格或服务端换发只停止/改变**服务端订阅地址**的提供，**无法远程撤回设备上已保存的二维码/配置副本**。需要撤回时应在客户端删除对应配置/节点，并重新导入新地址。
+- 节点失去资格后旧单节点链接永久失效（含去重胜者 A→B→A 后旧 A 链接）；再次入选需重新生成新地址；仅调整首页地区上限把节点暂时隐藏不会撤销单节点链接。
+
+### 7.3 匿名网页检测
+
+- Gemini 判定只检查**未登录的独立无头 Chromium 会话能否正常打开 Gemini 提问界面**：输入框可见、可聚焦、可输入、可清空且页面无阻断提示；不登录账号、不提交问题、不测试模型回答。
+- 仅凭 HTTP 200、标题或静态源码不能判为可访问；明确阻止使用服务（含 HTTP 200 但残留被遮挡输入框）判为访问受限；验证码、登录拦截、超时、空白页、加载失败或无法可靠识别归为暂时无法确认。
+- Gemini 页面自身的地区字段、定位变化或内部功能标记不影响判定；节点分组始终取**实际出口 GeoIP**。出口前后两次观测一致只说明两次采样一致，不能证明 Gemini 实际看到相同 IP；手机与自托管实例的出口和延迟可能不同。
+- 首版不使用 Google 天气搜索兜底，不做 IP 纯净度评分；网页通过只代表匿名提问界面可用，不保证登录后能正常对话。
+- 当前验收证据中，访问判定与反例主要来自仓库脱敏模拟页面、受控出口与本地测试页；**真实 Gemini 受限页/验证码/登录拦截反例尚未在产品验收中实测**（见验收对照表第 02 组）。
+- 探测并发、超时等参数由服务端统一管理，管理页面不暴露引擎/并发设置；整套地址与目标限制（仅 HTTPS、禁止跳转、仅公网地址、DNS/双栈校验、失败关闭）在部署后按获准网络环境复测。
+
+## 8. 常见问题排查
+
+| 现象 | 检查 |
+| --- | --- |
+| 打开页面只看到未初始化引导 | 尚未初始化管理员：执行 `docker/admin-password.sh init`。 |
+| 无法复制/签发订阅地址（`503 BASE_URL_REQUIRED`） | 未设置合规的 `PROXYHUB_PUBLIC_BASE_URL`（必须是可信 HTTPS，不能仅回环 HTTP）。 |
+| 管理写请求 403 `CSRF_REJECTED` | 浏览器地址与 `PROXYHUB_PUBLIC_BASE_URL` 的 origin 不一致，或反向代理未传 `Host`/协议；核对反向代理与基址完全一致。 |
+| 所有请求 503 `RECOVERY_ISOLATED` | 数据卷处于恢复隔离或设置了 `PROXYHUB_RECOVERY_ISOLATED=1`；按第 5 节在宿主机完成 `recover`（环境变量方式还需移除变量并重启）。 |
+| 重启后链接仍然失效 | 撤销记录与地址永久有效，重启/重建不会恢复已撤销地址；确认是否在另一个实例/旧卷上操作。 |
+| 客户端仍显示旧节点 | 客户端本地缓存未刷新：按第 7.1 节手动更新 Provider/清理缓存或重新导入；空结果不会自动清除客户端旧缓存。 |

@@ -1,0 +1,256 @@
+# ProxyHub V1 · 13 组验收对照表（PH29 汇总）
+
+> 汇总日期：2026-12-17（Asia/Shanghai）
+> 验收要求来源：主工作区 `docs/designs/proxyhub-v1/acceptance.md`（未随公开仓库分发）；结构化用例见 `fixtures/acceptance/cases.json`。
+> 本表只汇总与核对既有证据，不替代原始记录；所有路径均相对仓库根目录。
+
+## 1. 结论摘要
+
+**总判断：模拟 / 受控环境与自动化验证覆盖的 01、03、04、05、06、07、08、09、10、11、13 组核心要求均已通过；第 02 组模拟/受控页面通过但真实反例未验证；第 12 组真机验证全部阻塞未验证（服务端准备 296/296 通过）；第 06 组真实宿主机掉电/磁盘写满、第 13 组真实 amd64 原生硬件与真实长时间负载均未验证。**
+
+| 组 | 主题 | 模拟 / 受控 / 自动化 | 草图演示 | 真实线路 | 设备 | 整组结论（按证据类别） |
+| --- | --- | --- | --- | --- | --- | --- |
+| 01 | 偏好和排名 | 通过 | 辅助核对 | 不要求（按环境说明） | 不要求 | **通过**（离线样例 + 模拟服务） |
+| 02 | Gemini 访问判定 | 通过 | 不适用 | **未验证**（真实反例） | 不要求 | 模拟/受控**通过**；真实反例**未验证** |
+| 03 | 模板保真 | 通过 | 不适用 | 不要求 | 不要求（服务端） | **通过**（离线样例 + 模拟服务） |
+| 04 | 故障回退 | 通过 | 不适用 | 真实第三方订阅源**未验证** | 不适用 | 受控**通过**；真实网络**未验证** |
+| 05 | 发布一致性 | 通过 | 不适用 | 不要求（按环境说明） | 不适用 | **通过**（受控 + 虚拟时钟） |
+| 06 | 重启与旧卷恢复 | 通过 | 不适用 | 真实宿主机掉电/写满**未验证** | 不适用 | 受控容器与进程级**通过**；真实硬件故障**未验证** |
+| 07 | 多标签独立性 | 通过 | 不适用 | 不要求 | 不适用 | **通过**（隔离实例真实后端 + 前端） |
+| 08 | 状态、窄屏与键盘 | 通过 | 通过 | 不要求 | 真实屏幕阅读器/真机字体**未验证** | **通过**（Chromium 测量 + 草图演示） |
+| 09 | 隔离与探测归属 | 通过（真实 Mihomo 内核 + 受控出口） | 不适用 | 真实第三方线路**未验证** | 不适用 | 受控内核**通过**；真实线路**未验证** |
+| 10 | 管理和分发权限 | 通过 | 不适用 | 不要求 | 真机导入**未验证** | **通过**（隔离实例 + 容器） |
+| 11 | 登录与模板流程 | 通过（1 项验收措辞待确认） | 不适用 | 不要求 | 不适用 | 主要项**通过**；“同名同上限确认”**未验证/待确认** |
+| 12 | 设备可用性与缓存 | 服务端准备通过（296/296） | 不适用 | 真实线路**未验证** | **未验证（阻塞）** | **未验证**（真机 0/3 blocked） |
+| 13 | 资源退化 | 通过（arm64 原生指令集 + amd64 模拟） | 不适用 | 真实订阅/负载**未验证** | 不适用 | 受控压测**通过**；真实 amd64 硬件与真实负载**未验证** |
+
+状态口径：**通过** = 在对应证据类别内按用例预期实测满足；**未通过** = 实测不符或存在产品缺陷（本次汇总无产品功能未通过项；发现并修正了 2 项过期验证脚本断言）；**未验证** = 缺少对应环境或设备证据，不能以其他类别替代勾选。
+
+## 2. 版本、环境与输入基线
+
+| 项 | 值 / 来源 |
+| --- | --- |
+| 验收对象版本 | 分支 `Billin9/ph29-delivery`，基线 commit `1d000c7073bfe60bfbd80c48081bdc58558f9196`（含 PH01–PH28 合并）。PH29 未改运行时代码；仅更新 PH25 两处过期验证断言（见第 5 节）、新增交付文档、CI 与 PH29 干净环境 Docker 验证脚本。 |
+| 宿主机环境 | macOS 27.0.1（arm64），Docker 29.8.2（OrbStack Linux arm64 引擎），Python 3.13.10，OpenSSL 4.0.3，Node 宿主 v24.22.1；PH29 记录生成时间 2026-12-16T22:5xZ（2026-12-17 06:5x UTC+8）。 |
+| 单容器镜像运行环境 | PH29 最终复验镜像 `proxyhub/app:ph29-delivery`（ID `sha256:21c479e532a61d4e2cc255ba733fabdb9ec2ddfa092bd0beaabe65e33fc13154`，`--no-cache` 构建 24.1s，859.6 MiB）；另 PH23 重跑镜像 `proxyhub/app:ph29-e2e`（`sha256:723c8f4c86aa…`，859.6 MiB）及 PH27 镜像 `ph27-arm64`（`sha256:cd9d10ba73ab…`，859.6 MiB）/ `ph27-amd64`（`sha256:8bc480e79c56…`，842.1 MiB）：Node 24.24.0、Mihomo `v1.19.34`、Playwright 1.66.0、`chromium_headless_shell-1259`（Chrome for Testing 160.0.8195.19）、非 root 用户 `proxyhub`（uid 10001）、SQLite schema v5、仅声明 `8080/tcp`。 |
+| 脱敏样例基线 | `fixtures/manifest.json`：`fixture_set: proxyhub-v1-ph02`，83 个 fixture 文件；`uv run fixtures/tools/validate_fixtures.py` → **7290 项检查全部通过**；全部样例使用 `.invalid` / `example.com` / `*.mock.test` 保留域、RFC 5737/3849 文档 IP 与虚构凭据。 |
+| 当前自动化测试基线 | `pnpm check` 通过：契约/后端 274 项（273 通过、1 skipped，skipped 为 `PROXYHUB_SLOW_PROBE_TEST` 按需慢探测）；前端 Vitest 10 文件 70 通过。`pnpm test:core`（筛选、模板与导入专项）80 通过。`pnpm --filter @proxyhub/web run test:e2e` 18/18 通过。 |
+| 主要证据文件 | `fixtures/acceptance/cases.json`、`results-table.md`、`environments.md`、`record-template.md`；`apps/server/test/**`、`apps/web/test/**`、`apps/web/e2e/**`；`apps/server/verification/{pipeline,probe-isolation,e2e,faults,devices,load,regression,delivery}/`；`docker/RECORDS.md`、`docker/records/*.json`；`packages/contracts/`。 |
+
+### 2.1 证据分类（真实线路、设备、模拟与草图分开记录）
+
+| 分类 | 覆盖内容与边界 | 计入结论的范围 |
+| --- | --- | --- |
+| **模拟服务 / 受控环境** | PH11 `probe-isolation`（真实 Mihomo v1.19.34 容器 + 受控 HTTP 出口与 stub 目标）、PH19 `pipeline`（FakeProbeKernel/stub 页面）、PH23 `e2e`（单容器 + 真实 Mihomo/Chromium + 受控 Shadowsocks 出口/模拟 Gemini/受控 HTTPS 反向代理）、PH25 `faults`（受控 fetch/执行器/虚拟时钟/临时卷/进程 SIGKILL/SQLite 触发器/ENOSPC）、PH27 `load`（单容器 + 受控模拟网络 + 合成数据）、PH28 `regression` real-instance（真实 Fastify + SQLite + 前端 + 受控执行器）、PH29 `delivery`（干净容器 + 受控网络，36/36）及自动化测试。 | 第 01、03–13 组的模拟/受控/自动化项；不勾选任何真实第三方线路或真机项。 |
+| **草图演示（`?mock=`）** | PH28 `mock-demo` 8 项（`mock.sketch_counts`、`mock.sketch_limits`、`mock.states`、`mock.hidden_link_management`、`mock.layout_*`）；`fixtures/acceptance/results-table.md` 与 `sketch-round*.json` 脱敏示例数据。 | 仅核对页面展示、计数与交互（如 246/154/58、上限 4/18/28、暂停/沿用旧版/缓存复测/空结果文案）；不代表真实后端数据或真实设备。 |
+| **真实线路** | **未验证**：PH19–PH29 产品验收记录中没有使用真实第三方代理节点或真实 Gemini 页面。设计文档「已验证的范围」列出的 `multi-sub`、`docker-probe`、`arm-real-nodes`、`arm-real-nodes/browser-report`（`.gstack/verification/`，不随仓库分发）均早于产品实现，按验收要求只作背景参考；其中 `arm-real-nodes` 仅有 6 个 AnyTLS 节点/4 个浏览器节点，`docker-probe` 与 `multi-sub` 目标/出口为受控环境。 | 不计入第 02/09/12/13 组真实线路部分的通过依据。 |
+| **设备** | **未验证（阻塞）**：PH26 只完成服务端/前置核对 296/296 通过；Clash、Quantumult X、Shadowrocket 真机 0/3（blocked）：macOS 屏幕锁定且 ClashX Meta 运行用户配置未获授权、本机无 QX/Shadowrocket、无 iOS 设备/Xcode 模拟器；脱敏真机截图 0 张。 | 不计入第 12 组真机通过；PH26 服务端结果只证明服务端响应与链接生命周期。 |
+
+## 3. 13 组逐组对照
+
+> 说明：每组「版本/环境」列省略共同基线（见第 2 节）。所有自动化测试在 `1d000c7` 基线 + PH29 工作树通过；PH25 复跑记录为 2026-12-17 06:5x UTC+8；PH29 复验记录见 `apps/server/verification/delivery/record.json`。
+
+### 01 偏好和排名
+
+结论：**通过**（离线样例 + 模拟服务；第 01 组环境说明不要求真实线路/设备）。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 01-A | 基线工作树；Node v24.22.1；离线 fixtures + 纯函数测试 | `normal-8c7e.yaml` / `ranking-8c7e.json`：8 条均可访问，jp-08 与 jp-01 共用出口，网页地区 KR/无地区/功能标记假或缺失；预期 7 个出口按延迟排序、jp-08 去重落选、地区差异不计原因、同延迟稳定、同名补后缀。 | `ranking.test.ts` 通过：8→7 顺序 `jp-01(40)…jp-07(100)`，jp-08 仅计 `duplicate`，网页地区不影响分组；`pnpm test:core` 80/80。 | `apps/server/test/ranking.test.ts`；`fixtures/datasets/ranking-8c7e.json`；`fixtures/sources/subscriptions/normal-8c7e.yaml` | **通过** |
+| 01-B | 同上 | `zero-pass-restricted-pair.json`：SG 零通过仍保留原因。 | 测试断言通过：零通过地区保留原因计数，同出口慢节点不被快受限节点淘汰。 | `ranking.test.ts`（“快节点受限不淘汰同出口慢节点；地区零通过仍保留原因”）；`fixtures/datasets/zero-pass-restricted-pair.json` | **通过** |
+| 01-C | 基线；Node + jsdom 组件测试 | 上限 0、负数、小数、空、溢出、非法字符与取消不改变原值。 | `ranking.test.ts` 覆盖解析/边界抛 `RangeError`；`home.test.tsx` 输入 `0/-1/1.5/abc/99999999999999999999/空` 均保留原值 3，Esc 取消不改值。 | `apps/server/test/ranking.test.ts`（“上限校验…”）；`apps/web/test/home.test.tsx` | **通过** |
+| 01-D | 基线；PH23 单容器受控网络；PH28 隔离实例；PH26 服务端；PH27 arm64 受控矩阵；草图 | 固定一轮排名切换 1/3/5/10 及自定义 2；不重新检测；配置订阅按各自上限取值。 | PH23 `home.limit_10`、`configs.provider_limits`（首页 10 时配置仍返回 2/3 节点）、`probe.no_extra_on_reads/tasks`（任务/拉取/探测计数不变）；PH28 `home.real_limit_filtering`（1/3/5/10/自定义 2 → 3/7/11/13/5，任务数不变）、`mock.sketch_limits`（4/18/28）；PH26 六份配置两轮均按 1/5 上限（4/18 节点）；PH27 规模夹具上限 5/10 入选 20/40。 | `apps/server/verification/e2e/RECORD.md`；`regression/RECORD.md`；`devices/RECORD.md`；`load/RECORD.md`；`apps/server/test/ranking.test.ts`、`configs-http.test.ts` | **通过** |
+| 01-E | 基线；离线 fixtures | 同出口快节点明确受限、慢节点可访问时保留慢节点。 | `ranking.test.ts` 断言通过：受限节点不参与同出口淘汰，慢节点保留并按延迟参与排名。 | `apps/server/test/ranking.test.ts`；`fixtures/datasets/zero-pass-restricted-pair.json` | **通过** |
+
+### 02 Gemini 访问判定
+
+结论：模拟/受控样例与容器内真实 Chromium 页面**通过**；**真实 Gemini 反例未验证**（无真实受限页/验证码/登录拦截实测）。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 02-A | 基线；Playwright 1.66.0；离线页面 fixtures + 容器真实 Chromium 160.0.8195.19（受控出口） | 未登录、不提交问题；真实提问界面输入框可见、可编辑、可交互；聚焦、输入、清空、未发送。 | `gemini-browser-probe.test.ts` 矩阵通过；PH03 容器自检 29/29 在本地测试页验证新上下文 cookies=0/localStorage=0、点击聚焦、键入 `ProxyHub check 123`、读取一致、Ctrl+A+Backspace 清空、提交计数 0、无外部请求；PH23 端到端 5 个节点经独立 SS 出口/真实 Chromium 判定 4 可访问 1 受限。 | `apps/server/test/gemini-browser-probe.test.ts`；`docker/RECORDS.md`；`apps/server/verification/e2e/RECORD.md` | **通过**（模拟/受控；非真实 Gemini） |
+| 02-B | 基线；离线页面 + 受控执行器 | 改变/移除 Gemini 地区、两个内部功能标记为假或缺失，仍通过；分组取出口 GeoIP。 | `gemini-browser-probe.test.ts` 5 个可访问页面（含登录入口、`page_region=KR`、无地区、功能标记假/缺失）均判 `accessible`；`pipeline-single-node.test.ts` 单独切换 Gemini 地区不影响判定/分组/排名资格；PH25 `05-E` 三个变体排名签名一致、全部链接 200。 | `gemini-browser-probe.test.ts`；`apps/server/test/pipeline-single-node.test.ts`；`apps/server/verification/faults/RECORD.md` | **通过**（模拟） |
+| 02-C | 基线；离线页面 + 容器真实 Chromium（受控） | 明确受限即落选，即使 HTTP 200 且残留被遮挡输入框。 | `restricted.html`、`restricted-occluded-input.html`（HTTP 200 遮挡）均判 `restricted`；PH23 节点 `A 受限` 判受限且不入选；PH25 05-C/05-F 全拒与唯一节点受限均发布空结果并撤销旧链接；PH26 空结果服务端检查通过。 | `gemini-browser-probe.test.ts`；`fixtures/pages/*`；`apps/server/verification/e2e/RECORD.md`；`faults/RECORD.md`；`devices/RECORD.md` | **通过**（模拟/受控） |
+| 02-D | 基线；离线页面 + PH27 arm64 单容器受控网络 | 验证码、登录拦截、超时、空白、仅静态标题、HTTP 200 未渲染、无法判明 → 暂时无法确认。 | `gemini-verdict-matrix.json` 14 项（5 可访问、2 受限、7 未知）与合成页面（服务不可用、HTTP 500、主线程卡死、登录表单、延迟渲染等）全部按预期；PH27 `timeout30` 慢页面 35s 延迟在约 30.184s 归 `unknown/timeout`、整轮正常、只发布快速节点。 | `gemini-browser-probe.test.ts`；`fixtures/datasets/gemini-verdict-matrix.json`；`apps/server/verification/load/RECORD.md` §6 | **通过**（模拟/受控） |
+| 02-E | 基线；模拟样例 vs 真实反例 | 真实反例与模拟样例分开列出。 | 模拟样例见 02-A–D；**真实 Gemini 页面（含真实受限、验证码、登录拦截、真实出口漂移）未在产品验收中执行**；设计文档中的既有实验仅作背景参考，不能代替。 | 本表 §2.1“真实线路”；`apps/server/verification/pipeline/RECORD.md`、`e2e/RECORD.md`、`load/RECORD.md` 的未覆盖声明 | **未验证**（真实反例） |
+
+### 03 模板保真
+
+结论：**通过**（离线模板样例 + 模拟/隔离实例；真实客户端缓存行为归第 12 组未验证）。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 03-A | 基线；离线模板 + PH23 e2e + PH26 服务端 | 两格式单项自动选、多项由人单选。 | `templates.test.ts` 覆盖 `auto_select`/`multi_select`；PH23 `configs.template_preview`、PH26 `templates.preview.clash_auto/qx_selected_line` 通过；`configs-http.test.ts` 模板目录/预览通过。 | `apps/server/test/templates.test.ts`、`configs-http.test.ts`；`e2e/RECORD.md`；`devices/RECORD.md` | **通过** |
+| 03-B | 基线；离线模板 + 受控/隔离实例 | BOM、换行、引号、注释、参数、备用源逐字比较；仅改选中 URL 字节范围。 | `templates.test.ts` 逐字节替换全部 15 个模板目标通过，BOM+CRLF 十六进制核对；PH23 `configs.byte_fidelity`；PH26 六份配置 `byte_exact`、QX BOM/CRLF/备用行保留、两轮完整配置哈希稳定。 | `templates.test.ts`；`fixtures/templates/index.json`；`e2e/RECORD.md`；`devices/RECORD.md` | **通过** |
+| 03-C | 基线；离线模板 | QX 同域名、无标签、重复标签按原文件行号单选，保留项未变。 | `templates.test.ts` 覆盖 `multi-remote-same-domain.conf` 行号 9/10/11/12 单选与其余字节不变；PH26 `qx_selected_line` 精确到 line:7；`configs-http.test.ts` 同名文件单选通过。 | `templates.test.ts`；`fixtures/templates/qx/*`；`devices/RECORD.md` | **通过** |
+| 03-D | 基线；离线模板 + PH26 服务端 | 显式指定、重复使用或省略 `path` 原样保留，缺省不补写，界面无路径冲突检测/提示。 | `templates.test.ts` `path` 显式/重复/省略三种情形均保留原样；PH26 `path_preserved`/`path_omitted`、`no_path_warning` 通过；真机共享缓存行为未验证（见第 12 组）。 | `templates.test.ts`；`apps/server/verification/devices/RECORD.md` | **通过**（服务端/模板） |
+| 03-E | 基线；离线模板 | 无目标、重复键、共享引用歧义、敏感请求头阻止保存。 | `templates.test.ts`、`configs-http.test.ts` 覆盖四类拒绝原因且错误不泄露模板内容；说明：QX 格式无 YAML 锚点/请求头，`shared_reference_ambiguity` 与 `sensitive_headers` 仅 Clash 样例覆盖（`fixtures/README.md` 已登记该格式假设）。 | `templates.test.ts`；`configs-http.test.ts`；`fixtures/README.md`；`fixtures/templates/clash/reject-*.yaml` | **通过**（按已登记假设） |
+| 03-F | 基线；离线模板 + 隔离实例 | 预览不访问外部资源，隐藏凭据与参数。 | `templates.test.ts` 断言解析/预览期间外部请求 0；`configs-http.test.ts` 脱敏预览隐藏 URL/参数/凭据；PH23 `configs.template_preview` 通过。 | `templates.test.ts`；`configs-http.test.ts`；`e2e/RECORD.md` | **通过** |
+
+### 04 故障回退
+
+结论：受控/虚拟时钟/注入场景**通过**；真实第三方订阅源、真实宿主机掉电与真实磁盘写满**未验证**。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 04-A | 基线；PH25 受控 fetch 桩 + PH28 隔离实例 | 首次拉取失败且无缓存：明确提示、不产生假结果。 | PH25 `multi-source` 5/5 含 `04-A-first-fetch-fail-no-cache`（`failed_no_cache`、无假结果、恢复后成功）；`sources-cache.test.ts`；PH28 `home.real_no_cache`。 | `faults/RECORD.md`；`apps/server/test/sources-cache.test.ts`；`regression/RECORD.md` | **通过**（受控） |
+| 04-B | 基线；PH25 临时卷 + 虚拟时钟；PH27 arm64 受控容器 | 200 条后订阅 403 失效，重启跨 03:00 UTC+8 仍复测 200 条；原落选可重新入选；成功时间不变、发布时间更新。 | PH25 `04-B-import-200` 200 条（120 可访问/50 受限/30 未知/90 排名）；02:59:50→03:00:10 UTC+8 重启后定时任务用缓存复测全部 200 条；原落选「狮城 受限 01」重新入选（121/49/30、91 排名）；来源 `lastSuccessAt` 保持 18:50Z、发布时间更新；PH27 慢源/坏压缩等 28/28。 | `faults/RECORD.md` §4–5；`apps/server/verification/faults/record.json`；`apps/server/test/sources-cache.test.ts` | **通过**（虚拟时钟/受控；真实断电未验证） |
+| 04-C | 基线；PH25 受控 fetch 桩 + 临时卷 | 换链失败保留原链接/缓存/成功时间；有效 v2 清单原子替换并撤下消失项。 | 换链 404/corrupt 未切换、原数据不变；有效 v2 清单 199 条替换，旧小火箭 `#Y6GLZL` 404/revoked，新增 DE21 可签发 `#M69ZNR`；`sources-management.test.ts` 覆盖。 | `faults/RECORD.md` §4–5；`apps/server/test/sources-management.test.ts` | **通过**（受控） |
+| 04-D | 基线；PH25 SQLite 触发器/StorageFs ENOSPC；PH27 arm64 受控网络 | 空列表、损坏、不完整、写入失败（DB/文件写满）整源拒收，缓存/哈希/成功时间/单文件不变。 | PH25 cache 23/23（空/坏/不完整/超时/DB 写满/ENOSPC 均拒收且 200 条缓存不变）；PH27 faults 6 模式 28/28：`bad-gzip`（解压失败）、`entries-over`（5,001 条）、`bytes-over`（>4 MiB）、`decompressed-over`（>8 MiB）、`corrupt`、`slow`（35s→30s 超时）均 `failed_using_cache`、旧缓存复测通过、其他来源不受影响。 | `faults/RECORD.md` §4；`load/RECORD.md` §5；`apps/server/test/sources-cache.test.ts`；`apps/server/test/subscription-fetch.test.ts` | **通过**（受控注入） |
+| 04-E | 基线；PH25 三来源受控环境；PH23 e2e；PH27 矩阵 | 仅更新单个来源时其余来源拉取时间/结果不变；合并去重后按各配置上限取值。 | PH25 `multi-source` 5/5：仅 B 更新 v2 时拉取次数 A/B/C=1/2/1，A/C 成功时间保持 20:00Z、B 为 20:20Z，任务只探测 B 的 2 个节点；b-jp-1 404/revoked，连接未变的 b-us-1 200；上限 1/5 配置返回 2/7 节点；PH27 10/100 份订阅读取节点数一致、检测页面请求不随订阅数增加。 | `faults/RECORD.md` §4–5；`e2e/RECORD.md`；`load/RECORD.md` §4 | **通过**（受控） |
+| 04-F | 基线；PH25 删除最后来源；PH28 隔离实例真实后端 | 删除最后一条来源后清空发布结果并引导添加订阅源。 | PH25 更新断言后 103/103 通过：删除后来源 0、缓存文件移除、发布地区 0；首页回到 `unpublished` + `unpublishedReason=no_sources`（发布批次为 `all_rejected` 空结果、发布时间更新）；PH28 `sources.real_delete_last`、`home.real_all_disabled`（D-01 修复）通过。 | `faults/RECORD.md` §4–5（PH29 已同步口径）；`regression/RECORD.md` §3；`apps/server/verification/faults/scenarios/cache.ts` | **通过**（受控/隔离实例） |
+
+### 05 发布一致性
+
+结论：**通过**（受控 + 虚拟时钟；无真实线路要求；O-2/O-3 为口径待确认观察项）。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 05-A | 基线；PH25 虚拟时钟 + 门闩执行器 | 单源重复、B/C 排队并集、全量覆盖、删除 B、停用/启用、延迟回包、取消、过期版本、持续触发、换链旧版本迟到写回。 | PH25 publishing 23/23：同源重复去重；B/C 排队取并集；全量覆盖显示「已并入全量检测」且实际全量 8 节点；取消后迟到回包 `TASK_CLOSED`；换链后旧版本写回被拒（`VERSION_CONFLICT`，见 O-5）；`scheduler.test.ts`/`scheduler-api.test.ts` 覆盖。 | `faults/RECORD.md` §4、§9.3；`apps/server/test/scheduler.test.ts`、`scheduler-api.test.ts` | **通过**（虚拟时钟/受控） |
+| 05-B | 基线；PH25 固定出口与 A→B→A 数据集 | 同一出口去重胜者 A→B→A，旧单节点地址永久失效。 | PH25 `05-B` 通过：第 1 轮 A `#69BVVR` 200 → 第 2 轮 B 胜出 A 404/revoked → 第 3 轮 A 再胜仍 404，新 A `#4RCFE5` 200；`publishing.test.ts`/`links.test.ts` 覆盖。 | `faults/RECORD.md` §5.2；`apps/server/test/publishing.test.ts`、`links.test.ts` | **通过** |
+| 05-C | 基线；PH25；PH27 arm64 受控容器 | 整轮中断、全未知、全拒、混合下的时间与资格；整轮截止/取消/内核异常不部分发布。 | PH25 05-C 通过：全未知保持旧时间；全拒发布空结果并撤销旧链接；混合仅保留未知范围旧项；`engine_exit` 中断撤下明确落选、其余沿用旧时间；PH27 early 场景 deadline/cancel/kernel 均 carried_over、不发布早到项、原发布时间保持、旧 keep 200/lose 404、迟到等待后快照不变、原卷重启一致；`scale-scenarios.test.ts`。 | `faults/RECORD.md` §4–5；`load/RECORD.md` §7；`apps/server/test/publishing.test.ts`、`scale-scenarios.test.ts` | **通过** |
+| 05-D | 基线；PH25 固定旧排名 A/B | A 全未知、B 本轮通过：单更只处理 A 并沿用旧 A；全量正常结束只发 B、A 单节点链接永久失效、A 原始缓存不丢。 | PH25 `05-D-single-A` / `05-D-full` 通过：单更只探测 A 3 条、保留 A/B 旧结果与 20:02Z 时间；同 profile 全量只发 B 3 节点、A 3 条小火箭 404/revoked、A 缓存 3 条保留；`publishing.test.ts` 覆盖同场景。 | `faults/RECORD.md` §4–5；`apps/server/test/publishing.test.ts` | **通过** |
+| 05-E | 基线；PH25 三个页面变体 | 单独改变/移除 Gemini 地区字段或内部标记为假，排名、分组与已发单节点链接不变。 | PH25 `05-E-*` 通过：三个变体排名签名与基线一致、6 节点、全部链接 200、分组取出口 GeoIP。**观察 O-2**：因属 `published_new`，`publishedAt` 更新为本轮发布时刻，与旧验收文字口径存在差异，待维护者确认。 | `faults/RECORD.md` §4、§9.3 O-2；`apps/server/test/publishing.test.ts` | **通过**（发布时间口径见 O-2） |
+| 05-F | 基线；PH25；PH26 服务端 | 唯一节点明确受限时发布空结果并使其旧链接失效。 | PH25 `05-F` 通过：`only-1` 小火箭 404/revoked，原始缓存 1 条保留，发布空结果；PH26 空结果：首页 `published_empty`、0 可排名、四份配置专属节点返回空、完整配置字节不变、所有小火箭失效率。 | `faults/RECORD.md` §5；`devices/RECORD.md` §5 | **通过** |
+| 05-G | 基线；PH25 固定出口/延迟故障数据 | 网页确认可访问但出口轮换或延迟超时不发布新资格；核对旧结果沿用与显示时间；全拒与全未知分别测试。 | PH25 `05-G-*` 通过：网页判定保持 `accessible`、排名资格 `unconfirmed`（`egress_changed`/`latency_failed`），未误报受限；全未知分支在 05-C 验证沿用旧结果。**观察 O-3**：同轮其他 5 节点通过时按 `published_new` 发布其余 5 项，`A 东京 01` 旧链接 404，未进入“无通过项”的沿用分支；若需验证旧结果沿用需构造范围内仅该节点且全未知。 | `faults/RECORD.md` §9.3 O-3；`apps/server/test/pipeline-single-node.test.ts`、`probe-attribution.test.ts` | **通过**（按发布决策表；边界见 O-3） |
+
+### 06 重启与旧卷恢复
+
+结论：受控容器/临时卷/进程级断电场景**通过**；真实宿主机掉电与真实磁盘写满**未验证**。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 06-A | 基线；PH25 临时卷 + worker SIGKILL + SQLite 触发器 + ENOSPC | 写清单、发布、撤销前后断电与写满；无法核实时暂停受影响资源。 | PH25 recovery 32/32：6 个断电点（写清单前/rename 后、发布+撤销事务提交前、撤销事务提交前、撤销提交后、任务完成待发布）、DB 写满、清单不可读、文件 ENOSPC 均通过；发布时间保持、活动批次保留、受影响资源按范围暂停（`suspended`/`503 DISTRIBUTION_SUSPENDED`）、恢复后解除暂停并补发布。**观察 O-1**：清单 rename 成功但 DB 提交前断电会留下 1 个完整未引用孤儿清单 JSON（无 `.tmp`，服务读旧版本），低优先级清理建议。 | `faults/RECORD.md` §6、§9.3 O-1；`apps/server/test/publishing.test.ts`、`storage-concurrency.test.ts` | **通过**（进程级模拟；真实断电/写满未验证） |
+| 06-B | 基线；PH25 临时卷；PH29 干净容器（`proxyhub/app:ph29-e2e`） | 原卷重启/原数据卷重建容器保留有效地址；普通改密/重置不换发。 | PH25 矩阵通过；PH29 `restart.same_container`、`restart.recreate_same_volume` 通过：同容器重启与原卷重建后会话仍 `authenticated`、来源缓存 3/2、快照 `published`、快捷地址 200（2 节点）且重复签发复用同一 URL/短编号；`restart.not_isolated` status 正常；PH25 日常改密/宿主机重置不改撤销记录、旧地址保持 200。 | `faults/RECORD.md` §7；`apps/server/verification/delivery/record.json`（checks `restart.*`） | **通过**（受控 + 真实容器） |
+| 06-C | 基线；PH25 临时卷副本 + 宿主机 CLI；PH29 真实容器 + 旧卷副本 + `docker/recovery.sh` | 恢复撤销前备份：旧密码、旧会话与已撤销地址不得自动恢复；隔离确认前首次请求、取消、换发中断重启均不开放；有可信记录时按记录还原。 | PH25 06-C 通过：隔离后全部请求 503 `RECOVERY_ISOLATED`、取消保持隔离、换发中断重启保持隔离、可信记录还原后旧备份密码 401/旧会话失效/已撤销地址保持 404/有效地址 200。PH29 容器级 `recovery.trusted.*` 通过：旧卷离线 `recovery-cli isolate` → 首次请求 health/root/登录/旧会话/管理接口/旧地址全部 503 + `no-store` + 无 Cookie；`docker/recovery.sh recover --trusted-record` 退出码 0、输出无密码/令牌/哈希；恢复后旧密码 401、可信密码 200、旧会话 401、旧快捷地址 404、备份后新建地址 200（2 节点）、来源缓存与发布结果保留。 | `faults/RECORD.md` §7；`apps/server/verification/delivery/RECORD.md`；`apps/server/test/recovery.test.ts`、`recovery-http.test.ts` | **通过**（受控临时卷 + 真实容器） |
+| 06-D | 基线；PH25；PH29 真实容器 + 旧卷副本 | 无法核实撤销状态时经宿主机确认重设密码、清除会话并换发全部旧快捷/完整/内嵌/单节点地址；重新登录领取新地址；仅原卷重启/普通改密不换发。 | PH25 06-D 通过：换发后旧密码 401、旧会话 anonymous、8 条旧地址全部 404，5 条新地址 200，完整配置正文引用新专属地址且不含旧令牌；原始清单/模板/配置/发布时间/偏好保留，`last_action=reissued`；换发中断重启保持隔离、整体回滚无部分换发。PH29 容器级 `recovery.reissue.*` 通过：隔离首次请求全部 503；确认换发退出码 0、无密钥泄露；新密码 200、旧密码 401、旧会话 401、旧快捷地址 404；新换发快捷地址（同客户端/上限）为新 URL/新短编号且 200（2 节点）；来源 3/2、快照 `published`、`last_action` 确认换发全部链接。 | `faults/RECORD.md` §5–7；`apps/server/verification/delivery/RECORD.md`；`apps/server/test/recovery.test.ts` | **通过**（受控临时卷 + 真实容器） |
+
+### 07 多标签独立性
+
+结论：**通过**（真实隔离实例后端 + 构建前端 + Chromium；不依赖真实线路/设备；D-03 为文案口径差异）。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 07-A | 基线；PH28 real-instance（真实 Fastify + SQLite + 前端，受控执行器/订阅源）；PH23 e2e；PH26 | 同模板创建同名每地区 1/5 配置，B 改首页到 10，重开仍保留且编号不同；删除一份后 B 改 3 不复活。 | PH28 `config.multitab_create_first/two_same_name`（短编号/地址/专属节点均不同）、`config.multitab_home_limit_isolated`（标签 B 改 10 后配置仍 1/5，A 刷新后首页 10/入选 13）、`config.multitab_delete_cancel_confirm`、`config.multitab_no_resurrection` 通过；PH23 `configs.independent`、PH26 六份配置身份/地址独立（6/6）。 | `apps/server/verification/regression/RECORD.md` §2；`e2e/RECORD.md`；`devices/RECORD.md`；`apps/server/test/configs-http.test.ts` | **通过** |
+| 07-B | 基线；PH28 real-instance + Chromium | 改名、重复点击、取消、禁用本地存储、复制失败、保存失败。 | PH28 `config.rename_keeps_link`、`config.duplicate_submit`（同 UUID 幂等键只新增 1 条）、`config.save_failure_form`、`config.save_500_confirm_retry`、`config.copy_failure_retry`、`config.local_storage_disabled` 通过；禁用本地存储时无 `pageerror` 且可查看/新建，但未显示本地存储提示（**D-03**：产品使用服务端持久化，未使用 localStorage，建议维护者确认调整验收措辞或补充说明）。 | `regression/RECORD.md` §2–3；`apps/web/e2e/ph28-regression.spec.ts`；`apps/web/test/subscriptions.test.tsx` | **通过**（D-03 文案待确认） |
+| 07-C | 基线；PH28 real-instance；服务端幂等测试 | 提交后丢响应，关闭重开用同一标识确认仅新增一条；再次复制不生成第二条。 | PH28 `config.lost_response_retry`（显示“正在确认保存结果”、同操作标识重试返回同一记录并定位短编号）、`config.lost_response_reopen`（关闭重开列表仅一条、再次复制同一地址、不新增记录）通过；`configs-http.test.ts` 幂等/重放/410 等通过。 | `regression/RECORD.md` §2；`apps/server/test/configs-http.test.ts` | **通过** |
+
+### 08 状态、窄屏与键盘
+
+结论：**通过**（真实隔离实例 + Chromium 测量 + 草图演示）；真实屏幕阅读器与真机系统字号放大**未验证**。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 08-A | 基线；PH28 real-instance + Chromium；草图演示 | 从未添加、全部停用、失败无缓存、旧结果、新版空结果进入操作。 | PH28 `home.real_unpublished_no_sources`（无复制按钮）、`home.real_no_cache`、`home.real_all_disabled`（D-01 修复后通过）、`sources.real_delete_last`、`home.real_all_rejected`（0 入选、8 受限说明、可查看明细、无复制入口）、`mock.states`（沿用旧版/暂停/缓存复测/单源混合文案计数）均通过。 | `apps/server/verification/regression/RECORD.md` §2–3；`regression/screenshots/17–21`；`apps/web/e2e/ph28-regression.spec.ts` | **通过**（真实实例 + 草图演示） |
+| 08-B | 基线；PH28；PH23 e2e | 慢请求时关闭重开进度；断网及 500 显示下一步。 | PH28 `sources.real_create_errors`、`errors.real_500_offline`（500/断网可读错误与重试并恢复）、`home.real_all_rejected` 明细入口；PH23 `ui.full_flow` 关闭重开任务进度、`tasks.reopen_same`、`tasks.source_reopen.*` 通过；`integration-flow.test.ts` 任务延迟期间重开查询。 | `regression/RECORD.md` §2；`e2e/RECORD.md`；`apps/web/e2e/sources.spec.ts` | **通过** |
+| 08-C | 基线；PH28 Chromium（1280×900、390×844、320、200% 等价视口 640×450）；28 张截图 | 390×844、320、长 IPv6、200% 字号、焦点、Esc、触控、对比度；暂停/旧结果/缓存复测说明。 | PH28 通过：真实/草图 390×844 首屏两个复制按钮（bottom 332）、管理链接（382）、首组 5 节点（722）完整可见；桌面 2 列；320 与长 IPv6 无横向滚动（行高 47px）；200% 等价视口 `scrollWidth=640`；12 个界面最低对比度 **4.58:1**、触控最小 **44px**；弹窗初始焦点/inert/12 次 Tab/Esc 逐层返回、`role=status`、D-02 修复后菜单焦点正确。 | `regression/RECORD.md` §2、§5；`regression/screenshots/*.png`；`apps/server/verification/regression/record.json` | **通过**（Chromium 测量；未用真实屏幕阅读器） |
+| 08-D | 基线；PH28 草图演示；PH25 后端语义 | 暂停、旧结果、缓存复测通过三种状态说明与标识/计数。 | PH28 `mock.states` 核对草图演示的沿用旧版（数量/来源/最早确认时间/原因/「上次通过」）、暂停（范围/原因/开始时间/无复制入口）、缓存复测、单源混合与空结果文案；PH25 后端状态/令牌/可见响应通过。注：真实实例未单独构造暂停与沿用旧版批次的前端展示（真实实例检查覆盖其余状态）。 | `regression/RECORD.md` §2、§6；`faults/RECORD.md` §5–7 | **通过**（展示按草图演示核对；真实实例暂停批次展示待补） |
+| 08-E | 基线；PH28 草图演示；`integration-flow.test.ts` | 草图 246 检测、154 可访问、58 可排名出口，上限 1/5/10 入选 4/18/28；原因独立计数、每候选只计一个最终原因；全拒仍可看原因；无来源不显示旧节点。 | PH28 `mock.sketch_counts`、`mock.sketch_limits`：246 / 154 / 58；上限 1/5/10 入选 4/18/28、超出 54/40/30；受限 59、未知 33、地区未知 1、出口变化 6、延迟失败 4、出口重复 85；`integration-flow.test.ts` 断言 246=154+59+33 且原因互斥；PH27/PH23 修复后首页计数口径与草图一致。 | `regression/RECORD.md` §2；`apps/web/e2e/ph28-regression.spec.ts`；`apps/server/test/integration-flow.test.ts`、`ranking.test.ts` | **通过**（草图 + 单元/集成） |
+
+### 09 隔离与探测归属
+
+结论：受控网络 + 真实 Mihomo/Chromium 内核 **通过**；真实第三方线路与真实 Gemini **未验证**。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 09-A | PH11：真实 Mihomo v1.19.34 容器（linux/arm64）+ 受控出口 A/B（80/220ms）+ stub 目标；PH19：FakeProbeKernel/stub；PH23 真实 SS+Mihomo+Chromium；PH27 高并发 | 两个可控出口交错探测与故意延迟，核对出口、页面、毫秒数归属；串行 A→B→A、长连接与迟到响应。 | PH11 59/59：31 条归属记录（29 verified、2 按预期 unknown），31/31 真值日志一致，交错 A/B 与串行 A→B→A 全部匹配、`probe_id` 唯一，长隧道释放关闭 `closedConnections=1`、迟到响应归 unknown 且不污染后续，直连泄漏 0；PH19 4 节点 3 探测/1 静态跳过、12 次请求、错配 0、迟到写入 0、活动绑定 0；PH23 每节点独立绑定（5 节点×独立 SS 通道、8 连接/4 出口/2 页面/2 延迟）；PH27 200/2000 候选归属与计数一致。 | `apps/server/verification/probe-isolation/RECORD.md`；`pipeline/RECORD.md`；`e2e/RECORD.md`；`load/RECORD.md` | **通过**（受控 + 真实内核） |
+| 09-B | PH11 真实内核 + 受控网络；`outbound.test.ts`/`node-binding-manager.test.ts`；PH23 暴露面检查 | DNS 变化、双栈目标限制、内部控制端口不可外达、策略丢失停止外连；记录内核版本、平台、权限。 | PH11：控制接口无密钥/错密钥 401；控制/DNS 守卫/探测监听器均 127.0.0.1，同网容器访问 refused；`docker port` 空；`dyn.lab` TTL=0 逐连接解析，私网/混合双栈 502 且目标日志 0；AAAA-only 经 IPv6 成功、`ipv6:false` 时 502 无回退；外部改成 `MATCH,DIRECT`/移除节点/监听器→`policy_lost`/`proxy_missing`，死节点 502 无直连；PH23 容器内非回环监听仅 `0.0.0.0:8080`，Mihomo 控制仅回环且不可从外部访问。 | `probe-isolation/RECORD.md` §§1–3；`e2e/RECORD.md`（exposure）；`apps/server/test/outbound.test.ts`、`node-binding-manager.test.ts` | **通过**（受控 + 真实内核；真实生产 DNS/系统缓存未验证） |
+| 09-C | PH11 真实内核；`probe-attribution.test.ts`、`pipeline-executor.test.ts` | 串行 A→B→A、复用长连接并延迟上次响应，核实调用端与内核不串用出口，归属不明归未知。 | 见 09-A：PH11 长连接/迟到/串行全部通过；`probe-attribution.test.ts` 覆盖 `probe_id` 不匹配/缺失、超时与迟到响应丢弃、策略丢失中止并归未知；`pipeline-executor.test.ts` 覆盖并发上限 12/浏览器 2/单节点 1 页、单页/单项超时与取消回收。 | `probe-isolation/RECORD.md` §3；`apps/server/test/probe-attribution.test.ts`、`pipeline-executor.test.ts` | **通过** |
+| 09-D | PH19 受控执行器；PH25 05-G；PH27 受控；单元测试 | 页面可访问但出口漂移/地区不足/延迟无效只影响排名资格，不能误报访问受限。 | PH19 N3 egress_changed 保留网页通过、排名资格 `egress_changed`；`pipeline-single-node.test.ts` 按序区分出口无法确认/变化/地区未知/延迟失败；`probe-attribution.test.ts` 覆盖；PH25 05-G `web=accessible`、资格 `egress_changed`/`latency_failed`；PH27 矩阵延迟失败按 `latency_failed` 计数。 | `pipeline/RECORD.md`；`faults/RECORD.md` §5；`load/RECORD.md` §4；`pipeline-single-node.test.ts`、`probe-attribution.test.ts` | **通过**（模拟/受控） |
+| 09-E | PH19；离线 fixtures；单元测试 | 全部协议不兼容明确落选；转换异常归未知；静态跳过出口/地区显示未观测。 | PH19 N4 hysteria2 → `protocol_incompatible`、`not_probed`、出口/地区未观测、0 请求；`nodes.test.ts` 覆盖协议兼容表与转换异常；`ranking.test.ts` 断言静态不兼容明确落选、转换异常未知且不误报受限；`pipeline-single-node.test.ts` 一致。 | `pipeline/RECORD.md`；`apps/server/test/nodes.test.ts`、`ranking.test.ts`、`pipeline-single-node.test.ts` | **通过** |
+| 09-F | PH11 真实内核 + 受控出口；PH23 e2e；PH27；单元测试 | 各节点独立绑定；重载/移除/策略丢失不直连或切换；核实 IPv4、IPv6、DNS 缓存变化与实际连接地址；出口查询/网页耗时/Mihomo 延迟只用最后一项排名。 | PH11 独立监听器/代理名与真值日志核对、重载移除/策略丢失 fail-closed、IPv4/IPv6/DNS 变化、延迟仅 Mihomo API 结果；`node-binding-manager.test.ts` 覆盖目标校验/回滚/长隧道/端口隔离；PH23 `probe.node_isolation_counts`、`probe.source_fetches`；PH27 2000 候选单节点并发峰值 1、延迟失败按 5s 延迟目标超时。 | `probe-isolation/RECORD.md`；`e2e/RECORD.md`；`load/RECORD.md` §4；`apps/server/test/node-binding-manager.test.ts` | **通过**（受控 + 真实内核；真实第三方协议种类未验证） |
+
+### 10 管理和分发权限
+
+结论：**通过**（隔离实例 + 单容器受控网络；真机导入不属于本组通过依据，归第 12 组未验证）。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 10-A | PH28 real-instance + 虚拟认证时钟；PH25；PH29 容器 | 未初始化、登录限流、未保持/30 天边界、退出、改密、重置、跨站写入拒绝、无管理会话访问。 | PH28 23 项 auth 检查通过：未初始化仅引导、8 个管理接口 401；`docker/admin-password.sh init` 成功且输出不含密码；跨站/缺失 Origin/`cross-site` 403 `CSRF_REJECTED`；未勾选会话 Cookie 无 Max-Age、12h 边界；勾选 Max-Age=2592000、30 天边界；退出只撤销当前会话；改密后旧会话/旧密码 401、新密码 200；连续 3 次错误 429 + `Retry-After: 30`，31s 后恢复；PH25 `10-A-*` 通过；PH29 容器 init + 跨站 403 通过。 | `regression/RECORD.md` §2；`faults/RECORD.md` §4；`delivery/record.json`（`admin.*`、`trusted_base.*`）；`apps/server/test/auth*.test.ts` | **通过** |
+| 10-B | PH23 单容器 e2e；PH28；PH25；PH29 | 反向代理缓存、日志、基址、令牌隔离与改密不影响订阅。 | PH23 `security.trusted_https`、`security.sensitive_headers`（`Cache-Control: no-store`/`Pragma: no-cache`/`nosniff`、代理 `x-proxy-cache: BYPASS`）、`security.logs_no_tokens`（代理与应用日志均无令牌，含 `[REDACTED]`）、`security.tokens_present`；PH28 订阅令牌不能管理或跨资源、退出/改密后有效订阅仍匿名 200 内容不变；PH25 `10-B-*`；PH29 可信 HTTPS 基址生成链接、容器日志无密码/令牌、`logs.no_secrets`。 | `e2e/RECORD.md`；`regression/RECORD.md` §2；`faults/RECORD.md` §4；`delivery/record.json`；`docker/nginx-proxy.conf.example` | **通过** |
+| 10-C | PH23；PH25；PH28；PH29 | 快捷地址 1→5→1 复用；同名不同编号；提交超时重试仍一份；撤销后迟到重试不重建。 | PH23 `links.quick.reuse`（1→5→1 同 URL/短编号）、`configs.idempotent`、`configs.independent`；PH25 `10-C-quick-reuse`、`10-C-config-idempotency-and-same-name`（重放 `replayed=true`，删除后迟到创建 410 `RESOURCE_REVOKED`）；PH28 `links.quick_reuse_and_revoke`；PH29 重建后快捷地址复用同 URL/短编号。 | `e2e/RECORD.md`；`faults/RECORD.md` §4–5；`regression/RECORD.md` §2；`delivery/record.json`；`links-management-http.test.ts`、`configs-http.test.ts` | **通过** |
+| 10-D | PH23；PH25；PH28；PH26 服务端 | 第 3 名小火箭链接上限 5→1 后仍可管理链接复制、取消、确认撤销，原地址失效且改回 5 不复活；范围/失效影响清晰。 | PH23 `shadowrocket.link_qr`/`reuse`；PH28 `links.shadowrocket_issue_hidden`（二维码可见、Esc 焦点返回）、`links.hidden_manage_revoke`（管理链接复制/取消/确认撤销，原地址 404 且禁缓存）、`links.revoked_not_resurrected`（改回 5 仍失效，重新生成新短编号/地址）；PH25 `10-D-third-place-rocket-revoke`；PH26 服务端小火箭隐藏/撤销/失去资格/重新入选全部通过。 | `e2e/RECORD.md`；`faults/RECORD.md` §5.2；`regression/RECORD.md` §2；`devices/RECORD.md` §5 | **通过**（服务端/浏览器；真机 Shadowrocket 未验证） |
+| 10-E | PH25；PH28；服务端测试 | 停用、换链、删除前的影响范围、确认后撤销；取消不改数据。 | PH25 `permissions` 16/16：来源停用/换链/删除影响预览与联动撤销；PH28 `home.real_all_disabled`（停用确认影响范围/失效数量/重新生成要求）、`sources.real_delete_last`（确认默认聚焦取消、取消不改、确认删除清空）；`sources-management.test.ts` 覆盖；`integration-flow.test.ts` 覆盖单源失败/换链。 | `faults/RECORD.md` §4；`regression/RECORD.md` §2–3；`apps/server/test/sources-management.test.ts`、`integration-flow.test.ts` | **通过** |
+
+### 11 登录与模板流程
+
+结论：主要项**通过**；**“同名同上限确认”一项与验收文字存在口径差异（未验证/待维护者确认）**。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 11-A | PH28 real-instance + Chromium；PH23 e2e；前端测试 | 未初始化、密码显隐、限流、过期重登。 | PH28 `auth.uninitialized_ui/session`、`auth.login_form_structure`、`auth.password_show/hide`（同步 `type`/`aria-pressed`/标签）、`auth.login_rate_limit`/`recovers`（提示与倒计时）、`auth.ui_login_remember`、`auth.session_expired_relogin`/`relogin_after_expired`（“登录已过期，请重新登录。”）通过；`apps/web/test/auth.test.tsx`；PH23 页面登录流程通过。 | `regression/RECORD.md` §2；`e2e/RECORD.md`；`apps/web/e2e/ph28-regression.spec.ts`；`apps/web/test/auth.test.tsx` | **通过** |
+| 11-B（其余） | PH28 real-instance + Chromium；PH23 e2e；前端/后端测试 | 切换客户端、选择替换项、返回重开、改文件、单字符与长度边界、空白名称、复制重试、备用源提示、键盘确认/取消仅影响选中项。 | PH28 `config.*` 全部通过；`subscriptions.test.tsx` 覆盖客户端切换、替换项单选（备用线路/第 8 行）、返回重开保留选中、同名文件上传、隐藏完整地址/凭据、备用源提示、保存/复制/删除确认与键盘焦点；`configs-http.test.ts` 覆盖名称边界与模板错误；PH23 `configs.template_preview`。 | `regression/RECORD.md` §2；`apps/web/test/subscriptions.test.tsx`、`regions.test.tsx`；`configs-http.test.ts`；`e2e/RECORD.md` | **通过** |
+| 11-B（同名同上限确认） | 基线工作树；验收文字 vs 实现 | 验收 11-B 列出“同名同上限确认和撤销”；预期核对确认弹窗/交互。 | 当前实现按独立标识直接创建同名同模板记录，**没有确认弹窗**；接口与测试按“同名独立记录”设计（`configs-http.test.ts`、`config.multitab_two_same_name` 均要求同名两份独立存在）。PH28 已记录为文档缺口，未改产品。 | `regression/RECORD.md` §3 文档缺口；`configs-http.test.ts`；`packages/contracts/http-api.md` | **未验证**（验收措辞/实现待确认） |
+
+### 12 设备可用性与缓存
+
+结论：**未验证（真机阻塞）**；服务端/前置准备 **296/296 通过**，但真实 Clash / Quantumult X / Shadowrocket 0/3，不得据此勾选第 12 组通过。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 12-A | PH26 服务端准备（隔离实例 + 自签 HTTPS + 受控执行器）；真实设备缺失 | 同一时段实例与设备对照；Clash/QX 导入上限 1 和 5，首页设 10；两轮排名互换核对整份下载与内嵌刷新。 | 服务端已核对 6 份配置（Clash 显式/省略 ×1/5，QX×1/5）独立令牌/短编号，两轮排名互换后专属节点返回新排名、完整配置哈希稳定、上限不随首页 10 改变；**真实设备未操作**：macOS 屏幕锁定（`CGSSessionScreenIsLocked=Yes`）、ClashX Meta 运行用户配置未获授权；QX/Shadowrocket 无安装与 iOS 设备；脱敏截图 0 张。 | `apps/server/verification/devices/RECORD.md` §§1–6；`devices/record.json`；服务端准备 296/296 | **未验证**（真机阻塞） |
+| 12-B | PH26 服务端；参考实验仅背景 | Clash 显式同 path 与省略 path 各测一遍；切换后离线、在线再刷新。 | 服务端：显式 `path` 原样保留、不检测/提示冲突；省略 `path` 不补写；完整配置仅改选中 URL 字节范围。**真机缓存行为未验证**；`.gstack/verification/multi-sub/report.md` 的隔离 Mihomo 观察仅作背景参考（显式同 path 共享缓存文件、省略 path 按 URL MD5 独立、空结果不清旧缓存），不能代替客户端 GUI 实测。 | `devices/RECORD.md` §5–6；`fixtures/templates/clash/path-*.yaml` | **未验证**（真机） |
+| 12-C | PH26 服务端 | 空结果及删除一份后的服务端拒绝与客户端残留。 | 服务端：删除一份配置后完整配置/专属节点均 404，幸存配置仍按原上限刷新；空结果后专属节点 200 返回空列表、完整配置字节不变、小火箭全部失效 404。**客户端空结果/删除后的旧缓存残留未验证**。 | `devices/RECORD.md` §§3、5 | **未验证**（真机；服务端部分通过） |
+| 12-D | PH26 服务端 | 小火箭实测单链接、二维码、只因上限隐藏和实际失去资格。 | 服务端：隐藏第 3 名在第 3 名上限 5→1 后仍有效可复制，主动撤销后 404 且改回 5 不复活，失去资格后 404/`revoked` 且同出口下一候选接替，再次入选旧地址不自动恢复；二维码 payload 与订阅解码一致。**真机导入、扫码与客户端已保存副本残留未验证**。 | `devices/RECORD.md` §5–6 | **未验证**（真机；服务端部分通过） |
+| 12-E | PH26；PH23；PH25；PH29 | QX 文件验证不能替代客户端实测；服务端分别核对两份完整配置及专属节点 URL；共享本地缓存时单独记录切换/刷新表现。 | PH26 服务端 296/296 通过：6 份配置身份/地址独立、只含自身专属节点 URL、字节保真、QX BOM/CRLF/备用行保留、两轮互换、删除与空结果；PH23 `configs.*`；PH25 链接隔离/撤销；PH29 容器快捷地址与恢复后地址保持。真机共享缓存表现未验证，客户端是否自动清除/隔离本地文件不作为通过条件。 | `devices/RECORD.md`；`e2e/RECORD.md`；`faults/RECORD.md`；`delivery/RECORD.md` | 服务端 **通过**；真机 **未验证**（整体第 12 组未验证） |
+
+### 13 资源退化
+
+结论：受控单容器压测**通过**（arm64 原生指令集 + amd64 模拟）；真实 amd64 原生硬件与真实长时间负载**未验证**。
+
+| 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| 13-A | PH27 arm64 `proxyhub/app:ph27-arm64`（OrbStack Linux arm64 引擎）+ 受控模拟网络 + 合成数据；amd64 `ph27-amd64`（模拟） | 200/2,000 候选、慢源、超限、异常压缩、并发读取与 10,000 行渲染；超限整源拒收、旧缓存不丢、当前轮有截止、未测归未知、请求不中断、撤销可见。 | arm64 116/116、amd64 50/50。200 候选基线 checked 200/可访问 140/受限 40/未知 20/重复出口 10/延迟失败 10/排名 120；2,000 候选（b2）358.5s、峰值 428.3 MiB、完成 2000/2000（可访问 1400/受限 400/未知 200/排名 1200）；2,000 候选仅可访问 1 时 1999 项单项超时、整轮正常；慢源并发读取 48 次 200 p50 13.7/p95 28.7ms、撤销快捷 8.6ms/404 6.9ms；faults 28/28；10,000 行渲染 arm64 249.6ms、DOM 120,199、JS 堆 64.8 MiB、容器峰值 1,030.3 MiB（2 GiB 限制），amd64 模拟 1,544.8ms/1,340.0 MiB。 | `apps/server/verification/load/RECORD.md` §§3–6；`load/records/linux-arm64.json`、`linux-amd64.json` | **通过**（受控；真实负载未验证） |
+| 13-B | PH25 虚拟时钟/临时卷；PH27 arm64；`scale-scenarios.test.ts` | 2,000 候选仅一条早到通过：整轮正常发布该条；整轮截止/取消/内核异常中断不发布早到项、保留旧版与原时间、撤下明确落选、重启/迟到回包一致。 | PH25 `scale` 4/4：2,000 候选正常完成约 0.16s（虚拟时钟）仅发布 `scale-early-1`；中断 `timeout/interrupted` 不发布早到项、撤下明确受限、其余沿用旧时间/旧延迟 60ms、迟到写入 `TASK_CLOSED`、重启稳定。PH27 arm64：正常轮 174.6s 完成 2000/2000、仅发布早到节点；deadline/cancel/kernel 分别 5.01s/1.302s/1.288s 中断、carried_over、原发布时间保持、旧保留链接 200/旧落选 404、等待迟到后快照不变、重启一致（4/4、5/5、4/4 检查）。 | `faults/RECORD.md` §4；`load/RECORD.md` §7；`apps/server/test/scale-scenarios.test.ts` | **通过**（受控/合成数据） |
+| 13-C | PH27 arm64/amd64；PH03 docker 自检（arm64 原生/amd64 模拟）；PH29 干净容器 | 单容器精简构建在 arm64/amd64 启动、内存限制与浏览器可用性；轻量并发 12、浏览器并发 2 为起点，对照 1/4 与单页 30s 超时；1/10/100 份订阅整轮耗时、内存峰值和失败率；区分候选数与重复请求数。 | 默认值确定：轻量并发 12、浏览器并发 2、单节点 1 页、单页/单项 30s、整轮 30min、订阅 30s/4MiB/8MiB/5,000 条/深度 32；arm64 200 候选 b1/b2/b4：77.8s/367.3 MiB、40.6s/381.0 MiB、23.6s/511.3 MiB；订阅 1/10/100 整轮 40.6s/41.0s/41.0s，页面请求 200（不随订阅数增加），配置读取 100 次全部 200；2,000 候选 s1/s100 358.5s/356.0s，峰值 428.3/430.4 MiB；amd64 模拟 200 候选矩阵（2 GiB 限制，b2 1 GiB 峰值 992.6 MiB 通过，b4 在 1 GiB OOM）b2 185.8s/889.3 MiB；PH03 自检 arm64 676.4 MiB/amd64 655.5 MiB 镜像，29/29+14/14 通过、1 GiB 内存峰值 522.6/652.7 MiB 无 OOM；PH29 镜像 859.6 MiB，干净启动/健康/恢复通过。 | `load/RECORD.md` §§2–4；`docker/RECORDS.md`；`docker/records/*.json`；`delivery/RECORD.md` | **通过**（arm64 原生指令集 + amd64 模拟；真实 amd64 硬件未验证） |
+
+## 4. 未通过 / 未验证与观察项汇总
+
+### 4.1 本次汇总中未通过项
+
+- **产品功能未通过：无。**
+- 交付核对过程中发现 PH25 故障验证脚本有 2 项断言未跟进 PH28 D-01 修复（删除最后来源后首页状态由旧断言 `published_empty` 变为当前的 `unpublished` + `unpublishedReason=no_sources`）：已更新 `apps/server/verification/faults/scenarios/cache.ts`、`permissions.ts` 和 `apps/server/verification/faults/RECORD.md` 对应口径，重跑 **103/103 通过**。属验证脚本过期，不是产品功能未通过。
+
+### 4.2 未验证项（不能勾选对应部分）
+
+| 项 | 说明 | 复测方法 |
+| --- | --- | --- |
+| 02 真实 Gemini 反例 | 真实受限页、验证码、登录拦截、真实出口漂移未在产品验收执行（现有为模拟页面/本地页面/受控 Chromium） | 在获准环境配置真实节点与 `PROXYHUB_GEMINI_URL=https://gemini.google.com/`，按 02-E 记录节点标签、时间、判定与截图，与模拟样例分开记录 |
+| 12 真机设备全部用例（12-A–D） | Clash、Quantumult X、Shadowrocket 真机 0/3 blocked，无脱敏真机截图 | 解锁桌面 GUI + 准备 iOS 真机、可被设备信任的 HTTPS 基址；备份客户端配置后按 `apps/server/verification/devices/RECORD.md` §6–7 执行两轮互换、path 显式/省略、离线/在线、空结果/删除残留与小火箭单链接/二维码并截图 |
+| 09/13 真实第三方线路与真实负载 | 产品记录仅使用受控 Shadowsocks/HTTP 出口与模拟 Gemini、合成数据 | 获准后导入真实订阅（记录节点数/协议/时间），核对出口归属、延迟、撤销与资源峰值；真实长时间运行单独记录 |
+| 06 真实宿主机掉电与真实磁盘写满 | 仅有进程 `SIGKILL`、SQLite 触发器与 ENOSPC 注入 | 在测试主机验证断电/写满后的恢复与暂停分发，保留原始日志与卷快照 |
+| 13 真实 amd64 原生硬件 | amd64 为 arm64 引擎模拟，耗时/内存含模拟开销；2,000 候选/故障/早到仅在 arm64 原生指令集验证 | 在真实 amd64 主机重复 `apps/server/verification/load/run.py --platform linux/amd64` 与故障/早到场景 |
+| 08 真实屏幕阅读器与真机字体放大 | 200% 缩放以 1280×900 窗口等价 CSS 视口 640×450 核对，朗读以 ARIA 与焦点轨迹验证 | 使用 VoiceOver/TalkBack 与真机 200% 系统字号复测 390×844/320 布局与播报 |
+
+### 4.3 非阻塞观察项与文档差异（待维护者确认）
+
+| 编号 | 来源 | 现象 / 差异 | 影响与建议 |
+| --- | --- | --- | --- |
+| D-03 | PH28 | 禁用 `localStorage` 时页面无崩溃且可查看/新建配置，但未出现本地存储提示（产品完全服务端持久化，未用 localStorage） | 建议调整验收 07-B 措辞或补充说明；不影响功能 |
+| G-01 | PH28 | 验收 11-B “同名同上限确认和撤销”：当前实现按独立标识直接创建同名同模板记录，无确认弹窗 | 需决定修改验收文字或实现确认交互；当前与“同名独立记录”契约一致 |
+| O-1 | PH25 | 清单文件 rename 成功但 DB 提交前断电会留下完整未引用孤儿 JSON（无 `.tmp`，服务读旧版本） | 不阻塞；可后续在 `reconcileStartup` 清理未引用清单 |
+| O-2 | PH25 | 05-E 仅改 Gemini 地区/功能标记时排名/分组/链接不变，但按 `published_new` 规则 `publishedAt` 更新 | 与旧验收文字口径差异；请产品确认是否要求保持旧发布时间 |
+| O-3 | PH25 | 05-G 混合轮中其他节点通过时按 `published_new` 发布其余节点，旧轮换/延迟失败节点旧链接 404；未进入“范围无通过项”的沿用分支 | 行为符合发布决策表；请确认验收期望的“旧结果沿用”场景范围 |
+| O-4 | PH25 | 单一来源清单不可读时聚合快捷地址返回 200 空内容，单节点小火箭返回 503 `DISTRIBUTION_SUSPENDED` | 与 `suspensionBlocksLink` 约定一致；若希望聚合链接也阻断需修订约定 |
+| O-5 | PH25 | 换链期间旧版本迟到写回被拒为 `VERSION_CONFLICT` 而非 `STATE_CONFLICT` | 两者均表示拒收且探针未污染；如需统一错误码可调整读取顺序 |
+| D-01/D-02 | PH28 | D-01（全部停用/删除最后来源首页引导）、D-02（下拉菜单初始焦点）已修复并复测通过 | 无需后续动作 |
+| PH26 观察项 | PH26 | 首页统计曾把排名资格无法确认计入 `webUnknownCount` | 已由 PH27/PH23 修复（`df1ee3e` 等）；当前 `integration-flow.test.ts` 与 PH28 草图核对为 246=154+59+33、原因互斥，复测通过 |
+
+## 5. 证据复现命令（摘要）
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check                                  # 类型检查 + 全量契约/后端/前端测试
+pnpm test:core                              # 筛选、模板与导入专项测试（80 项）
+pnpm --filter @proxyhub/web run test:e2e    # Playwright e2e 18 项
+uv run fixtures/tools/validate_fixtures.py  # 脱敏 fixtures 7290 项校验
+pnpm check:public                           # 公开内容/敏感信息/第三方声明检查
+
+# 专项记录复跑（隔离临时目录；不修改仓库记录时可指定临时输出）
+node apps/server/verification/pipeline/run.ts --out /tmp/ph19-pipeline.json
+node apps/server/verification/faults/run.ts --output /tmp/ph25-faults.json
+node apps/server/verification/devices/run.ts --out /tmp/ph26-devices.json
+uv run apps/server/verification/e2e/run.py --image proxyhub/app:ph29-e2e --output /tmp/ph23-e2e.json
+uv run apps/server/verification/load/run.py --platform linux/arm64 --output /tmp/ph27-arm64.json
+uv run apps/server/verification/delivery/run.py --no-cache --output /tmp/ph29-delivery.json
+```
