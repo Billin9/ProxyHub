@@ -1,0 +1,16 @@
+# ProxyHub 脱敏来源订阅：验收 04：多来源 C（单源更新保持不变）
+# 来源名称：多来源 C（单源更新保持不变）；链接：https://sources.proxyhub-fixture.invalid/sub/update-c.yaml
+# 候选数：2；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: C 东京 01
+  type: ss
+  server: edge-c-jp-1.proxyhub-fixture.invalid
+  port: 24021
+  cipher: aes-128-gcm
+  password: fixture-ss-c-jp-1-not-real
+- name: C 西雅图 01
+  type: ss
+  server: edge-c-us-1.proxyhub-fixture.invalid
+  port: 24022
+  cipher: aes-128-gcm
+  password: fixture-ss-c-us-1-not-real

@@ -1,0 +1,10 @@
+# ProxyHub 脱敏来源订阅：验收 05：唯一节点来源（明确受限 → 空结果）
+# 来源名称：唯一节点来源；链接：https://single.example.com/sub?token=fixture-publish-single
+# 候选数：1；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: 唯一节点 01
+  type: ss
+  server: edge-only-1.proxyhub-fixture.invalid
+  port: 25031
+  cipher: aes-128-gcm
+  password: fixture-ss-only-1-not-real

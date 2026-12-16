@@ -1,0 +1,20 @@
+# ProxyHub 脱敏 Clash 模板：省略 path（验收 03 缺省时不补写 path）
+# 期望：只替换 main.url 的字节范围；生成内容不得新增 path 字段，也不显示路径冲突提示。
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+external-controller: 127.0.0.1:9090
+proxy-providers:
+  main:
+    type: http
+    url: "https://subs.proxyhub-fixture.invalid/clash/path-omitted.yaml?token=fixture-path-omitted-001"
+    interval: 3600
+    proxy: DIRECT
+proxy-groups:
+  - name: PROXY
+    type: select
+    use:
+      - main
+rules:
+  - MATCH,PROXY

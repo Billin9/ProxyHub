@@ -1,0 +1,52 @@
+# ProxyHub 脱敏来源订阅：验收 01：同地区 8 条候选（去重后 7 个出口）
+# 来源名称：单地区八候选线路；链接：https://sources.proxyhub-fixture.invalid/sub/8c7e.yaml
+# 候选数：8；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: 东京 01
+  type: ss
+  server: edge-jp-01.proxyhub-fixture.invalid
+  port: 21001
+  cipher: aes-128-gcm
+  password: fixture-ss-jp-01-not-real
+- name: 东京 02 网页地区不同
+  type: ss
+  server: edge-jp-02.proxyhub-fixture.invalid
+  port: 21002
+  cipher: aes-128-gcm
+  password: fixture-ss-jp-02-not-real
+- name: 东京 03 无地区字段
+  type: ss
+  server: edge-jp-03.proxyhub-fixture.invalid
+  port: 21003
+  cipher: aes-128-gcm
+  password: fixture-ss-jp-03-not-real
+- name: 东京 04 功能标记为假
+  type: ss
+  server: edge-jp-04.proxyhub-fixture.invalid
+  port: 21004
+  cipher: aes-128-gcm
+  password: fixture-ss-jp-04-not-real
+- name: 东京 05 功能标记缺失
+  type: ss
+  server: edge-jp-05.proxyhub-fixture.invalid
+  port: 21005
+  cipher: aes-128-gcm
+  password: fixture-ss-jp-05-not-real
+- name: 东京 06
+  type: ss
+  server: edge-jp-06.proxyhub-fixture.invalid
+  port: 21006
+  cipher: aes-128-gcm
+  password: fixture-ss-jp-06-not-real
+- name: 东京 07
+  type: ss
+  server: edge-jp-07.proxyhub-fixture.invalid
+  port: 21007
+  cipher: aes-128-gcm
+  password: fixture-ss-jp-07-not-real
+- name: 东京 08 共用出口
+  type: ss
+  server: edge-jp-08.proxyhub-fixture.invalid
+  port: 21008
+  cipher: aes-128-gcm
+  password: fixture-ss-jp-08-not-real

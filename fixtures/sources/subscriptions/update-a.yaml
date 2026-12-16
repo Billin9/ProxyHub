@@ -1,0 +1,28 @@
+# ProxyHub 脱敏来源订阅：验收 04：多来源 A（单源更新保持不变）
+# 来源名称：多来源 A（单源更新保持不变）；链接：https://sources.proxyhub-fixture.invalid/sub/update-a.yaml
+# 候选数：4；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: A 东京 01
+  type: ss
+  server: edge-a-jp-1.proxyhub-fixture.invalid
+  port: 24001
+  cipher: aes-128-gcm
+  password: fixture-ss-a-jp-1-not-real
+- name: A 东京 02
+  type: ss
+  server: edge-a-jp-2.proxyhub-fixture.invalid
+  port: 24002
+  cipher: aes-128-gcm
+  password: fixture-ss-a-jp-2-not-real
+- name: A 西雅图 01
+  type: ss
+  server: edge-a-us-1.proxyhub-fixture.invalid
+  port: 24003
+  cipher: aes-128-gcm
+  password: fixture-ss-a-us-1-not-real
+- name: A 东京 受限 01
+  type: ss
+  server: edge-a-jp-3.proxyhub-fixture.invalid
+  port: 24004
+  cipher: aes-128-gcm
+  password: fixture-ss-a-jp-3-not-real

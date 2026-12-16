@@ -1,0 +1,460 @@
+# ProxyHub 脱敏来源订阅：草图示例来源：备用线路（76 条）
+# 来源名称：备用线路；链接：https://backup.example.com/sub?token=fixture-sketch-backup
+# 候选数：76；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: 西雅图 01
+  type: ss
+  server: edge-backup-us-rank-01.proxyhub-fixture.invalid
+  port: 22132
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-rank-01-not-real
+- name: 圣何塞 02
+  type: ss
+  server: edge-backup-us-rank-02.proxyhub-fixture.invalid
+  port: 22133
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-rank-02-not-real
+- name: 洛杉矶 03
+  type: ss
+  server: edge-backup-us-rank-03.proxyhub-fixture.invalid
+  port: 22134
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-rank-03-not-real
+- name: 达拉斯 04
+  type: ss
+  server: edge-backup-us-rank-04.proxyhub-fixture.invalid
+  port: 22135
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-rank-04-not-real
+- name: 西雅图 01 备用01
+  type: ss
+  server: edge-backup-us-dup-01.proxyhub-fixture.invalid
+  port: 22136
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-01-not-real
+- name: 圣何塞 02 备用02
+  type: ss
+  server: edge-backup-us-dup-02.proxyhub-fixture.invalid
+  port: 22137
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-02-not-real
+- name: 洛杉矶 03 备用03
+  type: ss
+  server: edge-backup-us-dup-03.proxyhub-fixture.invalid
+  port: 22138
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-03-not-real
+- name: 达拉斯 04 备用04
+  type: ss
+  server: edge-backup-us-dup-04.proxyhub-fixture.invalid
+  port: 22139
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-04-not-real
+- name: 西雅图 01 备用05
+  type: ss
+  server: edge-backup-us-dup-05.proxyhub-fixture.invalid
+  port: 22140
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-05-not-real
+- name: 圣何塞 02 备用06
+  type: ss
+  server: edge-backup-us-dup-06.proxyhub-fixture.invalid
+  port: 22141
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-06-not-real
+- name: 洛杉矶 03 备用07
+  type: ss
+  server: edge-backup-us-dup-07.proxyhub-fixture.invalid
+  port: 22142
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-07-not-real
+- name: 达拉斯 04 备用08
+  type: ss
+  server: edge-backup-us-dup-08.proxyhub-fixture.invalid
+  port: 22143
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-08-not-real
+- name: 西雅图 01 备用09
+  type: ss
+  server: edge-backup-us-dup-09.proxyhub-fixture.invalid
+  port: 22144
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-09-not-real
+- name: 圣何塞 02 备用10
+  type: ss
+  server: edge-backup-us-dup-10.proxyhub-fixture.invalid
+  port: 22145
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-10-not-real
+- name: 洛杉矶 03 备用11
+  type: ss
+  server: edge-backup-us-dup-11.proxyhub-fixture.invalid
+  port: 22146
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-11-not-real
+- name: 达拉斯 04 备用12
+  type: ss
+  server: edge-backup-us-dup-12.proxyhub-fixture.invalid
+  port: 22147
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-12-not-real
+- name: 西雅图 01 备用13
+  type: ss
+  server: edge-backup-us-dup-13.proxyhub-fixture.invalid
+  port: 22148
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-13-not-real
+- name: 圣何塞 02 备用14
+  type: ss
+  server: edge-backup-us-dup-14.proxyhub-fixture.invalid
+  port: 22149
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-14-not-real
+- name: 洛杉矶 03 备用15
+  type: ss
+  server: edge-backup-us-dup-15.proxyhub-fixture.invalid
+  port: 22150
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-15-not-real
+- name: 达拉斯 04 备用16
+  type: ss
+  server: edge-backup-us-dup-16.proxyhub-fixture.invalid
+  port: 22151
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-16-not-real
+- name: 西雅图 01 备用17
+  type: ss
+  server: edge-backup-us-dup-17.proxyhub-fixture.invalid
+  port: 22152
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-17-not-real
+- name: 圣何塞 02 备用18
+  type: ss
+  server: edge-backup-us-dup-18.proxyhub-fixture.invalid
+  port: 22153
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-18-not-real
+- name: 洛杉矶 03 备用19
+  type: ss
+  server: edge-backup-us-dup-19.proxyhub-fixture.invalid
+  port: 22154
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-19-not-real
+- name: 达拉斯 04 备用20
+  type: ss
+  server: edge-backup-us-dup-20.proxyhub-fixture.invalid
+  port: 22155
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-20-not-real
+- name: 西雅图 01 备用21
+  type: ss
+  server: edge-backup-us-dup-21.proxyhub-fixture.invalid
+  port: 22156
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-21-not-real
+- name: 圣何塞 02 备用22
+  type: ss
+  server: edge-backup-us-dup-22.proxyhub-fixture.invalid
+  port: 22157
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-22-not-real
+- name: 洛杉矶 03 备用23
+  type: ss
+  server: edge-backup-us-dup-23.proxyhub-fixture.invalid
+  port: 22158
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-23-not-real
+- name: 达拉斯 04 备用24
+  type: ss
+  server: edge-backup-us-dup-24.proxyhub-fixture.invalid
+  port: 22159
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-24-not-real
+- name: 西雅图 01 备用25
+  type: ss
+  server: edge-backup-us-dup-25.proxyhub-fixture.invalid
+  port: 22160
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-25-not-real
+- name: 圣何塞 02 备用26
+  type: ss
+  server: edge-backup-us-dup-26.proxyhub-fixture.invalid
+  port: 22161
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-26-not-real
+- name: 洛杉矶 03 备用27
+  type: ss
+  server: edge-backup-us-dup-27.proxyhub-fixture.invalid
+  port: 22162
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-27-not-real
+- name: 达拉斯 04 备用28
+  type: ss
+  server: edge-backup-us-dup-28.proxyhub-fixture.invalid
+  port: 22163
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-28-not-real
+- name: 西雅图 01 备用29
+  type: ss
+  server: edge-backup-us-dup-29.proxyhub-fixture.invalid
+  port: 22164
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-29-not-real
+- name: 圣何塞 02 备用30
+  type: ss
+  server: edge-backup-us-dup-30.proxyhub-fixture.invalid
+  port: 22165
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-30-not-real
+- name: 洛杉矶 03 备用31
+  type: ss
+  server: edge-backup-us-dup-31.proxyhub-fixture.invalid
+  port: 22166
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-31-not-real
+- name: 达拉斯 04 备用32
+  type: ss
+  server: edge-backup-us-dup-32.proxyhub-fixture.invalid
+  port: 22167
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-dup-32-not-real
+- name: 西雅图 受限 01
+  type: ss
+  server: edge-backup-us-restricted-01.proxyhub-fixture.invalid
+  port: 22168
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-01-not-real
+- name: 西雅图 受限 02
+  type: ss
+  server: edge-backup-us-restricted-02.proxyhub-fixture.invalid
+  port: 22169
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-02-not-real
+- name: 西雅图 受限 03
+  type: ss
+  server: edge-backup-us-restricted-03.proxyhub-fixture.invalid
+  port: 22170
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-03-not-real
+- name: 西雅图 受限 04
+  type: ss
+  server: edge-backup-us-restricted-04.proxyhub-fixture.invalid
+  port: 22171
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-04-not-real
+- name: 西雅图 受限 05
+  type: ss
+  server: edge-backup-us-restricted-05.proxyhub-fixture.invalid
+  port: 22172
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-05-not-real
+- name: 西雅图 受限 06
+  type: ss
+  server: edge-backup-us-restricted-06.proxyhub-fixture.invalid
+  port: 22173
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-06-not-real
+- name: 西雅图 受限 07
+  type: ss
+  server: edge-backup-us-restricted-07.proxyhub-fixture.invalid
+  port: 22174
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-07-not-real
+- name: 西雅图 受限 08
+  type: ss
+  server: edge-backup-us-restricted-08.proxyhub-fixture.invalid
+  port: 22175
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-08-not-real
+- name: 西雅图 受限 09
+  type: ss
+  server: edge-backup-us-restricted-09.proxyhub-fixture.invalid
+  port: 22176
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-09-not-real
+- name: 西雅图 受限 10
+  type: ss
+  server: edge-backup-us-restricted-10.proxyhub-fixture.invalid
+  port: 22177
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-10-not-real
+- name: 西雅图 受限 11
+  type: ss
+  server: edge-backup-us-restricted-11.proxyhub-fixture.invalid
+  port: 22178
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-11-not-real
+- name: 西雅图 受限 12
+  type: ss
+  server: edge-backup-us-restricted-12.proxyhub-fixture.invalid
+  port: 22179
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-12-not-real
+- name: 西雅图 受限 13
+  type: ss
+  server: edge-backup-us-restricted-13.proxyhub-fixture.invalid
+  port: 22180
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-13-not-real
+- name: 西雅图 受限 14
+  type: ss
+  server: edge-backup-us-restricted-14.proxyhub-fixture.invalid
+  port: 22181
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-14-not-real
+- name: 西雅图 受限 15
+  type: ss
+  server: edge-backup-us-restricted-15.proxyhub-fixture.invalid
+  port: 22182
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-15-not-real
+- name: 西雅图 受限 16
+  type: ss
+  server: edge-backup-us-restricted-16.proxyhub-fixture.invalid
+  port: 22183
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-16-not-real
+- name: 西雅图 受限 17
+  type: ss
+  server: edge-backup-us-restricted-17.proxyhub-fixture.invalid
+  port: 22184
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-17-not-real
+- name: 西雅图 受限 18
+  type: ss
+  server: edge-backup-us-restricted-18.proxyhub-fixture.invalid
+  port: 22185
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-18-not-real
+- name: 西雅图 受限 19
+  type: ss
+  server: edge-backup-us-restricted-19.proxyhub-fixture.invalid
+  port: 22186
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-19-not-real
+- name: 西雅图 受限 20
+  type: ss
+  server: edge-backup-us-restricted-20.proxyhub-fixture.invalid
+  port: 22187
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-20-not-real
+- name: 西雅图 受限 21
+  type: ss
+  server: edge-backup-us-restricted-21.proxyhub-fixture.invalid
+  port: 22188
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-21-not-real
+- name: 西雅图 受限 22
+  type: ss
+  server: edge-backup-us-restricted-22.proxyhub-fixture.invalid
+  port: 22189
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-22-not-real
+- name: 西雅图 受限 23
+  type: ss
+  server: edge-backup-us-restricted-23.proxyhub-fixture.invalid
+  port: 22190
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-23-not-real
+- name: 西雅图 受限 24
+  type: ss
+  server: edge-backup-us-restricted-24.proxyhub-fixture.invalid
+  port: 22191
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-24-not-real
+- name: 西雅图 受限 25
+  type: ss
+  server: edge-backup-us-restricted-25.proxyhub-fixture.invalid
+  port: 22192
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-25-not-real
+- name: 西雅图 受限 26
+  type: ss
+  server: edge-backup-us-restricted-26.proxyhub-fixture.invalid
+  port: 22193
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-restricted-26-not-real
+- name: 西雅图 无法确认 01
+  type: ss
+  server: edge-backup-us-unknown-01.proxyhub-fixture.invalid
+  port: 22194
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-unknown-01-not-real
+- name: 西雅图 无法确认 02
+  type: ss
+  server: edge-backup-us-unknown-02.proxyhub-fixture.invalid
+  port: 22195
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-unknown-02-not-real
+- name: 西雅图 无法确认 03
+  type: ss
+  server: edge-backup-us-unknown-03.proxyhub-fixture.invalid
+  port: 22196
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-unknown-03-not-real
+- name: 西雅图 无法确认 04
+  type: ss
+  server: edge-backup-us-unknown-04.proxyhub-fixture.invalid
+  port: 22197
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-unknown-04-not-real
+- name: 西雅图 无法确认 05
+  type: ss
+  server: edge-backup-us-unknown-05.proxyhub-fixture.invalid
+  port: 22198
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-unknown-05-not-real
+- name: 西雅图 无法确认 06
+  type: ss
+  server: edge-backup-us-unknown-06.proxyhub-fixture.invalid
+  port: 22199
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-unknown-06-not-real
+- name: 西雅图 无法确认 07
+  type: ss
+  server: edge-backup-us-unknown-07.proxyhub-fixture.invalid
+  port: 22200
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-unknown-07-not-real
+- name: 西雅图 无法确认 08
+  type: ss
+  server: edge-backup-us-unknown-08.proxyhub-fixture.invalid
+  port: 22201
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-unknown-08-not-real
+- name: 西雅图 无法确认 09
+  type: ss
+  server: edge-backup-us-unknown-09.proxyhub-fixture.invalid
+  port: 22202
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-unknown-09-not-real
+- name: 西雅图 无法确认 10
+  type: ss
+  server: edge-backup-us-unknown-10.proxyhub-fixture.invalid
+  port: 22203
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-unknown-10-not-real
+- name: 西雅图 无法确认 11
+  type: ss
+  server: edge-backup-us-unknown-11.proxyhub-fixture.invalid
+  port: 22204
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-unknown-11-not-real
+- name: 西雅图 出口变化 01
+  type: ss
+  server: edge-backup-us-changed-01.proxyhub-fixture.invalid
+  port: 22205
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-changed-01-not-real
+- name: 西雅图 出口变化 02
+  type: ss
+  server: edge-backup-us-changed-02.proxyhub-fixture.invalid
+  port: 22206
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-changed-02-not-real
+- name: 西雅图 延迟失败 01
+  type: ss
+  server: edge-backup-us-delay-failed-01.proxyhub-fixture.invalid
+  port: 22207
+  cipher: aes-128-gcm
+  password: fixture-ss-backup-us-delay-failed-01-not-real

@@ -1,0 +1,596 @@
+{
+  "schema_version": 1,
+  "fixture_id": "01-ranking-8c7e",
+  "title": "同一出口地区 8 条候选：网页地区不同、缺地区、功能标记为假/缺失、共用出口与同延迟",
+  "acceptance_groups": [
+    "01",
+    "02",
+    "05",
+    "08"
+  ],
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "source": {
+    "source_id": "src-8c7e",
+    "name": "单地区八候选线路",
+    "url": "https://sources.proxyhub-fixture.invalid/sub/8c7e.yaml",
+    "clash_subscription": "sources/subscriptions/normal-8c7e.yaml"
+  },
+  "fixture_assertions": {
+    "all_8_candidates_accessible": true,
+    "unique_exits_after_dedupe": 7,
+    "duplicate_pair": {
+      "winner": "jp-01",
+      "dropped": "jp-08",
+      "exit_ip": "203.0.113.11"
+    },
+    "page_region_different_node": "jp-02",
+    "missing_page_region_node": "jp-03",
+    "flags_false_node": "jp-04",
+    "flags_missing_node": "jp-05",
+    "tie_latency_60_nodes_stable_order": [
+      "jp-03",
+      "jp-04"
+    ],
+    "grouping_uses_exit_geojson_not_page_region": true,
+    "selected_counts_by_limit": {
+      "1": 1,
+      "3": 3,
+      "5": 5,
+      "10": 7
+    },
+    "custom_limit_2_selected": 2,
+    "invalid_limit_inputs_keep_previous_value": [
+      {
+        "input": "0",
+        "case": "零"
+      },
+      {
+        "input": "-1",
+        "case": "负数"
+      },
+      {
+        "input": "1.5",
+        "case": "小数"
+      },
+      {
+        "input": "",
+        "case": "空"
+      },
+      {
+        "input": "9007199254740992",
+        "case": "超过 Number.MAX_SAFE_INTEGER (2^53)"
+      },
+      {
+        "input": "999999999999999999999999",
+        "case": "溢出/超长"
+      },
+      {
+        "input": "cancel",
+        "case": "取消"
+      }
+    ],
+    "limit_change_does_not_retest": true,
+    "saved_config_limits_independent": {
+      "config_limit_1_selected": 1,
+      "config_limit_5_selected": 5,
+      "home_changed_to_10_still_returns": {
+        "config_limit_1": 1,
+        "config_limit_5": 5
+      }
+    }
+  },
+  "nodes": [
+    {
+      "node_id": "jp-01",
+      "source_id": "src-8c7e",
+      "name": "东京 01",
+      "protocol": "ss",
+      "server": "edge-jp-01.proxyhub-fixture.invalid",
+      "port": 21001,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-jp-01-not-real",
+      "exit_ip": "203.0.113.11",
+      "exit_ip_before": "203.0.113.11",
+      "exit_ip_after": "203.0.113.11",
+      "exit_geo": "JP",
+      "latency_ms": 40,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-region-kr.html",
+        "page_region": "JP",
+        "internal_flags": {
+          "alpha": true,
+          "beta": true
+        }
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": true,
+        "ranked": true,
+        "rank": 1,
+        "group": "JP",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    {
+      "node_id": "jp-02",
+      "source_id": "src-8c7e",
+      "name": "东京 02 网页地区不同",
+      "protocol": "ss",
+      "server": "edge-jp-02.proxyhub-fixture.invalid",
+      "port": 21002,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-jp-02-not-real",
+      "exit_ip": "203.0.113.12",
+      "exit_ip_before": "203.0.113.12",
+      "exit_ip_after": "203.0.113.12",
+      "exit_geo": "JP",
+      "latency_ms": 55,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-region-kr.html",
+        "page_region": "KR",
+        "internal_flags": {
+          "alpha": true,
+          "beta": true
+        }
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": true,
+        "ranked": true,
+        "rank": 2,
+        "group": "JP",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    {
+      "node_id": "jp-03",
+      "source_id": "src-8c7e",
+      "name": "东京 03 无地区字段",
+      "protocol": "ss",
+      "server": "edge-jp-03.proxyhub-fixture.invalid",
+      "port": 21003,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-jp-03-not-real",
+      "exit_ip": "203.0.113.13",
+      "exit_ip_before": "203.0.113.13",
+      "exit_ip_after": "203.0.113.13",
+      "exit_geo": "JP",
+      "latency_ms": 60,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-no-region.html",
+        "page_region": null,
+        "internal_flags": {
+          "alpha": true,
+          "beta": true
+        }
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": true,
+        "ranked": true,
+        "rank": 3,
+        "group": "JP",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    {
+      "node_id": "jp-04",
+      "source_id": "src-8c7e",
+      "name": "东京 04 功能标记为假",
+      "protocol": "ss",
+      "server": "edge-jp-04.proxyhub-fixture.invalid",
+      "port": 21004,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-jp-04-not-real",
+      "exit_ip": "203.0.113.14",
+      "exit_ip_before": "203.0.113.14",
+      "exit_ip_after": "203.0.113.14",
+      "exit_geo": "JP",
+      "latency_ms": 60,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-flags-false.html",
+        "page_region": "JP",
+        "internal_flags": "false"
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": true,
+        "ranked": true,
+        "rank": 4,
+        "group": "JP",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    {
+      "node_id": "jp-05",
+      "source_id": "src-8c7e",
+      "name": "东京 05 功能标记缺失",
+      "protocol": "ss",
+      "server": "edge-jp-05.proxyhub-fixture.invalid",
+      "port": 21005,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-jp-05-not-real",
+      "exit_ip": "203.0.113.15",
+      "exit_ip_before": "203.0.113.15",
+      "exit_ip_after": "203.0.113.15",
+      "exit_geo": "JP",
+      "latency_ms": 80,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-flags-missing.html",
+        "page_region": "JP",
+        "internal_flags": "missing"
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": true,
+        "ranked": true,
+        "rank": 5,
+        "group": "JP",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    {
+      "node_id": "jp-06",
+      "source_id": "src-8c7e",
+      "name": "东京 06",
+      "protocol": "ss",
+      "server": "edge-jp-06.proxyhub-fixture.invalid",
+      "port": 21006,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-jp-06-not-real",
+      "exit_ip": "203.0.113.16",
+      "exit_ip_before": "203.0.113.16",
+      "exit_ip_after": "203.0.113.16",
+      "exit_geo": "JP",
+      "latency_ms": 90,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-region-kr.html",
+        "page_region": "JP",
+        "internal_flags": {
+          "alpha": true,
+          "beta": true
+        }
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": true,
+        "ranked": true,
+        "rank": 6,
+        "group": "JP",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    {
+      "node_id": "jp-07",
+      "source_id": "src-8c7e",
+      "name": "东京 07",
+      "protocol": "ss",
+      "server": "edge-jp-07.proxyhub-fixture.invalid",
+      "port": 21007,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-jp-07-not-real",
+      "exit_ip": "203.0.113.17",
+      "exit_ip_before": "203.0.113.17",
+      "exit_ip_after": "203.0.113.17",
+      "exit_geo": "JP",
+      "latency_ms": 100,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-region-kr.html",
+        "page_region": "JP",
+        "internal_flags": {
+          "alpha": true,
+          "beta": true
+        }
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": true,
+        "ranked": true,
+        "rank": 7,
+        "group": "JP",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    {
+      "node_id": "jp-08",
+      "source_id": "src-8c7e",
+      "name": "东京 08 共用出口",
+      "protocol": "ss",
+      "server": "edge-jp-08.proxyhub-fixture.invalid",
+      "port": 21008,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-jp-08-not-real",
+      "exit_ip": "203.0.113.11",
+      "exit_ip_before": "203.0.113.11",
+      "exit_ip_after": "203.0.113.11",
+      "exit_geo": "JP",
+      "latency_ms": 120,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-region-kr.html",
+        "page_region": "JP",
+        "internal_flags": {
+          "alpha": true,
+          "beta": true
+        }
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": false,
+        "ranked": false,
+        "rank": null,
+        "group": "JP",
+        "reason": "duplicate_exit",
+        "reason_detail": "winner:jp-01",
+        "duplicate_of": "jp-01"
+      }
+    }
+  ],
+  "expected_round": {
+    "summary": {
+      "checked": 8,
+      "accessible": 8,
+      "restricted": 0,
+      "unknown": 0,
+      "not_probed": 0,
+      "accessible_breakdown": {
+        "exit_ip_unverified": 0,
+        "exit_ip_changed": 0,
+        "exit_geo_unknown": 0,
+        "delay_failed": 0,
+        "duplicate_exit": 1,
+        "ranked": 7
+      },
+      "ranked_exits": 7,
+      "region_count": 1,
+      "regions": {
+        "JP": {
+          "candidates": 8,
+          "accessible": 8,
+          "restricted": 0,
+          "unknown": 0,
+          "not_probed": 0,
+          "by_reason": {
+            "ranked": 7,
+            "duplicate_exit": 1
+          },
+          "ranked": 7
+        }
+      },
+      "zero_pass_regions": {}
+    },
+    "ranking": {
+      "JP": [
+        {
+          "rank": 1,
+          "node_id": "jp-01",
+          "source_id": "src-8c7e",
+          "name": "东京 01",
+          "exit_ip": "203.0.113.11",
+          "latency_ms": 40,
+          "page_region": "JP"
+        },
+        {
+          "rank": 2,
+          "node_id": "jp-02",
+          "source_id": "src-8c7e",
+          "name": "东京 02 网页地区不同",
+          "exit_ip": "203.0.113.12",
+          "latency_ms": 55,
+          "page_region": "KR"
+        },
+        {
+          "rank": 3,
+          "node_id": "jp-03",
+          "source_id": "src-8c7e",
+          "name": "东京 03 无地区字段",
+          "exit_ip": "203.0.113.13",
+          "latency_ms": 60,
+          "page_region": null
+        },
+        {
+          "rank": 4,
+          "node_id": "jp-04",
+          "source_id": "src-8c7e",
+          "name": "东京 04 功能标记为假",
+          "exit_ip": "203.0.113.14",
+          "latency_ms": 60,
+          "page_region": "JP"
+        },
+        {
+          "rank": 5,
+          "node_id": "jp-05",
+          "source_id": "src-8c7e",
+          "name": "东京 05 功能标记缺失",
+          "exit_ip": "203.0.113.15",
+          "latency_ms": 80,
+          "page_region": "JP"
+        },
+        {
+          "rank": 6,
+          "node_id": "jp-06",
+          "source_id": "src-8c7e",
+          "name": "东京 06",
+          "exit_ip": "203.0.113.16",
+          "latency_ms": 90,
+          "page_region": "JP"
+        },
+        {
+          "rank": 7,
+          "node_id": "jp-07",
+          "source_id": "src-8c7e",
+          "name": "东京 07",
+          "exit_ip": "203.0.113.17",
+          "latency_ms": 100,
+          "page_region": "JP"
+        }
+      ]
+    },
+    "at_limits": {
+      "1": {
+        "selected_count": 1,
+        "excess": 6,
+        "per_region": {
+          "JP": {
+            "selected": 1,
+            "excess": 6,
+            "node_ids": [
+              "jp-01"
+            ]
+          }
+        },
+        "selected_node_ids": [
+          "jp-01"
+        ]
+      },
+      "2": {
+        "selected_count": 2,
+        "excess": 5,
+        "per_region": {
+          "JP": {
+            "selected": 2,
+            "excess": 5,
+            "node_ids": [
+              "jp-01",
+              "jp-02"
+            ]
+          }
+        },
+        "selected_node_ids": [
+          "jp-01",
+          "jp-02"
+        ]
+      },
+      "3": {
+        "selected_count": 3,
+        "excess": 4,
+        "per_region": {
+          "JP": {
+            "selected": 3,
+            "excess": 4,
+            "node_ids": [
+              "jp-01",
+              "jp-02",
+              "jp-03"
+            ]
+          }
+        },
+        "selected_node_ids": [
+          "jp-01",
+          "jp-02",
+          "jp-03"
+        ]
+      },
+      "5": {
+        "selected_count": 5,
+        "excess": 2,
+        "per_region": {
+          "JP": {
+            "selected": 5,
+            "excess": 2,
+            "node_ids": [
+              "jp-01",
+              "jp-02",
+              "jp-03",
+              "jp-04",
+              "jp-05"
+            ]
+          }
+        },
+        "selected_node_ids": [
+          "jp-01",
+          "jp-02",
+          "jp-03",
+          "jp-04",
+          "jp-05"
+        ]
+      },
+      "7": {
+        "selected_count": 7,
+        "excess": 0,
+        "per_region": {
+          "JP": {
+            "selected": 7,
+            "excess": 0,
+            "node_ids": [
+              "jp-01",
+              "jp-02",
+              "jp-03",
+              "jp-04",
+              "jp-05",
+              "jp-06",
+              "jp-07"
+            ]
+          }
+        },
+        "selected_node_ids": [
+          "jp-01",
+          "jp-02",
+          "jp-03",
+          "jp-04",
+          "jp-05",
+          "jp-06",
+          "jp-07"
+        ]
+      },
+      "10": {
+        "selected_count": 7,
+        "excess": 0,
+        "per_region": {
+          "JP": {
+            "selected": 7,
+            "excess": 0,
+            "node_ids": [
+              "jp-01",
+              "jp-02",
+              "jp-03",
+              "jp-04",
+              "jp-05",
+              "jp-06",
+              "jp-07"
+            ]
+          }
+        },
+        "selected_node_ids": [
+          "jp-01",
+          "jp-02",
+          "jp-03",
+          "jp-04",
+          "jp-05",
+          "jp-06",
+          "jp-07"
+        ]
+      }
+    }
+  }
+}

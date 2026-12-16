@@ -1,0 +1,323 @@
+{
+  "schema_version": 1,
+  "fixture_id": "mock-scenarios",
+  "title": "模拟服务路由与故障注入声明（供后续测试脚手架实现）",
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "base_url_placeholders": {
+    "source_base": "https://mock-source.proxyhub-fixture.invalid",
+    "page_base": "https://mock-gemini.proxyhub-fixture.invalid",
+    "note": "本地模拟服务应监听 127.0.0.1 临时端口并通过 --resolve/代理映射这些主机名；模板与订阅样例中全部使用 *.invalid，避免真实外连。"
+  },
+  "source_routes": {
+    "normal-8c7e": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/normal-8c7e.yaml"
+    },
+    "zero-pass-and-pair": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/zero-pass-and-pair.yaml"
+    },
+    "tie-same-name": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/tie-and-same-name.yaml"
+    },
+    "sketch-main-132": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/sketch-main-132.yaml"
+    },
+    "sketch-backup-76": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/sketch-backup-76.yaml"
+    },
+    "sketch-travel-38": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/sketch-travel-38.yaml"
+    },
+    "normal-200": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/normal-200.yaml"
+    },
+    "normal-200-v2": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/normal-200-v2.yaml"
+    },
+    "update-a": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/update-a.yaml"
+    },
+    "update-b": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/update-b.yaml"
+    },
+    "update-b-v2": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/update-b-v2.yaml"
+    },
+    "update-c": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/update-c.yaml"
+    },
+    "publish-a": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/publish-a.yaml"
+    },
+    "publish-b": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/publish-b.yaml"
+    },
+    "publish-c": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/publish-c.yaml"
+    },
+    "publish-single-a": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/publish-single-a.yaml"
+    },
+    "publish-dedupe-a": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/publish-dedupe-a.yaml"
+    },
+    "publish-dedupe-b": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/publish-dedupe-b.yaml"
+    },
+    "protocol-incompat": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/protocol-incompat.yaml"
+    },
+    "long-ipv6": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/long-ipv6.yaml"
+    },
+    "empty-list": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/responses/empty.yaml"
+    },
+    "corrupt-yaml": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/responses/corrupt.yaml"
+    },
+    "incomplete-list": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/responses/incomplete.yaml"
+    },
+    "expired-403": {
+      "status": 403,
+      "content_type": "text/html; charset=utf-8",
+      "body_fixture": "sources/responses/expired-403.html"
+    },
+    "switch-fail-404": {
+      "status": 404,
+      "content_type": "text/plain; charset=utf-8",
+      "body_fixture": null,
+      "body_text": "subscription not found (fixture)"
+    },
+    "bad-gzip": {
+      "status": 200,
+      "headers": {
+        "Content-Encoding": "gzip"
+      },
+      "content_type": "application/yaml",
+      "body_fixture": "sources/responses/bad-gzip.bin"
+    },
+    "slow-source": {
+      "status": 200,
+      "delay_ms": 35000,
+      "content_type": "application/yaml",
+      "body_fixture": "sources/subscriptions/normal-8c7e.yaml"
+    },
+    "http-500": {
+      "status": 500,
+      "content_type": "text/plain; charset=utf-8",
+      "body_fixture": null,
+      "body_text": "mock upstream error"
+    },
+    "timeout-no-response": {
+      "status": null,
+      "delay_ms": 35000,
+      "note": "在响应前超时关闭连接"
+    },
+    "oversize": {
+      "status": 200,
+      "content_type": "application/yaml",
+      "body_generator": {
+        "profile": "oversize",
+        "entries": 200001
+      },
+      "note": "由 --scale-out --oversize 生成或按实现上限构造"
+    }
+  },
+  "page_routes": {
+    "accessible": {
+      "status": 200,
+      "body_fixture": "pages/accessible.html",
+      "delay_ms": 0
+    },
+    "accessible-region-kr": {
+      "status": 200,
+      "body_fixture": "pages/accessible-region-kr.html",
+      "delay_ms": 0
+    },
+    "accessible-no-region": {
+      "status": 200,
+      "body_fixture": "pages/accessible-no-region.html",
+      "delay_ms": 0
+    },
+    "accessible-flags-false": {
+      "status": 200,
+      "body_fixture": "pages/accessible-flags-false.html",
+      "delay_ms": 0
+    },
+    "accessible-flags-missing": {
+      "status": 200,
+      "body_fixture": "pages/accessible-flags-missing.html",
+      "delay_ms": 0
+    },
+    "restricted": {
+      "status": 200,
+      "body_fixture": "pages/restricted.html",
+      "delay_ms": 0
+    },
+    "restricted-occluded-input": {
+      "status": 200,
+      "body_fixture": "pages/restricted-occluded-input.html",
+      "delay_ms": 0
+    },
+    "captcha": {
+      "status": 200,
+      "body_fixture": "pages/captcha.html",
+      "delay_ms": 0
+    },
+    "login-wall": {
+      "status": 200,
+      "body_fixture": "pages/login-wall.html",
+      "delay_ms": 0
+    },
+    "blank": {
+      "status": 200,
+      "body_fixture": "pages/blank.html",
+      "delay_ms": 0
+    },
+    "static-title-only": {
+      "status": 200,
+      "body_fixture": "pages/static-title-only.html",
+      "delay_ms": 0
+    },
+    "http200-unrendered": {
+      "status": 200,
+      "body_fixture": "pages/http200-unrendered.html",
+      "delay_ms": 0
+    },
+    "unknown-page": {
+      "status": 200,
+      "body_fixture": "pages/unknown-page.html",
+      "delay_ms": 0
+    },
+    "timeout": {
+      "status": 200,
+      "body_fixture": "pages/accessible.html",
+      "delay_ms": 35000,
+      "note": "超过单页 30 秒超时"
+    }
+  },
+  "fault_injection_controls": {
+    "storage_write_failure": {
+      "scope": "清单/发布/撤销写入",
+      "expected": "保留旧数据与旧时间；无法确认撤下结果时暂停受影响资源并提示"
+    },
+    "power_loss_points": [
+      "写清单前",
+      "写清单后",
+      "发布前",
+      "发布后",
+      "撤销前",
+      "撤销后",
+      "换发中断"
+    ],
+    "disk_full": {
+      "expected": "保留旧缓存与旧成功时间；不可确认时暂停受影响资源"
+    },
+    "clock_virtualization": {
+      "timezone": "UTC+8",
+      "schedule": "每天 03:00",
+      "required_scenarios": [
+        "03:00 前",
+        "03:00 后",
+        "跨日重启",
+        "延迟回包",
+        "连续触发"
+      ],
+      "virtual_clock_example": {
+        "start": "2026-12-16T02:59:50+08:00",
+        "cross_to": "2026-12-16T03:00:10+08:00"
+      }
+    },
+    "network_faults": [
+      {
+        "id": "save-response-dropped",
+        "expected": "显示正在确认保存结果；同操作标识重试只得到同一记录"
+      },
+      {
+        "id": "copy-clipboard-rejected",
+        "expected": "保留已保存订阅并可重试复制，不生成新地址"
+      },
+      {
+        "id": "local-storage-disabled",
+        "expected": "提示设置仅在当前页面有效，不崩溃"
+      },
+      {
+        "id": "offline",
+        "expected": "断网显示下一步"
+      },
+      {
+        "id": "http-500",
+        "expected": "显示 500 与下一步"
+      }
+    ],
+    "auth_faults": [
+      {
+        "id": "login-throttle",
+        "injection": "连续登录失败达到阈值",
+        "expected": "限流并保持旧会话规则"
+      },
+      {
+        "id": "session-30d-boundary",
+        "injection": "勾选与不勾选保持登录，时间到达 30 天边界",
+        "expected": "按会话/30 天最长有效期失效"
+      },
+      {
+        "id": "cross-site-write",
+        "injection": "跨站 Origin 写入管理接口",
+        "expected": "拒绝"
+      },
+      {
+        "id": "late-retry-after-revoke",
+        "injection": "撤销后迟到重试同一操作标识",
+        "expected": "不会重建链接"
+      }
+    ]
+  }
+}

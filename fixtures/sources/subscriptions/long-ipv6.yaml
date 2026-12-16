@@ -1,0 +1,34 @@
+# ProxyHub 脱敏来源订阅：验收 08：长 IPv6 出口显示样例
+# 来源名称：长 IPv6 出口线路；链接：https://sources.proxyhub-fixture.invalid/sub/long-ipv6.yaml
+# 候选数：5；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: IPv6 长出口 01
+  type: ss
+  server: edge-ipv6-long-01.proxyhub-fixture.invalid
+  port: 21301
+  cipher: aes-128-gcm
+  password: fixture-ss-ipv6-long-01-not-real
+- name: IPv6 长出口 02
+  type: ss
+  server: edge-ipv6-long-02.proxyhub-fixture.invalid
+  port: 21302
+  cipher: aes-128-gcm
+  password: fixture-ss-ipv6-long-02-not-real
+- name: IPv6 长出口 03
+  type: ss
+  server: edge-ipv6-long-03.proxyhub-fixture.invalid
+  port: 21303
+  cipher: aes-128-gcm
+  password: fixture-ss-ipv6-long-03-not-real
+- name: IPv6 长出口 04
+  type: ss
+  server: edge-ipv6-long-04.proxyhub-fixture.invalid
+  port: 21304
+  cipher: aes-128-gcm
+  password: fixture-ss-ipv6-long-04-not-real
+- name: IPv6 长出口 05
+  type: ss
+  server: edge-ipv6-long-05.proxyhub-fixture.invalid
+  port: 21305
+  cipher: aes-128-gcm
+  password: fixture-ss-ipv6-long-05-not-real

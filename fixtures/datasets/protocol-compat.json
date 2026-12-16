@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "fixture_id": "09-protocol-compat",
+  "title": "全部协议不兼容明确落选；转换器异常归为未知；静态跳过项出口与地区显示未观测",
+  "acceptance_groups": [
+    "09",
+    "02"
+  ],
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "source": {
+    "source_id": "src-protocol",
+    "name": "协议兼容性样例",
+    "url": "https://sources.proxyhub-fixture.invalid/sub/protocol-incompat.yaml",
+    "clash_subscription": "sources/subscriptions/protocol-incompat.yaml"
+  },
+  "nodes": [
+    {
+      "node_id": "incompat-hysteria2",
+      "name": "不兼容 Hysteria2 01",
+      "protocol": "hysteria2",
+      "static_compatible": false,
+      "fixture_fault": null,
+      "expected": {
+        "outcome": "explicit_reject",
+        "reason": "protocol_incompatible",
+        "observed_exit": "未观测",
+        "observed_geo": "未观测",
+        "gemini_verdict": "not_probed"
+      }
+    },
+    {
+      "node_id": "incompat-wireguard",
+      "name": "不兼容 WireGuard 01",
+      "protocol": "wireguard",
+      "static_compatible": false,
+      "fixture_fault": null,
+      "expected": {
+        "outcome": "explicit_reject",
+        "reason": "protocol_incompatible",
+        "observed_exit": "未观测",
+        "observed_geo": "未观测",
+        "gemini_verdict": "not_probed"
+      }
+    },
+    {
+      "node_id": "converter-error-vmess",
+      "name": "转换异常 VMess 01",
+      "protocol": "vmess",
+      "static_compatible": true,
+      "fixture_fault": "converter_error",
+      "expected": {
+        "outcome": "unknown",
+        "reason": "converter_error",
+        "observed_exit": "未观测",
+        "observed_geo": "未观测",
+        "gemini_verdict": "unknown",
+        "not_restricted": true
+      }
+    }
+  ],
+  "fixture_assertions": {
+    "all_incompatible_case_publishes_empty_result": true,
+    "converter_exception_is_unknown_never_restricted": true,
+    "static_skipped_shows_unobserved_exit_and_geo": true
+  }
+}

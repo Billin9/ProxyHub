@@ -1,0 +1,1198 @@
+# ProxyHub 脱敏来源订阅：验收 04：200 条缓存清单的更替版本 v2（199 条）
+# 来源名称：缓存线路；链接：https://cache.proxyhub-fixture.invalid/sub/200.yaml
+# 候选数：199；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: JP 缓存线路 01
+  type: ss
+  server: edge-cache-jp-rank-01.proxyhub-fixture.invalid
+  port: 23000
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-01-not-real
+- name: JP 缓存线路 02
+  type: ss
+  server: edge-cache-jp-rank-02.proxyhub-fixture.invalid
+  port: 23001
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-02-not-real
+- name: JP 缓存线路 03
+  type: ss
+  server: edge-cache-jp-rank-03.proxyhub-fixture.invalid
+  port: 23002
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-03-not-real
+- name: JP 缓存线路 04
+  type: ss
+  server: edge-cache-jp-rank-04.proxyhub-fixture.invalid
+  port: 23003
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-04-not-real
+- name: JP 缓存线路 05
+  type: ss
+  server: edge-cache-jp-rank-05.proxyhub-fixture.invalid
+  port: 23004
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-05-not-real
+- name: JP 缓存线路 06
+  type: ss
+  server: edge-cache-jp-rank-06.proxyhub-fixture.invalid
+  port: 23005
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-06-not-real
+- name: JP 缓存线路 07
+  type: ss
+  server: edge-cache-jp-rank-07.proxyhub-fixture.invalid
+  port: 23006
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-07-not-real
+- name: JP 缓存线路 08
+  type: ss
+  server: edge-cache-jp-rank-08.proxyhub-fixture.invalid
+  port: 23007
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-08-not-real
+- name: JP 缓存线路 09
+  type: ss
+  server: edge-cache-jp-rank-09.proxyhub-fixture.invalid
+  port: 23008
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-09-not-real
+- name: JP 缓存线路 10
+  type: ss
+  server: edge-cache-jp-rank-10.proxyhub-fixture.invalid
+  port: 23009
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-10-not-real
+- name: JP 缓存线路 11
+  type: ss
+  server: edge-cache-jp-rank-11.proxyhub-fixture.invalid
+  port: 23010
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-11-not-real
+- name: JP 缓存线路 12
+  type: ss
+  server: edge-cache-jp-rank-12.proxyhub-fixture.invalid
+  port: 23011
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-12-not-real
+- name: JP 缓存线路 13
+  type: ss
+  server: edge-cache-jp-rank-13.proxyhub-fixture.invalid
+  port: 23012
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-13-not-real
+- name: JP 缓存线路 14
+  type: ss
+  server: edge-cache-jp-rank-14.proxyhub-fixture.invalid
+  port: 23013
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-14-not-real
+- name: JP 缓存线路 15
+  type: ss
+  server: edge-cache-jp-rank-15.proxyhub-fixture.invalid
+  port: 23014
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-15-not-real
+- name: JP 缓存线路 16
+  type: ss
+  server: edge-cache-jp-rank-16.proxyhub-fixture.invalid
+  port: 23015
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-16-not-real
+- name: JP 缓存线路 17
+  type: ss
+  server: edge-cache-jp-rank-17.proxyhub-fixture.invalid
+  port: 23016
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-17-not-real
+- name: JP 缓存线路 18
+  type: ss
+  server: edge-cache-jp-rank-18.proxyhub-fixture.invalid
+  port: 23017
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-18-not-real
+- name: JP 缓存线路 19
+  type: ss
+  server: edge-cache-jp-rank-19.proxyhub-fixture.invalid
+  port: 23018
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-19-not-real
+- name: JP 缓存线路 20
+  type: ss
+  server: edge-cache-jp-rank-20.proxyhub-fixture.invalid
+  port: 23019
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-20-not-real
+- name: JP 缓存线路 21
+  type: ss
+  server: edge-cache-jp-rank-21.proxyhub-fixture.invalid
+  port: 23020
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-21-not-real
+- name: JP 缓存线路 22
+  type: ss
+  server: edge-cache-jp-rank-22.proxyhub-fixture.invalid
+  port: 23021
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-22-not-real
+- name: JP 缓存线路 23
+  type: ss
+  server: edge-cache-jp-rank-23.proxyhub-fixture.invalid
+  port: 23022
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-23-not-real
+- name: JP 缓存线路 24
+  type: ss
+  server: edge-cache-jp-rank-24.proxyhub-fixture.invalid
+  port: 23023
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-rank-24-not-real
+- name: JP 缓存线路 01 备用01
+  type: ss
+  server: edge-cache-jp-dup-01.proxyhub-fixture.invalid
+  port: 23025
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-dup-01-not-real
+- name: JP 缓存线路 02 备用02
+  type: ss
+  server: edge-cache-jp-dup-02.proxyhub-fixture.invalid
+  port: 23026
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-dup-02-not-real
+- name: JP 缓存线路 03 备用03
+  type: ss
+  server: edge-cache-jp-dup-03.proxyhub-fixture.invalid
+  port: 23027
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-dup-03-not-real
+- name: JP 缓存线路 04 备用04
+  type: ss
+  server: edge-cache-jp-dup-04.proxyhub-fixture.invalid
+  port: 23028
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-dup-04-not-real
+- name: JP 缓存线路 05 备用05
+  type: ss
+  server: edge-cache-jp-dup-05.proxyhub-fixture.invalid
+  port: 23029
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-dup-05-not-real
+- name: JP 缓存线路 06 备用06
+  type: ss
+  server: edge-cache-jp-dup-06.proxyhub-fixture.invalid
+  port: 23030
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-dup-06-not-real
+- name: JP 缓存线路 07 备用07
+  type: ss
+  server: edge-cache-jp-dup-07.proxyhub-fixture.invalid
+  port: 23031
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-dup-07-not-real
+- name: JP 缓存线路 08 备用08
+  type: ss
+  server: edge-cache-jp-dup-08.proxyhub-fixture.invalid
+  port: 23032
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-dup-08-not-real
+- name: 东京 受限 01
+  type: ss
+  server: edge-cache-jp-restricted-01.proxyhub-fixture.invalid
+  port: 23033
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-01-not-real
+- name: 东京 受限 02
+  type: ss
+  server: edge-cache-jp-restricted-02.proxyhub-fixture.invalid
+  port: 23034
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-02-not-real
+- name: 东京 受限 03
+  type: ss
+  server: edge-cache-jp-restricted-03.proxyhub-fixture.invalid
+  port: 23035
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-03-not-real
+- name: 东京 受限 04
+  type: ss
+  server: edge-cache-jp-restricted-04.proxyhub-fixture.invalid
+  port: 23036
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-04-not-real
+- name: 东京 受限 05
+  type: ss
+  server: edge-cache-jp-restricted-05.proxyhub-fixture.invalid
+  port: 23037
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-05-not-real
+- name: 东京 受限 06
+  type: ss
+  server: edge-cache-jp-restricted-06.proxyhub-fixture.invalid
+  port: 23038
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-06-not-real
+- name: 东京 受限 07
+  type: ss
+  server: edge-cache-jp-restricted-07.proxyhub-fixture.invalid
+  port: 23039
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-07-not-real
+- name: 东京 受限 08
+  type: ss
+  server: edge-cache-jp-restricted-08.proxyhub-fixture.invalid
+  port: 23040
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-08-not-real
+- name: 东京 受限 09
+  type: ss
+  server: edge-cache-jp-restricted-09.proxyhub-fixture.invalid
+  port: 23041
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-09-not-real
+- name: 东京 受限 10
+  type: ss
+  server: edge-cache-jp-restricted-10.proxyhub-fixture.invalid
+  port: 23042
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-10-not-real
+- name: 东京 受限 11
+  type: ss
+  server: edge-cache-jp-restricted-11.proxyhub-fixture.invalid
+  port: 23043
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-11-not-real
+- name: 东京 受限 12
+  type: ss
+  server: edge-cache-jp-restricted-12.proxyhub-fixture.invalid
+  port: 23044
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-12-not-real
+- name: 东京 受限 13
+  type: ss
+  server: edge-cache-jp-restricted-13.proxyhub-fixture.invalid
+  port: 23045
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-13-not-real
+- name: 东京 受限 14
+  type: ss
+  server: edge-cache-jp-restricted-14.proxyhub-fixture.invalid
+  port: 23046
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-14-not-real
+- name: 东京 受限 15
+  type: ss
+  server: edge-cache-jp-restricted-15.proxyhub-fixture.invalid
+  port: 23047
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-restricted-15-not-real
+- name: 东京 无法确认 01
+  type: ss
+  server: edge-cache-jp-unknown-01.proxyhub-fixture.invalid
+  port: 23048
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-unknown-01-not-real
+- name: 东京 无法确认 02
+  type: ss
+  server: edge-cache-jp-unknown-02.proxyhub-fixture.invalid
+  port: 23049
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-unknown-02-not-real
+- name: 东京 无法确认 03
+  type: ss
+  server: edge-cache-jp-unknown-03.proxyhub-fixture.invalid
+  port: 23050
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-unknown-03-not-real
+- name: 东京 无法确认 04
+  type: ss
+  server: edge-cache-jp-unknown-04.proxyhub-fixture.invalid
+  port: 23051
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-unknown-04-not-real
+- name: 东京 无法确认 05
+  type: ss
+  server: edge-cache-jp-unknown-05.proxyhub-fixture.invalid
+  port: 23052
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-unknown-05-not-real
+- name: 东京 无法确认 06
+  type: ss
+  server: edge-cache-jp-unknown-06.proxyhub-fixture.invalid
+  port: 23053
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-unknown-06-not-real
+- name: 东京 无法确认 07
+  type: ss
+  server: edge-cache-jp-unknown-07.proxyhub-fixture.invalid
+  port: 23054
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-unknown-07-not-real
+- name: 东京 无法确认 08
+  type: ss
+  server: edge-cache-jp-unknown-08.proxyhub-fixture.invalid
+  port: 23055
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-unknown-08-not-real
+- name: 东京 无法确认 09
+  type: ss
+  server: edge-cache-jp-unknown-09.proxyhub-fixture.invalid
+  port: 23056
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-unknown-09-not-real
+- name: 东京 无法确认 10
+  type: ss
+  server: edge-cache-jp-unknown-10.proxyhub-fixture.invalid
+  port: 23057
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-unknown-10-not-real
+- name: 东京 出口变化 01
+  type: ss
+  server: edge-cache-jp-changed-01.proxyhub-fixture.invalid
+  port: 23058
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-changed-01-not-real
+- name: 东京 出口变化 02
+  type: ss
+  server: edge-cache-jp-changed-02.proxyhub-fixture.invalid
+  port: 23059
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-changed-02-not-real
+- name: 东京 延迟失败 01
+  type: ss
+  server: edge-cache-jp-delay-failed-01.proxyhub-fixture.invalid
+  port: 23060
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-jp-delay-failed-01-not-real
+- name: SG 缓存线路 01
+  type: ss
+  server: edge-cache-sg-rank-01.proxyhub-fixture.invalid
+  port: 23061
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-01-not-real
+- name: SG 缓存线路 02
+  type: ss
+  server: edge-cache-sg-rank-02.proxyhub-fixture.invalid
+  port: 23062
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-02-not-real
+- name: SG 缓存线路 03
+  type: ss
+  server: edge-cache-sg-rank-03.proxyhub-fixture.invalid
+  port: 23063
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-03-not-real
+- name: SG 缓存线路 04
+  type: ss
+  server: edge-cache-sg-rank-04.proxyhub-fixture.invalid
+  port: 23064
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-04-not-real
+- name: SG 缓存线路 05
+  type: ss
+  server: edge-cache-sg-rank-05.proxyhub-fixture.invalid
+  port: 23065
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-05-not-real
+- name: SG 缓存线路 06
+  type: ss
+  server: edge-cache-sg-rank-06.proxyhub-fixture.invalid
+  port: 23066
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-06-not-real
+- name: SG 缓存线路 07
+  type: ss
+  server: edge-cache-sg-rank-07.proxyhub-fixture.invalid
+  port: 23067
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-07-not-real
+- name: SG 缓存线路 08
+  type: ss
+  server: edge-cache-sg-rank-08.proxyhub-fixture.invalid
+  port: 23068
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-08-not-real
+- name: SG 缓存线路 09
+  type: ss
+  server: edge-cache-sg-rank-09.proxyhub-fixture.invalid
+  port: 23069
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-09-not-real
+- name: SG 缓存线路 10
+  type: ss
+  server: edge-cache-sg-rank-10.proxyhub-fixture.invalid
+  port: 23070
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-10-not-real
+- name: SG 缓存线路 11
+  type: ss
+  server: edge-cache-sg-rank-11.proxyhub-fixture.invalid
+  port: 23071
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-11-not-real
+- name: SG 缓存线路 12
+  type: ss
+  server: edge-cache-sg-rank-12.proxyhub-fixture.invalid
+  port: 23072
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-12-not-real
+- name: SG 缓存线路 13
+  type: ss
+  server: edge-cache-sg-rank-13.proxyhub-fixture.invalid
+  port: 23073
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-13-not-real
+- name: SG 缓存线路 14
+  type: ss
+  server: edge-cache-sg-rank-14.proxyhub-fixture.invalid
+  port: 23074
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-14-not-real
+- name: SG 缓存线路 15
+  type: ss
+  server: edge-cache-sg-rank-15.proxyhub-fixture.invalid
+  port: 23075
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-15-not-real
+- name: SG 缓存线路 16
+  type: ss
+  server: edge-cache-sg-rank-16.proxyhub-fixture.invalid
+  port: 23076
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-16-not-real
+- name: SG 缓存线路 17
+  type: ss
+  server: edge-cache-sg-rank-17.proxyhub-fixture.invalid
+  port: 23077
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-17-not-real
+- name: SG 缓存线路 18
+  type: ss
+  server: edge-cache-sg-rank-18.proxyhub-fixture.invalid
+  port: 23078
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-18-not-real
+- name: SG 缓存线路 19
+  type: ss
+  server: edge-cache-sg-rank-19.proxyhub-fixture.invalid
+  port: 23079
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-19-not-real
+- name: SG 缓存线路 20
+  type: ss
+  server: edge-cache-sg-rank-20.proxyhub-fixture.invalid
+  port: 23080
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-20-not-real
+- name: SG 缓存线路 21
+  type: ss
+  server: edge-cache-sg-rank-21.proxyhub-fixture.invalid
+  port: 23081
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-21-not-real
+- name: SG 缓存线路 22
+  type: ss
+  server: edge-cache-sg-rank-22.proxyhub-fixture.invalid
+  port: 23082
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-22-not-real
+- name: SG 缓存线路 23
+  type: ss
+  server: edge-cache-sg-rank-23.proxyhub-fixture.invalid
+  port: 23083
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-23-not-real
+- name: SG 缓存线路 24
+  type: ss
+  server: edge-cache-sg-rank-24.proxyhub-fixture.invalid
+  port: 23084
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-24-not-real
+- name: SG 缓存线路 25
+  type: ss
+  server: edge-cache-sg-rank-25.proxyhub-fixture.invalid
+  port: 23085
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-rank-25-not-real
+- name: SG 缓存线路 01 备用01
+  type: ss
+  server: edge-cache-sg-dup-01.proxyhub-fixture.invalid
+  port: 23086
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-dup-01-not-real
+- name: SG 缓存线路 02 备用02
+  type: ss
+  server: edge-cache-sg-dup-02.proxyhub-fixture.invalid
+  port: 23087
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-dup-02-not-real
+- name: SG 缓存线路 03 备用03
+  type: ss
+  server: edge-cache-sg-dup-03.proxyhub-fixture.invalid
+  port: 23088
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-dup-03-not-real
+- name: SG 缓存线路 04 备用04
+  type: ss
+  server: edge-cache-sg-dup-04.proxyhub-fixture.invalid
+  port: 23089
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-dup-04-not-real
+- name: SG 缓存线路 05 备用05
+  type: ss
+  server: edge-cache-sg-dup-05.proxyhub-fixture.invalid
+  port: 23090
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-dup-05-not-real
+- name: SG 缓存线路 06 备用06
+  type: ss
+  server: edge-cache-sg-dup-06.proxyhub-fixture.invalid
+  port: 23091
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-dup-06-not-real
+- name: 狮城 受限 01
+  type: ss
+  server: edge-cache-sg-restricted-01.proxyhub-fixture.invalid
+  port: 23092
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-restricted-01-not-real
+- name: 狮城 受限 02
+  type: ss
+  server: edge-cache-sg-restricted-02.proxyhub-fixture.invalid
+  port: 23093
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-restricted-02-not-real
+- name: 狮城 受限 03
+  type: ss
+  server: edge-cache-sg-restricted-03.proxyhub-fixture.invalid
+  port: 23094
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-restricted-03-not-real
+- name: 狮城 受限 04
+  type: ss
+  server: edge-cache-sg-restricted-04.proxyhub-fixture.invalid
+  port: 23095
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-restricted-04-not-real
+- name: 狮城 受限 05
+  type: ss
+  server: edge-cache-sg-restricted-05.proxyhub-fixture.invalid
+  port: 23096
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-restricted-05-not-real
+- name: 狮城 受限 06
+  type: ss
+  server: edge-cache-sg-restricted-06.proxyhub-fixture.invalid
+  port: 23097
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-restricted-06-not-real
+- name: 狮城 受限 07
+  type: ss
+  server: edge-cache-sg-restricted-07.proxyhub-fixture.invalid
+  port: 23098
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-restricted-07-not-real
+- name: 狮城 受限 08
+  type: ss
+  server: edge-cache-sg-restricted-08.proxyhub-fixture.invalid
+  port: 23099
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-restricted-08-not-real
+- name: 狮城 受限 09
+  type: ss
+  server: edge-cache-sg-restricted-09.proxyhub-fixture.invalid
+  port: 23100
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-restricted-09-not-real
+- name: 狮城 受限 10
+  type: ss
+  server: edge-cache-sg-restricted-10.proxyhub-fixture.invalid
+  port: 23101
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-restricted-10-not-real
+- name: 狮城 受限 11
+  type: ss
+  server: edge-cache-sg-restricted-11.proxyhub-fixture.invalid
+  port: 23102
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-restricted-11-not-real
+- name: 狮城 受限 12
+  type: ss
+  server: edge-cache-sg-restricted-12.proxyhub-fixture.invalid
+  port: 23103
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-restricted-12-not-real
+- name: 狮城 无法确认 01
+  type: ss
+  server: edge-cache-sg-unknown-01.proxyhub-fixture.invalid
+  port: 23104
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-unknown-01-not-real
+- name: 狮城 无法确认 02
+  type: ss
+  server: edge-cache-sg-unknown-02.proxyhub-fixture.invalid
+  port: 23105
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-unknown-02-not-real
+- name: 狮城 无法确认 03
+  type: ss
+  server: edge-cache-sg-unknown-03.proxyhub-fixture.invalid
+  port: 23106
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-unknown-03-not-real
+- name: 狮城 无法确认 04
+  type: ss
+  server: edge-cache-sg-unknown-04.proxyhub-fixture.invalid
+  port: 23107
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-unknown-04-not-real
+- name: 狮城 无法确认 05
+  type: ss
+  server: edge-cache-sg-unknown-05.proxyhub-fixture.invalid
+  port: 23108
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-unknown-05-not-real
+- name: 狮城 无法确认 06
+  type: ss
+  server: edge-cache-sg-unknown-06.proxyhub-fixture.invalid
+  port: 23109
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-unknown-06-not-real
+- name: 狮城 出口变化 01
+  type: ss
+  server: edge-cache-sg-changed-01.proxyhub-fixture.invalid
+  port: 23110
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-changed-01-not-real
+- name: 狮城 延迟失败 01
+  type: ss
+  server: edge-cache-sg-delay-failed-01.proxyhub-fixture.invalid
+  port: 23111
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-sg-delay-failed-01-not-real
+- name: US 缓存线路 01
+  type: ss
+  server: edge-cache-us-rank-01.proxyhub-fixture.invalid
+  port: 23112
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-01-not-real
+- name: US 缓存线路 02
+  type: ss
+  server: edge-cache-us-rank-02.proxyhub-fixture.invalid
+  port: 23113
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-02-not-real
+- name: US 缓存线路 03
+  type: ss
+  server: edge-cache-us-rank-03.proxyhub-fixture.invalid
+  port: 23114
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-03-not-real
+- name: US 缓存线路 04
+  type: ss
+  server: edge-cache-us-rank-04.proxyhub-fixture.invalid
+  port: 23115
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-04-not-real
+- name: US 缓存线路 05
+  type: ss
+  server: edge-cache-us-rank-05.proxyhub-fixture.invalid
+  port: 23116
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-05-not-real
+- name: US 缓存线路 06
+  type: ss
+  server: edge-cache-us-rank-06.proxyhub-fixture.invalid
+  port: 23117
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-06-not-real
+- name: US 缓存线路 07
+  type: ss
+  server: edge-cache-us-rank-07.proxyhub-fixture.invalid
+  port: 23118
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-07-not-real
+- name: US 缓存线路 08
+  type: ss
+  server: edge-cache-us-rank-08.proxyhub-fixture.invalid
+  port: 23119
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-08-not-real
+- name: US 缓存线路 09
+  type: ss
+  server: edge-cache-us-rank-09.proxyhub-fixture.invalid
+  port: 23120
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-09-not-real
+- name: US 缓存线路 10
+  type: ss
+  server: edge-cache-us-rank-10.proxyhub-fixture.invalid
+  port: 23121
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-10-not-real
+- name: US 缓存线路 11
+  type: ss
+  server: edge-cache-us-rank-11.proxyhub-fixture.invalid
+  port: 23122
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-11-not-real
+- name: US 缓存线路 12
+  type: ss
+  server: edge-cache-us-rank-12.proxyhub-fixture.invalid
+  port: 23123
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-12-not-real
+- name: US 缓存线路 13
+  type: ss
+  server: edge-cache-us-rank-13.proxyhub-fixture.invalid
+  port: 23124
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-13-not-real
+- name: US 缓存线路 14
+  type: ss
+  server: edge-cache-us-rank-14.proxyhub-fixture.invalid
+  port: 23125
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-14-not-real
+- name: US 缓存线路 15
+  type: ss
+  server: edge-cache-us-rank-15.proxyhub-fixture.invalid
+  port: 23126
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-15-not-real
+- name: US 缓存线路 16
+  type: ss
+  server: edge-cache-us-rank-16.proxyhub-fixture.invalid
+  port: 23127
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-16-not-real
+- name: US 缓存线路 17
+  type: ss
+  server: edge-cache-us-rank-17.proxyhub-fixture.invalid
+  port: 23128
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-17-not-real
+- name: US 缓存线路 18
+  type: ss
+  server: edge-cache-us-rank-18.proxyhub-fixture.invalid
+  port: 23129
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-18-not-real
+- name: US 缓存线路 19
+  type: ss
+  server: edge-cache-us-rank-19.proxyhub-fixture.invalid
+  port: 23130
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-19-not-real
+- name: US 缓存线路 20
+  type: ss
+  server: edge-cache-us-rank-20.proxyhub-fixture.invalid
+  port: 23131
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-rank-20-not-real
+- name: US 缓存线路 01 备用01
+  type: ss
+  server: edge-cache-us-dup-01.proxyhub-fixture.invalid
+  port: 23132
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-dup-01-not-real
+- name: US 缓存线路 02 备用02
+  type: ss
+  server: edge-cache-us-dup-02.proxyhub-fixture.invalid
+  port: 23133
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-dup-02-not-real
+- name: US 缓存线路 03 备用03
+  type: ss
+  server: edge-cache-us-dup-03.proxyhub-fixture.invalid
+  port: 23134
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-dup-03-not-real
+- name: US 缓存线路 04 备用04
+  type: ss
+  server: edge-cache-us-dup-04.proxyhub-fixture.invalid
+  port: 23135
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-dup-04-not-real
+- name: US 缓存线路 05 备用05
+  type: ss
+  server: edge-cache-us-dup-05.proxyhub-fixture.invalid
+  port: 23136
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-dup-05-not-real
+- name: 西雅图 受限 01
+  type: ss
+  server: edge-cache-us-restricted-01.proxyhub-fixture.invalid
+  port: 23137
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-01-not-real
+- name: 西雅图 受限 02
+  type: ss
+  server: edge-cache-us-restricted-02.proxyhub-fixture.invalid
+  port: 23138
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-02-not-real
+- name: 西雅图 受限 03
+  type: ss
+  server: edge-cache-us-restricted-03.proxyhub-fixture.invalid
+  port: 23139
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-03-not-real
+- name: 西雅图 受限 04
+  type: ss
+  server: edge-cache-us-restricted-04.proxyhub-fixture.invalid
+  port: 23140
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-04-not-real
+- name: 西雅图 受限 05
+  type: ss
+  server: edge-cache-us-restricted-05.proxyhub-fixture.invalid
+  port: 23141
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-05-not-real
+- name: 西雅图 受限 06
+  type: ss
+  server: edge-cache-us-restricted-06.proxyhub-fixture.invalid
+  port: 23142
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-06-not-real
+- name: 西雅图 受限 07
+  type: ss
+  server: edge-cache-us-restricted-07.proxyhub-fixture.invalid
+  port: 23143
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-07-not-real
+- name: 西雅图 受限 08
+  type: ss
+  server: edge-cache-us-restricted-08.proxyhub-fixture.invalid
+  port: 23144
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-08-not-real
+- name: 西雅图 受限 09
+  type: ss
+  server: edge-cache-us-restricted-09.proxyhub-fixture.invalid
+  port: 23145
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-09-not-real
+- name: 西雅图 受限 10
+  type: ss
+  server: edge-cache-us-restricted-10.proxyhub-fixture.invalid
+  port: 23146
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-10-not-real
+- name: 西雅图 受限 11
+  type: ss
+  server: edge-cache-us-restricted-11.proxyhub-fixture.invalid
+  port: 23147
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-11-not-real
+- name: 西雅图 受限 12
+  type: ss
+  server: edge-cache-us-restricted-12.proxyhub-fixture.invalid
+  port: 23148
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-12-not-real
+- name: 西雅图 受限 13
+  type: ss
+  server: edge-cache-us-restricted-13.proxyhub-fixture.invalid
+  port: 23149
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-13-not-real
+- name: 西雅图 受限 14
+  type: ss
+  server: edge-cache-us-restricted-14.proxyhub-fixture.invalid
+  port: 23150
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-14-not-real
+- name: 西雅图 受限 15
+  type: ss
+  server: edge-cache-us-restricted-15.proxyhub-fixture.invalid
+  port: 23151
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-restricted-15-not-real
+- name: 西雅图 无法确认 02
+  type: ss
+  server: edge-cache-us-unknown-02.proxyhub-fixture.invalid
+  port: 23153
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-unknown-02-not-real
+- name: 西雅图 无法确认 03
+  type: ss
+  server: edge-cache-us-unknown-03.proxyhub-fixture.invalid
+  port: 23154
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-unknown-03-not-real
+- name: 西雅图 无法确认 04
+  type: ss
+  server: edge-cache-us-unknown-04.proxyhub-fixture.invalid
+  port: 23155
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-unknown-04-not-real
+- name: 西雅图 无法确认 05
+  type: ss
+  server: edge-cache-us-unknown-05.proxyhub-fixture.invalid
+  port: 23156
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-unknown-05-not-real
+- name: 西雅图 无法确认 06
+  type: ss
+  server: edge-cache-us-unknown-06.proxyhub-fixture.invalid
+  port: 23157
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-unknown-06-not-real
+- name: 西雅图 无法确认 07
+  type: ss
+  server: edge-cache-us-unknown-07.proxyhub-fixture.invalid
+  port: 23158
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-unknown-07-not-real
+- name: 西雅图 无法确认 08
+  type: ss
+  server: edge-cache-us-unknown-08.proxyhub-fixture.invalid
+  port: 23159
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-unknown-08-not-real
+- name: 西雅图 出口变化 01
+  type: ss
+  server: edge-cache-us-changed-01.proxyhub-fixture.invalid
+  port: 23160
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-us-changed-01-not-real
+- name: DE 缓存线路 01
+  type: ss
+  server: edge-cache-de-rank-01.proxyhub-fixture.invalid
+  port: 23161
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-01-not-real
+- name: DE 缓存线路 02
+  type: ss
+  server: edge-cache-de-rank-02.proxyhub-fixture.invalid
+  port: 23162
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-02-not-real
+- name: DE 缓存线路 03
+  type: ss
+  server: edge-cache-de-rank-03.proxyhub-fixture.invalid
+  port: 23163
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-03-not-real
+- name: DE 缓存线路 04
+  type: ss
+  server: edge-cache-de-rank-04.proxyhub-fixture.invalid
+  port: 23164
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-04-not-real
+- name: DE 缓存线路 05
+  type: ss
+  server: edge-cache-de-rank-05.proxyhub-fixture.invalid
+  port: 23165
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-05-not-real
+- name: DE 缓存线路 06
+  type: ss
+  server: edge-cache-de-rank-06.proxyhub-fixture.invalid
+  port: 23166
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-06-not-real
+- name: DE 缓存线路 07
+  type: ss
+  server: edge-cache-de-rank-07.proxyhub-fixture.invalid
+  port: 23167
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-07-not-real
+- name: DE 缓存线路 08
+  type: ss
+  server: edge-cache-de-rank-08.proxyhub-fixture.invalid
+  port: 23168
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-08-not-real
+- name: DE 缓存线路 09
+  type: ss
+  server: edge-cache-de-rank-09.proxyhub-fixture.invalid
+  port: 23169
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-09-not-real
+- name: DE 缓存线路 10
+  type: ss
+  server: edge-cache-de-rank-10.proxyhub-fixture.invalid
+  port: 23170
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-10-not-real
+- name: DE 缓存线路 11
+  type: ss
+  server: edge-cache-de-rank-11.proxyhub-fixture.invalid
+  port: 23171
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-11-not-real
+- name: DE 缓存线路 12
+  type: ss
+  server: edge-cache-de-rank-12.proxyhub-fixture.invalid
+  port: 23172
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-12-not-real
+- name: DE 缓存线路 13
+  type: ss
+  server: edge-cache-de-rank-13.proxyhub-fixture.invalid
+  port: 23173
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-13-not-real
+- name: DE 缓存线路 14
+  type: ss
+  server: edge-cache-de-rank-14.proxyhub-fixture.invalid
+  port: 23174
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-14-not-real
+- name: DE 缓存线路 15
+  type: ss
+  server: edge-cache-de-rank-15.proxyhub-fixture.invalid
+  port: 23175
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-15-not-real
+- name: DE 缓存线路 16
+  type: ss
+  server: edge-cache-de-rank-16.proxyhub-fixture.invalid
+  port: 23176
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-16-not-real
+- name: DE 缓存线路 17
+  type: ss
+  server: edge-cache-de-rank-17.proxyhub-fixture.invalid
+  port: 23177
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-17-not-real
+- name: DE 缓存线路 18
+  type: ss
+  server: edge-cache-de-rank-18.proxyhub-fixture.invalid
+  port: 23178
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-18-not-real
+- name: DE 缓存线路 19
+  type: ss
+  server: edge-cache-de-rank-19.proxyhub-fixture.invalid
+  port: 23179
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-19-not-real
+- name: DE 缓存线路 20
+  type: ss
+  server: edge-cache-de-rank-20.proxyhub-fixture.invalid
+  port: 23180
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-20-not-real
+- name: DE 缓存线路 01 备用01
+  type: ss
+  server: edge-cache-de-dup-01.proxyhub-fixture.invalid
+  port: 23181
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-dup-01-not-real
+- name: DE 缓存线路 02 备用02
+  type: ss
+  server: edge-cache-de-dup-02.proxyhub-fixture.invalid
+  port: 23182
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-dup-02-not-real
+- name: DE 缓存线路 03 备用03
+  type: ss
+  server: edge-cache-de-dup-03.proxyhub-fixture.invalid
+  port: 23183
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-dup-03-not-real
+- name: DE 缓存线路 04 备用04
+  type: ss
+  server: edge-cache-de-dup-04.proxyhub-fixture.invalid
+  port: 23184
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-dup-04-not-real
+- name: 法兰克福 受限 01
+  type: ss
+  server: edge-cache-de-restricted-01.proxyhub-fixture.invalid
+  port: 23185
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-restricted-01-not-real
+- name: 法兰克福 受限 02
+  type: ss
+  server: edge-cache-de-restricted-02.proxyhub-fixture.invalid
+  port: 23186
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-restricted-02-not-real
+- name: 法兰克福 受限 03
+  type: ss
+  server: edge-cache-de-restricted-03.proxyhub-fixture.invalid
+  port: 23187
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-restricted-03-not-real
+- name: 法兰克福 受限 04
+  type: ss
+  server: edge-cache-de-restricted-04.proxyhub-fixture.invalid
+  port: 23188
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-restricted-04-not-real
+- name: 法兰克福 受限 05
+  type: ss
+  server: edge-cache-de-restricted-05.proxyhub-fixture.invalid
+  port: 23189
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-restricted-05-not-real
+- name: 法兰克福 受限 06
+  type: ss
+  server: edge-cache-de-restricted-06.proxyhub-fixture.invalid
+  port: 23190
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-restricted-06-not-real
+- name: 法兰克福 受限 07
+  type: ss
+  server: edge-cache-de-restricted-07.proxyhub-fixture.invalid
+  port: 23191
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-restricted-07-not-real
+- name: 法兰克福 受限 08
+  type: ss
+  server: edge-cache-de-restricted-08.proxyhub-fixture.invalid
+  port: 23192
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-restricted-08-not-real
+- name: 法兰克福 无法确认 01
+  type: ss
+  server: edge-cache-de-unknown-01.proxyhub-fixture.invalid
+  port: 23193
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-unknown-01-not-real
+- name: 法兰克福 无法确认 02
+  type: ss
+  server: edge-cache-de-unknown-02.proxyhub-fixture.invalid
+  port: 23194
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-unknown-02-not-real
+- name: 法兰克福 无法确认 03
+  type: ss
+  server: edge-cache-de-unknown-03.proxyhub-fixture.invalid
+  port: 23195
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-unknown-03-not-real
+- name: 法兰克福 无法确认 04
+  type: ss
+  server: edge-cache-de-unknown-04.proxyhub-fixture.invalid
+  port: 23196
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-unknown-04-not-real
+- name: 法兰克福 无法确认 05
+  type: ss
+  server: edge-cache-de-unknown-05.proxyhub-fixture.invalid
+  port: 23197
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-unknown-05-not-real
+- name: 法兰克福 无法确认 06
+  type: ss
+  server: edge-cache-de-unknown-06.proxyhub-fixture.invalid
+  port: 23198
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-unknown-06-not-real
+- name: 法兰克福 未定位 01
+  type: ss
+  server: edge-cache-de-unlocated-01.proxyhub-fixture.invalid
+  port: 23199
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-unlocated-01-not-real
+- name: 法兰克福 缓存线路 21
+  type: ss
+  server: edge-cache-de-rank-21.proxyhub-fixture.invalid
+  port: 24999
+  cipher: aes-128-gcm
+  password: fixture-ss-cache-de-rank-21-not-real

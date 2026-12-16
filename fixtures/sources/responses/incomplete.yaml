@@ -1,0 +1,14 @@
+# ProxyHub 脱敏不完整清单响应：YAML 结构可解析，但第二项缺少必填字段 server。
+# 预期：整源拒收（不是只跳过第二项），保留旧缓存。全部内容虚构。
+proxies:
+  - name: "完整线路 01"
+    type: ss
+    server: edge-incomplete-01.proxyhub-fixture.invalid
+    port: 8400
+    cipher: aes-128-gcm
+    password: "fixture-incomplete-password-01"
+  - name: "缺少地址线路 02"
+    type: ss
+    port: 8401
+    cipher: aes-128-gcm
+    password: "fixture-incomplete-password-02"

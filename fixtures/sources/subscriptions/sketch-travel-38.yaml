@@ -1,0 +1,232 @@
+# ProxyHub 脱敏来源订阅：草图示例来源：旅行线路（38 条）
+# 来源名称：旅行线路；链接：https://travel.example.com/sub?token=fixture-sketch-travel
+# 候选数：38；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: 法兰克福 01
+  type: ss
+  server: edge-travel-de-rank-01.proxyhub-fixture.invalid
+  port: 22208
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-rank-01-not-real
+- name: 柏林 02
+  type: ss
+  server: edge-travel-de-rank-02.proxyhub-fixture.invalid
+  port: 22209
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-rank-02-not-real
+- name: 柏林 03
+  type: ss
+  server: edge-travel-de-rank-03.proxyhub-fixture.invalid
+  port: 22210
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-rank-03-not-real
+- name: 慕尼黑 04
+  type: ss
+  server: edge-travel-de-rank-04.proxyhub-fixture.invalid
+  port: 22211
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-rank-04-not-real
+- name: 法兰克福 01 备用01
+  type: ss
+  server: edge-travel-de-dup-01.proxyhub-fixture.invalid
+  port: 22212
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-dup-01-not-real
+- name: 柏林 02 备用02
+  type: ss
+  server: edge-travel-de-dup-02.proxyhub-fixture.invalid
+  port: 22213
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-dup-02-not-real
+- name: 柏林 03 备用03
+  type: ss
+  server: edge-travel-de-dup-03.proxyhub-fixture.invalid
+  port: 22214
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-dup-03-not-real
+- name: 慕尼黑 04 备用04
+  type: ss
+  server: edge-travel-de-dup-04.proxyhub-fixture.invalid
+  port: 22215
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-dup-04-not-real
+- name: 法兰克福 01 备用05
+  type: ss
+  server: edge-travel-de-dup-05.proxyhub-fixture.invalid
+  port: 22216
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-dup-05-not-real
+- name: 柏林 02 备用06
+  type: ss
+  server: edge-travel-de-dup-06.proxyhub-fixture.invalid
+  port: 22217
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-dup-06-not-real
+- name: 柏林 03 备用07
+  type: ss
+  server: edge-travel-de-dup-07.proxyhub-fixture.invalid
+  port: 22218
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-dup-07-not-real
+- name: 慕尼黑 04 备用08
+  type: ss
+  server: edge-travel-de-dup-08.proxyhub-fixture.invalid
+  port: 22219
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-dup-08-not-real
+- name: 法兰克福 01 备用09
+  type: ss
+  server: edge-travel-de-dup-09.proxyhub-fixture.invalid
+  port: 22220
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-dup-09-not-real
+- name: 柏林 02 备用10
+  type: ss
+  server: edge-travel-de-dup-10.proxyhub-fixture.invalid
+  port: 22221
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-dup-10-not-real
+- name: 柏林 03 备用11
+  type: ss
+  server: edge-travel-de-dup-11.proxyhub-fixture.invalid
+  port: 22222
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-dup-11-not-real
+- name: 法兰克福 受限 01
+  type: ss
+  server: edge-travel-de-restricted-01.proxyhub-fixture.invalid
+  port: 22223
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-restricted-01-not-real
+- name: 法兰克福 受限 02
+  type: ss
+  server: edge-travel-de-restricted-02.proxyhub-fixture.invalid
+  port: 22224
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-restricted-02-not-real
+- name: 法兰克福 受限 03
+  type: ss
+  server: edge-travel-de-restricted-03.proxyhub-fixture.invalid
+  port: 22225
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-restricted-03-not-real
+- name: 法兰克福 受限 04
+  type: ss
+  server: edge-travel-de-restricted-04.proxyhub-fixture.invalid
+  port: 22226
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-restricted-04-not-real
+- name: 法兰克福 受限 05
+  type: ss
+  server: edge-travel-de-restricted-05.proxyhub-fixture.invalid
+  port: 22227
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-restricted-05-not-real
+- name: 法兰克福 受限 06
+  type: ss
+  server: edge-travel-de-restricted-06.proxyhub-fixture.invalid
+  port: 22228
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-restricted-06-not-real
+- name: 法兰克福 受限 07
+  type: ss
+  server: edge-travel-de-restricted-07.proxyhub-fixture.invalid
+  port: 22229
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-restricted-07-not-real
+- name: 法兰克福 受限 08
+  type: ss
+  server: edge-travel-de-restricted-08.proxyhub-fixture.invalid
+  port: 22230
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-restricted-08-not-real
+- name: 法兰克福 受限 09
+  type: ss
+  server: edge-travel-de-restricted-09.proxyhub-fixture.invalid
+  port: 22231
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-restricted-09-not-real
+- name: 法兰克福 受限 10
+  type: ss
+  server: edge-travel-de-restricted-10.proxyhub-fixture.invalid
+  port: 22232
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-restricted-10-not-real
+- name: 法兰克福 受限 11
+  type: ss
+  server: edge-travel-de-restricted-11.proxyhub-fixture.invalid
+  port: 22233
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-restricted-11-not-real
+- name: 法兰克福 受限 12
+  type: ss
+  server: edge-travel-de-restricted-12.proxyhub-fixture.invalid
+  port: 22234
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-restricted-12-not-real
+- name: 法兰克福 无法确认 01
+  type: ss
+  server: edge-travel-de-unknown-01.proxyhub-fixture.invalid
+  port: 22235
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-unknown-01-not-real
+- name: 法兰克福 无法确认 02
+  type: ss
+  server: edge-travel-de-unknown-02.proxyhub-fixture.invalid
+  port: 22236
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-unknown-02-not-real
+- name: 法兰克福 无法确认 03
+  type: ss
+  server: edge-travel-de-unknown-03.proxyhub-fixture.invalid
+  port: 22237
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-unknown-03-not-real
+- name: 法兰克福 无法确认 04
+  type: ss
+  server: edge-travel-de-unknown-04.proxyhub-fixture.invalid
+  port: 22238
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-unknown-04-not-real
+- name: 法兰克福 无法确认 05
+  type: ss
+  server: edge-travel-de-unknown-05.proxyhub-fixture.invalid
+  port: 22239
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-unknown-05-not-real
+- name: 法兰克福 无法确认 06
+  type: ss
+  server: edge-travel-de-unknown-06.proxyhub-fixture.invalid
+  port: 22240
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-unknown-06-not-real
+- name: 法兰克福 无法确认 07
+  type: ss
+  server: edge-travel-de-unknown-07.proxyhub-fixture.invalid
+  port: 22241
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-unknown-07-not-real
+- name: 法兰克福 无法确认 08
+  type: ss
+  server: edge-travel-de-unknown-08.proxyhub-fixture.invalid
+  port: 22242
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-unknown-08-not-real
+- name: 法兰克福 出口变化 01
+  type: ss
+  server: edge-travel-de-changed-01.proxyhub-fixture.invalid
+  port: 22243
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-changed-01-not-real
+- name: 法兰克福 延迟失败 01
+  type: ss
+  server: edge-travel-de-delay-failed-01.proxyhub-fixture.invalid
+  port: 22244
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-delay-failed-01-not-real
+- name: 法兰克福 未定位 01
+  type: ss
+  server: edge-travel-de-unlocated-01.proxyhub-fixture.invalid
+  port: 22245
+  cipher: aes-128-gcm
+  password: fixture-ss-travel-de-unlocated-01-not-real

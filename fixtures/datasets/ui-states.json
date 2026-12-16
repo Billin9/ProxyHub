@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "fixture_id": "08-ui-states",
+  "title": "页面状态、文案、窄屏与键盘验收输入（配合 sketch-round 与 8c7e 数据）",
+  "acceptance_groups": [
+    "08",
+    "06",
+    "04"
+  ],
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "states": [
+    {
+      "id": "never-added",
+      "condition": "无订阅源",
+      "expected": "引导添加订阅源；不提供可用订阅复制提示；不显示上次节点"
+    },
+    {
+      "id": "all-disabled",
+      "condition": "存在来源但全部停用",
+      "expected": "引导启用来源；不提供可用订阅复制提示"
+    },
+    {
+      "id": "first-fetch-fail-no-cache",
+      "condition": "首次拉取失败且无缓存",
+      "expected": "提示「暂无可用缓存」，引导更换来源或重试；无可复制结果"
+    },
+    {
+      "id": "old-result-reused",
+      "condition": "沿用旧结果",
+      "expected": "复制区上方显示沿用数量、来源、最早确认时间和原因；对应节点显示「上次通过」与时间，不显示当前通过标记；显示旧结果时间"
+    },
+    {
+      "id": "new-empty-result",
+      "condition": "本轮全部明确受限，已发布空结果",
+      "expected": "0 个入选；可查看原因；说明设备可能仍显示已导入节点；可重新检测"
+    },
+    {
+      "id": "paused",
+      "condition": "无法确保失效项已撤下",
+      "expected": "优先显示暂停分发的范围和原因；不推荐复制受影响链接"
+    },
+    {
+      "id": "cached-reprobe-pass",
+      "condition": "原链接失效但缓存复测通过",
+      "expected": "结果显示本次通过；来源行仍显示拉取失败、上次拉取时间及「正在使用缓存」"
+    },
+    {
+      "id": "sketch-baseline",
+      "condition": "草图示例一轮完整排名（246/154/58）",
+      "expected": "核对 246、154、58、上限 1/5/10 → 4/18/28；原因各计一次；地区差异不计入未入选原因",
+      "data": "datasets/sketch-round.json"
+    },
+    {
+      "id": "empty-reasons",
+      "condition": "全拒时查看原因",
+      "expected": "汇总仍可打开并显示 Gemini 访问受限计数；无可用卡片时原因不丢失",
+      "data": "datasets/05-publish-consistency.json#profiles.all_restricted"
+    },
+    {
+      "id": "long-ipv6",
+      "condition": "长 IPv6 出口",
+      "data": "datasets/long-ipv6.json",
+      "expected": "不遮挡延迟与操作；允许换行或展开详情"
+    }
+  ],
+  "viewports": [
+    {
+      "name": "mobile-390x844",
+      "width": 390,
+      "height": 844,
+      "expected": "默认上限 5 时首屏完整可见两个复制按钮与首组 5 个节点"
+    },
+    {
+      "name": "narrow-320",
+      "width": 320,
+      "height": 640,
+      "expected": "允许行高增加或展开详情，不遮挡延迟与操作"
+    }
+  ],
+  "accessibility_checks": [
+    "200% 字号缩放",
+    "键盘焦点顺序与可见焦点",
+    "Esc 逐层关闭并返回入口焦点",
+    "触控目标 ≥ 44px",
+    "正文对比度 ≥ 4.5:1",
+    "状态变化可朗读"
+  ],
+  "quick-request-states": [
+    {
+      "id": "slow-request-close-reopen",
+      "expected": "关闭进度再打开仍显示同一任务"
+    },
+    {
+      "id": "offline",
+      "expected": "显示离线与下一步操作"
+    },
+    {
+      "id": "http-500",
+      "expected": "显示 500 与下一步操作"
+    }
+  ]
+}

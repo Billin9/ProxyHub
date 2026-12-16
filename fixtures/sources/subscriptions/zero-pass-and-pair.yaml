@@ -1,0 +1,34 @@
+# ProxyHub 脱敏来源订阅：验收 01：快节点明确受限 + 慢节点同出口可用；SG 零通过
+# 来源名称：受限与零通过样例；链接：https://sources.proxyhub-fixture.invalid/sub/zero-pass-pair.yaml
+# 候选数：5；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: 东京 快速受限
+  type: ss
+  server: edge-jp-fast-restricted.proxyhub-fixture.invalid
+  port: 21101
+  cipher: aes-128-gcm
+  password: fixture-ss-jp-fast-restricted-not-real
+- name: 东京 慢速可用
+  type: ss
+  server: edge-jp-slow-accessible.proxyhub-fixture.invalid
+  port: 21102
+  cipher: aes-128-gcm
+  password: fixture-ss-jp-slow-accessible-not-real
+- name: 狮城 受限 01
+  type: ss
+  server: edge-sg-restricted-1.proxyhub-fixture.invalid
+  port: 21103
+  cipher: aes-128-gcm
+  password: fixture-ss-sg-restricted-1-not-real
+- name: 狮城 受限 02
+  type: ss
+  server: edge-sg-restricted-2.proxyhub-fixture.invalid
+  port: 21104
+  cipher: aes-128-gcm
+  password: fixture-ss-sg-restricted-2-not-real
+- name: 狮城 验证码 01
+  type: ss
+  server: edge-sg-captcha-1.proxyhub-fixture.invalid
+  port: 21105
+  cipher: aes-128-gcm
+  password: fixture-ss-sg-captcha-1-not-real

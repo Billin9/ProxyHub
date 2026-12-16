@@ -1,0 +1,22 @@
+# ProxyHub 脱敏来源订阅：验收 05：发布一致性来源 A
+# 来源名称：发布 A；链接：https://a.example.com/sub?token=fixture-publish-a
+# 候选数：3；全部服务器、密码与令牌均为虚构，仅用于本地测试。
+proxies:
+- name: A 东京 01
+  type: ss
+  server: edge-a-jp-1.proxyhub-fixture.invalid
+  port: 25001
+  cipher: aes-128-gcm
+  password: fixture-ss-a-jp-1-not-real
+- name: A 东京 02
+  type: ss
+  server: edge-a-jp-2.proxyhub-fixture.invalid
+  port: 25002
+  cipher: aes-128-gcm
+  password: fixture-ss-a-jp-2-not-real
+- name: A 西雅图 01
+  type: ss
+  server: edge-a-us-1.proxyhub-fixture.invalid
+  port: 25003
+  cipher: aes-128-gcm
+  password: fixture-ss-a-us-1-not-real

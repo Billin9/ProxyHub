@@ -1,0 +1,30 @@
+# ProxyHub 脱敏 Clash 模板：单一 HTTP 代理集合（验收 03 单项自动选）
+# 全部域名、令牌与参数均为虚构，不对应任何真实订阅或凭据。
+mixed-port: 7890
+allow-lan: false
+bind-address: 127.0.0.1
+mode: rule
+log-level: info
+ipv6: false
+external-controller: 127.0.0.1:9090
+profile:
+  store-selected: false
+  store-fake-ip: false
+proxy-providers:
+  main:
+    type: http
+    url: "https://subs.proxyhub-fixture.invalid/clash/main.yaml?token=fixture-single-token-001"
+    interval: 3600
+    proxy: DIRECT
+    health-check:
+      enable: true
+      url: https://health.proxyhub-fixture.invalid/generate_204
+      interval: 300
+proxy-groups:
+  - name: PROXY
+    type: select
+    use:
+      - main
+rules:
+  - DOMAIN-SUFFIX,proxyhub-fixture.invalid,PROXY
+  - MATCH,PROXY

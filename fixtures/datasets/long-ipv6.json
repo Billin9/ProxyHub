@@ -1,0 +1,324 @@
+{
+  "schema_version": 1,
+  "fixture_id": "08-long-ipv6",
+  "title": "长 IPv6 出口地址：320px、390px 与 200% 字号下不遮挡延迟和操作",
+  "acceptance_groups": [
+    "08"
+  ],
+  "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
+  "source": {
+    "source_id": "src-ipv6",
+    "name": "长 IPv6 出口线路",
+    "url": "https://sources.proxyhub-fixture.invalid/sub/long-ipv6.yaml",
+    "clash_subscription": "sources/subscriptions/long-ipv6.yaml"
+  },
+  "expected_ui_rules": {
+    "ip_column_monospace": true,
+    "latency_numeric_right_aligned": true,
+    "no_overlap_with_latency_or_actions": true,
+    "allow_row_height_growth_or_expand_detail": true,
+    "min_touch_target_px": 44,
+    "body_contrast_ratio_min": 4.5
+  },
+  "nodes": [
+    {
+      "node_id": "ipv6-long-01",
+      "source_id": "src-ipv6",
+      "name": "IPv6 长出口 01",
+      "protocol": "ss",
+      "server": "edge-ipv6-long-01.proxyhub-fixture.invalid",
+      "port": 21301,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-ipv6-long-01-not-real",
+      "exit_ip": "2001:db8:85a3:0000:0000:8a2e:0370:7334",
+      "exit_ip_before": "2001:db8:85a3:0000:0000:8a2e:0370:7334",
+      "exit_ip_after": "2001:db8:85a3:0000:0000:8a2e:0370:7334",
+      "exit_geo": "JP",
+      "latency_ms": 66,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-region-kr.html",
+        "page_region": "JP",
+        "internal_flags": {
+          "alpha": true,
+          "beta": true
+        }
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": true,
+        "ranked": true,
+        "rank": 1,
+        "group": "JP",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    {
+      "node_id": "ipv6-long-02",
+      "source_id": "src-ipv6",
+      "name": "IPv6 长出口 02",
+      "protocol": "ss",
+      "server": "edge-ipv6-long-02.proxyhub-fixture.invalid",
+      "port": 21302,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-ipv6-long-02-not-real",
+      "exit_ip": "2001:db8:0000:0000:0000:0000:0000:0001",
+      "exit_ip_before": "2001:db8:0000:0000:0000:0000:0000:0001",
+      "exit_ip_after": "2001:db8:0000:0000:0000:0000:0000:0001",
+      "exit_geo": "JP",
+      "latency_ms": 72,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-region-kr.html",
+        "page_region": "JP",
+        "internal_flags": {
+          "alpha": true,
+          "beta": true
+        }
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": true,
+        "ranked": true,
+        "rank": 2,
+        "group": "JP",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    {
+      "node_id": "ipv6-long-03",
+      "source_id": "src-ipv6",
+      "name": "IPv6 长出口 03",
+      "protocol": "ss",
+      "server": "edge-ipv6-long-03.proxyhub-fixture.invalid",
+      "port": 21303,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-ipv6-long-03-not-real",
+      "exit_ip": "2001:db8:0:1:0:0:0:abcd",
+      "exit_ip_before": "2001:db8:0:1:0:0:0:abcd",
+      "exit_ip_after": "2001:db8:0:1:0:0:0:abcd",
+      "exit_geo": "JP",
+      "latency_ms": 81,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-region-kr.html",
+        "page_region": "JP",
+        "internal_flags": {
+          "alpha": true,
+          "beta": true
+        }
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": true,
+        "ranked": true,
+        "rank": 3,
+        "group": "JP",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    {
+      "node_id": "ipv6-long-04",
+      "source_id": "src-ipv6",
+      "name": "IPv6 长出口 04",
+      "protocol": "ss",
+      "server": "edge-ipv6-long-04.proxyhub-fixture.invalid",
+      "port": 21304,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-ipv6-long-04-not-real",
+      "exit_ip": "2001:db8:aaaa:bbbb:cccc:dddd:eeee:ffff",
+      "exit_ip_before": "2001:db8:aaaa:bbbb:cccc:dddd:eeee:ffff",
+      "exit_ip_after": "2001:db8:aaaa:bbbb:cccc:dddd:eeee:ffff",
+      "exit_geo": "JP",
+      "latency_ms": 94,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-region-kr.html",
+        "page_region": "JP",
+        "internal_flags": {
+          "alpha": true,
+          "beta": true
+        }
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": true,
+        "ranked": true,
+        "rank": 4,
+        "group": "JP",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    {
+      "node_id": "ipv6-long-05",
+      "source_id": "src-ipv6",
+      "name": "IPv6 长出口 05",
+      "protocol": "ss",
+      "server": "edge-ipv6-long-05.proxyhub-fixture.invalid",
+      "port": 21305,
+      "cipher": "aes-128-gcm",
+      "password": "fixture-ss-ipv6-long-05-not-real",
+      "exit_ip": "2001:0db8:0000:0000:0001:0000:0000:0002",
+      "exit_ip_before": "2001:0db8:0000:0000:0001:0000:0000:0002",
+      "exit_ip_after": "2001:0db8:0000:0000:0001:0000:0000:0002",
+      "exit_geo": "JP",
+      "latency_ms": 108,
+      "latency_error": null,
+      "gemini": {
+        "verdict": "accessible",
+        "page_fixture": "pages/accessible-region-kr.html",
+        "page_region": "JP",
+        "internal_flags": {
+          "alpha": true,
+          "beta": true
+        }
+      },
+      "static_compatible": true,
+      "expected": {
+        "accessibility": "accessible",
+        "ranking_eligible": true,
+        "ranked": true,
+        "rank": 5,
+        "group": "JP",
+        "reason": null,
+        "reason_detail": null
+      }
+    }
+  ],
+  "expected_round": {
+    "summary": {
+      "checked": 5,
+      "accessible": 5,
+      "restricted": 0,
+      "unknown": 0,
+      "not_probed": 0,
+      "accessible_breakdown": {
+        "exit_ip_unverified": 0,
+        "exit_ip_changed": 0,
+        "exit_geo_unknown": 0,
+        "delay_failed": 0,
+        "duplicate_exit": 0,
+        "ranked": 5
+      },
+      "ranked_exits": 5,
+      "region_count": 1,
+      "regions": {
+        "JP": {
+          "candidates": 5,
+          "accessible": 5,
+          "restricted": 0,
+          "unknown": 0,
+          "not_probed": 0,
+          "by_reason": {
+            "ranked": 5
+          },
+          "ranked": 5
+        }
+      },
+      "zero_pass_regions": {}
+    },
+    "ranking": {
+      "JP": [
+        {
+          "rank": 1,
+          "node_id": "ipv6-long-01",
+          "source_id": "src-ipv6",
+          "name": "IPv6 长出口 01",
+          "exit_ip": "2001:db8:85a3:0000:0000:8a2e:0370:7334",
+          "latency_ms": 66,
+          "page_region": "JP"
+        },
+        {
+          "rank": 2,
+          "node_id": "ipv6-long-02",
+          "source_id": "src-ipv6",
+          "name": "IPv6 长出口 02",
+          "exit_ip": "2001:db8:0000:0000:0000:0000:0000:0001",
+          "latency_ms": 72,
+          "page_region": "JP"
+        },
+        {
+          "rank": 3,
+          "node_id": "ipv6-long-03",
+          "source_id": "src-ipv6",
+          "name": "IPv6 长出口 03",
+          "exit_ip": "2001:db8:0:1:0:0:0:abcd",
+          "latency_ms": 81,
+          "page_region": "JP"
+        },
+        {
+          "rank": 4,
+          "node_id": "ipv6-long-04",
+          "source_id": "src-ipv6",
+          "name": "IPv6 长出口 04",
+          "exit_ip": "2001:db8:aaaa:bbbb:cccc:dddd:eeee:ffff",
+          "latency_ms": 94,
+          "page_region": "JP"
+        },
+        {
+          "rank": 5,
+          "node_id": "ipv6-long-05",
+          "source_id": "src-ipv6",
+          "name": "IPv6 长出口 05",
+          "exit_ip": "2001:0db8:0000:0000:0001:0000:0000:0002",
+          "latency_ms": 108,
+          "page_region": "JP"
+        }
+      ]
+    },
+    "at_limits": {
+      "1": {
+        "selected_count": 1,
+        "excess": 4,
+        "per_region": {
+          "JP": {
+            "selected": 1,
+            "excess": 4,
+            "node_ids": [
+              "ipv6-long-01"
+            ]
+          }
+        },
+        "selected_node_ids": [
+          "ipv6-long-01"
+        ]
+      },
+      "5": {
+        "selected_count": 5,
+        "excess": 0,
+        "per_region": {
+          "JP": {
+            "selected": 5,
+            "excess": 0,
+            "node_ids": [
+              "ipv6-long-01",
+              "ipv6-long-02",
+              "ipv6-long-03",
+              "ipv6-long-04",
+              "ipv6-long-05"
+            ]
+          }
+        },
+        "selected_node_ids": [
+          "ipv6-long-01",
+          "ipv6-long-02",
+          "ipv6-long-03",
+          "ipv6-long-04",
+          "ipv6-long-05"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# ProxyHub 脱敏损坏清单响应：YAML 截断且字符串未闭合。
+# 预期：解析失败，整源拒收，保留旧缓存。全部内容虚构。
+proxies:
+  - name: "损坏线路 01"
+    type: ss
+    server: edge-corrupt-01.proxyhub-fixture.invalid
+    port: 8399
+    cipher: aes-128-gcm
+    password: "fixture-corrupt-unterminated

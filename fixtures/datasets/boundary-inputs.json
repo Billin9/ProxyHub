@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "fixture_id": "11-input-boundaries",
+  "title": "登录与模板流程输入边界（单字符、长度、空白、取消/确认作用域）",
+  "acceptance_groups": [
+    "11"
+  ],
+  "credential_policy": "全部输入与密码为虚构占位值。",
+  "cases": [
+    {
+      "id": "name-single-char",
+      "field": "订阅名称",
+      "input": "a",
+      "expected": "去首尾空格后非空，可保存"
+    },
+    {
+      "id": "name-whitespace-only",
+      "field": "订阅名称",
+      "input": "   \t  ",
+      "expected": "拒绝保存并提示名称不能为空"
+    },
+    {
+      "id": "name-trim",
+      "field": "订阅名称",
+      "input": "  日常使用  ",
+      "expected": "保存为「日常使用」"
+    },
+    {
+      "id": "name-60",
+      "field": "订阅名称",
+      "input": "订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订",
+      "expected": "边界值；草图 maxlength=60，按实现文档上限记录边界行为"
+    },
+    {
+      "id": "name-61",
+      "field": "订阅名称",
+      "input": "订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订订",
+      "expected": "若实现上限为 60，应阻止或截断；记录实际行为"
+    },
+    {
+      "id": "password-single-char",
+      "field": "管理密码",
+      "input": "x",
+      "expected": "按初始化/登录校验规则返回结果，不崩溃"
+    },
+    {
+      "id": "password-show-hide",
+      "field": "管理密码显隐",
+      "input": "fixture-password-001",
+      "expected": "切换 type=password/text，aria-pressed 与图标同步"
+    },
+    {
+      "id": "url-http",
+      "field": "订阅链接",
+      "input": "http://sources.proxyhub-fixture.invalid/sub/a.yaml",
+      "expected": "拒绝非 HTTPS"
+    },
+    {
+      "id": "url-empty",
+      "field": "订阅链接",
+      "input": "",
+      "expected": "拒绝并提示必填"
+    },
+    {
+      "id": "backup-source-hint",
+      "field": "模板备用源提示",
+      "template": "templates/clash/multi-provider.yaml",
+      "expected": "界面显示备用源提示：备用源可能带入未筛选节点，每地区上限仅适用于 ProxyHub 输出"
+    },
+    {
+      "id": "keyboard-confirm-cancel",
+      "field": "替换项选择",
+      "template": "templates/qx/multi-remote-same-domain.conf",
+      "expected": "键盘确认和取消只影响当前选中项，不误改其他项"
+    }
+  ]
+}
