@@ -44,6 +44,8 @@ pnpm admin init    # 交互输入两次管理密码；忘记密码时用 pnpm ad
 
 初始化与重置也提供宿主机 Docker 交互入口 `docker/admin-password.sh init|reset`（见 [`docker/README.md`](docker/README.md)）。管理认证接口（`GET /api/session`、`POST /api/sessions`、`DELETE /api/sessions/current`、`PUT /api/password`）、会话 Cookie 与跨站写入校验见 [`packages/contracts/http-api.md`](packages/contracts/http-api.md)。
 
+恢复历史备份卷前须先在宿主机隔离服务并停止对外端口，再使用宿主机交互入口 `pnpm recovery`（`node apps/server/dist/recovery-cli.js`）或 `docker/recovery.sh` 完成隔离、核对可信状态记录与确认换发；隔离期间全部 HTTP 请求返回 `503 RECOVERY_ISOLATED`。操作说明、影响范围与校验规则见 [`apps/server/src/recovery/README.md`](apps/server/src/recovery/README.md)。正常原卷重启、日常改密与忘记密码重置不触发隔离或换发。
+
 ### 环境变量
 
 | 变量 | 默认值 | 说明 |
@@ -53,6 +55,7 @@ pnpm admin init    # 交互输入两次管理密码；忘记密码时用 pnpm ad
 | `PROXYHUB_DATA_DIR` | `./data`（本地） | 持久化目录；容器约定为 `/data`。启动时自动创建并检查可读写。 |
 | `PROXYHUB_WEB_DIR` | `apps/web/dist` | 前端构建产物目录；一般无需设置，仅在镜像布局不同时覆盖。 |
 | `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的可信基址（HTTPS，可带路径前缀；仅回环地址允许 http 用于本地来源校验）。配置后管理写入只接受该来源；订阅地址生成使用其可信 HTTPS 形式，未配置 HTTPS 基址时不能签发/复制链接地址。 |
+| `PROXYHUB_RECOVERY_ISOLATED` | 未设置 | 宿主机强制恢复隔离开关：`1`/`true`/`yes` 时无论卷内状态如何均拒绝全部外部请求（`503 RECOVERY_ISOLATED`），直到移除变量并重启；用于挂载旧备份卷前隔离服务。 |
 
 开发时可只启动后端并另开 Vite 开发服务器：
 
@@ -128,4 +131,4 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 - 管理认证后端已实现（Argon2id 密码哈希、会话 Cookie、限流、跨站来源校验、宿主机 CLI 初始化/重置）；前端目前仍使用模拟认证接口，接入真实接口由后续任务完成。
 - 订阅源管理、检测调度、Mihomo/浏览器探测、模板解析、配置订阅与链接签发等业务接口尚未实现；前端已交付框架与三个业务区域接入位（见 [`apps/web/README.md`](apps/web/README.md)）。
 - 容器镜像内接入真实应用、多架构构建与 compose 示例由 PH23 实现；当前 `docker/` 只含 PH03 运行环境与 PH13 宿主机管理密码入口脚本。
-- 数据库迁移、持久化建库与短事务接口已由 PH04 实现（当前 schema 版本 2）；旧备份隔离恢复与链接换发流程由后续任务完成。
+- 数据库迁移、持久化建库与短事务接口已由 PH04 实现（当前 schema 版本 5）；旧备份隔离恢复与链接换发流程已由 PH24 实现（`apps/server/src/recovery/`，迁移 `5:recovery-isolation`），宿主机入口为 `pnpm recovery` 与 `docker/recovery.sh`。

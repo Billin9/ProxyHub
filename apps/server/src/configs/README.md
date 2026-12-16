@@ -18,7 +18,7 @@
 - **按客户端复用模板**：`GET /api/templates` 按 `clash` / `qx` 分组返回最近的模板版本与脱敏预览；配置列表最近创建在前。创建请求省略 `template` 时，复用该客户端最近一份未删除配置的模板和 `targetId`；若没有配置则使用该客户端最近保存的模板。
 - **校验**：名称去首尾空格后非空且最长 60 个字符、不含控制字符；`regionLimit` 为正安全整数；模板文件名去空格后非空且最长 255 个字符；`targetId` 必须存在于模板（单项可省略自动选中，多项必须单选）。校验失败返回统一中文错误；模板错误在 `details.reason` 中给出 PH08 错误码，不回显模板 URL、凭据或原文。
 - **保存与幂等**：`createSubscription` 使用 `(requestId, POST, /api/config-subscriptions)` 幂等记录；请求摘要同时覆盖上传模板内容摘要与解析后的 `targetId`，相同请求标识重试返回同一配置、短编号、两枚令牌与地址，且不会重复创建模板版本；不同内容返回 `409 REQUEST_ID_CONFLICT`；删除后迟到重试返回 `410 RESOURCE_REVOKED`，不重建记录或令牌。改名与删除也各自保存幂等记录。
-- **完整配置与专属节点**：创建复用 `LinkService.createConfigSubscriptionWithLinks`，在其上传递统一的语义请求摘要（`idempotencyHash`）。配置保存 `replacements: { targetId }`，完整配置渲染按该不可变模板版本替换唯一目标 URL 为专属节点地址；专属节点按配置绑定的 `regionLimit` 从当前活动排名取值。新排名发布后两者即时反映，不触发检测；首页偏好、更换新模板、重命名与重启均不影响既有配置。
+- **完整配置与专属节点**：创建复用 `LinkService.createConfigSubscriptionWithLinks`，在其上传递统一的语义请求摘要（`idempotencyHash`）。配置保存 `replacements: { targetId }`，完整配置渲染按该不可变模板版本替换唯一目标 URL 为专属节点地址；专属节点按配置绑定的 `regionLimit` 从当前活动排名取值。新排名发布后两者即时反映，不触发检测；首页偏好、更换新模板、重命名与重启均不影响既有配置。配置视图优先展示当前未撤销的链接，因此旧备份恢复换发后仍展示新的完整配置与专属节点地址。
 - **删除**：`deleteSubscription` 在一个事务内调用 `storage.configs.deleteConfigSubscription`，标记删除并只撤销该配置的完整配置与专属节点两条链接；其他配置、快捷地址、小火箭链接及首页偏好不受影响。
 - **脱敏与缓存**：管理响应不包含内部令牌字段（复制地址在 URL 中）；`/api/*` 统一 `Cache-Control: no-store`；日志不输出令牌或模板内容。
 

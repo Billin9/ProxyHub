@@ -800,10 +800,14 @@ export class ConfigSubscriptionService {
     const configLinkViews = linkViews.filter(
       (view) => view.link.configSubscriptionId === config.id,
     );
-    const subscriptionView =
-      configLinkViews.find((view) => view.link.kind === 'config_subscription') ?? null;
-    const providerView =
-      configLinkViews.find((view) => view.link.kind === 'config_provider') ?? null;
+    const pickLinkView = (kind: 'config_subscription' | 'config_provider'): LinkView | null => {
+      const sameKind = configLinkViews.filter((view) => view.link.kind === kind);
+      return (
+        sameKind.find((view) => view.link.revokedAt === null) ?? sameKind[0] ?? null
+      );
+    };
+    const subscriptionView = pickLinkView('config_subscription');
+    const providerView = pickLinkView('config_provider');
     const subscription = subscriptionView === null ? null : toIssuedLinkApiView(subscriptionView);
     const provider = providerView === null ? null : toIssuedLinkApiView(providerView);
 

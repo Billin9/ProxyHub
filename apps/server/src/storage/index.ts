@@ -16,6 +16,7 @@ import { migrateDatabase, type MigrationResult } from './migrations.ts';
 import { PreferencesRepository } from './preferences.ts';
 import { PublishRecordRepository } from './publish-records.ts';
 import { PublishingRepository } from './publishing.ts';
+import { RecoveryRepository } from './recovery.ts';
 import { SourceRepository } from './sources.ts';
 import { TaskRequestRepository } from './task-requests.ts';
 import { TaskRepository } from './tasks.ts';
@@ -24,6 +25,8 @@ import { TemplateRepository } from './templates.ts';
 export * from './errors.ts';
 export * from './publish-records.ts';
 export * from './types.ts';
+export { RecoveryRepository } from './recovery.ts';
+export type { IsolateRecoveryInput, ReleaseRecoveryInput } from './recovery.ts';
 export { CURRENT_SCHEMA_VERSION, migrateDatabase } from './migrations.ts';
 export type { MigrationResult } from './migrations.ts';
 export { createNodeStorageFs } from './files.ts';
@@ -78,6 +81,7 @@ export class ProxyHubStorage {
   readonly preferences: PreferencesRepository;
   readonly idempotency: IdempotencyRepository;
   readonly meta: MetaRepository;
+  readonly recovery: RecoveryRepository;
 
   constructor(core: StorageCore, migration: MigrationResult) {
     this.core = core;
@@ -94,6 +98,7 @@ export class ProxyHubStorage {
     this.preferences = new PreferencesRepository(core);
     this.idempotency = new IdempotencyRepository(core);
     this.meta = new MetaRepository(core);
+    this.recovery = new RecoveryRepository(core);
   }
 
   get dataDir(): string {

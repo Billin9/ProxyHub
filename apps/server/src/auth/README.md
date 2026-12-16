@@ -24,3 +24,4 @@
 - 不要在日志或错误消息中输出请求体、Cookie、Authorization 头或密码/令牌；`buildApp({ logger: true })` 已对相关头做脱敏。
 - `AuthService` 的构造参数 `now`（虚拟时钟）与 `maxLoginFailures`/`lockoutSeconds`/`sessionTtlMs`/`rememberTtlMs` 仅供测试注入，生产使用契约默认值，且保持登录上限固定为 30 天。
 - 当前运行环境为 Node.js >= 24（内置 `crypto.argon2`），无需新增第三方密码哈希依赖。
+- 旧备份恢复的宿主机隔离、可信状态记录还原与确认换发位于 `src/recovery/`（PH24）：隔离期间由恢复守卫在所有管理鉴权之前返回 `503 RECOVERY_ISOLATED`；宿主机 `recovery-cli.js` 与 `docker/recovery.sh` 可重设密码并清除会话/换发链接，见 `src/recovery/README.md`。

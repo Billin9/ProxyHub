@@ -37,7 +37,7 @@
 - `requestId` 始终存在，并与响应头 `X-Request-Id` 一致。
 - 失败时 HTTP 状态码表达语义：`400` 参数/请求标识无效，`401` 未登录，`403` 跨站/权限不足，`404` 不存在，`409` 请求标识冲突，`410` 资源已撤销，`429` 登录限流，`500` 内部错误，`503` 服务暂不可用。
 - 错误 `message` 面向用户使用中文；`details` 为可选结构化信息（不得泄露敏感内容）。
-- 错误码（`API_ERROR_CODES`）：`INVALID_REQUEST`、`INVALID_REQUEST_ID`、`REQUEST_ID_CONFLICT`、`INVALID_LIMIT`、`UNAUTHORIZED`、`FORBIDDEN`、`CSRF_REJECTED`、`NOT_FOUND`、`RESOURCE_REVOKED`、`DISTRIBUTION_SUSPENDED`、`RATE_LIMITED`、`INTERNAL_ERROR`、`BASE_URL_REQUIRED`、`NODE_NOT_ELIGIBLE`、`SHADOWROCKET_UNSUPPORTED`。后续可按需追加。
+- 错误码（`API_ERROR_CODES`）：`INVALID_REQUEST`、`INVALID_REQUEST_ID`、`REQUEST_ID_CONFLICT`、`INVALID_LIMIT`、`UNAUTHORIZED`、`FORBIDDEN`、`CSRF_REJECTED`、`NOT_FOUND`、`RESOURCE_REVOKED`、`DISTRIBUTION_SUSPENDED`、`RATE_LIMITED`、`INTERNAL_ERROR`、`BASE_URL_REQUIRED`、`NODE_NOT_ELIGIBLE`、`SHADOWROCKET_UNSUPPORTED`、`RECOVERY_ISOLATED`。后续可按需追加。
 
 ## 请求标识与幂等
 
@@ -378,6 +378,21 @@
 ### 配置订阅错误映射
 
 `INVALID_REQUEST`（400，含模板错误 `details.reason`）、`INVALID_LIMIT`（400）、`INVALID_REQUEST_ID`（400）、`NOT_FOUND`（404）、`REQUEST_ID_CONFLICT`（409）、`RESOURCE_REVOKED`（410）、`BASE_URL_REQUIRED`（503）、`INTERNAL_ERROR`（500）。错误消息、`details` 与日志不包含模板原文、模板完整 URL/凭据或订阅令牌。
+
+## 旧备份恢复隔离状态（PH24）
+
+宿主机通过 `PROXYHUB_RECOVERY_ISOLATED=1` 环境变量或 `recovery-cli.js isolate` 使数据卷处于恢复隔离状态（详见 `apps/server/src/recovery/README.md`）。隔离期间**不新增任何 HTTP 恢复接口**，旧管理会话不能确认恢复；所有 HTTP 请求（含 `/api/health`、登录、管理接口、订阅地址、静态页面与未匹配路径）在请求体解析、请求标识校验与管理鉴权之前统一返回：
+
+```json
+{
+  "requestId": "…",
+  "error": { "code": "RECOVERY_ISOLATED", "message": "服务处于恢复隔离状态，暂不对外开放" }
+}
+```
+
+- HTTP 状态码 `503`；响应带 `Cache-Control: no-store`、`Pragma: no-cache`、`X-Content-Type-Options: nosniff`，不设置 Cookie，不返回任何业务内容、模板、节点或令牌。
+- 隔离判断先于 `Idempotency-Key` 校验：即使请求头无效或方法/路径不存在，也返回 `503 RECOVERY_ISOLATED`。
+- 隔离解除只能由宿主机交互入口在完成校验的同一写事务内写入；解除后运行中的服务在下一次请求时恢复对外服务（环境变量强制隔离仍需移除变量并重启）。
 
 ## 后续接口建议（由对应任务细化，本骨架不实现）
 

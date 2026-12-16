@@ -68,6 +68,16 @@ ${PROXYHUB_DATA_DIR}/
 - 非交互脚本可通过标准输入提供密码（一行密码，或两行“密码 + 确认”），例如 `printf '%s\n%s\n' "$PW" "$PW" | pnpm admin init`。CLI 输出不包含密码、哈希或令牌。
 - 容器运行时：PH23 镜像需要保留 `apps/server/dist/admin-cli.js` 相对路径（约定应用目录 `/app`），并在容器环境设置 `PROXYHUB_DATA_DIR=/data`。宿主机交互入口脚本为 `docker/admin-password.sh <init|reset>`，它通过 `docker exec` 在运行中的容器内执行同一个 CLI（可用 `PROXYHUB_CONTAINER`、`PROXYHUB_APP_DIR` 覆盖容器名与容器内应用目录）。也可在停止服务后用同一数据卷启动一次性容器执行 `node /app/apps/server/dist/admin-cli.js <init|reset>`。
 
+## 旧备份隔离恢复（PH24）
+
+恢复历史备份前必须先在宿主机隔离服务并停止对外端口，再挂载旧卷；系统不能只靠卷内记录识别回滚。宿主机入口为 `node apps/server/dist/recovery-cli.js`（`pnpm recovery`）与 `docker/recovery.sh`，支持 `status`、`isolate`、`export-trust` 与交互式 `recover`：
+
+- 启动隔离：`PROXYHUB_RECOVERY_ISOLATED=1` 强制隔离服务进程（优先于卷内状态，不随旧卷回滚），或在挂载旧卷后运行 `recovery-cli.js isolate` 写入 `recovery_state.isolated`。
+- 隔离期间不启动调度与发布启动核对，全部 HTTP 请求返回 `503 RECOVERY_ISOLATED`；旧会话不能用于确认。取消、换发失败或中途重启均保持隔离。
+- 可核实时按宿主机外部可信状态记录（`export-trust` 导出，保存在备份卷之外）还原密码、会话与撤销状态；无法核实时由宿主机交互入口列明影响范围，确认后重设密码、清除会话、撤销全部旧快捷/完整/内嵌/小火箭地址，并为仍有资格资源换发新地址（完整配置引用新的专属节点地址）；保留原始节点清单。
+- 校验旧凭据与旧地址失效后才在同一事务内解除隔离；正常原卷重启、日常改密与忘记密码重置不触发隔离或换发。
+- 镜像需保留 `apps/server/dist/recovery-cli.js` 路径（默认 `/app/apps/server/dist/recovery-cli.js`）。完整操作说明见 `apps/server/src/recovery/README.md`。
+
 ## 环境变量汇总
 
 | 变量 | 默认值 | 作用域 | 说明 |
@@ -77,6 +87,7 @@ ${PROXYHUB_DATA_DIR}/
 | `PROXYHUB_DATA_DIR` | `./data`（容器内约定 `/data`） | server / admin CLI | 持久化目录。 |
 | `PROXYHUB_WEB_DIR` | `apps/web/dist` | server | 前端构建产物目录（可选覆盖）。 |
 | `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | server | 部署者指定的可信基址（如 `https://proxyhub.example.com`，可选；仅回环地址允许 http）。配置后管理写入的来源校验只接受该 origin；未配置时按请求 Host 与反向代理头推导同源。订阅地址生成使用其可信 HTTPS 形式（可带路径前缀，末尾斜杠会被规范化）；未设置或为回环 HTTP 基址时，服务仍可启动与读取已有订阅，但签发/复制订阅链接返回 `BASE_URL_REQUIRED`。 |
+| `PROXYHUB_RECOVERY_ISOLATED` | 未设置 | server | 宿主机强制恢复隔离开关：`1`/`true`/`yes` 时无论数据卷状态如何都拒绝全部外部请求（`503 RECOVERY_ISOLATED`），直到移除该变量并重启；用于挂载旧备份卷前从宿主机隔离服务。 |
 
 ## PH03 对接清单
 
@@ -88,3 +99,4 @@ ${PROXYHUB_DATA_DIR}/
 - [ ] 处理 `SIGTERM` 优雅退出；健康检查使用 `GET /api/health`。
 - [ ] 运行时不保留开发依赖（若使用多阶段构建，保留 workspace 链接或整体复制构建结果）。
 - [ ] 保留 `apps/server/dist/admin-cli.js`，使宿主机可通过 `docker/admin-password.sh init|reset` 完成管理密码初始化与重置；容器环境设置 `PROXYHUB_PUBLIC_BASE_URL`（部署者指定的 HTTPS 基址）以启用严格来源校验。
+- [ ] 保留 `apps/server/dist/recovery-cli.js`，使宿主机可通过 `docker/recovery.sh` 完成旧备份隔离、可信状态记录导出与交互式恢复（PH24）。

@@ -1,6 +1,7 @@
 import type {
   CarryOverReason,
   CarryOverSummary,
+  ConfigSubscriptionId,
   DetectionTask,
   DetectionTrigger,
   DistributionState,
@@ -526,4 +527,46 @@ export interface MetaRecord {
   key: string;
   value: string;
   updatedAt: string;
+}
+
+/** 旧备份恢复隔离状态；isolated 为 true 时服务拒绝一切对外请求。 */
+export type RecoveryAction = 'reissued' | 'restored';
+
+export interface RecoveryStateRecord {
+  isolated: boolean;
+  isolatedAt: string | null;
+  isolatedReason: string | null;
+  /** 最近一次成功完成的恢复动作：换发新链接或按可信记录还原。 */
+  lastAction: RecoveryAction | null;
+  lastActionAt: string | null;
+  lastSummary: JsonValue | null;
+  updatedAt: string;
+}
+
+/** 外部可信状态记录中的安全相关数据快照（不含模板与原始节点缓存）。 */
+export interface RecoveryTrustedCredential {
+  passwordHash: string;
+  updatedAt: string;
+}
+
+export interface RecoveryRevokedToken {
+  token: string;
+  issuedLinkId: IssuedLinkId;
+  revokedAt: string;
+}
+
+export interface RecoveryDeletedConfig {
+  id: ConfigSubscriptionId;
+  deletedAt: string;
+  deletedReason: string;
+  deletedRequestId: RequestId | null;
+}
+
+export interface RecoveryTrustedPayload {
+  credential: RecoveryTrustedCredential | null;
+  sessions: AdminSessionRecord[];
+  issuedLinks: IssuedLinkRecord[];
+  revokedTokens: RecoveryRevokedToken[];
+  revocationRecords: RevocationRecord[];
+  deletedConfigs: RecoveryDeletedConfig[];
 }
