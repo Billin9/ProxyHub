@@ -73,6 +73,9 @@ pnpm --filter @proxyhub/web run dev
 pnpm typecheck   # 契约、后端（含测试）、前端类型检查
 pnpm test        # 先构建，再运行契约测试、后端 HTTP 测试（node --test）与前端界面测试（Vitest）
 pnpm check       # typecheck + test
+
+# PH25 故障验收（临时数据卷 + 受控执行器 + 虚拟时钟，约 6 秒；需先 pnpm build）
+node apps/server/verification/faults/run.ts
 ```
 
 手工冒烟（服务已启动时）：
@@ -133,4 +136,5 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 - 前端已接入真实 HTTP 接口（`apps/web/src/api/http.ts`），覆盖认证、订阅源管理、首页快照/偏好/快捷地址/小火箭/管理链接与配置订阅；`?mock=` 仅用于离线演示场景。
 - 单容器应用镜像位于 `docker/Dockerfile`（Node 24 运行时 + 应用 + Mihomo v1.19.34 + Playwright 1.66.0 无头 Chromium），入口默认启动应用；镜像保留 `admin-cli.js` 与 `recovery-cli.js` 构建产物，部署、环境变量、反向代理参考配置与自检见 [`docker/README.md`](docker/README.md)，受控网络端到端验证见 [`apps/server/verification/e2e/RECORD.md`](apps/server/verification/e2e/RECORD.md)。
 - 数据库迁移、持久化建库与短事务接口已由 PH04 实现（当前 schema 版本 5）；旧备份隔离恢复与链接换发流程已由 PH24 实现（`apps/server/src/recovery/`，迁移 `5:recovery-isolation`），宿主机入口为 `pnpm recovery` 与 `docker/recovery.sh`，隔离期间全部 HTTP 请求返回 `503 RECOVERY_ISOLATED`。
+- PH25 故障验收脚本、发布版本与令牌对照表、脱敏日志与复现矩阵位于 `apps/server/verification/faults/`（入口 `run.ts`，报告 `RECORD.md`，原始记录 `record.json`），覆盖缓存回退、发布一致性、断电与旧卷恢复、撤销与分发权限及 13-B 早到通过/中断；运行前需 `pnpm build`。
 - 真实第三方线路、真实 Gemini 页面反例、真实设备客户端与长时压测仍待后续任务在获准环境验证。
