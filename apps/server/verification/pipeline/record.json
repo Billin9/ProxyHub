@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "phase": "PH19",
+  "generated_at": "2026-12-16T18:51:02.464Z",
+  "environment": {
+    "classification": "controlled_local_mock",
+    "real_lines": false,
+    "kernel": "FakeProbeKernel（PH11 测试替身，版本标记 v1.19.34）",
+    "exits": "本地 stub 代理监听器与 RFC 5737 文档地址，无真实外连",
+    "browser": "stubPageProbe 经节点独立监听器请求本地 stub 页面（非 Chromium、非真实 Gemini）",
+    "note": "未在获准环境验证真实第三方线路或真实 Gemini 页面；本记录仅用于验证产品链路、归属与脱敏采样。"
+  },
+  "task": {
+    "id": "fa2d8331-72ce-481e-a4a6-548a22c38a50",
+    "end_reason": "normal",
+    "node_count": 4,
+    "probed_node_count": 3,
+    "static_skipped_count": 1,
+    "candidate_count": 1,
+    "probe_request_attempts": 12,
+    "stub_http_requests": 9,
+    "mihomo_delay_calls": 3
+  },
+  "attribution_check": {
+    "interleaved_delays_ms": {
+      "N1": 20,
+      "N2": 5,
+      "N3": 15
+    },
+    "cross_node_mismatches": 0,
+    "late_writes": 0,
+    "active_bindings_after_run": 0
+  },
+  "summary": {
+    "nodeCount": 4,
+    "probedNodeCount": 3,
+    "notProbedNodeCount": 1,
+    "requestCount": 12,
+    "webAccessibleCount": 2,
+    "webRestrictedCount": 1,
+    "webUnknownCount": 0,
+    "webNotProbedCount": 1,
+    "rankedEligibleCount": 1,
+    "attributionUnknownCount": 0,
+    "exitLabelCount": 4,
+    "nonSelectedReasonCounts": {
+      "protocol_incompatible": 1,
+      "web_restricted": 1,
+      "egress_changed": 1
+    }
+  },
+  "samples": [
+    {
+      "schemaVersion": 1,
+      "taskId": "fa2d8331-72ce-481e-a4a6-548a22c38a50",
+      "sourceId": "src-ph19-controlled",
+      "listVersion": 1,
+      "nodeKey": "baee04e292f540e3ebda3e9b11ff34c26b4f56a342655b5f42d0f1c4a4f2de79",
+      "nodeLabel": "N4",
+      "observedAt": "2026-12-16T18:51:02.385Z",
+      "attribution": "not_probed",
+      "unknownReasons": [],
+      "probeErrorCode": null,
+      "web": null,
+      "egress": {
+        "state": "not_observed"
+      },
+      "latency": {
+        "state": "not_observed"
+      },
+      "eligibility": {
+        "state": "ineligible",
+        "reason": "protocol_incompatible"
+      },
+      "nonSelectedReason": "protocol_incompatible",
+      "timing": null,
+      "requestCounts": {
+        "egress": 0,
+        "web": 0,
+        "latency": 0,
+        "total": 0
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "taskId": "fa2d8331-72ce-481e-a4a6-548a22c38a50",
+      "sourceId": "src-ph19-controlled",
+      "listVersion": 1,
+      "nodeKey": "8f3d3931d40a8b607a10504a917f79e7b4dd0d0b180e1be12ed9f4d5ab023d0c",
+      "nodeLabel": "N2",
+      "observedAt": "2026-12-16T18:51:02.410Z",
+      "attribution": "verified",
+      "unknownReasons": [],
+      "probeErrorCode": null,
+      "web": {
+        "kind": "restricted",
+        "reason": "region_unsupported",
+        "observedAt": "2026-12-16T18:51:02.410Z"
+      },
+      "egress": {
+        "state": "observed",
+        "beforeLabel": "E1",
+        "afterLabel": "E1",
+        "sameExit": true,
+        "regionCode": "us"
+      },
+      "latency": {
+        "state": "measured",
+        "ms": 92
+      },
+      "eligibility": {
+        "state": "unconfirmed",
+        "reason": "egress_unverifiable"
+      },
+      "nonSelectedReason": "web_restricted",
+      "timing": {
+        "egressBeforeMs": 11,
+        "egressAfterMs": 7,
+        "webMs": 7,
+        "latencyWallMs": 1,
+        "mihomoLatencyMs": 92,
+        "totalMs": 33
+      },
+      "requestCounts": {
+        "egress": 2,
+        "web": 1,
+        "latency": 1,
+        "total": 4
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "taskId": "fa2d8331-72ce-481e-a4a6-548a22c38a50",
+      "sourceId": "src-ph19-controlled",
+      "listVersion": 1,
+      "nodeKey": "1920173a5991510fbebec1d34e7fc1eeaf05ba7c43da2ee5701c195bd655cdaa",
+      "nodeLabel": "N3",
+      "observedAt": "2026-12-16T18:51:02.429Z",
+      "attribution": "verified",
+      "unknownReasons": [],
+      "probeErrorCode": null,
+      "web": {
+        "kind": "accessible",
+        "reason": null,
+        "observedAt": "2026-12-16T18:51:02.429Z"
+      },
+      "egress": {
+        "state": "observed",
+        "beforeLabel": "E2",
+        "afterLabel": "E3",
+        "sameExit": false,
+        "regionCode": "de"
+      },
+      "latency": {
+        "state": "measured",
+        "ms": 60
+      },
+      "eligibility": {
+        "state": "unconfirmed",
+        "reason": "egress_changed"
+      },
+      "nonSelectedReason": "egress_changed",
+      "timing": {
+        "egressBeforeMs": 18,
+        "egressAfterMs": 17,
+        "webMs": 18,
+        "latencyWallMs": 0,
+        "mihomoLatencyMs": 60,
+        "totalMs": 62
+      },
+      "requestCounts": {
+        "egress": 2,
+        "web": 1,
+        "latency": 1,
+        "total": 4
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "taskId": "fa2d8331-72ce-481e-a4a6-548a22c38a50",
+      "sourceId": "src-ph19-controlled",
+      "listVersion": 1,
+      "nodeKey": "61f10791c2a03904d22b0118ab54958ada342fa997a122ae72c5189073834232",
+      "nodeLabel": "N1",
+      "observedAt": "2026-12-16T18:51:02.439Z",
+      "attribution": "verified",
+      "unknownReasons": [],
+      "probeErrorCode": null,
+      "web": {
+        "kind": "accessible",
+        "reason": null,
+        "observedAt": "2026-12-16T18:51:02.439Z"
+      },
+      "egress": {
+        "state": "observed",
+        "beforeLabel": "E4",
+        "afterLabel": "E4",
+        "sameExit": true,
+        "regionCode": "jp"
+      },
+      "latency": {
+        "state": "measured",
+        "ms": 35
+      },
+      "eligibility": {
+        "state": "eligible"
+      },
+      "nonSelectedReason": null,
+      "timing": {
+        "egressBeforeMs": 26,
+        "egressAfterMs": 23,
+        "webMs": 22,
+        "latencyWallMs": 0,
+        "mihomoLatencyMs": 35,
+        "totalMs": 78
+      },
+      "requestCounts": {
+        "egress": 2,
+        "web": 1,
+        "latency": 1,
+        "total": 4
+      }
+    }
+  ]
+}
