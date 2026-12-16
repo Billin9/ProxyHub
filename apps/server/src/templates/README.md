@@ -7,7 +7,7 @@
 3. **按字节替换**：只改写选中 URL 的字节范围，保留 BOM、换行、引号、注释、参数、备用源、策略组、分流、DNS 与 Clash 的 `path`；
 4. **重解析校验**：替换后重新解析，核对目标数量、其余目标与其余字节均未改变。
 
-模块只解析文本，不执行模板脚本、不访问模板中的任何外部资源，也不发起网络请求。HTTP 路由与模板版本持久化由 PH22 接入（模板存储已在 PH04 的 `storage.templates` 提供）。
+模块只解析文本，不执行模板脚本、不访问模板中的任何外部资源，也不发起网络请求。HTTP 路由与模板版本持久化已由 PH22 在 `src/configs/`（`/api/templates*`、`/api/config-subscriptions*`）接入（模板存储使用 PH04 的 `storage.templates`）。
 
 ## 可替换目标
 
@@ -101,7 +101,7 @@ interface TemplateReplacementResult {
    - 选中目标 URL 更新为 `newUrl`、字节范围更新为新长度；其余目标 URL 不变，位于选中目标之后的字节范围按长度差平移；
    - 任一项不一致返回 `verification_failed`，不返回半成品。
 
-## 使用示例（供 PH22 接入）
+## 使用示例（供 PH22 接入，已由 `src/configs/` 使用）
 
 ```ts
 import {

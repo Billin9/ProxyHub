@@ -127,12 +127,12 @@ export class TemplateRepository {
       if (options.client !== undefined) {
         const client = assertClientKind(options.client);
         const rows = this.core.db
-          .prepare('SELECT * FROM template_versions WHERE client = ? ORDER BY created_at DESC, id ASC')
+          .prepare('SELECT * FROM template_versions WHERE client = ? ORDER BY created_at DESC, rowid DESC')
           .all(client);
         return rows.map(mapTemplateRow);
       }
       const rows = this.core.db
-        .prepare('SELECT * FROM template_versions ORDER BY created_at DESC, id ASC')
+        .prepare('SELECT * FROM template_versions ORDER BY created_at DESC, rowid DESC')
         .all();
       return rows.map(mapTemplateRow);
     });

@@ -128,13 +128,13 @@ export class ConfigRepository {
       const rows =
         options.includeDeleted === true
           ? this.core.db
-              .prepare('SELECT * FROM config_subscriptions ORDER BY created_at DESC, id ASC')
+              .prepare('SELECT * FROM config_subscriptions ORDER BY created_at DESC, rowid DESC')
               .all()
           : this.core.db
               .prepare(
                 `SELECT * FROM config_subscriptions
                  WHERE deleted_at IS NULL
-                 ORDER BY created_at DESC, id ASC`,
+                 ORDER BY created_at DESC, rowid DESC`,
               )
               .all();
       return rows.map(mapConfigRow);

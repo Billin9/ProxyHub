@@ -145,6 +145,18 @@ function stableHash(value: unknown): string {
   return createHash('sha256').update(canonical, 'utf8').digest('hex');
 }
 
+function normalizeIdempotencyHash(value: unknown): string {
+  if (
+    typeof value !== 'string' ||
+    value.length === 0 ||
+    value.length > 256 ||
+    /[\s\u0000-\u001f\u007f]/.test(value)
+  ) {
+    throw new LinkError('INVALID_REQUEST', '幂等请求摘要无效');
+  }
+  return value;
+}
+
 function responseField(response: JsonValue, field: string): unknown {
   if (response === null || typeof response !== 'object' || Array.isArray(response)) {
     return undefined;
@@ -627,15 +639,18 @@ export class LinkService {
     );
     const baseUrl = this.requireBaseUrl();
     const createdAt = input.createdAt ?? this.now();
-    const hash = stableHash({
-      operation: 'create_config_subscription',
-      ...(explicitId === undefined ? {} : { id: explicitId }),
-      name,
-      client,
-      templateVersionId,
-      replacements,
-      regionLimit,
-    });
+    const hash =
+      input.idempotencyHash === undefined
+        ? stableHash({
+            operation: 'create_config_subscription',
+            ...(explicitId === undefined ? {} : { id: explicitId }),
+            name,
+            client,
+            templateVersionId,
+            replacements,
+            regionLimit,
+          })
+        : normalizeIdempotencyHash(input.idempotencyHash);
 
     try {
       return this.storage.transaction((tx) => {
