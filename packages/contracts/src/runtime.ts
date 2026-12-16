@@ -18,6 +18,9 @@ export const ROUTES = {
   templates: '/api/templates',
   templatesPreview: '/api/templates/preview',
   configSubscriptions: '/api/config-subscriptions',
+  sources: '/api/sources',
+  homeSnapshot: '/api/home/snapshot',
+  homeLimit: '/api/preferences/home-limit',
 } as const;
 
 /** 对外监听默认值：容器内监听所有接口，由反向代理提供 HTTPS。 */

@@ -1,6 +1,6 @@
 # ProxyHub
 
-给有多个代理订阅的用户一个开源、自托管的筛选工具。本仓库已包含 **PH01 工程骨架** 与 **PH09 管理页面框架**：可启动的前后端骨架、接口与数据约定、响应式单页/登录/改密界面与三个业务区域的模拟接入位；其余业务功能由后续任务按任务卡实现。
+给有多个代理订阅的用户一个开源、自托管的筛选工具。仓库现包含完整后端（订阅源缓存、安全拉取、节点转换、模板解析、调度、Mihomo 隔离探测、无头 Chromium Gemini 判定、去重排名、原子发布与回退、链接分发、配置订阅、管理员认证）与响应式管理页面（默认同源真实 HTTP 接口，`?mock=` 可切换演示模拟接口），并提供单容器 Docker 镜像（Node 应用 + Mihomo + 无头 Chromium）。
 
 完整设计方案、交互草图与验收清单位于主工作区的 `docs/designs/`（未纳入本仓库提交）；与实现直接相关的约定已沉淀在 `packages/contracts/`。
 
@@ -25,12 +25,13 @@
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
+pnpm admin init      # 首次初始化管理员密码（交互输入两次，不回显）
 pnpm start
 ```
 
 启动后：
 
-- 打开 <http://127.0.0.1:8787/>：ProxyHub 管理页面（当前使用模拟接口，演示密码与场景参数见 [`apps/web/README.md`](apps/web/README.md)）。
+- 打开 <http://127.0.0.1:8787/>：ProxyHub 管理页面（默认访问同源真实 HTTP 接口；使用 `?mock=` 可进入离线演示场景，详见 [`apps/web/README.md`](apps/web/README.md)）。
 - 示例接口：<http://127.0.0.1:8787/api/sample>
 - 健康检查：<http://127.0.0.1:8787/api/health>
 
@@ -56,6 +57,7 @@ pnpm admin init    # 交互输入两次管理密码；忘记密码时用 pnpm ad
 | `PROXYHUB_WEB_DIR` | `apps/web/dist` | 前端构建产物目录；一般无需设置，仅在镜像布局不同时覆盖。 |
 | `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的可信基址（HTTPS，可带路径前缀；仅回环地址允许 http 用于本地来源校验）。配置后管理写入只接受该来源；订阅地址生成使用其可信 HTTPS 形式，未配置 HTTPS 基址时不能签发/复制链接地址。 |
 | `PROXYHUB_RECOVERY_ISOLATED` | 未设置 | 宿主机强制恢复隔离开关：`1`/`true`/`yes` 时无论卷内状态如何均拒绝全部外部请求（`503 RECOVERY_ISOLATED`），直到移除变量并重启；用于挂载旧备份卷前隔离服务。 |
+| `PROXYHUB_MIHOMO_BINARY` / `PROXYHUB_EGRESS_URL` / `PROXYHUB_LATENCY_URL` / `PROXYHUB_GEMINI_URL` / `PROXYHUB_GEOIP_URL_TEMPLATE` | `/usr/local/bin/mihomo` / 见 `docker/README.md` | 真实探测运行时配置（Mihomo 路径、出口/延迟/Gemini/GeoIP 目标）；仅 `pnpm start`（`index.ts`）启用真实探测执行器，单元测试默认使用注入执行器。 |
 
 开发时可只启动后端并另开 Vite 开发服务器：
 
@@ -128,7 +130,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 
 ## 当前未实现（属于后续任务）
 
-- 管理认证后端已实现（Argon2id 密码哈希、会话 Cookie、限流、跨站来源校验、宿主机 CLI 初始化/重置）；前端目前仍使用模拟认证接口，接入真实接口由后续任务完成。
-- 订阅源管理、检测调度、Mihomo/浏览器探测、模板解析、配置订阅与链接签发等业务接口尚未实现；前端已交付框架与三个业务区域接入位（见 [`apps/web/README.md`](apps/web/README.md)）。
-- 容器镜像内接入真实应用、多架构构建与 compose 示例由 PH23 实现；当前 `docker/` 只含 PH03 运行环境与 PH13 宿主机管理密码入口脚本。
-- 数据库迁移、持久化建库与短事务接口已由 PH04 实现（当前 schema 版本 5）；旧备份隔离恢复与链接换发流程已由 PH24 实现（`apps/server/src/recovery/`，迁移 `5:recovery-isolation`），宿主机入口为 `pnpm recovery` 与 `docker/recovery.sh`。
+- 前端已接入真实 HTTP 接口（`apps/web/src/api/http.ts`），覆盖认证、订阅源管理、首页快照/偏好/快捷地址/小火箭/管理链接与配置订阅；`?mock=` 仅用于离线演示场景。
+- 单容器应用镜像位于 `docker/Dockerfile`（Node 24 运行时 + 应用 + Mihomo v1.19.34 + Playwright 1.66.0 无头 Chromium），入口默认启动应用；镜像保留 `admin-cli.js` 与 `recovery-cli.js` 构建产物，部署、环境变量、反向代理参考配置与自检见 [`docker/README.md`](docker/README.md)，受控网络端到端验证见 [`apps/server/verification/e2e/RECORD.md`](apps/server/verification/e2e/RECORD.md)。
+- 数据库迁移、持久化建库与短事务接口已由 PH04 实现（当前 schema 版本 5）；旧备份隔离恢复与链接换发流程已由 PH24 实现（`apps/server/src/recovery/`，迁移 `5:recovery-isolation`），宿主机入口为 `pnpm recovery` 与 `docker/recovery.sh`，隔离期间全部 HTTP 请求返回 `503 RECOVERY_ISOLATED`。
+- 真实第三方线路、真实 Gemini 页面反例、真实设备客户端与长时压测仍待后续任务在获准环境验证。

@@ -100,3 +100,14 @@ ${PROXYHUB_DATA_DIR}/
 - [ ] 运行时不保留开发依赖（若使用多阶段构建，保留 workspace 链接或整体复制构建结果）。
 - [ ] 保留 `apps/server/dist/admin-cli.js`，使宿主机可通过 `docker/admin-password.sh init|reset` 完成管理密码初始化与重置；容器环境设置 `PROXYHUB_PUBLIC_BASE_URL`（部署者指定的 HTTPS 基址）以启用严格来源校验。
 - [ ] 保留 `apps/server/dist/recovery-cli.js`，使宿主机可通过 `docker/recovery.sh` 完成旧备份隔离、可信状态记录导出与交互式恢复（PH24）。
+
+## 真实探测运行时与单容器入口（PH23）
+
+- 容器入口：`docker/entrypoint.sh` 默认 `app` 执行 `node /app/apps/server/dist/index.js`；`selfcheck` 保留 PH03 运行环境自检；其他命令透传。
+- 镜像构建上下文为仓库根目录：`docker buildx build --load --platform linux/arm64 -f docker/Dockerfile -t proxyhub/app:local-arm64 .`；镜像内应用位于 `/app`，数据卷 `/data`，Mihomo 位于 `/usr/local/bin/mihomo`，Playwright 无头 Chromium 位于 `/ms-playwright`，运行用户 `proxyhub`（uid/gid 10001）。
+- 真实探测执行器在首个检测任务时惰性启动 Mihomo 隔离内核（每节点独立回环监听器、`MATCH,REJECT` 兜底、控制接口回环 + 独立密钥），并按默认 `轻量并发 12 / 浏览器并发 2 / 单页 30 秒` 运行；终止应用时关闭内核与浏览器资源。
+- 新增运行时环境变量：`PROXYHUB_MIHOMO_BINARY`、`PROXYHUB_EGRESS_URL`、`PROXYHUB_LATENCY_URL`、`PROXYHUB_GEMINI_URL`、`PROXYHUB_GEOIP_URL_TEMPLATE`（可带 `{ip}`）、`PROXYHUB_LIGHTWEIGHT_CONCURRENCY`、`PROXYHUB_BROWSER_CONCURRENCY`、`PROXYHUB_MAX_PAGES_PER_NODE`、`PROXYHUB_PAGE_TIMEOUT_MS`、`PROXYHUB_ITEM_TIMEOUT_MS`、`PROXYHUB_ROUND_TIMEOUT_MS`、`PROXYHUB_MIHOMO_LOG_LEVEL`、`PROXYHUB_PROBE_IPV6`。详见 `docker/README.md`。
+- 仅隔离验证环境可显式设置 `PROXYHUB_ISOLATED_TEST_MODE=1`、`PROXYHUB_TEST_ALLOWED_ADDRESSES` 与 `PROXYHUB_TEST_IGNORE_CERT_ERRORS=1` 放行测试网络与测试证书；生产保持未设置，默认仍只允许公网地址。
+- 反向代理参考配置见 `docker/nginx-proxy.conf.example`：仅代理应用端口，日志脱敏 `/sub/<类型>/<令牌>` 与查询参数令牌，禁用缓存；应用与代理均不记录会话 Cookie、密码或订阅令牌。
+- 首轮联调与受控网络端到端验证：`uv run apps/server/verification/e2e/run.py`（输出脱敏记录 `apps/server/verification/e2e/record.json`，说明见同目录 `RECORD.md`）。
+- 恢复隔离集成：镜像保留 `apps/server/dist/recovery-cli.js`；`PROXYHUB_RECOVERY_ISOLATED=1` 或数据卷 `recovery_state.isolated=1` 时，隔离守卫先于管理鉴权与请求标识解析拒绝全部 HTTP 请求（`503 RECOVERY_ISOLATED`），且不启动调度与发布启动核对；隔离解除后运行中服务在下一请求恢复调度。

@@ -1,0 +1,67 @@
+# ProxyHub HTTPS 反向代理参考配置（Nginx；示例，不随应用镜像内置）。
+# 约定：
+# - 仅反向代理应用服务（容器 8080/tcp），不发布 Mihomo 控制端口与探测监听器；
+# - 应用 PUBLIC_BASE_URL 必须与外部可信 HTTPS 基址完全一致；
+# - 访问日志使用脱敏后的 URI，隐藏 /sub/<类型>/<令牌> 与 token/key/secret/password 查询参数；
+# - 禁用代理缓存，敏感响应由应用返回 Cache-Control: no-store / Pragma: no-cache / nosniff；
+# - 不记录 Authorization、Cookie 或请求体。
+
+map $request_uri $proxyhub_uri_step1 {
+    ~^(?<prefix>/sub/[A-Za-z0-9_-]+/)[^/?#]+(?<rest>.*)$ $prefix[REDACTED]$rest;
+    default $request_uri;
+}
+
+map $proxyhub_uri_step1 $proxyhub_redacted_uri {
+    ~*^(?<before>.*[?&](?:token|access_token|key|api_key|secret|password|pwd|auth)=)[^&]*(?<after>.*)$ $before[REDACTED]$after;
+    default $proxyhub_uri_step1;
+}
+
+log_format proxyhub_redacted '$remote_addr - [$time_local] "$request_method $proxyhub_redacted_uri $server_protocol" '
+                             '$status $body_bytes_sent "$http_user_agent" rt=$request_time';
+
+server {
+    listen 443 ssl http2;
+    server_name proxyhub.example.com;
+
+    ssl_certificate     /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+
+    access_log /var/log/nginx/proxyhub.access.log proxyhub_redacted;
+    error_log  /var/log/nginx/proxyhub.error.log warn;
+
+    # 模板上传请求体上限与应用一致（16 MiB）。
+    client_max_body_size 16m;
+
+    # 应用仅监听容器网络内 8080；此处替换为实际服务地址（如 proxyhub:8080）。
+    set $proxyhub_upstream http://proxyhub:8080;
+
+    location / {
+        proxy_pass $proxyhub_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header Connection "";
+        # 不缓存任何管理接口或订阅响应；透传应用缓存头。
+        proxy_cache off;
+        proxy_no_cache 1;
+        proxy_cache_bypass 1;
+        proxy_buffering off;
+    }
+
+    location /sub/ {
+        proxy_pass $proxyhub_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header Connection "";
+        proxy_cache off;
+        proxy_no_cache 1;
+        proxy_cache_bypass 1;
+        proxy_buffering off;
+    }
+}

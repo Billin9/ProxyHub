@@ -335,7 +335,7 @@ export class DetectionPipelineExecutor implements TaskExecutor {
     const task: DetectionTask = context.task;
     const jobs: Job[] = [];
     for (const snapshot of task.sourceSnapshots) {
-      if (!snapshot.enabled) continue;
+      if (!snapshot.enabled || snapshot.listVersion < 1) continue;
       let list;
       try {
         list = this.storage.sources.getSourceListVersion(snapshot.sourceId, snapshot.listVersion);

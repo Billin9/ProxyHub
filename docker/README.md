@@ -1,6 +1,6 @@
-# ProxyHub 单容器运行环境（PH03）
+# ProxyHub 单容器应用镜像与自检入口（PH03 / PH23）
 
-本目录只维护**单个 Docker 容器的运行环境构建与自检入口**：在一个非特权容器内同时运行 Mihomo 与无头 Chromium（Playwright）。应用接入（管理页面、订阅服务、任务调度等）留给 PH23；当前自检模式使用一个仅监听 `0.0.0.0:8080` 的占位应用入口（`/__selfcheck/health`、`/__selfcheck/page`），用于核对网络暴露面与浏览器交互。
+本目录维护 **ProxyHub 单容器应用镜像**：同一容器内运行管理页面与管理 API、订阅分发、任务调度、Mihomo 探测内核、无头 Chromium（Playwright）与安全订阅拉取。PH03 的运行环境自检仍以 `selfcheck` 子命令保留。
 
 既有双容器 ARM 实验只作为背景参考，**不能替代**本次单容器验证；`records/` 下的记录全部来自本目录的单容器实现。
 
@@ -8,8 +8,12 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `Dockerfile` | 固定版本的精简镜像构建文件，构建上下文为本目录 |
-| `entrypoint.sh` | 容器入口：默认 `selfcheck`，其他参数透传执行（便于调试） |
+| `Dockerfile` | 固定版本的多阶段应用镜像构建文件（构建上下文为仓库根目录） |
+| `entrypoint.sh` | 容器入口：默认 `app` 启动真实应用；`selfcheck` 运行 PH03 自检；其他命令透传 |
+| `admin-password.sh` | 宿主机 Docker 交互入口：初始化/重置管理员密码（见 PH13 章节） |
+| `recovery.sh` | 宿主机 Docker 交互入口：旧备份隔离、可信状态记录导出与确认换发（PH24） |
+| `nginx-proxy.conf.example` | HTTPS 反向代理参考配置：日志脱敏令牌、禁用代理缓存 |
+| `compose.example.yml` | 单容器部署示例（仅暴露应用服务，数据卷持久化） |
 | `selfcheck.py` | 容器内自检与清理入口 |
 | `mihomo-selfcheck.yaml.template` | 自检专用最小 Mihomo 配置模板（回环绑定、占位节点、`MATCH,REJECT`） |
 | `test_page.html` | 浏览器自检用本地测试页（`contenteditable` 输入框，无外部资源） |
@@ -28,29 +32,56 @@
 | 无头浏览器 | 仅 `chromium_headless_shell-1259`（Chrome Headless Shell `160.0.8195.19`）；删除 Playwright 附带的 ffmpeg，不包含完整 Chromium、Firefox、WebKit |
 | 运行库 | 仅 `libatomic1`、GLib/GTK 基础、NSS/NSPR、X11 常用库、`libgbm1`、`libxkbcommon0`、`libasound2`、`libatspi2.0-0`、`fontconfig`、`fonts-liberation` 等最小集合 |
 | 运行用户 | 非 root 用户 `proxyhub`（uid/gid `10001`），容器默认无额外 capability |
-| 对外端口 | 仅 `EXPOSE 8080`（应用入口占位；PH23 接入真实应用后沿用该端口） |
+| 对外端口 | 仅 `EXPOSE 8080`（真实应用入口，容器内 `PROXYHUB_PORT=8080`） |
 | Mihomo 控制接口 | 自检时 `127.0.0.1:19090`，密钥每次运行随机生成 256 bit（模板中仅占位符 `${CONTROLLER_SECRET}`，不写入镜像），运行时配置权限 `0600` |
 | 探测监听器 | 自检时 `127.0.0.1:18101`（`listeners[].listen: 127.0.0.1`），指向不可达占位节点，规则 `MATCH,REJECT`，无 `DIRECT` |
 
 注：基础镜像和 Mihomo 镜像按 digest 固定，Playwright/Chromium 按版本固定；Debian 运行库随 `bookworm` 仓库在构建时解析，未逐个锁定 apt 包版本。镜像体积为 `docker image inspect` 的未压缩大小（arm64 676.4 MiB，amd64 655.5 MiB）。
 
-## 构建与自检命令
+## 构建、运行与自检命令
 
-在仓库根目录执行（`docker/` 为构建上下文）：
+在仓库根目录执行（构建上下文为仓库根目录 `.`；`docker/` 仅存放 Dockerfile 与容器脚本）：
 
 ```bash
-# 构建（以 arm64 为例，amd64 改 --platform linux/amd64）
-docker buildx build --load --platform linux/arm64 -f docker/Dockerfile -t proxyhub/container:local-arm64 docker/
+# 构建应用镜像（以 arm64 为例，amd64 改 --platform linux/amd64）
+docker buildx build --load --platform linux/arm64 -f docker/Dockerfile -t proxyhub/app:local-arm64 .
 
-# 直接运行容器内自检（默认命令即 selfcheck；只发布应用入口到宿主回环）
-docker run --rm --platform linux/arm64 -p 127.0.0.1::8080 proxyhub/container:local-arm64 selfcheck
+# 运行真实应用（空数据卷；仅在宿主回环发布应用入口）
+docker volume create proxyhub-data
+docker run -d --name proxyhub -p 127.0.0.1::8080 \
+  -e PROXYHUB_PUBLIC_BASE_URL=https://proxyhub.example.com \
+  -v proxyhub-data:/data proxyhub/app:local-arm64
 
-# 导出容器内报告
-mkdir -p out && docker run --rm --platform linux/arm64 -p 127.0.0.1::8080 \
-  -v "$PWD/out:/out" proxyhub/container:local-arm64 selfcheck --report /out/report.json
+# 首次初始化管理员密码（宿主机交互；密码不回显、不经命令行参数）
+PROXYHUB_CONTAINER=proxyhub docker/admin-password.sh init
+
+# 健康检查
+docker exec proxyhub node -e "fetch('http://127.0.0.1:8080/api/health').then(r=>r.text()).then(console.log)"
+
+# 仍可运行 PH03 运行环境自检（显式传入 selfcheck 子命令）
+docker run --rm --platform linux/arm64 -p 127.0.0.1::8080 proxyhub/app:local-arm64 selfcheck
 ```
 
-宿主侧端到端验证（构建 + 仅发布应用入口运行 + 宿主侧网络复核 + SIGTERM 清理 + JSON 记录）：
+镜像布局：应用位于 `/app`（`/app/apps/server/dist/index.js`、`/app/apps/server/dist/admin-cli.js`、`/app/apps/server/dist/recovery-cli.js`、`/app/apps/web/dist` 与生产依赖 `/app/node_modules`），数据卷 `/data`，Mihomo 在 `/usr/local/bin/mihomo`，Playwright 无头 Chromium 在 `/ms-playwright`，以非 root 用户 `proxyhub`（uid/gid 10001）运行。镜像内不设置 `PROXYHUB_PUBLIC_BASE_URL`，由部署者通过环境变量指定可信 HTTPS 基址；恢复隔离可由 `PROXYHUB_RECOVERY_ISOLATED=1` 或宿主机 `docker/recovery.sh isolate` 触发。
+
+### 真实探测运行时环境变量
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `PROXYHUB_MIHOMO_BINARY` | `/usr/local/bin/mihomo` | Mihomo 可执行文件；探测内核在首个检测任务时惰性启动 |
+| `PROXYHUB_EGRESS_URL` | `https://api.ipify.org?format=json` | 经节点查询出口 IP 的 HTTPS 接口（可返回 `exit_ip`/`probe_id`/`region_code` 等字段） |
+| `PROXYHUB_LATENCY_URL` | `https://www.google.com/generate_204` | 统一延迟目标（Mihomo `/proxies/{name}/delay` 测量，毫秒用于排名） |
+| `PROXYHUB_GEMINI_URL` | `https://gemini.google.com/` | 无头 Chromium 访问的 Gemini 提问界面地址 |
+| `PROXYHUB_GEOIP_URL_TEMPLATE` | 未设置 | 出口 GeoIP 解析模板，必须含 `{ip}`；返回两位地区码或 JSON 地区字段；未设置时使用出口查询响应中的地区字段 |
+| `PROXYHUB_MIHOMO_LOG_LEVEL` | `warning` | Mihomo 日志级别（仅输出脱敏日志） |
+| `PROXYHUB_LIGHTWEIGHT_CONCURRENCY` / `PROXYHUB_BROWSER_CONCURRENCY` / `PROXYHUB_MAX_PAGES_PER_NODE` | `12` / `2` / `1` | 首版起始并发；管理界面不暴露 |
+| `PROXYHUB_PAGE_TIMEOUT_MS` / `PROXYHUB_ITEM_TIMEOUT_MS` / `PROXYHUB_ROUND_TIMEOUT_MS` | `30000` / 调度默认 / 调度默认 | 单页、单项与整轮超时（毫秒） |
+| `PROXYHUB_PROBE_IPV6` | 关闭 | 是否允许 Mihomo 解析/拨号 IPv6 |
+| `PROXYHUB_TEST_ALLOWED_ADDRESSES` | 未设置 | **仅当 `PROXYHUB_ISOLATED_TEST_MODE=1` 时生效**：隔离验证环境精确放行受控实验地址；生产保持未设置 |
+
+隔离验证使用 `apps/server/verification/e2e/run.py`（受控 HTTPS 订阅源/反向代理/Shadowsocks 出口/模拟 Gemini 页面），见 `apps/server/verification/e2e/RECORD.md`。该脚本使用测试专用开关 `PROXYHUB_ISOLATED_TEST_MODE=1`、`PROXYHUB_TEST_IGNORE_CERT_ERRORS=1` 与测试 CA，不得用于生产部署。
+
+PH03 宿主侧自检记录脚本（仍可用于自检模式，构建上下文已更新为仓库根目录）：
 
 ```bash
 # arm64（本机 macOS arm64 + OrbStack：原生指令集运行）
@@ -81,13 +112,13 @@ python3 docker/verify.py --platform linux/amd64 --build-only --output docker/rec
 - `emulated`：目标架构与 Docker 引擎架构不同。当前 `linux/amd64` 记录在 arm64 引擎上模拟执行，耗时与内存包含模拟开销，不代表真实 amd64 硬件表现；**真实 amd64 原生环境运行待测**。
 - `build-only`：`verify.py --build-only` 只构建镜像并记录元数据，状态为 `built-only`，不视为运行验证通过；`notes.pending` 列出待运行项。本机已能模拟运行 amd64，因此两条运行记录均为实际运行结果，而非只构建。
 
-## 与 PH23 的衔接约定
+## 与 PH23 的衔接约定（已接入）
 
-- **应用入口**：唯一对外端口 `8080`，应用监听 `0.0.0.0:8080`；自检的占位 HTTP 服务仅存在于 `selfcheck` 模式，PH23 应替换为真实应用入口并保留 `EXPOSE 8080`。
+- **应用入口**：唯一对外端口 `8080`，应用监听 `0.0.0.0:8080`；默认命令 `app` 启动真实应用，`selfcheck` 模式保留 PH03 自检占位服务。
 - **Mihomo**：二进制位于 `/usr/local/bin/mihomo`；控制接口只绑 `127.0.0.1` 且使用独立密钥（不要写死或复用应用令牌）；探测监听器通过 `listeners[].listen: 127.0.0.1` 绑定回环；保持 `MATCH,REJECT` 兜底，禁止直连回退。
 - **浏览器**：Playwright 与 `chromium_headless_shell` 已装在镜像中，`PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`；Chromium 需要 `--no-sandbox` 与 `--disable-dev-shm-usage`（无 `--shm-size` 也可运行）。
-- **入口与用户**：`/opt/proxyhub/entrypoint.sh` 默认执行自检；PH23 可扩展为启动应用与 Mihomo 守护。容器以 `proxyhub`（uid/gid 10001）运行，挂载数据卷时需保证该用户可写。
-- **旧备份恢复入口**：镜像需同时保留 `apps/server/dist/recovery-cli.js` 与 `docker/recovery.sh` 所需的路径（默认 `/app/apps/server/dist/recovery-cli.js`）；宿主机隔离恢复流程见下节与 `apps/server/src/recovery/README.md`。
+- **入口与用户**：`/opt/proxyhub/entrypoint.sh` 默认执行 `node /app/apps/server/dist/index.js`；容器以 `proxyhub`（uid/gid 10001）运行，使用命名卷或确保挂载的数据卷对该用户可写。
+- **旧备份恢复入口**：镜像同时保留 `apps/server/dist/recovery-cli.js` 与 `admin-cli.js`（默认位于 `/app/apps/server/dist/`）；宿主机使用 `docker/recovery.sh` 交互入口完成隔离、可信记录导出与恢复，流程见下节与 [`apps/server/src/recovery/README.md`](../apps/server/src/recovery/README.md)。
 - **环境变量**：`PROXYHUB_MIHOMO_VERSION=1.19.34`、`PROXYHUB_PLAYWRIGHT_VERSION=1.66.0` 供自检验证固定版本，升级时同步修改 Dockerfile 参数与自检预期。
 
 ## 管理密码初始化与重置（PH13 衔接）
@@ -126,6 +157,7 @@ PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover [--trusted-record /secure
 
 ## 范围边界与未覆盖项
 
-- 本任务只覆盖容器运行环境与自检；验收第 09、13 组中依赖真实节点/应用逻辑的部分（受控双出口交错探测、DNS 变化与双栈限制、策略丢失停止外连、并发 12/浏览器 2、并发 1/4 对比、30 秒超时、200/2000 候选与多订阅压测、长时间负载、真实 Gemini 受限/验证码/登录拦截负样本）留给 PH23 及后续任务。
-- 浏览器自检仅验证本地测试页，未访问真实 Gemini；自检配置不含任何真实节点或凭据。
+- PH23 已将前端、管理接口、调度、Mihomo、无头 Chromium 与分发服务接入同一镜像，并用受控网络完成端到端验证（见 `apps/server/verification/e2e/RECORD.md`）。
+- 真实第三方代理线路、真实 Gemini 页面（含受限/验证码/登录拦截反例）、真实设备客户端（Clash / Quantumult X / Shadowrocket）与 200/2000 候选、1/10/100 订阅长时间压测仍待后续任务在获准环境验证。
+- 浏览器自检仍只验证本地测试页；自检配置不含任何真实节点或凭据。
 - 镜像未发布；Mihomo 为 GPL-3.0 许可（已核对上游 LICENSE），发布镜像前需由维护者按设计文档完成许可证与分发合规核对。

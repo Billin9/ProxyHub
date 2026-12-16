@@ -41,6 +41,7 @@ import type {
   TaskExecutor,
   TaskExecutorContext,
   TaskExecutionResult,
+  TaskPreparationInput,
 } from './types.ts';
 
 function positiveTimeout(value: number | undefined, fallback: number, label: string): number {
@@ -89,10 +90,15 @@ export class DetectionScheduler {
   private readonly itemTimeoutMs: number;
   private readonly schedule: DailyScheduleConfig;
   private readonly onTaskFinished: ((taskId: string) => void) | undefined;
+  private readonly prepareTask: ((input: TaskPreparationInput) => void | Promise<void>) | undefined;
 
   private started = false;
   private stopped = false;
   private dispatching = false;
+  private preparingTaskId: string | null = null;
+  private readonly preparedTaskIds = new Set<string>();
+  /** 来源操作已完成拉取的来源版本键（sourceId + listVersion），对应任务启动前无需再次刷新。 */
+  private readonly skipPreparationKeys = new Set<string>();
 
   private runningTaskId: string | null = null;
   private runningController: AbortController | null = null;
@@ -123,6 +129,7 @@ export class DetectionScheduler {
     );
     this.schedule = normalizeDailySchedule(options.schedule);
     this.onTaskFinished = options.onTaskFinished;
+    this.prepareTask = options.prepareTask;
   }
 
   /** 启动调度：恢复未完成任务、安排每日计划并派发已有等待队列。幂等。 */
@@ -157,6 +164,7 @@ export class DetectionScheduler {
     this.runningController = null;
     this.activeRun = null;
     this.activeRunTaskId = null;
+    this.preparingTaskId = null;
     if (controller !== null && !controller.signal.aborted) {
       try {
         controller.abort();
@@ -360,6 +368,9 @@ export class DetectionScheduler {
         deduplicated: true,
       };
     }
+    if (outcome.kind === 'created-pending' && options.skipPreparation === true) {
+      this.skipPreparationKeys.add(`${sourceId}\u0000${targetVersion}`);
+    }
     if (this.started && !this.stopped && this.runningTaskId === null) {
       this.dispatch();
     }
@@ -466,9 +477,19 @@ export class DetectionScheduler {
   /** 等待当前运行任务与紧随其后的排队任务全部结束（执行器未完成时需先推进时钟或释放执行器）。 */
   async waitForIdle(): Promise<void> {
     for (let iteration = 0; iteration < 10_000; iteration += 1) {
-      if (this.runningTaskId === null && this.activeRun === null) {
+      if (
+        this.runningTaskId === null &&
+        this.activeRun === null &&
+        this.preparingTaskId === null
+      ) {
         await Promise.resolve();
-        if (this.runningTaskId === null && this.activeRun === null) return;
+        if (
+          this.runningTaskId === null &&
+          this.activeRun === null &&
+          this.preparingTaskId === null
+        ) {
+          return;
+        }
         continue;
       }
       const run = this.activeRun;
@@ -809,8 +830,50 @@ export class DetectionScheduler {
     return this.startTaskForRun(created);
   }
 
-  private startTaskForRun(task: DetectionTask): 'launched' | 'completed-empty' {
+  private collectSkipSourceIds(task: DetectionTask): SourceId[] {
+    if (this.skipPreparationKeys.size === 0) return [];
+    const scopedIds =
+      task.scope.kind === 'sources' ? new Set(task.scope.sourceIds) : null;
+    const skip: SourceId[] = [];
+    for (const source of this.storage.sources.listSources()) {
+      if (!source.enabled) continue;
+      if (scopedIds !== null && !scopedIds.has(source.id)) continue;
+      const key = `${source.id}\u0000${source.listVersion}`;
+      if (this.skipPreparationKeys.has(key)) {
+        this.skipPreparationKeys.delete(key);
+        skip.push(source.id);
+      }
+    }
+    return skip;
+  }
+
+  private startTaskForRun(task: DetectionTask): 'launched' | 'completed-empty' | 'none' {
     if (this.runningTaskId !== null) return 'launched';
+    if (this.prepareTask !== undefined && !this.preparedTaskIds.has(task.id)) {
+      if (this.preparingTaskId !== task.id) {
+        this.preparingTaskId = task.id;
+        const skipSourceIds = this.collectSkipSourceIds(task);
+        let prepared: void | Promise<void>;
+        try {
+          prepared = this.prepareTask({
+            taskId: task.id,
+            scope: task.scope,
+            trigger: task.trigger,
+            skipSourceIds,
+          });
+        } catch {
+          prepared = undefined;
+        }
+        void Promise.resolve(prepared)
+          .catch(() => undefined)
+          .finally(() => {
+            if (this.preparingTaskId === task.id) this.preparingTaskId = null;
+            this.preparedTaskIds.add(task.id);
+            if (this.started && !this.stopped) this.dispatch();
+          });
+      }
+      return 'none';
+    }
     const now = this.nowIso();
     const snapshots = this.readStartSnapshots(task.scope);
     if (snapshots.length === 0) {

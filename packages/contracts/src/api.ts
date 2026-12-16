@@ -1,7 +1,14 @@
-import type { IssuedLinkId, NodeKey, RequestId, ShortId, SourceId } from './ids.ts';
+import type { IssuedLinkId, NodeKey, RequestId, ShortId, SourceId, TaskId } from './ids.ts';
 import type { RegionLimit } from './limits.ts';
 import type { DistributionStateExample } from './examples.ts';
-import type { PublishedNodeOrigin } from './publish.ts';
+import type {
+  CarryOverReason,
+  PublishedNodeOrigin,
+  SuspensionReason,
+  SuspensionScope,
+} from './publish.ts';
+import type { SourceFetchState } from './source.ts';
+import type { TaskStatus } from './task.ts';
 
 export const API_ERROR_CODES = [
   'INVALID_REQUEST',
@@ -302,4 +309,181 @@ export interface ConfigSubscriptionDeleteData {
   /** 此前已删除，本次调用未产生新的撤销。 */
   alreadyDeleted: boolean;
   replayed: boolean;
+}
+
+/* ---------------------------------------------------------------------------
+ * 来源管理与首页/偏好接口（PH23 首轮联调）
+ * 字段与前端业务区域接口保持一致；管理端响应不包含订阅令牌或节点凭据。
+ * ------------------------------------------------------------------------- */
+
+export type ApiSourceSyncState = SourceFetchState;
+
+export type ApiSourceUpdateOutcome =
+  | 'updated'
+  | 'failed_using_cache'
+  | 'failed_no_cache'
+  | 'reprobed'
+  | 'stopped';
+
+export interface ApiSourceUpdateTask {
+  id: TaskId;
+  sourceId: SourceId;
+  status: TaskStatus;
+  mergedIntoFull: boolean;
+  scope: 'single' | 'full';
+  message: string;
+  outcome: ApiSourceUpdateOutcome | null;
+  requestedAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export interface ApiSourceItem {
+  id: SourceId;
+  name: string;
+  url: string;
+  domain: string;
+  nodeCount: number | null;
+  /** 当前原始节点清单版本（首次成功保存为 1，每次成功替换 +1；失败保留原版本）。 */
+  listVersion: number;
+  syncState: ApiSourceSyncState;
+  syncMessage: string;
+  lastSuccessAt: string | null;
+  errorMessage: string | null;
+  enabled: boolean;
+  updateTask: ApiSourceUpdateTask | null;
+}
+
+export interface ApiSourceActionResult {
+  ok: boolean;
+  source: ApiSourceItem | null;
+  message: string;
+  invalidatedLinkCount: number;
+  requiresRegeneration: boolean;
+}
+
+export interface ApiSourceImpactPreview {
+  sourceId: SourceId;
+  sourceName: string;
+  action: 'disable' | 'delete' | 'change_link';
+  scopeText: string;
+  invalidatedLinkCount: number;
+  affectedPublishedNodeCount: number;
+  requiresRegeneration: boolean;
+  regenerationText: string;
+  message: string;
+  change?: {
+    nextNodeCount: number;
+    removedNodeCount: number;
+    addedNodeCount: number;
+  };
+}
+
+export interface ApiChangeLinkPreviewResult {
+  ok: boolean;
+  sourceId: SourceId;
+  preview: ApiSourceImpactPreview | null;
+  nextNodeCount: number;
+  message: string;
+}
+
+export type ApiHomeDistributionState =
+  | 'published'
+  | 'published_empty'
+  | 'unpublished'
+  | 'carried_over'
+  | 'suspended';
+
+export type ApiHomePublishedOrigin = PublishedNodeOrigin;
+
+export interface ApiHomeNode {
+  /** 节点记录标识：`<sourceId>:<nodeKey>`，用于小火箭导出接口定位来源与连接身份。 */
+  id: string;
+  name: string;
+  egressIp: string;
+  latencyMs: number;
+  origin: ApiHomePublishedOrigin;
+  confirmedAt: string;
+  sourceId: SourceId;
+  sourceName: string;
+  shadowrocketAvailable: boolean;
+  shadowrocketDisabledReason: string | null;
+}
+
+export interface ApiHomeRegionRejections {
+  restricted: number;
+  unknown: number;
+  egressUnverifiable: number;
+  egressChanged: number;
+  latencyFailed: number;
+  conversionError: number;
+  duplicate: number;
+}
+
+export interface ApiHomeRegionData {
+  regionCode: string;
+  regionName: string;
+  nodes: ApiHomeNode[];
+  rejected: ApiHomeRegionRejections;
+}
+
+export interface ApiHomeRoundStats {
+  checkedCount: number;
+  webAccessibleCount: number;
+  webRestrictedCount: number;
+  webUnknownCount: number;
+  unlocatedCount: number;
+  egressUnverifiableCount: number;
+  egressChangedCount: number;
+  latencyFailedCount: number;
+  conversionErrorCount: number;
+  protocolIncompatibleCount: number;
+  duplicateEgressCount: number;
+  rankedNodeCount: number;
+  regionCount: number;
+}
+
+export type ApiHomeRoundScope =
+  | { kind: 'full' }
+  | { kind: 'sources'; sourceIds: SourceId[]; sourceNames?: string[] };
+
+export interface ApiHomeCarryOver {
+  count: number;
+  sourceIds: SourceId[];
+  sourceNames?: string[];
+  earliestConfirmedAt: string;
+  reasons: CarryOverReason[];
+}
+
+export interface ApiHomeSuspension {
+  scope: SuspensionScope;
+  reason: SuspensionReason;
+  message: string;
+  since: string;
+  sourceNames?: string[];
+  resourceLabels?: string[];
+}
+
+export interface ApiHomeCacheRetest {
+  sourceIds: SourceId[];
+  sourceNames?: string[];
+  failedReason: string | null;
+  passed: boolean;
+}
+
+export interface ApiHomeSnapshot {
+  limit: RegionLimit;
+  state: ApiHomeDistributionState;
+  regions: ApiHomeRegionData[];
+  stats: ApiHomeRoundStats;
+  scope: ApiHomeRoundScope;
+  carryOver: ApiHomeCarryOver | null;
+  suspension: ApiHomeSuspension | null;
+  cacheRetest: ApiHomeCacheRetest | null;
+  unpublishedReason: 'no_sources' | 'all_disabled' | 'no_cache_failed' | null;
+  publishedAt: string | null;
+}
+
+export interface HomeLimitUpdateData {
+  limit: RegionLimit;
 }

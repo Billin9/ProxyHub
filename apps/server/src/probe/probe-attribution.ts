@@ -257,7 +257,6 @@ export function requestViaHttpProxy(options: ProxyHttpRequestOptions): Promise<P
               method: options.method ?? 'GET',
               path: `${target.pathname}${target.search}`,
               headers,
-              agent: false,
               createConnection: () => tlsSocket,
             } as http.RequestOptions,
             handleResponse,

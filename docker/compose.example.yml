@@ -1,0 +1,38 @@
+# ProxyHub 单容器部署示例（仅应用服务；不发布 Mihomo 控制端口与探测监听器）。
+# 必须使用部署者指定的可信 HTTPS 基址，并由外部反向代理终止 TLS；参考 docker/nginx-proxy.conf.example。
+services:
+  proxyhub:
+    image: proxyhub/app:local
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    # 仅将应用入口暴露到内部网络/本机回环；生产由反向代理转发，不直接发布到公网。
+    expose:
+      - "8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      PROXYHUB_PUBLIC_BASE_URL: "https://proxyhub.example.com"
+      PROXYHUB_DATA_DIR: "/data"
+      PROXYHUB_HOST: "0.0.0.0"
+      PROXYHUB_PORT: "8080"
+      PROXYHUB_MIHOMO_BINARY: "/usr/local/bin/mihomo"
+      # 可选：出口查询/延迟目标/Gemini 地址与 GeoIP 解析（按获准环境核对后配置）。
+      # PROXYHUB_EGRESS_URL: "https://api.ipify.org?format=json"
+      # PROXYHUB_LATENCY_URL: "https://www.google.com/generate_204"
+      # PROXYHUB_GEMINI_URL: "https://gemini.google.com/"
+      # PROXYHUB_GEOIP_URL_TEMPLATE: "https://ipapi.co/{ip}/country/"
+      # 如需把出口查询结果直接携带地区字段，可将 PROXYHUB_EGRESS_URL 指向兼容接口。
+    volumes:
+      - proxyhub-data:/data
+    security_opt:
+      - no-new-privileges:true
+    # Chromium 在无 --shm-size 时已使用 --disable-dev-shm-usage；小内存主机可限制内存。
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+volumes:
+  proxyhub-data: {}

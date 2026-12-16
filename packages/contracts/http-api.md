@@ -399,3 +399,32 @@
 - 管理接口统一放在 `/api/` 下，按资源划分：`/api/sources`、`/api/tasks`、`/api/results`、`/api/distribution`、`/api/preferences`、`/api/config-subscriptions`、`/api/links` 等；具体路径由后续任务在 `api.ts` 与本文档登记，避免不同工作树冲突。新增的匹配 `/api/*` 路由默认受上述管理会话与来源校验保护，无需各自重复实现鉴权。
 - 地区上限更新接口若收到的值不满足 `RegionLimit`（0、负数、小数、溢出、空），返回 `400 INVALID_LIMIT`，不改变原值。
 - 容量上限（下载体积、条目数、整轮时间等）超限时按设计方案拒收或暂停分发，并在错误码/状态中体现。
+
+## 订阅源管理与首页快照接口（PH23）
+
+管理端来源与首页接口均位于 `/api/*` 下，由 PH13 统一守卫保护（管理员会话 Cookie；写操作需通过同源来源校验）。响应类型定义在 `packages/contracts/src/api.ts`（`ApiSourceItem`、`ApiSourceActionResult`、`ApiSourceImpactPreview`、`ApiChangeLinkPreviewResult`、`ApiHomeSnapshot`、`HomeLimitUpdateData`）。路径常量：`ROUTES.sources`（`/api/sources`）、`ROUTES.homeSnapshot`（`/api/home/snapshot`）、`ROUTES.homeLimit`（`/api/preferences/home-limit`）。
+
+### 订阅源接口
+
+| 方法与路径 | 请求体 | 成功 `data` |
+| --- | --- | --- |
+| `GET /api/sources` | 无 | `ApiSourceItem[]`：名称、脱敏域名、`nodeCount`、`listVersion`、同步状态/提示、上次成功时间、启用状态与最近单源任务 `updateTask` |
+| `POST /api/sources` | `{ "name", "url" }` | `ApiSourceActionResult`：立即拉取并保存清单；首次拉取失败且无缓存时 `ok: false`、来源记录保留为 `failed_no_cache` |
+| `PUT /api/sources/:sourceId` | `{ "name", "url" }` | `ApiSourceActionResult`：仅改名保留来源身份、版本与缓存；换链先拉取校验新清单，失败时 `ok: false` 且保留原链接与缓存 |
+| `DELETE /api/sources/:sourceId` | 可省略或 `{ "reason" }` | `ApiSourceActionResult`：清除该源缓存并撤下相关发布内容 |
+| `POST /api/sources/:sourceId/refresh` | 空对象或 `{}` | `202` + `ApiSourceUpdateTask`：提交单源立即更新任务（任务启动前刷新该源清单，失败保留缓存复测） |
+| `GET /api/sources/:sourceId/update-task` | 无 | `ApiSourceUpdateTask | null`：最近一次单源任务状态（等待/检测中/完成、是否并入全量、结果与时间），关闭重开仍可读取 |
+| `POST /api/sources/:sourceId/enabled` | `{ "enabled": boolean }` | `ApiSourceActionResult`：停用保留缓存并撤销单节点链接；重新启用先复测再分发 |
+| `POST /api/sources/:sourceId/impact-preview` | `{ "action": "disable" | "delete" }` | `ApiSourceImpactPreview`：只读影响范围、受影响已发单节点数与重新生成要求 |
+| `POST /api/sources/:sourceId/change-link-preview` | `{ "url" }` | `ApiChangeLinkPreviewResult`：只读验证新链接并返回精确影响预览；失败 `ok: false` 提示未切换 |
+
+- 来源列表中的 `listVersion` 与 `updateTask` 可用于对照清单版本、任务范围与时间；任务状态同时可通过 `/api/tasks*` 反复读取。
+- 添加/换链/刷新/重新启用触发的单源任务由调度器执行；全量任务（每日 03:00 UTC+8 或手动）与单源任务启动前逐源刷新清单，单个来源拉取失败不阻止其他来源，失败时保留缓存继续检测。
+- 错误映射：`INVALID_REQUEST`（400）、`NOT_FOUND`（404）、`INVALID_REQUEST`（409，来源停用/版本冲突等）、`INTERNAL_ERROR`（500/503）。错误消息不包含订阅链接令牌、完整链接或节点凭据。
+
+### 首页快照与偏好接口
+
+- `GET /api/home/snapshot` 返回 `ApiHomeSnapshot`：只读取最近发布批次、来源、偏好与落选证据，不触发任何拉取或探测，也不按首页上限截断完整排名。包含 `limit`、`state`、`regions`（完整排名与各地区未入选原因）、`stats`（只统计本轮实际探测候选）、`scope`、`carryOver`、`suspension`、`cacheRetest`、`unpublishedReason`、`publishedAt`。
+- `PUT /api/preferences/home-limit` 请求体 `{ "limit": number }`（兼容 `regionLimit`）；只写首页个人偏好单行，返回 `{ "limit": number }`。非正安全整数返回 `400 INVALID_LIMIT` 且保持原值；不修改配置订阅列表，也不触发检测。
+- 首页统计与地区未入选明细仅计本轮任务实际探测的候选；沿用旧版或撤回的旧发布节点只计入 `carryOver` / 节点来源标记，不混入本轮检测数。
+- 快捷地址、小火箭链接、完整配置与专属节点读取分别使用 PH21 / PH22 接口，不新增检测任务或探测请求。

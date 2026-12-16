@@ -255,7 +255,7 @@ class Verifier:
 
     def build_image(self) -> None:
         dockerfile = DOCKER_DIR / "Dockerfile"
-        log(f"构建 {self.target_platform} 镜像 {self.image_tag}（上下文 {DOCKER_DIR}）")
+        log(f"构建 {self.target_platform} 镜像 {self.image_tag}（上下文 {DOCKER_DIR.parent}）")
         t_build = time.monotonic()
         try:
             proc = run_cmd(
@@ -270,7 +270,7 @@ class Verifier:
                     str(dockerfile),
                     "-t",
                     self.image_tag,
-                    str(DOCKER_DIR),
+                    str(DOCKER_DIR.parent),
                 ],
                 timeout=1800,
                 check=False,

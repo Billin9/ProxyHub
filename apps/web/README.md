@@ -1,6 +1,6 @@
 # @proxyhub/web · 管理页面
 
-PH09 交付的响应式单页框架、管理员登录与修改密码界面、公共表单/弹窗/复制/状态反馈交互，以及三个业务区域独立接入的位置。当前全部数据来自模拟接口，尚未连接真实后端。
+响应式单页管理界面：管理员登录与修改密码、订阅源管理、首页/优选节点、链接管理（含小火箭导出二维码）与命名配置订阅。默认使用同源真实 HTTP 接口（`src/api/http.ts`）；查询参数含 `mock` 时切换为离线演示模拟接口。
 
 ## 目录与边界
 
@@ -9,6 +9,7 @@ apps/web/src/
 ├── api/
 │   ├── errors.ts        # ApiRequestError（错误码对齐 @proxyhub/contracts 的 API_ERROR_CODES）
 │   ├── types.ts         # AuthApi / ProxyHubApi / SessionStatus / 密码长度常量
+│   ├── http.ts          # 真实 HTTP 接口实现（/api/* 与 /sub/* 同源访问、错误映射与幂等请求头）
 │   ├── mockAuth.ts      # 登录、注销、改密、限流、会话到期的模拟实现
 │   ├── mock.ts          # createMockApi：组合认证与三个业务区域的模拟实现
 │   └── index.ts         # getDefaultApi()、?mock= 演示场景解析
@@ -46,7 +47,7 @@ apps/web/src/
 
 ## 模拟演示
 
-默认使用模拟接口（`getDefaultApi()`），演示密码为 `proxyhub-demo`（仅用于模拟开发，界面不展示密码提示）。
+默认使用同源真实 HTTP 接口（`getDefaultApi()` 无 `mock` 参数时返回 `createHttpApi()`）；仅在 URL 含 `?mock` 时使用模拟接口，演示密码为 `proxyhub-demo`（仅用于离线演示，界面不展示密码提示）。
 
 可通过查询参数 `?mock=` 组合演示场景（逗号分隔）：
 
@@ -68,7 +69,7 @@ apps/web/src/
 
 例如：`/?mock=authenticated,long-ipv6`、`/?mock=authenticated,single-source`、`/?mock=uninitialized`。默认（无参数）为未登录状态。
 
-模拟状态仅保存在内存中，刷新页面后重置；不访问任何真实订阅地址，也不上传模板。
+模拟状态仅保存在内存中，刷新页面后重置；不访问任何真实订阅地址，也不上传模板。真实模式下页面通过同源 `/api/*` 与后端交互，订阅地址读取经 `/sub/*` 令牌路径完成。
 
 ## 登录、改密与页面框架约定
 
