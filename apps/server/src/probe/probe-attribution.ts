@@ -512,6 +512,11 @@ class BindingWatcher {
       return { ok: false, reason: 'binding_lost', detail: this.lostReason };
     }
     const verification = await this.manager.verifyBinding(this.binding);
+    // 校验进行中监控已停止（探测步骤完成、准备释放绑定）：在途结果不再触发失效，
+    // 否则释放时关闭监听器会被误判为 listener_missing，把已验证结果改判为归属未知。
+    if (this.stopped) {
+      return { ok: false, reason: 'released', detail: '绑定监控已停止' };
+    }
     if (!verification.ok) {
       this.markLost(verification.reason, verification.detail);
     }
@@ -531,7 +536,7 @@ class BindingWatcher {
   }
 
   private markLost(reason: string, detail: string | null): void {
-    if (this.lostReason !== null) return;
+    if (this.stopped || this.lostReason !== null) return;
     this.lostReason = detail ? `${reason}: ${detail}` : reason;
     this.onLost(this.lostReason);
   }

@@ -826,3 +826,82 @@ test('目标地址校验失败时不建立绑定、不发起任何外连，结�
     await harness.cleanup();
   }
 });
+
+test('监控停止后在途绑定校验不误判 listener_missing，已验证结果保持归属通过', async () => {
+  const behaviors = new Map<string, StubNodeBehavior>([
+    ['node-a', { exitIp: '203.0.113.210', pageKind: 'accessible' }],
+  ]);
+  const harness = createHarness(behaviors, { delays: new Map([['phprobe_node_1', 40]]) });
+  try {
+    const originalVerify = harness.manager.verifyBinding.bind(harness.manager);
+    const originalRelease = harness.manager.releaseBinding.bind(harness.manager);
+    let inPage = false;
+    const pendingVerifications: Array<
+      (value: Awaited<ReturnType<NodeBindingManager['verifyBinding']>>) => void
+    > = [];
+    let markPendingCreated!: () => void;
+    const pendingCreated = new Promise<void>((resolve) => {
+      markPendingCreated = resolve;
+    });
+    harness.manager.verifyBinding = (binding) => {
+      if (inPage) {
+        return new Promise((resolve) => {
+          pendingVerifications.push(resolve);
+          markPendingCreated();
+        });
+      }
+      return originalVerify(binding);
+    };
+    harness.manager.releaseBinding = async (binding) => {
+      const result = await originalRelease(binding);
+      // 模拟后台监控在释放完成后才返回过期的 listener_missing 校验结果。
+      for (const resolve of pendingVerifications.splice(0)) {
+        resolve({ ok: false, reason: 'listener_missing', detail: null });
+      }
+      return result;
+    };
+
+    const result = await probeNodeIsolated(harness.manager, nodeA(), {
+      ...probeRequest(),
+      monitorIntervalMs: 5,
+      web: {
+        run: async (context) => {
+          inPage = true;
+          let timer: NodeJS.Timeout | null = null;
+          try {
+            await Promise.race([
+              pendingCreated,
+              new Promise<never>((_, reject) => {
+                timer = setTimeout(() => reject(new Error('等待后台绑定监控校验超时')), 1_000);
+                timer.unref?.();
+              }),
+            ]);
+          } finally {
+            if (timer !== null) clearTimeout(timer);
+          }
+          inPage = false;
+          return stubWebRun()(context);
+        },
+      },
+    });
+
+    assert.equal(pendingVerifications.length, 0);
+    assert.equal(result.attribution, 'verified');
+    assert.deepEqual(result.unknownReasons, []);
+    assert.equal(result.web?.kind, 'accessible');
+    assert.deepEqual(result.egress, {
+      state: 'observed',
+      beforeIp: '203.0.113.210',
+      afterIp: '203.0.113.210',
+      regionCode: null,
+    });
+    assert.deepEqual(result.latency, { state: 'measured', ms: 40 });
+    assert.equal(result.records.length, 4);
+    assert.equal(
+      result.records.every((record) => record.attribution === 'verified'),
+      true,
+    );
+  } finally {
+    await harness.cleanup();
+  }
+});

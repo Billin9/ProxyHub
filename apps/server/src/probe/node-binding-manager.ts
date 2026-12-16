@@ -359,6 +359,11 @@ export class NodeBindingManager {
       return { ok: false, reason: 'released', detail: null };
     }
 
+    const releasedDuringCheck = (): boolean => {
+      const latest = this.records.get(binding.leaseId);
+      return !latest || latest.released || latest.binding.proxyName !== binding.proxyName;
+    };
+
     if (this.verifyRuntime) {
       let report;
       try {
@@ -366,9 +371,12 @@ export class NodeBindingManager {
           expectedProxyNames: this.expectedProxyNames(),
         });
       } catch {
+        if (releasedDuringCheck()) return { ok: false, reason: 'released', detail: null };
         return { ok: false, reason: 'controller_unreachable', detail: null };
       }
       if (!report.ok) {
+        // 校验期间绑定已被释放时，返回 released 而不是把正常的释放过程记作策略/代理丢失。
+        if (releasedDuringCheck()) return { ok: false, reason: 'released', detail: null };
         const hasUnavailable = report.issues.some((issue) => issue.code.endsWith('_unavailable'));
         if (hasUnavailable) {
           return {
@@ -397,10 +405,10 @@ export class NodeBindingManager {
 
     const listenerOpen = await checkLoopbackListener(binding.listenerPort, 500);
     if (!listenerOpen) {
+      if (releasedDuringCheck()) return { ok: false, reason: 'released', detail: null };
       return { ok: false, reason: 'listener_missing', detail: null };
     }
-    const latest = this.records.get(binding.leaseId);
-    if (!latest || latest.released) {
+    if (releasedDuringCheck()) {
       return { ok: false, reason: 'released', detail: null };
     }
     return { ok: true };
