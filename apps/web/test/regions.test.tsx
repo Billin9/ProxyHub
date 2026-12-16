@@ -50,12 +50,18 @@ describe('订阅源区域（模拟接口）', () => {
     await user.click(within(dialog).getByRole('button', { name: '取消' }));
     expect(within(dialog).getByRole('button', { name: '编辑 新线路' })).toHaveFocus();
 
-    // 立即更新
-    await user.click(within(dialog).getByRole('button', { name: '立即更新 旅行线路' }));
+    // 立即更新：只提交该源；完成后在该行显示结果（旅行线路拉取失败时保留缓存）
+    const updateButton = within(dialog).getByRole('button', { name: '立即更新 旅行线路' });
+    await user.click(updateButton);
+    expect(within(dialog).getByText('更新中…')).toBeInTheDocument();
     await waitFor(() =>
       expect(within(dialog).getByRole('button', { name: '立即更新 旅行线路' })).toBeEnabled(),
     );
-    expect(await screen.findByText('已更新订阅源「旅行线路」（模拟）')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('拉取失败，正在使用缓存复测（38 个节点）：拉取超时'),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('完成')).toBeInTheDocument();
+    expect(within(dialog).getByText('拉取超时 · 正在使用缓存')).toBeInTheDocument();
   });
 
   it('删除确认默认聚焦取消，确认后清除该行并更新数量', async () => {
