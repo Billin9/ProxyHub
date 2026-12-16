@@ -36,7 +36,7 @@
 | Mihomo 控制接口 | 自检时 `127.0.0.1:19090`，密钥每次运行随机生成 256 bit（模板中仅占位符 `${CONTROLLER_SECRET}`，不写入镜像），运行时配置权限 `0600` |
 | 探测监听器 | 自检时 `127.0.0.1:18101`（`listeners[].listen: 127.0.0.1`），指向不可达占位节点，规则 `MATCH,REJECT`，无 `DIRECT` |
 
-注：基础镜像和 Mihomo 镜像按 digest 固定，Playwright/Chromium 按版本固定；Debian 运行库随 `bookworm` 仓库在构建时解析，未逐个锁定 apt 包版本。镜像体积为 `docker image inspect` 的未压缩大小（arm64 676.4 MiB，amd64 655.5 MiB）。
+注：基础镜像和 Mihomo 镜像按 digest 固定，Playwright/Chromium 按版本固定；Debian 运行库随 `bookworm` 仓库在构建时解析，未逐个锁定 apt 包版本。`records/` 中 PH03 运行环境阶段未压缩镜像体积为 arm64 676.4 MiB、amd64 655.5 MiB；PH23 接入 Node 运行时与应用后的单容器镜像约 859.4 MiB（arm64，见 `apps/server/verification/e2e/RECORD.md`）。
 
 ## 构建、运行与自检命令
 

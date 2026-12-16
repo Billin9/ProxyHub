@@ -18,6 +18,9 @@ services:
       PROXYHUB_HOST: "0.0.0.0"
       PROXYHUB_PORT: "8080"
       PROXYHUB_MIHOMO_BINARY: "/usr/local/bin/mihomo"
+      # 挂载历史备份卷前需先停止服务并隔离；可设置 PROXYHUB_RECOVERY_ISOLATED=1 强制隔离，
+      # 再通过宿主机 docker/recovery.sh 完成核对/恢复；正常启动不要启用该项。
+      # PROXYHUB_RECOVERY_ISOLATED: "1"
       # 可选：出口查询/延迟目标/Gemini 地址与 GeoIP 解析（按获准环境核对后配置）。
       # PROXYHUB_EGRESS_URL: "https://api.ipify.org?format=json"
       # PROXYHUB_LATENCY_URL: "https://www.google.com/generate_204"

@@ -390,12 +390,14 @@ class E2ERunner:
         self.client: TrustedHttpsClient | None = None
         self.record: dict[str, Any] = {}
         self.cleanup_containers: list[str] = []
+        self.extra_volumes: list[str] = []
         self.image_built = False
 
     def cleanup(self) -> None:
-        for name in [self.app, self.sidecar]:
+        for name in [self.app, self.sidecar, *self.cleanup_containers]:
             subprocess.run(["docker", "rm", "-f", name], capture_output=True, check=False)
-        subprocess.run(["docker", "volume", "rm", "-f", self.volume], capture_output=True, check=False)
+        for volume in [self.volume, *self.extra_volumes]:
+            subprocess.run(["docker", "volume", "rm", "-f", volume], capture_output=True, check=False)
         subprocess.run(["docker", "network", "rm", self.network], capture_output=True, check=False)
         if self.args.remove_image and self.image_built:
             subprocess.run(["docker", "image", "rm", "-f", self.image], capture_output=True, check=False)
@@ -1322,6 +1324,213 @@ class E2ERunner:
             },
         )
 
+    def verify_recovery_integration(self, artifacts: dict[str, Any]) -> None:
+        """核对 PH24 恢复入口与隔离守卫在应用镜像中的集成行为。"""
+        assert self.client is not None
+        client = self.client
+        files_ok = run_cmd(
+            [
+                "docker",
+                "exec",
+                self.app,
+                "sh",
+                "-c",
+                "test -f /app/apps/server/dist/recovery-cli.js && test -f /app/apps/server/dist/admin-cli.js",
+            ],
+            check=False,
+        ).returncode == 0
+        self.recorder.add(
+            "recovery.image_paths",
+            "镜像保留 admin-cli.js 与 recovery-cli.js 构建产物（/app/apps/server/dist/）",
+            files_ok,
+            True,
+            files_ok,
+        )
+        if not files_ok:
+            raise AssertionError("镜像缺少 admin-cli.js 或 recovery-cli.js")
+
+        wrapper = str(REPO_ROOT / "docker" / "recovery.sh")
+        wrapper_env = {**os.environ, "PROXYHUB_CONTAINER": self.app}
+        status_proc = run_cmd(["sh", wrapper, "status"], env=wrapper_env, timeout=60, check=False)
+        normal = status_proc.returncode == 0 and "数据卷恢复隔离状态：正常" in status_proc.stdout
+        self.recorder.add(
+            "recovery.wrapper_status",
+            "宿主机 docker/recovery.sh status 可经容器内恢复 CLI 读取正常状态",
+            normal,
+            {"exit": 0, "normal": True},
+            {"exit": status_proc.returncode, "normal": normal},
+        )
+        if not normal:
+            raise AssertionError(f"recovery.sh status 失败：{status_proc.stdout}{status_proc.stderr}")
+
+        trusted_path = self.root / "trusted-state-test.json"
+        export_proc = run_cmd(
+            ["sh", wrapper, "export-trust", str(trusted_path)],
+            env=wrapper_env,
+            timeout=60,
+            check=False,
+        )
+        export_state: dict[str, Any] = {"exit": export_proc.returncode}
+        if trusted_path.exists():
+            stat = trusted_path.stat()
+            export_state["mode"] = oct(stat.st_mode & 0o777)
+            try:
+                parsed_trust = json.loads(trusted_path.read_text(encoding="utf-8"))
+                export_state["kind"] = parsed_trust.get("kind")
+            except Exception:  # noqa: BLE001
+                export_state["kind"] = None
+            trusted_path.unlink(missing_ok=True)
+        expected_export = {"exit": 0, "mode": "0o600", "kind": "proxyhub-trusted-state"}
+        self.recorder.add(
+            "recovery.wrapper_export_trust",
+            "宿主机 docker/recovery.sh export-trust 可导出 0600 可信状态记录（仅核对结构，不写入记录内容）",
+            export_state == expected_export,
+            expected_export,
+            export_state,
+        )
+        if export_state != expected_export:
+            raise AssertionError(f"recovery.sh export-trust 失败：{export_proc.stdout}{export_proc.stderr}")
+
+        isolate_proc = run_cmd(["sh", wrapper, "isolate"], env=wrapper_env, timeout=60, check=False)
+        status_isolated_proc = run_cmd(
+            ["sh", wrapper, "status"], env=wrapper_env, timeout=60, check=False
+        )
+        isolated_marker = "已进入恢复隔离状态" in isolate_proc.stdout or "已处于恢复隔离状态" in isolate_proc.stdout
+        status_isolated = (
+            status_isolated_proc.returncode == 0
+            and "数据卷恢复隔离状态：已隔离" in status_isolated_proc.stdout
+        )
+        health = client.request("GET", "/api/health", log_step="恢复隔离期间健康检查")
+        root = client.request("GET", "/", expect_json=False, log_step="恢复隔离期间静态页面")
+        provider = client.request(
+            "GET",
+            artifacts["urls"]["config2Provider"].split(self.base_url, 1)[1],
+            expect_json=False,
+            log_step="恢复隔离期间订阅地址",
+        )
+
+        def error_code(response: dict[str, Any]) -> str | None:
+            try:
+                parsed = json.loads(response["bodyText"])
+                code = parsed.get("error", {}).get("code")
+                return code if isinstance(code, str) else None
+            except Exception:  # noqa: BLE001
+                return None
+
+        expected = {
+            "isolateExit": 0,
+            "isolateMessage": True,
+            "statusIsolated": True,
+            "health": {"status": 503, "code": "RECOVERY_ISOLATED"},
+            "root": {"status": 503, "code": "RECOVERY_ISOLATED"},
+            "subscription": {"status": 503, "code": "RECOVERY_ISOLATED"},
+            "headers": {"cacheControl": "no-store", "pragma": "no-cache", "nosniff": "nosniff"},
+        }
+        actual = {
+            "isolateExit": isolate_proc.returncode,
+            "isolateMessage": isolated_marker,
+            "statusIsolated": status_isolated,
+            "health": {"status": health["status"], "code": error_code(health)},
+            "root": {"status": root["status"], "code": error_code(root)},
+            "subscription": {"status": provider["status"], "code": error_code(provider)},
+            "headers": {
+                "cacheControl": health["headers"].get("cache-control"),
+                "pragma": health["headers"].get("pragma"),
+                "nosniff": health["headers"].get("x-content-type-options"),
+            },
+        }
+        self.recorder.add(
+            "recovery.volume_isolation_guard",
+            "docker/recovery.sh isolate 后健康检查、页面与订阅地址均返回 503 RECOVERY_ISOLATED 且禁止缓存",
+            actual == expected,
+            expected,
+            actual,
+        )
+        if actual != expected:
+            raise AssertionError(f"数据卷隔离守卫行为不符：期望 {expected!r}，实际 {actual!r}")
+
+        # 宿主机环境变量强制隔离启动：确认不启动调度/Mihomo，所有 HTTP 请求一律 503。
+        iso_name = f"ph23-e2e-iso-{os.getpid()}"
+        iso_volume = f"ph23-e2e-isovol-{os.getpid()}"
+        self.cleanup_containers.append(iso_name)
+        self.extra_volumes.append(iso_volume)
+        run_cmd(["docker", "volume", "create", iso_volume], timeout=30)
+        try:
+            run_cmd(
+                [
+                    "docker",
+                    "run",
+                    "-d",
+                    "--name",
+                    iso_name,
+                    "--platform",
+                    self.args.platform,
+                    "-p",
+                    "127.0.0.1::8080",
+                    "--mount",
+                    f"source={iso_volume},target=/data",
+                    "-e",
+                    "PROXYHUB_RECOVERY_ISOLATED=1",
+                    self.image,
+                ],
+                timeout=60,
+            )
+            port_output = run_cmd(["docker", "port", iso_name, "8080/tcp"]).stdout.strip()
+            iso_port = int(port_output.rsplit(":", 1)[1])
+
+            def isolated_request(path: str) -> dict[str, Any]:
+                conn = http.client.HTTPConnection("127.0.0.1", iso_port, timeout=5)
+                try:
+                    conn.request("GET", path, headers={"Connection": "close"})
+                    response = conn.getresponse()
+                    body = response.read().decode("utf-8", "replace")
+                    headers = {key.lower(): value for key, value in response.getheaders()}
+                    return {"status": response.status, "headers": headers, "body": body}
+                finally:
+                    conn.close()
+
+            def server_ready() -> bool:
+                try:
+                    isolated_request("/api/health")
+                    return True
+                except Exception:  # noqa: BLE001
+                    return False
+
+            wait_until(server_ready, 20, label="强制隔离容器启动")
+            iso_health = isolated_request("/api/health")
+            iso_root = isolated_request("/")
+            try:
+                iso_code = json.loads(iso_health["body"]).get("error", {}).get("code")
+                root_code = json.loads(iso_root["body"]).get("error", {}).get("code")
+            except Exception:  # noqa: BLE001
+                iso_code = None
+                root_code = None
+            mihomo_output = docker_exec(["sh", "-c", "pgrep -x mihomo || true"], iso_name).strip()
+            expected_iso = {
+                "health": {"status": 503, "code": "RECOVERY_ISOLATED"},
+                "root": {"status": 503, "code": "RECOVERY_ISOLATED"},
+                "cacheControl": "no-store",
+                "mihomoStarted": False,
+            }
+            actual_iso = {
+                "health": {"status": iso_health["status"], "code": iso_code},
+                "root": {"status": iso_root["status"], "code": root_code},
+                "cacheControl": iso_health["headers"].get("cache-control"),
+                "mihomoStarted": mihomo_output != "",
+            }
+            self.recorder.add(
+                "recovery.env_isolation_startup",
+                "PROXYHUB_RECOVERY_ISOLATED=1 启动时拒绝全部 HTTP 请求且不启动 Mihomo 探测内核",
+                actual_iso == expected_iso,
+                expected_iso,
+                actual_iso,
+            )
+            if actual_iso != expected_iso:
+                raise AssertionError(f"环境变量强制隔离行为不符：期望 {expected_iso!r}，实际 {actual_iso!r}")
+        finally:
+            subprocess.run(["docker", "rm", "-f", iso_name], capture_output=True, check=False)
+            subprocess.run(["docker", "volume", "rm", "-f", iso_volume], capture_output=True, check=False)
+
     def collect_versions(self) -> dict[str, Any]:
         image_info = json.loads(run_cmd(["docker", "image", "inspect", self.image]).stdout)[0]
         app_info = json.loads(run_cmd(["docker", "inspect", self.app]).stdout)[0]
@@ -1421,6 +1630,7 @@ class E2ERunner:
                 "publishedAt": snapshot["publishedAt"],
             }
             self.verify_logs_and_exposure(artifacts, snapshot)
+            self.verify_recovery_integration(artifacts)
             versions = self.collect_versions()
             final_mock = get_mock_stats(self.sidecar)
             app_logs = run_cmd(["docker", "logs", self.app], timeout=30)
@@ -1502,7 +1712,7 @@ class E2ERunner:
                     "真实第三方代理线路与真实 Gemini 页面/受限/验证码/登录拦截反例（需获准环境）",
                     "真实设备 Clash / Quantumult X / Shadowrocket 导入与缓存行为",
                     "amd64 原生运行与 200/2000 候选、1/10/100 订阅长时间压测（PH27/PH28）",
-                    "旧卷恢复与换发中断重启（PH24/PH26）",
+                    "PH24 交互式恢复（按可信记录还原/确认换发）由 PH24 单元测试覆盖，本次仅验证镜像内恢复入口与隔离守卫；旧卷恢复与换发中断重启（PH26）待测",
                 ],
             }
             self.write_record(record)
