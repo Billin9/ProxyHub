@@ -8,8 +8,8 @@
     {
       "path": "README.md",
       "kind": "readme",
-      "size_bytes": 10765,
-      "sha256": "8f702b28bf3039126d3329762aa6b20a6b8fbc3903f773aefb5e3d51f5c0fc4d"
+      "size_bytes": 10868,
+      "sha256": "c885c7222642f06f39b61f8f5683edd1bc358bd9d314e20f97eec249bafe22f9"
     },
     {
       "path": "acceptance/README.md",
@@ -38,8 +38,8 @@
     {
       "path": "acceptance/results-table.md",
       "kind": "acceptance_doc",
-      "size_bytes": 21973,
-      "sha256": "840ec882e23e0706a9a7ff36589ed50244b548e2633f166e5cb56cef362e69af"
+      "size_bytes": 22079,
+      "sha256": "e5a9867f21020f36f9c745423c883803c012ae3ca6c2dd745dac733f4829ca2f"
     },
     {
       "path": "datasets/boundary-inputs.json",
@@ -479,59 +479,59 @@
       "path": "templates/index.json",
       "kind": "template",
       "size_bytes": 16483,
-      "sha256": "23e86c02a2177534760666bbbaabab22a34bc78f56f072c2c88eeb8bb14fb70d"
+      "sha256": "cf420d0417f97ba4ce0e7216707836f3cddf7260c41b22faa22d2b4a6b56a1ac"
     },
     {
       "path": "templates/qx/fidelity-bom-crlf.conf",
       "kind": "template",
-      "size_bytes": 907,
-      "sha256": "5da541f14c5534a37fe4c479e7f00f5a35372c2c65a9992ee6f09f62a9dc7c36",
+      "size_bytes": 890,
+      "sha256": "93a945c54c8a94fd097090f7740b4a6f08f88a14567089fbc5de1f5eccc12d80",
       "bom": true,
       "line_endings": "crlf"
     },
     {
       "path": "templates/qx/multi-remote-same-domain.conf",
       "kind": "template",
-      "size_bytes": 1178,
-      "sha256": "71435ee840cb6a2bf90771e29ed558712fb34dab97bfc0a14484c538b44ccb81",
+      "size_bytes": 1161,
+      "sha256": "c0eb7b1d55c59e671906f12e3f186e8c88568124ed976f526a363794b2aeb85d",
       "bom": false,
       "line_endings": "lf"
     },
     {
       "path": "templates/qx/reject-duplicate-key.conf",
       "kind": "template",
-      "size_bytes": 714,
-      "sha256": "a45c93b8416fd8ad6c67c050871f01fd489fcd467979b2edaac07a534e32ff15",
+      "size_bytes": 697,
+      "sha256": "6afe19318ea9ba368501e45895baee766af88f52ce03478063cb3624f21e37c9",
       "bom": false,
       "line_endings": "lf"
     },
     {
       "path": "templates/qx/reject-no-target.conf",
       "kind": "template",
-      "size_bytes": 587,
-      "sha256": "0a39f42166c3e6bf068b6b7263628a22424e5bc316b046be9eba859fb2376cdd",
+      "size_bytes": 570,
+      "sha256": "ed9eebb6ee56cf6e5d33cc6552047aad9a3fd8a948e9773ebe4b54c78b3f3f47",
       "bom": false,
       "line_endings": "lf"
     },
     {
       "path": "templates/qx/single-remote.conf",
       "kind": "template",
-      "size_bytes": 968,
-      "sha256": "669c111c2d9e5d329b1c4e2973371ae3d625b33c319cbf1f9e0e8707f5c9cd3d",
+      "size_bytes": 951,
+      "sha256": "0bf398d7367d9b06154218e9e556668f5eaadc66bdd5db0237c2f0e8a396681c",
       "bom": false,
       "line_endings": "lf"
     },
     {
       "path": "tools/build_fixtures.py",
       "kind": "tool",
-      "size_bytes": 123363,
-      "sha256": "a7cfd7818536a087799b8cf56d9175aa765d910e3497bb3fcc73553cb3473c91"
+      "size_bytes": 123346,
+      "sha256": "2c856fdc08d31ba3ab8bcf0dc09bf387152b8eae34c652ecf9c2b9e54b8d1055"
     },
     {
       "path": "tools/validate_fixtures.py",
       "kind": "tool",
-      "size_bytes": 36676,
-      "sha256": "23a8007ae401f957ad595dc75cd7ab89d261ee408e495173a82f4b644cb54c4e"
+      "size_bytes": 37053,
+      "sha256": "6e0292eaa4bf484bbc71debd9c924e69407e250563b2e0fe16f7493a96606034"
     }
   ]
 }

@@ -293,8 +293,8 @@
       "reject_reason": null,
       "bom": false,
       "line_endings": "lf",
-      "size_bytes": 968,
-      "sha256": "669c111c2d9e5d329b1c4e2973371ae3d625b33c319cbf1f9e0e8707f5c9cd3d",
+      "size_bytes": 951,
+      "sha256": "0bf398d7367d9b06154218e9e556668f5eaadc66bdd5db0237c2f0e8a396681c",
       "target_count": 1,
       "targets": [
         {
@@ -313,7 +313,7 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 541,
+            "start": 524,
             "length": 83
           }
         }
@@ -326,8 +326,8 @@
       "reject_reason": null,
       "bom": false,
       "line_endings": "lf",
-      "size_bytes": 1178,
-      "sha256": "71435ee840cb6a2bf90771e29ed558712fb34dab97bfc0a14484c538b44ccb81",
+      "size_bytes": 1161,
+      "sha256": "c0eb7b1d55c59e671906f12e3f186e8c88568124ed976f526a363794b2aeb85d",
       "target_count": 4,
       "targets": [
         {
@@ -346,7 +346,7 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 460,
+            "start": 443,
             "length": 81
           }
         },
@@ -364,7 +364,7 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 615,
+            "start": 598,
             "length": 81
           }
         },
@@ -383,7 +383,7 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 734,
+            "start": 717,
             "length": 81
           }
         },
@@ -402,7 +402,7 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 871,
+            "start": 854,
             "length": 81
           }
         }
@@ -417,8 +417,8 @@
       "reject_reason": null,
       "bom": true,
       "line_endings": "crlf",
-      "size_bytes": 907,
-      "sha256": "5da541f14c5534a37fe4c479e7f00f5a35372c2c65a9992ee6f09f62a9dc7c36",
+      "size_bytes": 890,
+      "sha256": "93a945c54c8a94fd097090f7740b4a6f08f88a14567089fbc5de1f5eccc12d80",
       "target_count": 2,
       "targets": [
         {
@@ -437,7 +437,7 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 269,
+            "start": 252,
             "length": 105
           }
         },
@@ -456,7 +456,7 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 477,
+            "start": 460,
             "length": 97
           }
         }
@@ -470,8 +470,8 @@
       "reject_reason": "no_target",
       "bom": false,
       "line_endings": "lf",
-      "size_bytes": 587,
-      "sha256": "0a39f42166c3e6bf068b6b7263628a22424e5bc316b046be9eba859fb2376cdd",
+      "size_bytes": 570,
+      "sha256": "ed9eebb6ee56cf6e5d33cc6552047aad9a3fd8a948e9773ebe4b54c78b3f3f47",
       "target_count": 0,
       "targets": []
     },
@@ -482,8 +482,8 @@
       "reject_reason": "duplicate_key",
       "bom": false,
       "line_endings": "lf",
-      "size_bytes": 714,
-      "sha256": "a45c93b8416fd8ad6c67c050871f01fd489fcd467979b2edaac07a534e32ff15",
+      "size_bytes": 697,
+      "sha256": "6afe19318ea9ba368501e45895baee766af88f52ce03478063cb3624f21e37c9",
       "target_count": 0,
       "targets": [],
       "duplicate_key_lines": [

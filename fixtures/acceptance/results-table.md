@@ -124,7 +124,7 @@
 | `qx/reject-no-target.conf` | QX | 阻止保存 | 无有效 server_remote | 提示无目标并阻止保存 |
 | `qx/reject-duplicate-key.conf` | QX | 阻止保存 | 单行重复 `tag` 键 | 识别重复键并阻止保存；不同行重复标签允许 |
 
-- 所有模板 URL 主机均为 `*.invalid`；预览不得访问外部资源，不显示完整 URL/参数/凭据。
+- 模板订阅/规则 URL 主机均为 `*.invalid`；QX 模板 `server_check_url` 使用标准 204 检测地址 `http://www.gstatic.com/generate_204`；预览不得访问外部资源，不显示完整 URL/参数/凭据。
 - 精确目标字节范围（含 BOM 偏移）见 `templates/index.json` 的 `byte_span`；校验脚本已验证在该范围内替换后其余字节完全不变。
 
 ## 6. 验收 04：缓存与多来源结果对照

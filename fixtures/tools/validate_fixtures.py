@@ -327,12 +327,22 @@ def validate_templates() -> None:
     ):
         check(by_file[rel]["mode"] == "reject_save" and by_file[rel]["target_count"] == 0, f"03: {rel} 应阻止保存且无目标")
     check("tag=主力线路, tag=备用线路" in (FIXTURES / "templates/qx/reject-duplicate-key.conf").read_text(encoding="utf-8"), "03: QX 重复键样例内容不符")
-    # QX 注释行与 filter_remote 不应成为目标；模板中所有 URL 主机均为虚构
+    # QX 注释行与 filter_remote 不应成为目标；除标准 204 检测地址外，模板中所有 URL 主机均为虚构
     for entry in index["templates"]:
         text = (FIXTURES / entry["file"]).read_text(encoding="utf-8")
-        for match in re.findall(r"https?://([^\s,\"'`]+)", text):
-            host = match.split("/")[0].split(":")[0]
-            check(host.endswith(".invalid") or host == "example.com", f"03: {entry['file']} 出现非虚构外部主机 {host}")
+        if entry["format"] == "qx":
+            check(
+                "server_check_url = http://www.gstatic.com/generate_204" in text,
+                f"03: {entry['file']} 缺少合法的 QX server_check_url",
+            )
+        for url in re.findall(r"https?://[^\s,\"'`]+", text):
+            host = urlsplit(url).hostname or ""
+            check(
+                host.endswith(".invalid")
+                or host == "example.com"
+                or url == "http://www.gstatic.com/generate_204",
+                f"03: {entry['file']} 出现非虚构外部主机 {host}",
+            )
 
 
 def validate_pages() -> None:
