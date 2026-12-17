@@ -347,6 +347,22 @@ def validate_templates() -> None:
                     re.match(r"^[^\s=]+=\S", stripped) is not None,
                     f"03: {entry['file']} [policy] 行等号两侧不能有空格",
                 )
+                if stripped.startswith("static="):
+                    check(
+                        re.match(r"^static=[^,\s]+,\s*\S+", stripped) is not None,
+                        f"03: {entry['file']} [policy] static 行应为 static=策略名, 成员",
+                    )
+                    check(
+                        "resource-tag-regex" not in stripped and "server-tag-regex" not in stripped,
+                        f"03: {entry['file']} [policy] static 不应使用正则匹配字段",
+                    )
+            policy_names = set(re.findall(r"(?m)^static=([^,\s]+)", text))
+            for forced in re.findall(r"force-policy=([^,\s]+)", text):
+                check(
+                    forced in policy_names or forced in {"direct", "reject", "proxy"},
+                    f"03: {entry['file']} force-policy 引用了未定义策略 {forced}",
+                )
+            check("update-interval=-1" not in text, f"03: {entry['file']} 不应使用 update-interval=-1")
         for url in re.findall(r"https?://[^\s,\"'`]+", text):
             host = urlsplit(url).hostname or ""
             check(

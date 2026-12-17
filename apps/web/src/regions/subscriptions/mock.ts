@@ -79,29 +79,32 @@ rules:
 `;
 
 const QX_DAILY_TEMPLATE = `[general]
-server_check_url = https://health.example.com/generate_204
+server_check_url = http://www.gstatic.com/generate_204
 
 [server_remote]
 https://subs.example.com/qx/a.snippet?token=fixture-a, tag=主力线路, update-interval=86400, enabled=true
 https://subs.example.com/qx/b.snippet?token=fixture-b, update-interval=86400, enabled=true
 https://subs.example.com/qx/c.snippet?token=fixture-c, tag=主力线路, update-interval=86400, enabled=true
-https://subs.example.com/qx/d.snippet?token=fixture-d, tag=备用线路, update-interval=-1, enabled=true
+https://subs.example.com/qx/d.snippet?token=fixture-d, tag=备用线路, update-interval=86400, enabled=true
 
 [policy]
-static = PROXY, resource-tag-regex=^主力线路$
+static=ProxyHub, proxy
 
 [filter_remote]
-https://rules.example.com/filter.list, tag=Rules, force-policy=PROXY, enabled=true
+https://rules.example.com/filter.list, tag=Rules, force-policy=ProxyHub, update-interval=86400, opt-parser=false, enabled=true
 `;
 
 const QX_TRAVEL_TEMPLATE = `[general]
-server_check_url = https://health.example.com/generate_204
+server_check_url = http://www.gstatic.com/generate_204
 
 [server_remote]
 https://travel.example.com/qx/travel.snippet?token=fixture-travel, tag=出差线路, update-interval=86400, enabled=true
 
+[policy]
+static=ProxyHub, proxy
+
 [filter_remote]
-https://rules.example.com/filter.list, tag=Rules, force-policy=DIRECT, enabled=true
+https://rules.example.com/filter.list, tag=Rules, force-policy=ProxyHub, update-interval=86400, opt-parser=false, enabled=true
 `;
 
 interface AnalyzedTemplate {

@@ -80,7 +80,7 @@ const CLASH_TEMPLATE =
 const CLASH_OLD_URL =
   'https://old.example.invalid/clash/main.yaml?token=old-secret';
 const QX_TEMPLATE =
-  '[server_remote]\nhttps://old.example.invalid/qx/single?token=old-qx-secret, tag=主力线路, update-interval=86400, enabled=true\n[policy]\nstatic=PROXY, resource-tag-regex=^主力线路$\n';
+  '[server_remote]\nhttps://old.example.invalid/qx/single?token=old-qx-secret, tag=主力线路, update-interval=86400, enabled=true\n[policy]\nstatic=ProxyHub, proxy\n';
 const QX_OLD_URL = 'https://old.example.invalid/qx/single?token=old-qx-secret';
 
 function byteSpanReplacements(text: string, url: string) {
