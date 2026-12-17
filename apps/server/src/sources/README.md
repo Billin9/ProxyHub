@@ -31,7 +31,7 @@ const service = new SourceService({
 | 添加 | `addSource({ id?, name, url })` | 先校验 HTTPS 链接，立即拉取并解析完整清单；保存成功后 `listVersion = 1` 并触发单源检测请求。首次拉取失败且无缓存时仍创建来源记录（`failed_no_cache`），返回明确含「暂无可用缓存」的提示并跳过，不触发检测。 |
 | 仅改名 | `editSource({ sourceId, name, url: 原链接 })` | 只写名称与更新时间，不拉取、不改变清单版本、缓存、成功时间与已发链接。 |
 | 换链 | `editSource({ sourceId, name, url: 新链接 })` | 先拉取并校验新清单，只有完整、有效、非空且保存成功后才在同一事务内切换链接、替换清单并递增版本；失败时记录拉取失败并保留原链接、缓存与成功时间，不触发检测。停用状态的来源需先启用再换链。 |
-| 立即更新 | `refreshSource(sourceId)` | 只拉取该来源；成功后替换清单、版本 +1、撤销消失节点的单节点链接并触发检测。失败（过期/超时/空清单/解析不完整/重复连接身份/写入失败）时保留全部缓存与成功时间，状态为 `failed_using_cache`，触发使用缓存清单的复测；首次无缓存为 `failed_no_cache` 并明确提示「暂无可用缓存」。 |
+| 立即更新 | `refreshSource(sourceId)` | 只拉取该来源；成功后替换清单、版本 +1、撤销消失节点的单节点链接并触发检测。失败（过期/超时/空清单/解析不完整/写入失败）时保留全部缓存与成功时间，状态为 `failed_using_cache`，触发使用缓存清单的复测；首次无缓存为 `failed_no_cache` 并明确提示「暂无可用缓存」。 |
 | 停用 | `disableSource(sourceId)` | 保留缓存与版本，停止检测和分发；撤销该来源全部有效单节点链接，输出撤下范围 `reason: 'source_disabled'`。重复停用幂等。 |
 | 启用 | `enableSource(sourceId)` | 保留缓存与版本，撤销残留有效单节点链接，输出 `reason: 'source_reenabled'` 的旧发布内容撤下范围并触发复测（`requiresReprobe: true`）；复测通过前不得分发该来源。 |
 | 删除 | `deleteSource(sourceId, { requestId? })` | 只清除该来源缓存与撤销其绑定的有效链接，其他来源不变；输出 `nextListVersion: null` 与 `reason: 'source_deleted'` 撤下范围。确认删除才调用，取消只需不调用。 |
@@ -42,8 +42,9 @@ const service = new SourceService({
 
 `buildRawNodes(sourceId, parsedSubscription)` 把 PH05 的解析结果转换为存储层 `RawNode`：
 
-- 保留全部节点（含协议不兼容项），空清单、重复连接身份或存储校验失败均整源拒收（保留旧缓存）。
-- `nodeKey = computeNodeKey(sourceId, { protocol, server, port, params })`，与 PH06 一致：显示名 `name` 不参与摘要，仅改名保持身份；协议、服务器、端口或任一连接参数变化即为新节点。
+- 保留全部节点（含协议不兼容项），空清单或存储校验失败整源拒收（保留旧缓存）。
+- **同源重复连接身份确定性去重（不再整源拒收）**：同一来源清单中，若多条节点的连接参数完全相同（按 `computeNodeKey` 的连接身份规则，名称不参与身份），保留**最后一条**（丢弃更早的同身份条目）。部分真实 provider 会在清单前部放置流量/到期信息等占位节点（与真实节点仅显示名不同），最后一条才是实际带地区名的节点；因此按「后者覆盖前者」保留末项。保留项按最后出现位置排序；去重不改变单节点 `nodeKey` 语义。跨来源的同名/同连接节点因 `sourceId` 不同仍相互独立。
+- `nodeKey = computeNodeKey(sourceId, { protocol, server, port, params })`，与 PH06 一致：显示名 `name` 不参与摘要，仅改名保持身份；协议、服务器、端口或任一连接参数变化即为新节点。字符串端口（如 `"443"`）在解析层已规范化为整数，同一连接身份不受端口书写形式影响。
 - `RawNode.connection` 保存 `{ type, server, port, ...其余连接参数 }`（不含显示名），供后续转换与审计使用。
 - 换链或刷新替换清单时，仅撤销 `nodeKey` 已不在新清单中的单节点链接；连接参数未变、仍存在于新清单的节点链接保持有效。
 

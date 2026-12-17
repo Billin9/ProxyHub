@@ -8,6 +8,7 @@ import {
   readOptionalBoolean,
   readOptionalNonNegativeInteger,
   readRequiredString,
+  readAnyTlsFields,
   readSsPlugin,
   readTlsFields,
   readTransport,
@@ -248,6 +249,22 @@ function buildVlessLine(node: CandidateNode, displayName: string): string {
   return qxTail(node, displayName, parts);
 }
 
+function buildAnyTlsLine(node: CandidateNode, displayName: string): string {
+  assertAllowedParams('qx', node, allParametersForProtocol('anytls'));
+  const fields = readAnyTlsFields('qx', node);
+  const parts = [
+    `anytls=${formatHostForAuthority(node.server)}:${node.port}`,
+    `password=${qxValue(node, 'password', readRequiredString('qx', node, 'password'))}`,
+    'over-tls=true',
+  ];
+  if (fields.sni !== undefined) {
+    parts.push(`tls-host=${qxValue(node, 'sni', fields.sni)}`);
+  }
+  parts.push(`tls-verification=${fields.skipCertVerify ? 'false' : 'true'}`);
+  // client-fingerprint 在 QX Server Remote 中没有对应字段，使用 QX 客户端默认 TLS 指纹。
+  return qxTail(node, displayName, parts);
+}
+
 /** 将候选节点转换为一行 QX Server Remote 节点；QX 不提供单节点导出格式。 */
 export function toQxServerLine(
   node: CandidateNode,
@@ -264,6 +281,8 @@ export function toQxServerLine(
       return buildTrojanLine(node, displayName);
     case 'vless':
       return buildVlessLine(node, displayName);
+    case 'anytls':
+      return buildAnyTlsLine(node, displayName);
     case 'hysteria2':
     case 'wireguard':
       throw incompatibility(

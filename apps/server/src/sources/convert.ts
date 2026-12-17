@@ -47,7 +47,11 @@ function connectionParamsOf(node: ParsedSubscriptionNode): JsonObject {
  * - nodeKey 仅由来源 ID + 连接参数（协议、服务器、端口及 name 以外的其他参数）摘要生成，
  *   与显示名、清单版本无关，仅改名保持身份；
  * - connection 保存协议、服务器、端口与全部连接参数（不含显示名）；
- * - 空清单、重复连接身份或存储层不接受的字段整源拒收。
+ * - 同一来源清单中连接参数完全相同的多条节点（名称不参与身份）按确定性规则去重：
+ *   **保留最后一条**（部分 provider 会在清单前部放置流量/到期信息等占位节点，最后一条才是
+ *   实际节点；例如 `示例节点` 与占位项连接身份相同而显示名不同），保留项按最后
+ *   出现位置排序；去重不改变单节点 nodeKey 语义；
+ * - 空清单或存储层不接受的字段整源拒收。
  */
 export function buildRawNodes(
   sourceId: SourceId,
@@ -57,8 +61,14 @@ export function buildRawNodes(
     throw new SourceListBuildError('empty_list', '订阅清单为空');
   }
 
-  const seen = new Set<NodeKey>();
-  const nodes: RawNode[] = [];
+  const prepared: Array<{
+    readonly nodeKey: NodeKey;
+    readonly name: string;
+    readonly protocol: string;
+    readonly server: string;
+    readonly port: number;
+    readonly connection: JsonObject;
+  }> = [];
 
   for (const node of subscription.nodes) {
     const protocol = node.type.trim().toLowerCase();
@@ -75,10 +85,6 @@ export function buildRawNodes(
       port,
       params: connectionParams,
     });
-    if (seen.has(nodeKey)) {
-      throw new SourceListBuildError('duplicate_node_identity', '订阅清单存在连接参数重复的节点，已整源拒收');
-    }
-    seen.add(nodeKey);
 
     // 协议字段沿用 Clash 订阅原文的 type 键，便于还原完整连接参数。
     const connection: JsonObject = {
@@ -87,7 +93,7 @@ export function buildRawNodes(
       port,
       ...connectionParams,
     };
-    nodes.push({
+    prepared.push({
       nodeKey,
       name,
       protocol,
@@ -96,6 +102,22 @@ export function buildRawNodes(
       connection,
     });
   }
+
+  // 连接身份重复时保留最后一条；只保留每个 nodeKey 最后一次出现的条目，顺序按最后出现位置。
+  const lastIndexByKey = new Map<NodeKey, number>();
+  prepared.forEach((item, index) => {
+    lastIndexByKey.set(item.nodeKey, index);
+  });
+  const nodes: RawNode[] = prepared
+    .filter((item, index) => lastIndexByKey.get(item.nodeKey) === index)
+    .map(({ nodeKey, name, protocol, server, port, connection }) => ({
+      nodeKey,
+      name,
+      protocol,
+      server,
+      port,
+      connection,
+    }));
 
   try {
     return validateRawNodes(nodes);

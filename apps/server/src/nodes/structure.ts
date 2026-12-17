@@ -86,6 +86,15 @@ const PROTOCOL_SCHEMAS: Readonly<Record<KnownProtocol, ProtocolSchema>> = {
       dns: 'stringArray',
     },
   },
+  anytls: {
+    required: ['password'],
+    optional: {
+      sni: 'string',
+      'skip-cert-verify': 'boolean',
+      udp: 'boolean',
+      'client-fingerprint': 'string',
+    },
+  },
 };
 
 const BASE_FIELDS = new Set(['name', 'type', 'server', 'port']);

@@ -26,11 +26,19 @@ export const CLIENT_FORMATS: Readonly<
 };
 
 /** 已纳入兼容表的协议；不在其中的协议按明确不兼容处理。 */
-export const KNOWN_PROTOCOLS = ['ss', 'vmess', 'trojan', 'vless', 'hysteria2', 'wireguard'] as const;
+export const KNOWN_PROTOCOLS = [
+  'ss',
+  'vmess',
+  'trojan',
+  'vless',
+  'hysteria2',
+  'wireguard',
+  'anytls',
+] as const;
 export type KnownProtocol = (typeof KNOWN_PROTOCOLS)[number];
 
 /** 两种全量订阅都能表达的核心协议。 */
-export type FullSubscriptionProtocol = 'ss' | 'vmess' | 'trojan' | 'vless';
+export type FullSubscriptionProtocol = 'ss' | 'vmess' | 'trojan' | 'vless' | 'anytls';
 
 export type RawProxy = Record<string, unknown>;
 

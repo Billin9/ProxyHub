@@ -876,6 +876,226 @@ test('Shadowrocket 单节点链接、订阅内容与二维码导入数据分别�
   assert.equal(encodeShadowrocketSubscription([]), '');
 });
 
+test('AnyTLS：解析规范化字符串端口、三种格式逐字段输出与身份稳定性', () => {
+  assert.equal(PROTOCOL_COMPATIBILITY.anytls.clash.supported, true);
+  assert.equal(PROTOCOL_COMPATIBILITY.anytls.qx.supported, true);
+  assert.equal(PROTOCOL_COMPATIBILITY.anytls.shadowrocket.supported, true);
+  assert.deepEqual(PROTOCOL_COMPATIBILITY.anytls.requiredParameters, ['password']);
+  assert.deepEqual(PROTOCOL_COMPATIBILITY.anytls.optionalParameters, [
+    'sni',
+    'skip-cert-verify',
+    'udp',
+    'client-fingerprint',
+  ]);
+
+  const raw = {
+    name: '香港 AnyTLS "01", 节点',
+    type: 'anytls',
+    server: 'anytls-hk.proxyhub-fixture.invalid',
+    port: '443',
+    password: 'p@ss:w/ord#%?',
+    sni: 'sni.anytls.proxyhub-fixture.invalid',
+    'skip-cert-verify': true,
+    udp: true,
+    'client-fingerprint': 'chrome',
+  };
+  const node = oneNode('src-anytls', raw);
+  assert.equal(node.protocol, 'anytls');
+  assert.equal(node.port, 443);
+  assert.equal(typeof node.port, 'number', '带引号字符串端口应规范化为整数');
+  assert.deepEqual(node.params, {
+    password: raw.password,
+    sni: raw.sni,
+    'skip-cert-verify': true,
+    udp: true,
+    'client-fingerprint': 'chrome',
+  });
+
+  // 身份：改名、字段顺序、端口字符串形式不变；任一连接参数变化形成新身份。
+  const renamed = oneNode('src-anytls', {
+    ...raw,
+    name: '改过的显示名',
+    port: 443,
+  });
+  assert.equal(renamed.nodeKey, node.nodeKey, '改名与端口字符串形式应保持身份');
+  const changedVariants: Array<Record<string, unknown>> = [
+    { ...raw, password: 'other-password' },
+    { ...raw, sni: 'sni2.anytls.proxyhub-fixture.invalid' },
+    { ...raw, 'skip-cert-verify': false },
+    { ...raw, udp: false },
+    { ...raw, 'client-fingerprint': 'firefox' },
+    { ...raw, server: 'anytls-hk-2.proxyhub-fixture.invalid' },
+    { ...raw, port: '8443' },
+  ];
+  const keys = new Set([node.nodeKey]);
+  for (const variant of changedVariants) {
+    const key = oneNode('src-anytls', variant).nodeKey;
+    assert.equal(keys.has(key), false, 'AnyTLS 连接参数变化应形成新身份');
+    keys.add(key);
+  }
+
+  // Clash Provider：透传全部已支持字段，端口输出整数。
+  const clashProxy = toClashProxy(node);
+  assert.deepEqual(clashProxy, {
+    name: raw.name,
+    type: 'anytls',
+    server: raw.server,
+    port: 443,
+    password: raw.password,
+    sni: raw.sni,
+    'skip-cert-verify': true,
+    udp: true,
+    'client-fingerprint': 'chrome',
+  });
+  const parsedClash = parseSimpleYaml(renderClashProvider([node])) as {
+    proxies: Array<Record<string, unknown>>;
+  };
+  assert.deepEqual(parsedClash.proxies[0], clashProxy);
+
+  // QX Server Remote：anytls= 行，over-tls/tls-host/tls-verification/udp-relay。
+  const qxLine = toQxServerLine(node);
+  assert.equal(
+    qxLine,
+    'anytls=anytls-hk.proxyhub-fixture.invalid:443, password=p@ss:w/ord#%?, over-tls=true, tls-host=sni.anytls.proxyhub-fixture.invalid, tls-verification=false, fast-open=false, udp-relay=true, tag=香港 AnyTLS "01"， 节点',
+  );
+  const parsedQx = parseQxLine(qxLine);
+  assert.equal(parsedQx.kind, 'anytls');
+  assert.equal(parsedQx.address, 'anytls-hk.proxyhub-fixture.invalid:443');
+  assert.equal(parsedQx.pairs['password'], raw.password);
+  assert.equal(parsedQx.pairs['over-tls'], 'true');
+  assert.equal(parsedQx.pairs['tls-host'], raw.sni);
+  assert.equal(parsedQx.pairs['tls-verification'], 'false');
+  assert.equal(parsedQx.pairs['fast-open'], 'false');
+  assert.equal(parsedQx.pairs['udp-relay'], 'true');
+  assert.equal(parsedQx.pairs['tag'], '香港 AnyTLS "01"， 节点');
+  assert.equal('client-fingerprint' in parsedQx.pairs, false, 'QX 无 client-fingerprint 字段');
+
+  // Shadowrocket：anytls://[auth@]host:port/?sni=...&insecure=1#name（auth/name 百分号编码）。
+  const exported = expectEnabled(buildShadowrocketSingleNodeExport(node));
+  assert.equal(
+    exported.uri,
+    `anytls://p%40ss%3Aw%2Ford%23%25%3F@${raw.server}:443/?sni=${encodeURIComponent(raw.sni)}&insecure=1#${encodeURIComponent(raw.name)}`,
+  );
+  assert.equal(exported.qrPayload, exported.uri);
+  assert.equal(exported.subscriptionContent, encodeShadowrocketSubscription([exported.uri]));
+  const url = new URL(exported.uri);
+  assert.equal(url.protocol, 'anytls:');
+  assert.equal(decodeURIComponent(url.username), raw.password);
+  assert.equal(url.hostname, raw.server);
+  assert.equal(url.port, '443');
+  assert.equal(url.pathname, '/');
+  assert.equal(url.searchParams.get('sni'), raw.sni);
+  assert.equal(url.searchParams.get('insecure'), '1');
+  assert.equal(decodeURIComponent(url.hash.slice(1)), raw.name);
+
+  // 缺省可选参数的最小节点：Clash 不输出未提供字段；QX tls-verification 默认 true；
+  // Shadowrocket 省略 sni 并由 insecure=0 表达校验证书。
+  const minimal = oneNode('src-anytls', {
+    name: '最小 AnyTLS',
+    type: 'anytls',
+    server: 'anytls-min.proxyhub-fixture.invalid',
+    port: 8443,
+    password: 'fixture-min-password',
+  });
+  assert.deepEqual(toClashProxy(minimal), {
+    name: '最小 AnyTLS',
+    type: 'anytls',
+    server: 'anytls-min.proxyhub-fixture.invalid',
+    port: 8443,
+    password: 'fixture-min-password',
+  });
+  assert.equal(
+    toQxServerLine(minimal),
+    'anytls=anytls-min.proxyhub-fixture.invalid:8443, password=fixture-min-password, over-tls=true, tls-verification=true, fast-open=false, udp-relay=false, tag=最小 AnyTLS',
+  );
+  const minimalUri = expectEnabled(buildShadowrocketSingleNodeExport(minimal)).uri;
+  assert.equal(
+    minimalUri,
+    'anytls://fixture-min-password@anytls-min.proxyhub-fixture.invalid:8443/?insecure=0#%E6%9C%80%E5%B0%8F%20AnyTLS',
+  );
+  assert.equal(new URL(minimalUri).searchParams.has('sni'), false);
+
+  const ipv6 = oneNode('src-anytls', {
+    ...raw,
+    server: '[2001:DB8::1]',
+    port: '443',
+  });
+  assert.match(
+    expectEnabled(buildShadowrocketSingleNodeExport(ipv6)).uri,
+    /^anytls:\/\/p%40ss%3Aw%2Ford%23%25%3F@\[2001:db8::1\]:443\/\?sni=/,
+  );
+  assert.equal(parseQxLine(toQxServerLine(ipv6)).address, '[2001:db8::1]:443');
+});
+
+test('AnyTLS：不兼容字段、类型错误与缺失必填字段明确处理', () => {
+  const base = {
+    name: 'AnyTLS 校验',
+    type: 'anytls',
+    server: 'anytls-check.proxyhub-fixture.invalid',
+    port: 443,
+    password: 'fixture-password',
+  };
+
+  const withUnsupported = oneNode('src-anytls', { ...base, alpn: ['h2', 'http/1.1'] });
+  const evalUnsupported = evaluateNodeFormat(withUnsupported);
+  expectIneligible(evalUnsupported);
+  assert.equal(evalUnsupported.clients.clash.status, 'incompatible');
+  if (evalUnsupported.clients.clash.status === 'incompatible') {
+    assert.equal(evalUnsupported.clients.clash.code, 'parameter_unsupported');
+    assert.equal(evalUnsupported.clients.clash.parameter, 'alpn');
+  }
+  assert.equal(evalUnsupported.clients.qx.status, 'incompatible');
+  expectDisabled(evalUnsupported.shadowrocketExport);
+  if (!evalUnsupported.shadowrocketExport.enabled) {
+    assert.equal(evalUnsupported.shadowrocketExport.disabledReason.code, 'parameter_unsupported');
+    assert.equal(evalUnsupported.shadowrocketExport.disabledReason.parameter, 'alpn');
+  }
+
+  const emptyFingerprint = oneNode('src-anytls', { ...base, 'client-fingerprint': '' });
+  const evalEmpty = evaluateNodeFormat(emptyFingerprint);
+  expectIneligible(evalEmpty);
+  assert.equal(evalEmpty.clients.clash.status, 'incompatible');
+  if (evalEmpty.clients.clash.status === 'incompatible') {
+    assert.equal(evalEmpty.clients.clash.code, 'parameter_value_unsupported');
+    assert.equal(evalEmpty.clients.clash.parameter, 'client-fingerprint');
+  }
+
+  assert.throws(
+    () =>
+      toQxServerLine(
+        oneNode('src-anytls', { ...base, password: 'pw,with,comma' }),
+      ),
+    (error: unknown) =>
+      error instanceof NodeCompatibilityError &&
+      error.failure.code === 'parameter_not_representable' &&
+      error.failure.parameter === 'password',
+  );
+
+  const missingPassword = parseProxyList('src-anytls', [
+    { name: '缺密码', type: 'anytls', server: 'a.invalid', port: 443 },
+  ]);
+  assert.equal(missingPassword.ok, false);
+  if (!missingPassword.ok) {
+    assert.equal(missingPassword.issues[0]?.code, 'missing_required_field');
+    assert.equal(missingPassword.issues[0]?.field, 'password');
+  }
+
+  const wrongType = parseProxyList('src-anytls', [
+    { ...base, udp: 'true' },
+  ]);
+  assert.equal(wrongType.ok, false);
+  if (!wrongType.ok) {
+    assert.equal(wrongType.issues[0]?.code, 'invalid_field_type');
+    assert.equal(wrongType.issues[0]?.field, 'udp');
+  }
+
+  for (const badPort of ['44x', '', '0', '65536', '443.0']) {
+    const result = parseProxyList('src-anytls', [{ ...base, port: badPort }]);
+    assert.equal(result.ok, false, `端口 ${JSON.stringify(badPort)} 应拒收`);
+    if (!result.ok) assert.equal(result.issues[0]?.code, 'invalid_port');
+  }
+});
+
 test('脱敏样例与当前转换输出一致，覆盖三种客户端', () => {
   const inputRaw = JSON.parse(readFileSync(path.join(samplesRoot, 'input-proxies.json'), 'utf8')) as unknown[];
   const nodes = parseNodes('src-node-samples', inputRaw);
