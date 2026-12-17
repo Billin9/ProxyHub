@@ -118,12 +118,13 @@
 | `clash/reject-duplicate-key.yaml` | Clash | 阻止保存 | 重复 `url` 键 | 识别重复键并阻止保存 |
 | `clash/reject-shared-reference.yaml` | Clash | 阻止保存 | YAML 锚点/别名共享 | 提示共享引用歧义并阻止保存 |
 | `clash/reject-sensitive-headers.yaml` | Clash | 阻止保存 | Authorization/Cookie 请求头 | 提示敏感请求头并阻止保存 |
-| `qx/single-remote.conf` | QX | 单项自动选 | 第 9 行 | 仅选 `[server_remote]` 有效行；注释与 filter_remote 不是目标 |
-| `qx/multi-remote-same-domain.conf` | QX | 多项由人单选 | 第 9/10/11/12 行（同域名；含无标签、重复标签、备用） | 按原文件行号单选；选中行仅改 URL，保留行逐字不变 |
-| `qx/fidelity-bom-crlf.conf` | QX | 多项由人单选 | 第 7、9 行 | BOM+CRLF+注释/参数/备用源逐字保留；只改选中 URL |
+| `qx/single-remote.conf` | QX | 单项自动选 | 第 15 行 | 仅选 `[server_remote]` 有效行；注释与 filter_remote 不是目标 |
+| `qx/multi-remote-same-domain.conf` | QX | 多项由人单选 | 第 15/16/17/18 行（同域名；含无标签、重复标签、备用） | 按原文件行号单选；选中行仅改 URL，保留行逐字不变 |
+| `qx/fidelity-bom-crlf.conf` | QX | 多项由人单选 | 第 13、15 行 | BOM+CRLF+注释/参数/备用源逐字保留；只改选中 URL |
 | `qx/reject-no-target.conf` | QX | 阻止保存 | 无有效 server_remote | 提示无目标并阻止保存 |
 | `qx/reject-duplicate-key.conf` | QX | 阻止保存 | 单行重复 `tag` 键 | 识别重复键并阻止保存；不同行重复标签允许 |
 
+- QX 模板补齐标准模块骨架：`[general]`、`[dns]`、`[policy]`、`[server_remote]`、`[filter_remote]`、`[rewrite_remote]`、`[server_local]`、`[filter_local]`、`[rewrite_local]`、`[task_local]`、`[http_backend]`、`[mitm]`；无内容的模块保留合法空段占位，`[dns]` 使用 `no-ipv6`/`no-system`/`server=223.5.5.5`/`server=223.6.6.6`，`[filter_local]` 使用 `final, ProxyHub`。
 - 模板订阅/规则 URL 主机均为 `*.invalid`；QX 模板 `server_check_url` 使用标准 204 检测地址 `http://www.gstatic.com/generate_204`，`[policy]` 采用 `static=ProxyHub, proxy` 静态组成员写法（不在 `static` 中使用 `resource-tag-regex`/`server-tag-regex`），`[filter_remote]` 使用 `force-policy=ProxyHub`；预览不得访问外部资源，不显示完整 URL/参数/凭据。
 - 精确目标字节范围（含 BOM 偏移）见 `templates/index.json` 的 `byte_span`；校验脚本已验证在该范围内替换后其余字节完全不变。
 

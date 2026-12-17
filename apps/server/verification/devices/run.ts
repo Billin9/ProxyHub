@@ -712,7 +712,7 @@ function loadTemplateSpecs(): Record<string, TemplateSpec> {
   return {
     clashExplicit: build('clashExplicit', 'templates/clash/path-explicit.yaml', 'main'),
     clashOmitted: build('clashOmitted', 'templates/clash/path-omitted.yaml', 'main'),
-    qxFidelity: build('qxFidelity', 'templates/qx/fidelity-bom-crlf.conf', 'line:7'),
+    qxFidelity: build('qxFidelity', 'templates/qx/fidelity-bom-crlf.conf', 'line:13'),
   };
 }
 
@@ -1645,8 +1645,8 @@ async function main(): Promise<void> {
     );
     checks.equal(
       'templates.preview.qx_selected_line',
-      'QX 多项模板按原文件行号选中第 7 行',
-      { selectionMode: 'multi_select', selectedTargetId: 'line:7' },
+      'QX 多项模板按原文件行号选中第 13 行',
+      { selectionMode: 'multi_select', selectedTargetId: 'line:13' },
       {
         selectionMode: previews['qxFidelity']?.selectionMode,
         selectedTargetId: previews['qxFidelity']?.selectedTargetId,

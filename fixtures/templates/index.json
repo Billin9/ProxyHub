@@ -293,15 +293,15 @@
       "reject_reason": null,
       "bom": false,
       "line_endings": "lf",
-      "size_bytes": 1009,
-      "sha256": "2cde0c3bc01f11892286c938a03496a463229927bdfbe84937f0b40c57a13e29",
+      "size_bytes": 1349,
+      "sha256": "16a6aca53c0a4e36666b188b8bade3172a61b67225ca898a4a0e70daa02325dd",
       "target_count": 1,
       "targets": [
         {
-          "target_id": "line:9",
-          "label": "主力线路 · 第 9 行",
+          "target_id": "line:15",
+          "label": "主力线路 · 第 15 行",
           "tag": "主力线路",
-          "line": 9,
+          "line": 15,
           "url": "https://subs.proxyhub-fixture.invalid/qx/single.snippet?token=fixture-qx-single-001",
           "url_host": "subs.proxyhub-fixture.invalid",
           "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
@@ -313,7 +313,7 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 524,
+            "start": 583,
             "length": 83
           }
         }
@@ -326,15 +326,15 @@
       "reject_reason": null,
       "bom": false,
       "line_endings": "lf",
-      "size_bytes": 1181,
-      "sha256": "6ec60c752d1689a67f3e038562a2efa970c641c529f546878bc0640a246ff1a8",
+      "size_bytes": 1578,
+      "sha256": "c6eed2abd06a7bc20fe617c52d26412ebbc88c0f0b767e9f850dd676d19846e6",
       "target_count": 4,
       "targets": [
         {
-          "target_id": "line:9",
-          "label": "主力线路 · 第 9 行",
+          "target_id": "line:15",
+          "label": "主力线路 · 第 15 行",
           "tag": "主力线路",
-          "line": 9,
+          "line": 15,
           "url": "https://subs.proxyhub-fixture.invalid/qx/multi-a.snippet?token=fixture-qx-multi-a",
           "url_host": "subs.proxyhub-fixture.invalid",
           "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
@@ -346,15 +346,15 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 443,
+            "start": 502,
             "length": 81
           }
         },
         {
-          "target_id": "line:10",
-          "label": "（无标签） · 第 10 行",
+          "target_id": "line:16",
+          "label": "（无标签） · 第 16 行",
           "tag": null,
-          "line": 10,
+          "line": 16,
           "url": "https://subs.proxyhub-fixture.invalid/qx/multi-b.snippet?token=fixture-qx-multi-b",
           "url_host": "subs.proxyhub-fixture.invalid",
           "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
@@ -364,15 +364,15 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 598,
+            "start": 657,
             "length": 81
           }
         },
         {
-          "target_id": "line:11",
-          "label": "主力线路 · 第 11 行",
+          "target_id": "line:17",
+          "label": "主力线路 · 第 17 行",
           "tag": "主力线路",
-          "line": 11,
+          "line": 17,
           "url": "https://subs.proxyhub-fixture.invalid/qx/multi-c.snippet?token=fixture-qx-multi-c",
           "url_host": "subs.proxyhub-fixture.invalid",
           "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
@@ -383,15 +383,15 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 717,
+            "start": 776,
             "length": 81
           }
         },
         {
-          "target_id": "line:12",
-          "label": "备用线路 · 第 12 行",
+          "target_id": "line:18",
+          "label": "备用线路 · 第 18 行",
           "tag": "备用线路",
-          "line": 12,
+          "line": 18,
           "url": "https://subs.proxyhub-fixture.invalid/qx/multi-d.snippet?token=fixture-qx-multi-d",
           "url_host": "subs.proxyhub-fixture.invalid",
           "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
@@ -402,7 +402,7 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 854,
+            "start": 913,
             "length": 81
           }
         }
@@ -417,15 +417,15 @@
       "reject_reason": null,
       "bom": true,
       "line_endings": "crlf",
-      "size_bytes": 951,
-      "sha256": "6438620eb5aaf3ca1d2d392cfb613c00fef3914ec3e22edf0b56531d487bf674",
+      "size_bytes": 1315,
+      "sha256": "7ca08c6a88bf9b6b9066e212b16f3f37450b06f97e7f9000142fa2e3205dd710",
       "target_count": 2,
       "targets": [
         {
-          "target_id": "line:7",
-          "label": "主力线路 · 第 7 行",
+          "target_id": "line:13",
+          "label": "主力线路 · 第 13 行",
           "tag": "主力线路",
-          "line": 7,
+          "line": 13,
           "url": "https://subs.proxyhub-fixture.invalid/qx/fidelity-primary.snippet?token=fixture-qx-fidelity-primary&opt=1",
           "url_host": "subs.proxyhub-fixture.invalid",
           "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
@@ -437,15 +437,15 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 252,
+            "start": 317,
             "length": 105
           }
         },
         {
-          "target_id": "line:9",
-          "label": "备用线路 · 第 9 行",
+          "target_id": "line:15",
+          "label": "备用线路 · 第 15 行",
           "tag": "备用线路",
-          "line": 9,
+          "line": 15,
           "url": "https://subs.proxyhub-fixture.invalid/qx/fidelity-backup.snippet?token=fixture-qx-fidelity-backup",
           "url_host": "subs.proxyhub-fixture.invalid",
           "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
@@ -456,12 +456,12 @@
           },
           "duplicate_keys": [],
           "byte_span": {
-            "start": 460,
+            "start": 525,
             "length": 97
           }
         }
       ],
-      "expected_selected_line": 7
+      "expected_selected_line": 13
     },
     {
       "file": "templates/qx/reject-no-target.conf",
@@ -470,8 +470,8 @@
       "reject_reason": "no_target",
       "bom": false,
       "line_endings": "lf",
-      "size_bytes": 620,
-      "sha256": "bd96541be90ddd438af7a4768bd6411fac4d611dc73a98e64be9d534f2896927",
+      "size_bytes": 1017,
+      "sha256": "042fa26759399f8b6802d1596e3c2d8c3d968f489aff95361e3499a2c1e3efc4",
       "target_count": 0,
       "targets": []
     },
@@ -482,12 +482,12 @@
       "reject_reason": "duplicate_key",
       "bom": false,
       "line_endings": "lf",
-      "size_bytes": 714,
-      "sha256": "505c20bbb242fe52f066b93e14074c0f73b1169be66944d38557bb7cd2701648",
+      "size_bytes": 1111,
+      "sha256": "805e958c9e40a5e0e66309ab7840815a1d42d02fc572c50a9bd9a15467c5be79",
       "target_count": 0,
       "targets": [],
       "duplicate_key_lines": [
-        8
+        14
       ]
     }
   ]

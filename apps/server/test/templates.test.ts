@@ -179,7 +179,7 @@ test('阻止保存的四类原因与夹具一致，错误信息不泄露模板�
       assert.equal(serialized.includes(secret), false, `${entry.file} 泄露 ${secret}`);
     }
     if (entry.file.endsWith('reject-duplicate-key.conf')) {
-      assert.equal(error.details?.line, 8);
+      assert.equal(error.details?.line, 14);
       assert.equal(error.details?.key, 'tag');
     }
   }
@@ -255,25 +255,25 @@ test('单项自动选、多项必须单选，脱敏预览隐藏 URL、参数与�
     validTemplates.find((entry) => entry.file.endsWith('qx/multi-remote-same-domain.conf'))!,
   );
   expectError(previewTemplate('qx', qxMulti), 'target_required');
-  const line11 = expectOk(previewTemplate('qx', qxMulti, { targetId: 'line:11' }));
-  assert.equal(line11.selectionMode, 'multi_select');
-  assert.equal(line11.selectedTargetId, 'line:11');
-  assert.equal(line11.selectedTarget.label, '主力线路 · 第 11 行');
-  assert.equal(line11.selectedTarget.maskedDomain, 'subs.proxyhub-fixture.invalid/***');
+  const line17 = expectOk(previewTemplate('qx', qxMulti, { targetId: 'line:17' }));
+  assert.equal(line17.selectionMode, 'multi_select');
+  assert.equal(line17.selectedTargetId, 'line:17');
+  assert.equal(line17.selectedTarget.label, '主力线路 · 第 17 行');
+  assert.equal(line17.selectedTarget.maskedDomain, 'subs.proxyhub-fixture.invalid/***');
   assert.deepEqual(
-    line11.targets.map((target) => [target.targetId, target.label, target.line]),
+    line17.targets.map((target) => [target.targetId, target.label, target.line]),
     [
-      ['line:9', '主力线路 · 第 9 行', 9],
-      ['line:10', '（无标签） · 第 10 行', 10],
-      ['line:11', '主力线路 · 第 11 行', 11],
-      ['line:12', '备用线路 · 第 12 行', 12],
+      ['line:15', '主力线路 · 第 15 行', 15],
+      ['line:16', '（无标签） · 第 16 行', 16],
+      ['line:17', '主力线路 · 第 17 行', 17],
+      ['line:18', '备用线路 · 第 18 行', 18],
     ],
   );
   // 4 行 server_remote + 1 行 filter_remote 共 5 个来源，选中 1 个后保留 4 个；可替换目标保留 3 个。
-  assert.equal(line11.sourceCount, 5);
-  assert.equal(line11.preservedSourceCount, 4);
-  assert.equal(line11.preservedTargetCount, 3);
-  const qxPreviewJson = JSON.stringify(line11);
+  assert.equal(line17.sourceCount, 5);
+  assert.equal(line17.preservedSourceCount, 4);
+  assert.equal(line17.preservedTargetCount, 3);
+  const qxPreviewJson = JSON.stringify(line17);
   for (const forbidden of [
     'https://',
     'token=',
@@ -291,8 +291,8 @@ test('单项自动选、多项必须单选，脱敏预览隐藏 URL、参数与�
   );
   const qxSinglePreview = expectOk(previewTemplate('qx', qxSingle));
   assert.equal(qxSinglePreview.selectionMode, 'auto_select');
-  assert.equal(qxSinglePreview.selectedTargetId, 'line:9');
-  assert.equal(qxSinglePreview.selectedTarget.label, '主力线路 · 第 9 行');
+  assert.equal(qxSinglePreview.selectedTargetId, 'line:15');
+  assert.equal(qxSinglePreview.selectedTarget.label, '主力线路 · 第 15 行');
   assert.equal(qxSinglePreview.sourceCount, 3);
   assert.equal(qxSinglePreview.preservedSourceCount, 2);
 
@@ -518,14 +518,14 @@ test('QX 同域名/无标签/重复标签按原行号单选，选中行之外逐
     item.file.endsWith('qx/multi-remote-same-domain.conf'),
   )!;
   const raw = readTemplate(entry);
-  const newUrl = 'https://nodes.proxyhub.invalid/qx/line-11?t=replaced';
-  const result = expectOk(replaceTemplateTarget('qx', raw, 'line:11', newUrl));
+  const newUrl = 'https://nodes.proxyhub.invalid/qx/line-17?t=replaced';
+  const result = expectOk(replaceTemplateTarget('qx', raw, 'line:17', newUrl));
   const out = result.bytes;
   const rawLines = raw.toString('utf8').split('\n');
   const outLines = out.toString('utf8').split('\n');
   assert.equal(outLines.length, rawLines.length);
   for (let i = 0; i < rawLines.length; i += 1) {
-    if (i !== 10) {
+    if (i !== 16) {
       assert.equal(outLines[i], rawLines[i], `第 ${i + 1} 行应逐字不变`);
       assert.equal(
         sha256(Buffer.from(outLines[i] ?? '', 'utf8')),
@@ -533,20 +533,20 @@ test('QX 同域名/无标签/重复标签按原行号单选，选中行之外逐
       );
     }
   }
-  const rawLine11 = rawLines[10]!;
-  const outLine11 = outLines[10]!;
-  const rawUrl = rawLine11.split(',', 1)[0]!;
+  const rawLine17 = rawLines[16]!;
+  const outLine17 = outLines[16]!;
+  const rawUrl = rawLine17.split(',', 1)[0]!;
   assert.equal(
-    outLine11,
-    rawLine11.replace(rawUrl, newUrl),
-    '仅第 11 行 URL 字节变化，参数逐字保留',
+    outLine17,
+    rawLine17.replace(rawUrl, newUrl),
+    '仅第 17 行 URL 字节变化，参数逐字保留',
   );
-  assert.equal(outLine11.includes('tag=主力线路, update-interval=86400, enabled=true'), true);
-  // 第 9、10、12 行的 URL 与标签保持原样。
-  assert.equal(outLines[8], rawLines[8]);
-  assert.equal(outLines[9], rawLines[9]);
-  assert.equal(outLines[11], rawLines[11]);
-  assert.equal(outLines[12], rawLines[12]);
+  assert.equal(outLine17.includes('tag=主力线路, update-interval=86400, enabled=true'), true);
+  // 第 15、16、18 行的 URL 与标签保持原样。
+  assert.equal(outLines[14], rawLines[14]);
+  assert.equal(outLines[15], rawLines[15]);
+  assert.equal(outLines[17], rawLines[17]);
+  assert.equal(outLines[18], rawLines[18]);
 });
 
 test('保真模板（BOM+CRLF）替换后十六进制核对 BOM 与 CRLF 不变', () => {
@@ -584,7 +584,7 @@ test('QX 行号、注释、enabled=false、前置空白与未引用节处理', (
   const qx = [
     '; 注释中的 URL 不是目标',
     '[general]',
-    'server_check_url = https://health.example.invalid/check',
+    'server_check_url = http://www.gstatic.com/generate_204',
     '',
     '[server_remote]',
     '; https://commented.example.invalid/a, tag=注释',
@@ -851,8 +851,8 @@ test('替换地址校验：仅允许可安全写入当前上下文的 HTTPS 地�
     'invalid_character',
   );
   reject('clash', clashDouble, 'main', '', 'empty');
-  reject('qx', qx, 'line:9', 'https://nodes.proxyhub.invalid/a,b', 'comma_not_allowed');
-  reject('qx', qx, 'line:9', 'http://nodes.proxyhub.invalid/a', 'insecure_scheme');
+  reject('qx', qx, 'line:15', 'https://nodes.proxyhub.invalid/a,b', 'comma_not_allowed');
+  reject('qx', qx, 'line:15', 'http://nodes.proxyhub.invalid/a', 'insecure_scheme');
 
   const clashPlain = Buffer.from(
     ['proxy-providers:', '  main:', '    type: http', '    url: https://plain.example.invalid/a', ''].join(

@@ -81,6 +81,12 @@ rules:
 const QX_DAILY_TEMPLATE = `[general]
 server_check_url = http://www.gstatic.com/generate_204
 
+[dns]
+no-ipv6
+no-system
+server=223.5.5.5
+server=223.6.6.6
+
 [server_remote]
 https://subs.example.com/qx/a.snippet?token=fixture-a, tag=主力线路, update-interval=86400, enabled=true
 https://subs.example.com/qx/b.snippet?token=fixture-b, update-interval=86400, enabled=true
@@ -92,10 +98,37 @@ static=ProxyHub, proxy
 
 [filter_remote]
 https://rules.example.com/filter.list, tag=Rules, force-policy=ProxyHub, update-interval=86400, opt-parser=false, enabled=true
+
+[rewrite_remote]
+; 本模板不包含远程重写资源
+
+[server_local]
+; 本模板不包含本地节点
+
+[filter_local]
+final, ProxyHub
+
+[rewrite_local]
+; 本模板不包含本地重写规则
+
+[task_local]
+; 本模板不包含定时任务
+
+[http_backend]
+; 本模板不包含本地 HTTP 后端
+
+[mitm]
+; 本模板不启用 HTTPS 解密
 `;
 
 const QX_TRAVEL_TEMPLATE = `[general]
 server_check_url = http://www.gstatic.com/generate_204
+
+[dns]
+no-ipv6
+no-system
+server=223.5.5.5
+server=223.6.6.6
 
 [server_remote]
 https://travel.example.com/qx/travel.snippet?token=fixture-travel, tag=出差线路, update-interval=86400, enabled=true
@@ -105,6 +138,27 @@ static=ProxyHub, proxy
 
 [filter_remote]
 https://rules.example.com/filter.list, tag=Rules, force-policy=ProxyHub, update-interval=86400, opt-parser=false, enabled=true
+
+[rewrite_remote]
+; 本模板不包含远程重写资源
+
+[server_local]
+; 本模板不包含本地节点
+
+[filter_local]
+final, ProxyHub
+
+[rewrite_local]
+; 本模板不包含本地重写规则
+
+[task_local]
+; 本模板不包含定时任务
+
+[http_backend]
+; 本模板不包含本地 HTTP 后端
+
+[mitm]
+; 本模板不启用 HTTPS 解密
 `;
 
 interface AnalyzedTemplate {

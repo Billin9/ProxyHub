@@ -372,10 +372,10 @@ test('模板目录、脱敏预览与四类阻止保存原因（验收 03 / 11）
     assert.equal(qxPreview.format, 'qx');
     assert.deepEqual(
       qxPreview.targets.map((target) => target.targetId),
-      ['line:9', 'line:10', 'line:11', 'line:12'],
+      ['line:15', 'line:16', 'line:17', 'line:18'],
     );
-    assert.equal(qxPreview.targets[0]?.label, '主力线路 · 第 9 行');
-    assert.equal(qxPreview.targets[1]?.label, '（无标签） · 第 10 行');
+    assert.equal(qxPreview.targets[0]?.label, '主力线路 · 第 15 行');
+    assert.equal(qxPreview.targets[1]?.label, '（无标签） · 第 16 行');
     assert.equal(qxPreview.targets[0]?.maskedDomain, 'subs.proxyhub-fixture.invalid/***');
     assert.equal(serialized.includes('secret'), false);
     assert.equal(qxPreview.selectedTargetId, null);
@@ -608,7 +608,7 @@ test('命名订阅增删改查、模板按客户端复用、模板保真与同�
             filename: 'qx.conf',
             content: fixtureBytes('qx/fidelity-bom-crlf.conf').toString('utf8'),
           },
-          targetId: 'line:7',
+          targetId: 'line:13',
           regionLimit: 2,
         },
         randomUUID(),
