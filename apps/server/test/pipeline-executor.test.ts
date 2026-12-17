@@ -297,10 +297,14 @@ test('交错回包：两个受控出口先后延迟返回与第三个出口迟�
       pageKind: 'restricted',
       delayMs: 5,
     };
+    let lateResponseHandled = false;
     const behaviorC: StubNodeBehavior = {
       exitIp: '203.0.113.212',
       pageKind: 'accessible',
-      delayMs: 160,
+      delayMs: 600,
+      onResponse: () => {
+        lateResponseHandled = true;
+      },
     };
     const behaviors = new Map<string, StubNodeBehavior>([
       [nodeA.nodeKey, behaviorA],
@@ -316,7 +320,9 @@ test('交错回包：两个受控出口先后延迟返回与第三个出口迟�
       const executor = createExecutor(temp.storage, harness, {
         samples,
         targets: {
-          egress: { ...STUB_TARGETS.egress, timeoutMs: 40 },
+          // 超时需明显大于 A/B 的受控延迟，否则并行测试负载下事件循环调度抖动会让
+          // 25ms 的延迟响应先被 40ms 超时计时器判为超时；C 的 600ms 迟到回包仍必然超时。
+          egress: { ...STUB_TARGETS.egress, timeoutMs: 400 },
           latency: STUB_TARGETS.latency,
           web: STUB_TARGETS.web,
         },
@@ -325,8 +331,8 @@ test('交错回包：两个受控出口先后延迟返回与第三个出口迟�
       const run = await runFullTask(temp.storage, executor);
       assert.equal(run.endReason, 'normal');
 
-      // 等待第三个节点迟到的出口响应窗口结束，再核对记录未被改写。
-      await sleep(220);
+      // 确定性等待第三个节点的迟到出口回包处理窗口结束（延迟计时器实际到期），再核对记录未被改写。
+      await waitUntil(() => lateResponseHandled, 5_000);
       const records = probeRecordsByKey(temp.storage, run.taskId);
       assert.equal(records.size, 3);
 
@@ -398,6 +404,7 @@ test('交错回包：两个受控出口先后延迟返回与第三个出口迟�
       assert.equal(sampleA.web?.kind, 'accessible');
       assert.equal(sampleB.web?.kind, 'restricted');
       assert.equal(sampleC.attribution, 'unknown');
+      assert.equal(sampleC.unknownReasons.includes('request_timeout'), true);
       assert.equal(sampleC.web?.kind, 'unknown');
       assert.deepEqual(sampleC.requestCounts, { egress: 1, web: 0, latency: 0, total: 1 });
       assert.equal(sampleA.latency.state, 'measured');

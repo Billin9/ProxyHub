@@ -16,6 +16,8 @@ export interface StubNodeBehavior {
   /** probe_id 回显方式：默认 echo；omit 不回显；wrong 返回错误标识。 */
   probeIdMode?: 'echo' | 'omit' | 'wrong';
   onRequest?: (info: StubRequestInfo) => void | Promise<void>;
+  /** 延迟响应处理结束（已写出或因连接已关闭而丢弃）后回调，用于确定性等待迟到回包窗口。 */
+  onResponse?: (info: StubRequestInfo) => void;
 }
 
 export interface StubRequestInfo {
@@ -125,6 +127,12 @@ export function createStubProxyListenerKit(
           response.end(JSON.stringify({ ok: true, path: parsed.pathname }));
         } catch {
           if (!response.destroyed) response.destroy();
+        } finally {
+          try {
+            behavior?.onResponse?.(info);
+          } catch {
+            // 测试回调异常不影响监听器。
+          }
         }
       })();
     });
