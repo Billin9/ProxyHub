@@ -2,7 +2,7 @@
 
 # ProxyHub 单容器应用镜像（PH23）
 # 同一容器内运行：管理页面与管理 API、订阅分发、任务调度、Mihomo 探测内核与无头 Chromium。
-# 镜像包含 GPL-3.0-only 的 Mihomo 等第三方组件，不是单一 MIT 许可镜像；第三方许可与声明随镜像分发于 /licenses。
+# 镜像包含 GPL-3.0-only 的 Mihomo 等第三方组件，不是单一 MIT 或 Apache-2.0 许可镜像；项目与第三方许可及声明随镜像分发于 /licenses。
 # 构建上下文为仓库根目录：docker buildx build --load --platform linux/arm64 -f docker/Dockerfile -t proxyhub/container:local .
 
 ARG NODE_IMAGE=node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
@@ -38,8 +38,8 @@ ARG MIHOMO_COMMIT=0455d0d28c4526937380505153e65a843d8612e8
 ARG PLAYWRIGHT_VERSION=1.66.0
 ARG NODE_VERSION=24.24.0
 ARG PYTHON_VERSION=3.12.16
-# 项目自身许可证尚未由维护者选定；拍板后替换该 SPDX 标识、添加仓库根 LICENSE，并同步 licenses/ 与 THIRD_PARTY_NOTICES.md。
-ARG PROJECT_LICENSE=LicenseRef-ProxyHub-Project-License-Pending
+# 项目自身许可证为 Apache-2.0（见仓库根 LICENSE 与 NOTICE）；镜像组合标签仍保留 GPL-3.0-only 等第三方许可。
+ARG PROJECT_LICENSE=Apache-2.0
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
@@ -109,10 +109,14 @@ COPY --chown=proxyhub:proxyhub docker/entrypoint.sh docker/selfcheck.py docker/t
 
 # 随镜像分发第三方许可证全文与声明（Mihomo GPL-3.0、Node.js、Playwright、Python、Chromium、Debian、生产 JS 依赖）。
 COPY --chown=proxyhub:proxyhub licenses/ /licenses/
+# 项目自身许可证（Apache-2.0）与 NOTICE 随镜像分发；文件名前缀区分于第三方许可文件。
+COPY --chown=proxyhub:proxyhub LICENSE /licenses/ProxyHub-LICENSE.txt
+COPY --chown=proxyhub:proxyhub NOTICE /licenses/ProxyHub-NOTICE.txt
+RUN chmod 0644 /licenses/ProxyHub-LICENSE.txt /licenses/ProxyHub-NOTICE.txt
 
 LABEL org.opencontainers.image.title="ProxyHub V1 single-container application" \
-      org.opencontainers.image.description="ProxyHub V1 single-container application. Includes Mihomo (GPL-3.0-only), Node.js (MIT), Playwright (Apache-2.0), Python (PSF-2.0), Chromium Headless Shell (BSD-3-Clause and third-party licenses) and Debian runtime libraries. See /licenses for license texts, notices and the Mihomo source offer. ProxyHub project license is pending maintainer decision (see proxyhub.project.license and /licenses/README.md)." \
-      org.opencontainers.image.licenses="${PROJECT_LICENSE} AND GPL-3.0-only AND MIT AND Apache-2.0 AND PSF-2.0 AND BSD-3-Clause" \
+      org.opencontainers.image.description="ProxyHub V1 single-container application. ProxyHub is licensed under Apache-2.0 (see /licenses/ProxyHub-LICENSE.txt and /licenses/ProxyHub-NOTICE.txt). Includes Mihomo (GPL-3.0-only), Node.js (MIT), Playwright (Apache-2.0), Python (PSF-2.0), Chromium Headless Shell (BSD-3-Clause and third-party licenses) and Debian runtime libraries. See /licenses for license texts, third-party notices and the Mihomo source offer." \
+      org.opencontainers.image.licenses="${PROJECT_LICENSE} AND GPL-3.0-only AND MIT AND PSF-2.0 AND BSD-3-Clause" \
       proxyhub.project.license="${PROJECT_LICENSE}" \
       proxyhub.mihomo.version="${MIHOMO_VERSION}" \
       proxyhub.mihomo.commit="${MIHOMO_COMMIT}" \

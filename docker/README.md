@@ -8,7 +8,7 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `Dockerfile` | 固定版本的多阶段应用镜像构建文件（构建上下文为仓库根目录；`COPY` 根目录 `licenses/` 到镜像 `/licenses/`，并校验 Chromium `LICENSE.headless_shell`） |
+| `Dockerfile` | 固定版本的多阶段应用构建文件（构建上下文为仓库根目录；`COPY` 根目录 `licenses/` 与项目 `LICENSE`/`NOTICE` 到镜像 `/licenses/`，并校验 Chromium `LICENSE.headless_shell`） |
 | `entrypoint.sh` | 容器入口：默认 `app` 启动真实应用；`selfcheck` 运行 PH03 自检；其他命令透传 |
 | `admin-password.sh` | 宿主机 Docker 交互入口：初始化/重置管理员密码（见 PH13 章节） |
 | `recovery.sh` | 宿主机 Docker 交互入口：旧备份隔离、可信状态记录导出与确认换发（PH24） |
@@ -36,6 +36,7 @@
 | 对外端口 | 仅 `EXPOSE 8080`（真实应用入口，容器内 `PROXYHUB_PORT=8080`） |
 | Mihomo 控制接口 | 自检时 `127.0.0.1:19090`，密钥每次运行随机生成 256 bit（模板中仅占位符 `${CONTROLLER_SECRET}`，不写入镜像），运行时配置权限 `0600` |
 | 探测监听器 | 自检时 `127.0.0.1:18101`（`listeners[].listen: 127.0.0.1`），指向不可达占位节点，规则 `MATCH,REJECT`，无 `DIRECT` |
+| 项目许可 | Apache-2.0（仓库根 `LICENSE`/`NOTICE`，镜像内 `/licenses/ProxyHub-LICENSE.txt`、`/licenses/ProxyHub-NOTICE.txt`） |
 
 注：基础镜像和 Mihomo 镜像按 digest 固定，Playwright/Chromium 按版本固定；Debian 运行库随 `bookworm` 仓库在构建时解析，未逐个锁定 apt 包版本。`records/` 中 PH03 运行环境阶段未压缩镜像体积为 arm64 676.4 MiB、amd64 655.5 MiB；PH23 接入 Node 运行时与应用后的单容器镜像约 859.4 MiB（arm64，见 `apps/server/verification/e2e/RECORD.md`）。
 
@@ -63,22 +64,23 @@ docker exec proxyhub node -e "fetch('http://127.0.0.1:8080/api/health').then(r=>
 docker run --rm --platform linux/arm64 -p 127.0.0.1::8080 proxyhub/app:local-arm64 selfcheck
 ```
 
-镜像布局：应用位于 `/app`（`/app/apps/server/dist/index.js`、`/app/apps/server/dist/admin-cli.js`、`/app/apps/server/dist/recovery-cli.js`、`/app/apps/web/dist` 与生产依赖 `/app/node_modules`），数据卷 `/data`，Mihomo 在 `/usr/local/bin/mihomo`，Playwright 无头 Chromium 在 `/ms-playwright`，第三方许可证与声明在 `/licenses/`，以非 root 用户 `proxyhub`（uid/gid 10001）运行。镜像内不设置 `PROXYHUB_PUBLIC_BASE_URL`，由部署者通过环境变量指定可信 HTTPS 基址；恢复隔离可由 `PROXYHUB_RECOVERY_ISOLATED=1` 或宿主机 `docker/recovery.sh isolate` 触发。
+镜像布局：应用位于 `/app`（`/app/apps/server/dist/index.js`、`/app/apps/server/dist/admin-cli.js`、`/app/apps/server/dist/recovery-cli.js`、`/app/apps/web/dist` 与生产依赖 `/app/node_modules`），数据卷 `/data`，Mihomo 在 `/usr/local/bin/mihomo`，Playwright 无头 Chromium 在 `/ms-playwright`，项目许可证、第三方许可证与声明在 `/licenses/`（项目文件为 `ProxyHub-LICENSE.txt`、`ProxyHub-NOTICE.txt`），以非 root 用户 `proxyhub`（uid/gid 10001）运行。镜像内不设置 `PROXYHUB_PUBLIC_BASE_URL`，由部署者通过环境变量指定可信 HTTPS 基址；恢复隔离可由 `PROXYHUB_RECOVERY_ISOLATED=1` 或宿主机 `docker/recovery.sh isolate` 触发。
 
 ### 许可证与第三方声明
 
+- 项目自身采用 **Apache-2.0** 许可（仓库根 [`LICENSE`](../LICENSE) 与 [`NOTICE`](../NOTICE)），Dockerfile 将其复制为镜像内 `/licenses/ProxyHub-LICENSE.txt` 与 `/licenses/ProxyHub-NOTICE.txt` 并设为 `0644`（`proxyhub` 用户可读）。
 - 仓库根目录 [`licenses/`](../licenses/README.md) 由 Dockerfile 复制到镜像 `/licenses/`，包含 Mihomo GPL-3.0 全文与源码获取说明（`Mihomo-COPYING.txt`、`Mihomo-NOTICE.md`）、Node.js MIT 全文、Playwright Apache-2.0 全文、Python PSF-2.0 全文、Chromium Headless Shell 许可说明、Python/Debian 运行库说明与生产 JS 依赖逐包许可文本。Chromium 自带的 `LICENSE.headless_shell` 保留在 `/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux-<arch>/`。
-- 镜像标签如实标注组件许可与项目许可状态：`org.opencontainers.image.licenses` 为组合表达式（当前含待定项目许可占位 `LicenseRef-ProxyHub-Project-License-Pending`、`GPL-3.0-only`、`MIT`、`Apache-2.0`、`PSF-2.0`、`BSD-3-Clause`），`proxyhub.mihomo.license="GPL-3.0-only"`、`proxyhub.mihomo.commit` 固定上游 commit，`proxyhub.project.license` 标注项目许可状态，`proxyhub.third-party-notices="/licenses/README.md"`。**不得把整体镜像标为单一 MIT**；项目自身许可证尚未选定，选项与建议见 [`delivery/license-options.md`](../delivery/license-options.md)。
+- 镜像标签如实标注组件许可与项目许可：`org.opencontainers.image.licenses` 为组合表达式 `Apache-2.0 AND GPL-3.0-only AND MIT AND PSF-2.0 AND BSD-3-Clause`（项目自身与 Playwright 为 `Apache-2.0`，Mihomo 为 `GPL-3.0-only`，另含 Node.js、Python、Debian/Chromium 等第三方许可），`proxyhub.mihomo.license="GPL-3.0-only"`、`proxyhub.mihomo.commit` 固定上游 commit，`proxyhub.project.license="Apache-2.0"`，`proxyhub.third-party-notices="/licenses/README.md"`。**不得把整体镜像标为单一 MIT 或 Apache-2.0**；项目许可决策记录见 [`delivery/license-options.md`](../delivery/license-options.md)。
 - 构建后可在宿主机核对：
 
 ```sh
 docker image inspect proxyhub/app:local-arm64 --format '{{json .Config.Labels}}'
 docker run --rm --entrypoint ls proxyhub/app:local-arm64 -la /licenses
 docker run --rm --entrypoint sh proxyhub/app:local-arm64 -c \
-  'find /ms-playwright -name LICENSE.headless_shell -ls; sha256sum /licenses/Mihomo-COPYING.txt'
+  'find /ms-playwright -name LICENSE.headless_shell -ls; sha256sum /licenses/Mihomo-COPYING.txt /licenses/ProxyHub-LICENSE.txt /licenses/ProxyHub-NOTICE.txt'
 ```
 
-- 正式对外分发前，维护者需填写 `licenses/Mihomo-NOTICE.md` 的源码要约联系渠道并保持对应源码可得；上游官方 Mihomo 镜像的 `org.opencontainers.image.licenses` 误标为 `MIT` 且未附许可证文本，ProxyHub 已按上游源码 LICENSE/README 的 GPL-3.0 处理并记录，仍需与上游沟通修正。`pnpm check:public` 会持续核对许可证文件、版本/摘要与 Dockerfile 一致性。
+- 正式对外分发前，维护者需确认 `licenses/Mihomo-NOTICE.md` 源码要约中的项目仓库 Issue 联系渠道并保存固定源码归档；上游官方 Mihomo 镜像的 `org.opencontainers.image.licenses` 误标为 `MIT` 且未附许可证文本，ProxyHub 已按上游源码 LICENSE/README 的 GPL-3.0 处理并记录，仍需与上游沟通修正。`pnpm check:public` 会持续核对项目 `LICENSE`/`NOTICE`、各 `package.json` 许可字段、许可证文件、版本/摘要与 Dockerfile 一致性。
 
 ### 真实探测运行时环境变量
 
@@ -176,5 +178,5 @@ PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover [--trusted-record /secure
 - PH23 已将前端、管理接口、调度、Mihomo、无头 Chromium 与分发服务接入同一镜像，并用受控网络完成端到端验证（见 `apps/server/verification/e2e/RECORD.md`）。
 - PH27 已在受控网络与合成数据下完成单容器压测与资源上限验证（200/2,000 候选、1/10/100 份订阅、浏览器并发 1/2/4、慢源/超限/异常压缩、10,000 行渲染、早到通过与整轮中断），脚本与 arm64/amd64 记录见 [`apps/server/verification/load/RECORD.md`](../apps/server/verification/load/RECORD.md)。真实第三方代理线路、真实 Gemini 页面（含受限/验证码/登录拦截反例）、真实设备客户端（Clash / Quantumult X / Shadowrocket）与长时间真实负载仍待获准环境验证。
 - 浏览器自检仍只验证本地测试页；自检配置不含任何真实节点或凭据。
-- 镜像未发布；Mihomo 为 GPL-3.0-only 许可（已核对上游 LICENSE），官方 Mihomo 镜像标签却写为 MIT 且未附带许可证文本；ProxyHub 已在镜像内 `/licenses/` 分发 GPL-3.0 全文、源码获取说明与第三方声明并修正自身镜像标签，项目自身 `LICENSE` 仍待维护者选定，剩余发布前事项详见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) 与 [`delivery/license-options.md`](../delivery/license-options.md)。
+- 镜像未发布；项目自身采用 Apache-2.0 许可（根 `LICENSE`/`NOTICE`）；Mihomo 为 GPL-3.0-only 许可（已核对上游 LICENSE），官方 Mihomo 镜像标签却写为 MIT 且未附带许可证文本；ProxyHub 已在镜像内 `/licenses/` 分发项目许可证副本、GPL-3.0 全文、源码获取说明与第三方声明并修正自身组合许可标签，剩余发布前事项（源码要约渠道确认/源码归档与上游元数据沟通）详见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) 与 [`delivery/license-options.md`](../delivery/license-options.md)。
 - 干净环境 Docker 启动、可信 HTTPS 基址、数据卷、管理员初始化、订阅导入、重启/重建与旧备份恢复的复验记录见 [`apps/server/verification/delivery/RECORD.md`](../apps/server/verification/delivery/RECORD.md)；面向自托管部署者的可公开说明（含能力边界）见 [`delivery/deployment-and-recovery.md`](../delivery/deployment-and-recovery.md)。
