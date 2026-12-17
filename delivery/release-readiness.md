@@ -1,7 +1,7 @@
 # ProxyHub V1 维护者发布前检查结果与待解决问题（PH29 + 验收口径核对）
 
-更新日期：2026-12-17（验收口径核对更新：分支 `Billin9/qa-clarify`，基线 `f937e68`）
-范围：ProxyHub 首版开源交付核对。本任务只整理证据、文档与检查入口，**未推送、未开 PR、未对外发布镜像或仓库，也未修改滴答清单看板**。
+更新日期：2026-12-17（验收口径核对更新：分支 `Billin9/qa-clarify`，基线 `f937e68`；项目许可 Apache-2.0 落地：分支 `Billin9/license-land`，基线 `a00bbe9`）
+范围：ProxyHub 首版开源交付核对（含项目许可证 Apache-2.0 落地核对）。本任务只整理证据、文档与检查入口，**未推送、未开 PR、未对外发布镜像或仓库，也未修改滴答清单看板**。
 
 ## 1. 维护者结论建议
 
@@ -11,7 +11,7 @@
 - 不建议在以下事项解决前对外发布镜像或声明 13 组验收全部通过：
   1. 第 12 组真机客户端（Clash / Quantumult X / Shadowrocket）0/3 未验证；
   2. 真实第三方线路与真实 Gemini 反例（第 02/09/12/13 组真实线路部分）未验证；
-  3. 项目自身 `LICENSE` 未选定（选项与建议见 [`license-options.md`](./license-options.md)）；Mihomo 上游 LICENSE/README 为 GPL-3.0 但官方镜像标签写 MIT 且未随镜像附带许可证文本，相关 GPL-3.0 合规材料与第三方声明已随镜像 `/licenses/` 准备（见 §2.4），仍需维护者选定项目 LICENSE、填写源码要约联系渠道并与上游沟通官方镜像元数据冲突；
+  3. 项目自身许可已选定为 Apache-2.0 并完成落地（根 `LICENSE`/`NOTICE`、`package.json`、Dockerfile 标签与镜像内副本、文档与检查脚本，见 §2.4）；Mihomo 上游 LICENSE/README 为 GPL-3.0 但官方镜像标签写 MIT 且未随镜像附带许可证文本，相关 GPL-3.0 合规材料与第三方声明已随镜像 `/licenses/` 准备，`licenses/Mihomo-NOTICE.md` 已填入上游源码链接与项目仓库 Issue 联系渠道，发布前仍需维护者确认该渠道并保存源码归档、与上游沟通官方镜像元数据冲突；
 - 原第 4 项 D-03、11-B（G-01）与 PH25 O-1–O-5 已完成核对：O-1 已修复并补回归；其余判定实现符合设计并已对齐文档口径，详见 §3.3。
 
 ## 2. 已完成的发布前检查
@@ -26,7 +26,7 @@
 | 浏览器 e2e 回归 | Playwright 1.66.0 / Chromium Headless，宿主 | `pnpm --filter @proxyhub/web run test:e2e` | **通过**：18/18（10.1s） |
 | 脱敏 fixtures 校验 | uv + pyyaml | `uv run fixtures/tools/validate_fixtures.py` | **通过**：7290 项检查全部通过 |
 | 公开内容与第三方声明检查 | Node 24 | `pnpm check:public` | **通过**：扫描全部已跟踪文本文件 0 命中；声明版本与 Dockerfile 一致（依赖提交后复扫，见 §3.3） |
-| 许可证材料与本地镜像构建核对 | Docker 29.8.2（OrbStack，linux/arm64 引擎），Node v24.22.1 宿主 | `pnpm check:public`；`docker buildx build --load --platform linux/arm64 -f docker/Dockerfile -t proxyhub/app:license-check .`（首次 28.97s，最终增量重建 0.90s）；`docker image inspect` 与容器内核对 | **通过**：最终镜像 `sha256:cf3da8eec242ff52aa63fc6d2154d1859910a2ddb82fe6c2e29e48160dface3c`（901,716,235 字节，约 859.9 MiB）；`/licenses/` 9 个文件与仓库逐字节一致且 `proxyhub` 非 root 用户可读；镜像标签包含 `GPL-3.0-only` 与待定项目许可占位、`proxyhub.mihomo.license="GPL-3.0-only"`/`proxyhub.mihomo.commit="0455d0d2…"`；Chromium `LICENSE.headless_shell` 保留（SHA-256 `5d51f804…`）；`mihomo -v` 为 v1.19.34、Node v24.24.0、Python 3.12.16（未推送、未发布） |
+| 许可证材料、项目 Apache-2.0 落地与本地镜像构建核对 | Docker 29.8.2（OrbStack，linux/arm64 引擎），Node v24.22.1 宿主 | `pnpm check:public`；`docker buildx build --load --platform linux/arm64 -f docker/Dockerfile -t proxyhub/app:license-land-check .`（31.7s）；`docker image inspect`、容器内核对与逐字节比对 | **通过**：镜像 `sha256:4f12a191b6bb9be052f66b0e4cd4a04e958afad1f5845c6b58d41ff736ba592c`（901,755,564 字节，约 860.0 MiB）；`/licenses/` 共 11 个文件（`licenses/` 9 个第三方文件与仓库逐字节一致；`ProxyHub-LICENSE.txt`、`ProxyHub-NOTICE.txt` 与根 `LICENSE`、`NOTICE` 逐字节一致），权限 `0644`、`proxyhub`（uid 10001）可读；镜像标签 `org.opencontainers.image.licenses="Apache-2.0 AND GPL-3.0-only AND MIT AND PSF-2.0 AND BSD-3-Clause"`、`proxyhub.project.license="Apache-2.0"`、`proxyhub.mihomo.license="GPL-3.0-only"`/`proxyhub.mihomo.commit="0455d0d2…"`；Chromium `LICENSE.headless_shell` 保留（SHA-256 `5d51f804…`）；`mihomo -v` 为 v1.19.34、Node v24.24.0、Python 3.12.16（未推送、未发布） |
 | PH11 隔离与归属（记录既有） | 真实 Mihomo v1.19.34 容器 + 受控出口 | 既有 `probe-isolation/RECORD.md` | 59/59 通过；31 条归属记录真值核对一致、直连泄漏 0（PH29 未重跑，因本次未改探测内核） |
 | PH19 探测链路 | 受控本地模拟 | `node apps/server/verification/pipeline/run.ts --out /tmp/ph29-pipeline.json` | **通过**：4 候选、3 探测/1 静态跳过、12 次请求、错配 0、迟到写入 0、活动绑定 0 |
 | PH23 单容器端到端联调 | `proxyhub/app:ph29-e2e`，全新卷/网络/容器 | `uv run apps/server/verification/e2e/run.py --image proxyhub/app:ph29-e2e --output /tmp/ph29-e2e-record.json` | **通过**：49/49，20.4s（构建 10.6s） |
@@ -53,7 +53,7 @@
 
 ### 2.3 敏感内容与日志检查
 
-- 新增 `scripts/check-public-content.mjs`（`pnpm check:public`）：扫描全部已跟踪文本文件，检查本机绝对路径（`/Users/*`、`/home/*` 除 `/home/proxyhub`）、非保留域邮箱、私钥标记、云平台访问令牌样式、易误提交的凭据文件（`.env*`、`*.pem`、`*.key` 等）与未脱敏订阅路径令牌（`/sub/<类型>/<24+ 字符>`）；同时核对 `THIRD_PARTY_NOTICES.md` 中 Mihomo/Playwright/Node/ Python 版本、commit 与镜像摘要和 `docker/Dockerfile` 一致、记录 Mihomo 许可差异，并核对 `licenses/` 必需文件存在性、上游全文 SHA-256 与关键标记、声明文件版本一致性、Dockerfile 的 `/licenses/` 复制与 Chromium `LICENSE.headless_shell` 校验，以及镜像组合许可标签（含 `GPL-3.0-only`、不得单一标 MIT、项目许可待定占位）。逐字保留的上游许可证全文仅跳过邮箱规则，其余敏感模式照常扫描。
+- 新增 `scripts/check-public-content.mjs`（`pnpm check:public`）：扫描全部已跟踪文本文件，检查本机绝对路径（`/Users/*`、`/home/*` 除 `/home/proxyhub`）、非保留域邮箱、私钥标记、云平台访问令牌样式、易误提交的凭据文件（`.env*`、`*.pem`、`*.key` 等）与未脱敏订阅路径令牌（`/sub/<类型>/<24+ 字符>`）；同时核对 `THIRD_PARTY_NOTICES.md` 中 Mihomo/Playwright/Node/Python 版本、commit 与镜像摘要和 `docker/Dockerfile` 一致、记录 Mihomo 许可差异；核对根 `LICENSE` 存在且与 Apache-2.0 官方标准全文 SHA-256 及关键标记一致、根 `NOTICE` 含项目名/年份/仓库与许可声明、根与各 workspace `package.json` 的 `license="Apache-2.0"`；并核对 `licenses/` 必需文件存在性、上游全文 SHA-256 与关键标记、声明文件版本一致性、Mihomo 书面要约无待填占位且含项目仓库 Issue 渠道、Dockerfile 的 `/licenses/` 与项目 `LICENSE`/`NOTICE` 复制指令及 `chmod 0644`、Chromium `LICENSE.headless_shell` 校验，以及 `PROJECT_LICENSE`/`proxyhub.project.license`/镜像描述为 Apache-2.0、组合许可标签包含 Apache-2.0 且保留 `GPL-3.0-only` 与 `MIT`/`PSF-2.0`/`BSD-3-Clause`、不得单一标宽松许可且无项目许可占位。逐字保留的上游许可证全文（含根 `LICENSE`）仅跳过邮箱规则，其余敏感模式照常扫描。
 - 人工抽查：`README.md`、`docker/README.md`、`docker/RECORDS.md`、`apps/server/samples/nodes/*`、`apps/server/verification/*/RECORD.md` 与 `record.json`；PH25 记录 `rawRecordLeakCount=0`；PH23 代理/应用日志无令牌且含 `[REDACTED]`；PH29 记录链接 `[REDACTED]`、可信状态记录不入 record、恢复 CLI 输出无密码/令牌/哈希；主实例容器日志无管理员密码/令牌。
 - 结论：**已跟踪公开文件与本次生成记录中未发现真实凭据、个人信息或未脱敏令牌**。允许的保留域/文档 IP 与虚构占位值均符合 `fixtures/README.md` 的凭据策略。
 
@@ -63,15 +63,16 @@
 
 - **Mihomo v1.19.34**：上游 tag `v1.19.34` 解析到 commit `0455d0d28c4526937380505153e65a843d8612e8`；该 commit 的 `LICENSE` 是 GNU GPL v3 全文（674 行，SHA-256 `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`），README License 节声明 GPL-3.0，并附加「非 MetaCubeX 关联下游项目名称不得包含 `mihomo` 一词」（未声明 "or later"，按 `GPL-3.0-only` 处理）。
 - **上游镜像元数据冲突**：`metacubex/mihomo:v1.19.34@sha256:4c2495d705f152897a58eac410350f243835fd01ce2fe44949a571faa824d532` 的镜像标签 `org.opencontainers.image.licenses` 写为 `MIT`、`description` 为无关文本，且镜像内**未附带 `LICENSE` 文本**；但其 `org.opencontainers.image.revision` 标签正是上游 commit `0455d0d28c4526937380505153e65a843d8612e8`，`mihomo -v` 输出 `Mihomo Meta v1.19.34`（Go 1.26.11，构建时间 2026-11-11）。ProxyHub 以源码 LICENSE/README 的 GPL-3.0 为准，不依赖错误标签。
-- **已准备的随镜像/发布物许可材料（2026-12-17）**：新增仓库 `licenses/`，由 `docker/Dockerfile` 以 `COPY --chown=proxyhub:proxyhub licenses/ /licenses/` 复制进镜像 `/licenses/`：
-  - `Mihomo-COPYING.txt`（GPL-3.0 全文，SHA-256 与上游一致）与 `Mihomo-NOTICE.md`（上游仓库/tag/commit、对应源码获取方式、中英文书面要约模板、源码修订与名称约束、上游元数据差异、发布前检查清单）；
+- **项目自身许可（2026-12-17 已决策落地）**：维护者选定 **Apache-2.0**。根 `LICENSE` 为 Apache License 2.0 官方标准全文（202 行、11,358 字节，SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`，未改条文）；根 `NOTICE` 声明项目名 ProxyHub、`Copyright 2026 ProxyHub maintainers`、仓库 `https://github.com/Billin9/ProxyHub` 与第三方组件指引（不含真实姓名或邮箱）；根与 `packages/contracts`、`apps/server`、`apps/web` 的 `package.json` 均声明 `"license": "Apache-2.0"`；`README.md`、`THIRD_PARTY_NOTICES.md`、`licenses/README.md`、`delivery/*` 与 `docker/README.md` 已同步；选择记录与落地清单见 [`license-options.md`](./license-options.md)。
+- **已准备的随镜像/发布物许可材料（2026-12-17）**：新增仓库 `licenses/`，由 `docker/Dockerfile` 以 `COPY --chown=proxyhub:proxyhub licenses/ /licenses/` 复制进镜像 `/licenses/`；项目根 `LICENSE`、`NOTICE` 复制为 `/licenses/ProxyHub-LICENSE.txt`、`/licenses/ProxyHub-NOTICE.txt` 并 `chmod 0644`：
+  - `Mihomo-COPYING.txt`（GPL-3.0 全文，SHA-256 与上游一致）与 `Mihomo-NOTICE.md`（上游仓库/tag/commit、对应源码获取方式、源码归档 URL/摘要、中英文书面要约、项目仓库 Issue 联系渠道、源码修订与名称约束、上游元数据差异、发布前检查清单）；
   - `Node.js-LICENSE.txt`（24.24.0，MIT，含内置第三方声明）、`Playwright-LICENSE.txt`（1.66.0，Apache-2.0）、`Python-LICENSE.txt`（3.12.16，PSF-2.0）、`Chromium-Headless-Shell-NOTICE.md`（`chromium_headless_shell-1259` / `160.0.8195.19` 与镜像内 `LICENSE.headless_shell` 位置、主许可摘录与核对摘要）、`Python-and-Debian-NOTICE.md`（Python 相关包与 Debian `/usr/share/doc/*/copyright` 位置）、`JavaScript-Dependencies-NOTICE.md`（服务端 72 个生产第三方包 + 前端打包 React/ReactDOM/scheduler 的逐包许可文本）；
   - `docker/Dockerfile` 在 Playwright 安装后显式校验 Chromium `LICENSE.headless_shell` 存在并保留；未删除 Playwright 许可文件或 `ABOUT`。
-- **镜像标签修正**：`docker/Dockerfile` 的 `org.opencontainers.image.licenses` 使用组合 SPDX 表达式 `LicenseRef-ProxyHub-Project-License-Pending AND GPL-3.0-only AND MIT AND Apache-2.0 AND PSF-2.0 AND BSD-3-Clause`（项目许可未定前如实标注待定，避免整体标为 MIT）；新增 `org.opencontainers.image.description`、`proxyhub.project.license`、`proxyhub.mihomo.license="GPL-3.0-only"`、`proxyhub.mihomo.commit`、`proxyhub.python.version`、`proxyhub.licenses.path="/licenses"`、`proxyhub.third-party-notices="/licenses/README.md"` 等标签。
-- **持续检查**：`pnpm check:public` 现已校验许可证文件存在性、四份全文 SHA-256 与标记、版本/commit/摘要一致性、Dockerfile COPY/标签/Chromium 许可校验、根 `LICENSE` 缺失时 `PROJECT_LICENSE` 必须为待定占位。
-- **项目自身许可**：仓库仍无根 `LICENSE`；[`license-options.md`](./license-options.md) 已比较 MIT、Apache-2.0、GPL-3.0-only、双许可与 AGPL 在本项目结构下的义务/风险，推荐 Apache-2.0（备选 MIT 或 GPL-3.0-only），待维护者拍板。
-- **剩余发布前动作**：维护者选定项目 LICENSE 并替换 `PROJECT_LICENSE`/镜像标签；填写 `licenses/Mihomo-NOTICE.md` 中书面要约的源码链接与联系渠道并保证对应源码至少三年可得；与 MetaCubeX 沟通官方镜像 `MIT`/错误 `description`/缺少 LICENSE 的元数据问题并保存记录；升级版本/digest 时同步更新 `licenses/` 与校验值。
-- **本地镜像构建核对证据（2026-12-17）**：在 OrbStack linux/arm64 引擎执行 `docker buildx build --load --platform linux/arm64 -f docker/Dockerfile -t proxyhub/app:license-check .` 成功（首次 28.97s，补充镜像 description 后增量 2.94s，最终文档定稿后增量 0.90s），最终镜像 ID `sha256:cf3da8eec242ff52aa63fc6d2154d1859910a2ddb82fe6c2e29e48160dface3c`、901,716,235 字节（约 859.9 MiB）。容器内核对：`/licenses/` 9 个文件与仓库逐字节一致且 `proxyhub` 用户可读；`org.opencontainers.image.licenses` 为 `LicenseRef-ProxyHub-Project-License-Pending AND GPL-3.0-only AND MIT AND Apache-2.0 AND PSF-2.0 AND BSD-3-Clause`，`org.opencontainers.image.description` 说明含 GPL-3.0-only 的 Mihomo 且项目许可待定并指向 `/licenses/README.md`，`proxyhub.project.license="LicenseRef-ProxyHub-Project-License-Pending"`、`proxyhub.mihomo.license="GPL-3.0-only"`、`proxyhub.mihomo.commit="0455d0d28c4526937380505153e65a843d8612e8"`；`/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux-arm64/LICENSE.headless_shell` 存在（SHA-256 `5d51f804011145f97f03c72def77906d39007700a87c62c0b9f265dd5fa322d7`），`/usr/local/bin/mihomo -v` 输出 `Mihomo Meta v1.19.34`、`node -v` 为 `v24.24.0`、`python3 --version` 为 `3.12.16`。该镜像仅保留在本机用于核对，未推送、未发布。
+- **镜像标签与打包**：`docker/Dockerfile` 的 `ARG PROJECT_LICENSE=Apache-2.0`、`proxyhub.project.license="${PROJECT_LICENSE}"`；`org.opencontainers.image.licenses` 使用组合 SPDX 表达式 `Apache-2.0 AND GPL-3.0-only AND MIT AND PSF-2.0 AND BSD-3-Clause`（项目自身与 Playwright 为 `Apache-2.0`，Mihomo 为 `GPL-3.0-only`，另含 Node.js、Python 与 Debian/Chromium 等第三方许可），`org.opencontainers.image.description` 说明项目采用 Apache-2.0、镜像含 GPL-3.0-only 的 Mihomo 并指向 `/licenses/`；保留 `proxyhub.mihomo.license="GPL-3.0-only"`、`proxyhub.mihomo.commit`、`proxyhub.python.version`、`proxyhub.licenses.path="/licenses"`、`proxyhub.third-party-notices="/licenses/README.md"` 等标签，不把整体镜像标为单一 MIT 或 Apache-2.0。
+- **持续检查**：`pnpm check:public` 已校验根 `LICENSE`（Apache-2.0 标准全文 SHA-256 与关键标记）、根 `NOTICE`（项目名/年份/仓库/许可声明）、根与各 workspace `package.json` 的 `license="Apache-2.0"`、`licenses/` 许可证文件存在性与四份全文 SHA-256/标记、版本/commit/摘要一致性、Mihomo 书面要约无待填占位且含项目仓库 Issue 渠道、Dockerfile 的 `/licenses/` 与项目 `LICENSE`/`NOTICE` 复制/`chmod 0644`、Chromium 许可校验，以及 `PROJECT_LICENSE`/`proxyhub.project.license`/镜像描述为 Apache-2.0、组合标签包含 Apache-2.0 且保留 `GPL-3.0-only` 与第三方许可。
+- **Mihomo 源码要约**：`licenses/Mihomo-NOTICE.md` 第 3/4 节已填入上游 tag/commit 链接、官方源码归档 URL 与摘要（2026-12-17 下载核对：1,299,392 字节，SHA-256 `db0cc4145fe4024e9c2386bd4768bf23a69c8789610d56d7243819e2f77c0cfe`）及「通过项目仓库 Issue（`https://github.com/Billin9/ProxyHub`）联系维护者」；发布前仍需维护者确认该渠道并保存固定源码归档至少三年（不提交大体积归档进仓库）。
+- **剩余发布前动作**：维护者确认 `https://github.com/Billin9/ProxyHub` Issue 渠道可用并保存固定源码归档；与 MetaCubeX 沟通官方镜像 `MIT`/错误 `description`/缺少 LICENSE 的元数据问题并保存记录；升级版本/digest 时同步更新 `licenses/`、`NOTICE` 与校验值；正式对外分发前复跑 `pnpm check`、`pnpm check:public`、镜像构建核对并复扫公开内容。
+- **本地镜像构建核对证据（2026-12-17）**：在 OrbStack linux/arm64 引擎执行 `docker buildx build --load --platform linux/arm64 -f docker/Dockerfile -t proxyhub/app:license-land-check .` 成功（31.7s），镜像 ID `sha256:4f12a191b6bb9be052f66b0e4cd4a04e958afad1f5845c6b58d41ff736ba592c`、901,755,564 字节（约 860.0 MiB）。容器内核对：`/licenses/` 共 11 个文件，9 个第三方文件与仓库 `licenses/` 逐字节一致、`ProxyHub-LICENSE.txt`/`ProxyHub-NOTICE.txt` 与根 `LICENSE`/`NOTICE` 逐字节一致，权限均为 `proxyhub:proxyhub 0644` 且 `proxyhub` 用户（uid 10001）可读；`org.opencontainers.image.licenses` 为 `Apache-2.0 AND GPL-3.0-only AND MIT AND PSF-2.0 AND BSD-3-Clause`，`org.opencontainers.image.description` 说明项目 Apache-2.0、含 GPL-3.0-only 的 Mihomo 并指向 `/licenses/`，`proxyhub.project.license="Apache-2.0"`、`proxyhub.mihomo.license="GPL-3.0-only"`、`proxyhub.mihomo.commit="0455d0d28c4526937380505153e65a843d8612e8"`；`/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux-arm64/LICENSE.headless_shell` 存在（SHA-256 `5d51f804011145f97f03c72def77906d39007700a87c62c0b9f265dd5fa322d7`），`/usr/local/bin/mihomo -v` 输出 `Mihomo Meta v1.19.34`、`node -v` 为 `v24.24.0`、`python3 --version` 为 `3.12.16`。该镜像仅保留在本机用于核对，未推送、未发布。
 
 ## 3. 交付核对期间发现并处理的事项
 
@@ -105,7 +106,7 @@
 | --- | --- | --- | --- |
 | B-01 | 第 12 组真机设备验收（Clash/ClashX Meta、Quantumult X、Shadowrocket；两轮互换、path 显式/省略、离线/在线、空结果/删除缓存残留、小火箭链接/二维码） | **未验证/阻塞**：PH26 服务端准备 296/296，但真机 0/3 blocked（屏幕锁定、无 iOS 设备、客户端未安装）；无真机脱敏截图 | 解锁桌面 GUI + 准备 iOS 真机与可被设备信任的 HTTPS 基址；备份客户端配置后按 `devices/RECORD.md` §6–7 逐项执行并保存脱敏截图、客户端/系统版本、可见节点与时间；服务端结果与客户端缓存残留分开记录 |
 | B-02 | 真实第三方代理线路、真实 Gemini 页面反例（含真实受限/验证码/登录拦截/出口漂移）与真实长时间负载（第 02/09/12/13 组真实部分） | **未验证**：现有证据全部为受控出口、模拟页面与合成数据；既有 `.gstack` 实验仅背景参考且不随仓库分发 | 获准后配置真实订阅/节点与 `PROXYHUB_GEMINI_URL=https://gemini.google.com/`，记录节点数/协议/时间/截图与真实判定；真实资源/长时间运行单独记录；真实反例与模拟样例分开保存 |
-| B-03 | 项目自身 `LICENSE` 未选定；Mihomo GPL-3.0 分发合规与官方镜像 `MIT` 标签冲突；源码要约联系渠道待填写 | **部分完成/仍阻塞公开发布**：`licenses/` 材料（GPL-3.0 全文、源码获取与书面要约模板、Node/Playwright/Python/Chromium/Debian/JS 依赖声明）已就绪，Dockerfile 已复制 `/licenses/`、校验 Chromium `LICENSE.headless_shell` 并修正组合许可标签，`pnpm check:public` 已扩展校验并在本地镜像完成核对；项目 `LICENSE` 仍待维护者选定，Mihomo 要约占位符待填，官方镜像元数据冲突待与上游沟通 | 按 `delivery/license-options.md` 选定项目 LICENSE 并添加根 LICENSE、替换 `PROJECT_LICENSE` 与标签；填写 `licenses/Mihomo-NOTICE.md` 源码链接/联系渠道并保存源码归档；与上游沟通元数据；复跑 `pnpm check`、`pnpm check:public` 与镜像构建核对 |
+| B-03 | Mihomo GPL-3.0 分发合规与官方镜像 `MIT` 标签冲突；源码要约联系渠道确认与源码归档保存待维护者完成 | **项目许可已完成落地，仍阻塞公开发布（需维护者确认/沟通）**：项目已采用 Apache-2.0 并落地根 `LICENSE`/`NOTICE`、根与各 workspace `package.json`、Dockerfile `PROJECT_LICENSE`/组合标签与镜像内 `/licenses/ProxyHub-LICENSE.txt`、`/licenses/ProxyHub-NOTICE.txt`、文档与检查脚本；`licenses/` 第三方材料（GPL-3.0 全文、源码获取与书面要约、Node/Playwright/Python/Chromium/Debian/JS 依赖声明）就绪且本地镜像核对通过；`licenses/Mihomo-NOTICE.md` 已填入上游源码链接、官方归档 URL/摘要与项目仓库 Issue 联系渠道。剩余：维护者确认 Issue 渠道可用并保存固定源码归档；与 MetaCubeX 沟通官方镜像元数据冲突并保存记录 | 确认 `https://github.com/Billin9/ProxyHub` Issue 渠道并保存源码归档；与上游沟通元数据；发布前复跑 `pnpm check`、`pnpm check:public`、镜像构建核对并复扫公开内容 |
 | B-04 | 验收/实现口径差异需确认：① D-03 禁用 localStorage 无提示；② 11-B “同名同上限确认”无确认弹窗（按独立标识直接创建）；③ PH25 O-1 断电后孤儿清单文件；④ O-2 05-E 发布时间更新；⑤ O-3 05-G 混合轮旧资格失效边界；⑥ O-4 聚合快捷地址在清单不可读时返回 200 空内容；⑦ O-5 迟到写回错误码 `VERSION_CONFLICT` | **待维护者决策**（均非阻塞核心功能） | 逐项确认验收文字或实现；若调整实现，补充对应单测/回归并更新 PH25/PH28 记录与验收对照表 |
 | R-01 | 真实 amd64 原生硬件与真实宿主机断电/磁盘写满未验证 | **未验证（残余风险）** | 在真实 amd64 主机复跑 `load/run.py --platform linux/amd64`、故障/早到/超时场景；在测试主机做断电/写满恢复演练并保留日志与卷快照 |
 | R-02 | 真实屏幕阅读器与真机系统 200% 字体放大未验证 | **未验证（残余风险）** | 使用 VoiceOver/TalkBack 与真机字体放大复测 390×844/320 布局、播报与触控目标 |
@@ -114,8 +115,8 @@
 
 ## 5. 待维护者确认的问题清单（汇总）
 
-1. 项目开源许可证选择（仓库目前无 `LICENSE`；选项比较与建议见 [`license-options.md`](./license-options.md)，推荐 Apache-2.0，备选 MIT / GPL-3.0-only）。
-2. Mihomo 许可元数据冲突处理与 GPL-3.0 分发合规（合规材料已随镜像准备，见 §2.4 / `THIRD_PARTY_NOTICES.md`；仍需选定项目许可、填写源码要约渠道并与上游沟通）。
+1. 项目开源许可证：**已决策并落地 Apache-2.0**（根 `LICENSE`/`NOTICE`、根与各 workspace `package.json`、Dockerfile 与文档已同步，选择记录与落地清单见 [`license-options.md`](./license-options.md)）；无需再次确认。
+2. Mihomo 许可元数据冲突处理与 GPL-3.0 分发合规（合规材料已随镜像准备，见 §2.4 / `THIRD_PARTY_NOTICES.md`；**仍需维护者确认源码要约中的项目仓库 Issue 联系渠道并保存固定源码归档，与上游沟通官方镜像 `MIT`/错误 `description` 元数据问题并保存记录**）。
 3. 第 12 组真机执行安排与设备/HTTPS 基址准备。
 4. 真实线路/真实 Gemini 反例复测安排。
 5. 是否接受 PH27 默认并发/超时值作为首版默认（当前镜像与服务端已按此配置：轻量 12、浏览器 2、单节点 1 页、单页/单项 30s、整轮 30min、订阅 30s/4MiB/8MiB/5,000 条/深度 32；内存建议 1 GiB 起、浏览器并发 2）。
@@ -124,5 +125,6 @@
 
 - 未合并进 `master`、未推送、未开 PR、未发布镜像或制品；所有改动仅在本分支工作树内并已本地提交。
 - 2026-12-17 许可合规准备（`licenses/`、`delivery/license-options.md`、Dockerfile 与相关文档/检查脚本）同样只在本地分支提交，未推送、未发布镜像；本地构建验证使用的镜像仅保留在本机用于核对，未推送仓库。
+- 2026-12-17 项目许可 Apache-2.0 落地（分支 `Billin9/license-land`，基线 `a00bbe9`：根 `LICENSE`/`NOTICE`、根与各 workspace `package.json`、`licenses/Mihomo-NOTICE.md`、Dockerfile、检查脚本与文档）同属本地提交，未推送、未发布镜像；本地构建镜像 `proxyhub/app:license-land-check` 仅保留本机用于核对。
 - 未修改主工作区、其他 worktree、滴答清单看板或任何真实数据卷/客户端配置；所有 Docker 验证使用独立临时命名卷、临时网络与本地受控模拟服务，结束后清理。
 - 未操作真实第三方订阅、真实节点或真实管理员密码；示例与记录均已脱敏。

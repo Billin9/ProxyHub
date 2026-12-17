@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // ProxyHub 公开内容与第三方声明检查（PH29 交付核对 / 许可证材料校验）。
 // 扫描全部已跟踪文本文件中的个人信息/密钥/凭据样式、易误提交的凭据文件与未脱敏订阅路径，
-// 并核对 THIRD_PARTY_NOTICES.md、licenses/ 下许可证与声明文件、docker/Dockerfile 固定版本、
-// 镜像标签和许可证打包指令一致。
+// 并核对 THIRD_PARTY_NOTICES.md、项目自身 LICENSE/NOTICE 与 package.json 许可声明、
+// licenses/ 下许可证与声明文件、docker/Dockerfile 固定版本、镜像标签和许可证打包指令一致。
 // 仅依赖 Node.js 标准库；发现问题时退出码为 1。
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -14,6 +14,23 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const NOTICE_PATH = path.join(REPO_ROOT, 'THIRD_PARTY_NOTICES.md');
 const DOCKERFILE_PATH = path.join(REPO_ROOT, 'docker', 'Dockerfile');
 const LICENSE_DIR = path.join(REPO_ROOT, 'licenses');
+const ROOT_LICENSE_PATH = path.join(REPO_ROOT, 'LICENSE');
+const ROOT_NOTICE_PATH = path.join(REPO_ROOT, 'NOTICE');
+
+const PROJECT_LICENSE = 'Apache-2.0';
+// Apache License 2.0 官方标准全文（https://www.apache.org/licenses/LICENSE-2.0.txt）的 SHA-256。
+const PROJECT_LICENSE_SHA256 = 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30';
+const PROJECT_LICENSE_MARKERS = [
+  'Apache License',
+  'Version 2.0, January 2004',
+  'TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION',
+];
+const PROJECT_PACKAGE_PATHS = [
+  'package.json',
+  'packages/contracts/package.json',
+  'apps/server/package.json',
+  'apps/web/package.json',
+];
 
 const REQUIRED_LICENSE_FILES = [
   'licenses/README.md',
@@ -29,6 +46,7 @@ const REQUIRED_LICENSE_FILES = [
 
 // 上游全文许可证逐字保留，包含公开的版权联系邮箱；这些文件仅跳过邮箱规则，其余敏感模式照常扫描。
 const VERBATIM_LICENSE_FILES = new Set([
+  'LICENSE',
   'licenses/Mihomo-COPYING.txt',
   'licenses/Node.js-LICENSE.txt',
   'licenses/Playwright-LICENSE.txt',
@@ -193,6 +211,56 @@ if (!existsSync(NOTICE_PATH)) {
   if (!/org\.opencontainers\.image\.licenses/.test(notice)) {
     report('license-notice', 'THIRD_PARTY_NOTICES.md', 0, '未记录 Mihomo 镜像许可标签不一致的核对结果');
   }
+  if (!notice.includes(PROJECT_LICENSE)) {
+    report('license-notice', 'THIRD_PARTY_NOTICES.md', 0, `未说明项目自身许可证为 ${PROJECT_LICENSE}`);
+  }
+  if (/LicenseRef-ProxyHub-Project-License-Pending/.test(notice)) {
+    report('license-notice', 'THIRD_PARTY_NOTICES.md', 0, '仍保留项目许可待定占位');
+  }
+
+  // 项目自身许可证：根 LICENSE（Apache-2.0 标准全文）、NOTICE 与各 package.json 声明
+  if (!existsSync(ROOT_LICENSE_PATH)) {
+    report('project-license', 'LICENSE', 0, '缺少项目自身 LICENSE 文件');
+  } else {
+    const rootLicense = readFileSync(ROOT_LICENSE_PATH);
+    const actual = createHash('sha256').update(rootLicense).digest('hex');
+    if (actual !== PROJECT_LICENSE_SHA256) {
+      report('project-license', 'LICENSE', 0, `LICENSE 与 Apache-2.0 标准全文 SHA-256 不一致：${actual}`);
+    }
+    const rootLicenseText = rootLicense.toString('utf8');
+    for (const marker of PROJECT_LICENSE_MARKERS) {
+      if (!rootLicenseText.includes(marker)) {
+        report('project-license', 'LICENSE', 0, `LICENSE 缺少 Apache-2.0 预期标记：${marker}`);
+      }
+    }
+  }
+  if (!existsSync(ROOT_NOTICE_PATH)) {
+    report('project-license', 'NOTICE', 0, '缺少项目自身 NOTICE 文件');
+  } else {
+    const rootNoticeText = readFileSync(ROOT_NOTICE_PATH, 'utf8');
+    for (const marker of ['ProxyHub', '2026', 'Apache License, Version 2.0', 'Billin9/ProxyHub']) {
+      if (!rootNoticeText.includes(marker)) {
+        report('project-license', 'NOTICE', 0, `NOTICE 缺少预期标记：${marker}`);
+      }
+    }
+  }
+  for (const pkgPath of PROJECT_PACKAGE_PATHS) {
+    const full = path.join(REPO_ROOT, pkgPath);
+    if (!existsSync(full)) {
+      report('project-license', pkgPath, 0, '缺少 package.json，无法核对 license 字段');
+      continue;
+    }
+    let pkg;
+    try {
+      pkg = JSON.parse(readFileSync(full, 'utf8'));
+    } catch {
+      report('project-license', pkgPath, 0, 'package.json 无法解析，无法核对 license 字段');
+      continue;
+    }
+    if (pkg.license !== PROJECT_LICENSE) {
+      report('project-license', pkgPath, 0, `license 字段应为 "${PROJECT_LICENSE}"，实际为 ${JSON.stringify(pkg.license)}`);
+    }
+  }
 
   // 许可证/声明文件存在性、上游 SHA-256 与文本标记
   if (!existsSync(LICENSE_DIR)) {
@@ -231,6 +299,9 @@ if (!existsSync(NOTICE_PATH)) {
       report('license-file', 'licenses/README.md', 0, `未包含 Dockerfile 中的固定值 ${key}=${value}`);
     }
   }
+  if (licenseReadme && (!licenseReadme.includes('ProxyHub-LICENSE.txt') || !licenseReadme.includes('ProxyHub-NOTICE.txt'))) {
+    report('license-file', 'licenses/README.md', 0, '缺少镜像内项目 LICENSE/NOTICE 副本位置说明');
+  }
   const mihomoNotice = licenseTexts['licenses/Mihomo-NOTICE.md'] ?? '';
   if (mihomoNotice) {
     if (expected.mihomoVersion && !mihomoNotice.includes(expected.mihomoVersion)) {
@@ -248,6 +319,12 @@ if (!existsSync(NOTICE_PATH)) {
       !/书面要约/.test(mihomoNotice)
     ) {
       report('license-file', 'licenses/Mihomo-NOTICE.md', 0, '缺少 GPL-3.0、上游源码获取途径或书面要约说明');
+    }
+    if (/<源码归档或上游链接>|<维护者联系渠道>|<source archive or upstream URL>|<maintainer contact>/.test(mihomoNotice)) {
+      report('license-file', 'licenses/Mihomo-NOTICE.md', 0, '书面要约模板仍保留待填占位符');
+    }
+    if (!/Billin9\/ProxyHub/.test(mihomoNotice)) {
+      report('license-file', 'licenses/Mihomo-NOTICE.md', 0, '缺少项目仓库维护者联系渠道说明');
     }
   }
   const chromiumNotice = licenseTexts['licenses/Chromium-Headless-Shell-NOTICE.md'] ?? '';
@@ -275,9 +352,18 @@ if (!existsSync(NOTICE_PATH)) {
     }
   }
 
-  // Dockerfile 打包与标签：如实标注 GPL-3.0 组件、保留 Chromium 许可、项目许可证未定时标注待定
+  // Dockerfile 打包与标签：如实标注 GPL-3.0 等第三方组件与 Apache-2.0 项目许可、保留 Chromium 许可
   if (!/^COPY\s+--chown=proxyhub:proxyhub\s+licenses\/\s+\/licenses\/?$/m.test(dockerfile)) {
     report('license-dockerfile', 'docker/Dockerfile', 0, '缺少将 licenses/ 复制到镜像 /licenses 的 COPY 指令');
+  }
+  if (!/^COPY\s+--chown=proxyhub:proxyhub\s+LICENSE\s+\/licenses\/ProxyHub-LICENSE\.txt$/m.test(dockerfile)) {
+    report('license-dockerfile', 'docker/Dockerfile', 0, '缺少将根 LICENSE 复制到镜像 /licenses/ProxyHub-LICENSE.txt 的 COPY 指令');
+  }
+  if (!/^COPY\s+--chown=proxyhub:proxyhub\s+NOTICE\s+\/licenses\/ProxyHub-NOTICE\.txt$/m.test(dockerfile)) {
+    report('license-dockerfile', 'docker/Dockerfile', 0, '缺少将根 NOTICE 复制到镜像 /licenses/ProxyHub-NOTICE.txt 的 COPY 指令');
+  }
+  if (!/^RUN\s+chmod\s+0644\s+\/licenses\/ProxyHub-LICENSE\.txt\s+\/licenses\/ProxyHub-NOTICE\.txt$/m.test(dockerfile)) {
+    report('license-dockerfile', 'docker/Dockerfile', 0, '缺少确保镜像内项目 LICENSE/NOTICE 可读的 chmod 0644 指令');
   }
   if (!/LICENSE\.headless_shell/.test(dockerfile)) {
     report('license-dockerfile', 'docker/Dockerfile', 0, '未校验或保留 Chromium Headless Shell 的 LICENSE.headless_shell');
@@ -289,9 +375,24 @@ if (!existsSync(NOTICE_PATH)) {
     if (!imageLicenses.includes('GPL-3.0-only')) {
       report('license-dockerfile', 'docker/Dockerfile', 0, '镜像 org.opencontainers.image.licenses 未标注 GPL-3.0-only 的 Mihomo 组件');
     }
+    if (!/\$\{PROJECT_LICENSE\}|Apache-2\.0/.test(imageLicenses)) {
+      report('license-dockerfile', 'docker/Dockerfile', 0, `镜像 org.opencontainers.image.licenses 未包含项目许可证 ${PROJECT_LICENSE}`);
+    }
+    for (const token of ['MIT', 'PSF-2.0', 'BSD-3-Clause']) {
+      if (!imageLicenses.includes(token)) {
+        report('license-dockerfile', 'docker/Dockerfile', 0, `镜像 org.opencontainers.image.licenses 未保留第三方许可 ${token}`);
+      }
+    }
     if (/^(MIT|Apache-2\.0)$/i.test(imageLicenses.trim())) {
       report('license-dockerfile', 'docker/Dockerfile', 0, '镜像整体许可标签不能单独标为宽松许可');
     }
+  }
+  const imageDescription = dockerfile.match(/org\.opencontainers\.image\.description="([^"]+)"/)?.[1];
+  if (!imageDescription || !imageDescription.includes(PROJECT_LICENSE)) {
+    report('license-dockerfile', 'docker/Dockerfile', 0, `镜像 org.opencontainers.image.description 未说明项目许可证 ${PROJECT_LICENSE}`);
+  }
+  if (/LicenseRef-ProxyHub-Project-License-Pending|pending maintainer/i.test(dockerfile)) {
+    report('license-dockerfile', 'docker/Dockerfile', 0, 'Dockerfile 仍保留项目许可待定占位');
   }
   const mihomoLicenseLabel = dockerfile.match(/proxyhub\.mihomo\.license="([^"]+)"/)?.[1];
   if (mihomoLicenseLabel !== 'GPL-3.0-only') {
@@ -300,15 +401,14 @@ if (!existsSync(NOTICE_PATH)) {
   const projectLicenseLabel = dockerfile.match(/proxyhub\.project\.license="([^"]+)"/)?.[1];
   if (!projectLicenseLabel) {
     report('license-dockerfile', 'docker/Dockerfile', 0, '缺少 proxyhub.project.license 标签');
+  } else if (projectLicenseLabel !== '${PROJECT_LICENSE}' && projectLicenseLabel !== PROJECT_LICENSE) {
+    report('license-dockerfile', 'docker/Dockerfile', 0, `proxyhub.project.license 应为 ${PROJECT_LICENSE}`);
   }
   const projectLicenseArg = dockerfile.match(/^ARG PROJECT_LICENSE=([^\s]+)$/m)?.[1];
   if (!projectLicenseArg) {
     report('license-dockerfile', 'docker/Dockerfile', 0, '缺少 PROJECT_LICENSE 构建参数');
-  } else {
-    const hasRootLicense = ['LICENSE', 'LICENSE.md', 'COPYING'].some((name) => existsSync(path.join(REPO_ROOT, name)));
-    if (!hasRootLicense && !/pending/i.test(projectLicenseArg)) {
-      report('license-dockerfile', 'docker/Dockerfile', 0, '仓库尚无根 LICENSE，PROJECT_LICENSE 应明确标注待定');
-    }
+  } else if (projectLicenseArg !== PROJECT_LICENSE) {
+    report('license-dockerfile', 'docker/Dockerfile', 0, `ARG PROJECT_LICENSE 应为 ${PROJECT_LICENSE}，实际为 ${projectLicenseArg}`);
   }
   const noticesLabel = dockerfile.match(/proxyhub\.third-party-notices="([^"]+)"/)?.[1];
   if (noticesLabel !== '/licenses/README.md') {

@@ -1,19 +1,19 @@
 # ProxyHub 项目许可证选项与建议
 
 更新日期：2026-12-17
-状态：**建议稿，供维护者拍板**。仓库尚未添加根 `LICENSE`，`package.json` 未声明 `license`；本文件不构成法律意见，正式对外发布前如需更高确定性请咨询专业律师。
+状态：**已决策：项目自身采用 `Apache-2.0`**（2026-12-17 维护者拍板）。仓库已添加根 `LICENSE`（Apache-2.0 官方标准全文）与 `NOTICE`，根与各 workspace `package.json` 均声明 `"license": "Apache-2.0"`，Dockerfile 与文档同步更新；本文件保留选型分析并记录落地状态。本文件不构成法律意见，正式对外发布前如需更高确定性请咨询专业律师。
 
-## 1. 结论与推荐
+## 1. 结论与决策
 
-**推荐：项目自身采用 `Apache-2.0`。** 如果维护者更看重极简与社区熟悉度，`MIT` 是可接受备选；如果希望以强 copyleft 与 Mihomo 生态保持一致、要求分发衍生版本时公开源码，则选 `GPL-3.0-only`。
+**已决策：项目自身采用 `Apache-2.0`。** 该选择兼顾采用面与专利确定性，并与镜像内 GPL-3.0-only 的 Mihomo 及全部生产依赖相容（仍须独立履行 Mihomo 的 GPL-3.0 义务）。当时比较的备选方案中，若更看重极简与社区熟悉度，`MIT` 是可接受备选；若希望以强 copyleft 与 Mihomo 生态保持一致、要求分发衍生版本时公开源码，则选 `GPL-3.0-only`。
 
-推荐 `Apache-2.0` 的理由：
+选择 `Apache-2.0` 的理由：
 
 1. **明确的专利许可与专利报复条款**：相比 MIT 的专利沉默，Apache-2.0 对使用者更清晰，也更适合企业自托管与后续集成场景。
 2. **与 GPLv3 兼容**：所有生产依赖许可（MIT、ISC、BSD-3-Clause、Apache-2.0、BlueOak-1.0.0、PSF-2.0）也都与 Apache-2.0 / GPLv3 相容；即使未来有人主张 ProxyHub 与镜像内 GPL-3.0 的 Mihomo 构成组合作品，Apache-2.0 代码并入 GPLv3 组合作品是被广泛认可的兼容方向，不会产生许可证冲突（仍须履行 Mihomo 的 GPL-3.0 义务）。
 3. **保持宽松、便于采用**：自托管用户、内部修改者和集成方不必把 ProxyHub 自身修改强制开源；需要 copyleft 约束的是 Mihomo 组件本身，而不是 ProxyHub 全部代码。
 
-无论选哪一种项目许可证，**都不会改变镜像内 Mihomo 二进制自身的 GPL-3.0 义务**，也不能把包含 Mihomo 的整体镜像标成单一 MIT / Apache 许可；镜像标签应继续使用组合 SPDX 表达式（当前为 `LicenseRef-ProxyHub-Project-License-Pending AND GPL-3.0-only AND MIT AND Apache-2.0 AND PSF-2.0 AND BSD-3-Clause`），选定后替换项目许可占位项。
+无论选哪一种项目许可证，**都不会改变镜像内 Mihomo 二进制自身的 GPL-3.0 义务**，也不能把包含 Mihomo 的整体镜像标成单一 MIT / Apache 许可；镜像标签应继续使用组合 SPDX 表达式。项目许可占位已替换为 `Apache-2.0`，当前 `org.opencontainers.image.licenses` 为 `Apache-2.0 AND GPL-3.0-only AND MIT AND PSF-2.0 AND BSD-3-Clause`（项目自身与 Playwright 同为 `Apache-2.0`，另含 Mihomo `GPL-3.0-only`、Node.js `MIT`、Python `PSF-2.0`、Debian/Chromium `BSD-3-Clause`），不能写成单一 Apache-2.0 或 MIT。
 
 ## 2. 项目结构与分发事实（许可证分析的输入）
 
@@ -74,20 +74,21 @@
 
 - **`MIT OR Apache-2.0`**：适合希望同时提供 MIT 简洁性和 Apache 专利保护的场景，常见做法是仓库放 `LICENSE-MIT`、`LICENSE-APACHE`，`package.json` 写 `"license": "(MIT OR Apache-2.0)"`。代价是两份许可证与说明需要维护，且用户/工具对表达式的理解可能不一致；对本项目而言直接选 `Apache-2.0` 更简单。
 - **`GPL-3.0-only OR 商业许可`**：只有维护者拥有全部代码版权（或与贡献者签订 CLA/授权协议）时才能提供商业双许可；当前项目未建立 CLA，且历史贡献者权利未梳理，不建议以此作为首版方案。
-- **镜像组合许可表达式与项目许可证是两个层面**：项目许可证（根 `LICENSE`、`package.json` 的 `license`）只约束 ProxyHub 自身代码；镜像 `org.opencontainers.image.licenses` 表达镜像内各组件的许可组合，始终需要包含 Mihomo 的 `GPL-3.0-only`，不能只写项目许可证或写成单一 MIT。选定项目许可证后，把 Dockerfile 中 `ARG PROJECT_LICENSE` 与 `proxyhub.project.license` 从待定占位替换为实际 SPDX 标识，并在镜像标签中保留 `GPL-3.0-only` 及第三方许可说明。
+- **镜像组合许可表达式与项目许可证是两个层面**：项目许可证（根 `LICENSE`、`package.json` 的 `license`）只约束 ProxyHub 自身代码；镜像 `org.opencontainers.image.licenses` 表达镜像内各组件的许可组合，始终需要包含 Mihomo 的 `GPL-3.0-only`，不能只写项目许可证或写成单一 MIT。项目许可证已选定为 `Apache-2.0`：根 `LICENSE`/`NOTICE` 与各 `package.json` 已声明；Dockerfile 中 `ARG PROJECT_LICENSE` 与 `proxyhub.project.license` 已设为 `Apache-2.0`；镜像组合标签保留 `GPL-3.0-only` 与第三方许可说明。
 
-## 6. 维护者拍板后的落地清单
+## 6. 落地清单与完成状态（2026-12-17）
 
-1. **添加根 `LICENSE`**：写入选定许可证全文（若选 Apache-2.0，可同时添加 `NOTICE` 说明项目名称与版权归属；若选双许可则放两份文件）。
-2. **同步项目字段与文档**：更新根 `README.md` 许可证说明、根 `package.json` 的 `license` 字段（以及需要一致的工作区 `package.json`）、`THIRD_PARTY_NOTICES.md` 第 1 节与第 4 节、`licenses/README.md` 顶部待定说明、`delivery/release-readiness.md` 的 B-03 与待确认项；将本文件第 1 节状态改为已决策并记录选择理由。
-3. **更新镜像标签**：把 `docker/Dockerfile` 的 `ARG PROJECT_LICENSE=LicenseRef-ProxyHub-Project-License-Pending` 改为选定 SPDX 标识，`proxyhub.project.license` 改为对应值；保留 `org.opencontainers.image.licenses` 中的 `GPL-3.0-only` 与第三方许可组合，不把整体标为单一 MIT / Apache。
-4. **完成 Mihomo 源码要约**：填写 `licenses/Mihomo-NOTICE.md` 第 4 节中文/英文模板中的 `<源码归档或上游链接>` 与 `<维护者联系渠道>`，保存固定源码归档或确认链接长期有效；记录正式分发日期并保留至少三年。
-5. **与上游沟通**：提交 Mihomo 镜像元数据问题，保存沟通记录；确认名称限制的理解。
-6. **更新检查与验证**：按需更新 `scripts/check-public-content.mjs`（若项目许可占位或标签校验需随决策调整），运行 `pnpm check` 与 `pnpm check:public`；构建镜像并核对 `/licenses/`、镜像标签、Chromium `LICENSE.headless_shell` 与 `mihomo -v`。
+1. [x] **添加根 `LICENSE` 与 `NOTICE`**：`LICENSE` 为 Apache License 2.0 官方标准全文（202 行、11,358 字节，SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`，未改动条文）；`NOTICE` 声明项目名 ProxyHub、`Copyright 2026 ProxyHub maintainers`、仓库 `https://github.com/Billin9/ProxyHub` 与第三方组件指引（未写入个人真实姓名或邮箱）。
+2. [x] **同步项目字段与文档**：根与 `packages/contracts`、`apps/server`、`apps/web` 的 `package.json` 均已声明 `"license": "Apache-2.0"`；已更新 `README.md`、`THIRD_PARTY_NOTICES.md` §1/§4、`licenses/README.md`、`licenses/JavaScript-Dependencies-NOTICE.md`、`delivery/release-readiness.md`（B-03、§5 等）、`delivery/README.md`、`docker/README.md`、`delivery/deployment-and-recovery.md` 与本文件。
+3. [x] **更新镜像标签与打包**：`docker/Dockerfile` 的 `ARG PROJECT_LICENSE=Apache-2.0`，`proxyhub.project.license="${PROJECT_LICENSE}"`，`org.opencontainers.image.licenses="Apache-2.0 AND GPL-3.0-only AND MIT AND PSF-2.0 AND BSD-3-Clause"`；根 `LICENSE`/`NOTICE` 复制为镜像内 `/licenses/ProxyHub-LICENSE.txt`、`/licenses/ProxyHub-NOTICE.txt` 并 `chmod 0644`。
+4. [~] **Mihomo 源码要约**：`licenses/Mihomo-NOTICE.md` 第 3/4 节已填入上游 tag/commit 链接、官方源码归档 URL 与摘要（2026-12-17 下载核对，归档 SHA-256 见该文件）以及「通过项目仓库 Issue 联系维护者（`https://github.com/Billin9/ProxyHub`）」；**发布前仍需维护者确认该 Issue 渠道可用并会持续响应，并保存固定源码归档（至少三年，不提交大体积归档进仓库）**。
+5. [ ] **与上游沟通**：向 MetaCubeX 反馈官方镜像 `org.opencontainers.image.licenses=MIT`、错误 `description` 与缺少 `LICENSE` 的元数据问题并保存沟通记录，确认名称限制的理解。**仍待维护者完成**。
+6. [x] **更新检查与验证**：`scripts/check-public-content.mjs` 已更新为校验根 `LICENSE`/`NOTICE` 存在与 Apache-2.0 指纹、各 `package.json` 的 `license`、Dockerfile `PROJECT_LICENSE`/`proxyhub.project.license`/镜像描述为 Apache-2.0、组合标签保留 `GPL-3.0-only` 与第三方许可、镜像内项目 LICENSE/NOTICE 复制；已运行 `pnpm check`、`pnpm check:public` 并完成本地 `linux/arm64` 镜像构建核对（见 `delivery/release-readiness.md` §2.4）。
 
 ## 7. 风险与未决事项
 
 - 本文件是工程合规建议而非法律意见；正式商业发布或涉及大额责任/专利/品牌场景时，建议由律师复核。
+- 项目许可已定为 Apache-2.0；发布前仍待维护者确认的事项：Mihomo 书面要约中的项目仓库 Issue 联系渠道与源码归档保存、与 MetaCubeX 沟通镜像元数据问题。
 - Mihomo 上游镜像的 `MIT` 元数据与错误 `description` 仍待上游修正；在修正前不得把来源镜像的标签当作许可依据。
 - Mihomo README 的名称限制条款与 GPLv3 的相互关系尚未获得上游解释；ProxyHub 当前名称符合要求，后续命名（含镜像仓库名、发行版名）应继续避免包含 `mihomo`。
 - ProxyHub 与 Mihomo 的独立程序关系依赖当前架构；若未来将 Mihomo 作为库链接、修改其二进制或大幅耦合内部结构，须重新评估许可证与分发义务。
@@ -96,6 +97,7 @@
 
 ## 8. 参考来源（2026-12-17 核对）
 
+- Apache License 2.0 标准全文：<https://www.apache.org/licenses/LICENSE-2.0.txt>（根 `LICENSE` 原文来源，SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`）
 - Mihomo 仓库与 tag：<https://github.com/MetaCubeX/mihomo> / <https://github.com/MetaCubeX/mihomo/tree/v1.19.34>
 - Mihomo LICENSE：<https://github.com/MetaCubeX/mihomo/blob/v1.19.34/LICENSE>（commit `0455d0d28c4526937380505153e65a843d8612e8`，SHA-256 `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`）
 - Mihomo README License 节：<https://github.com/MetaCubeX/mihomo/blob/v1.19.34/README.md>（GPL-3.0 声明 + 下游名称约束）

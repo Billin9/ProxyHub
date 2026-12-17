@@ -4,7 +4,7 @@
 
 本文件列出随 ProxyHub 单容器镜像分发的生产 JavaScript 依赖及其许可文本，随仓库与镜像 `/licenses/` 一起提供。数据来源：`pnpm-lock.yaml`（冻结依赖）与当前镜像内 `/app/node_modules` 生产部署树（服务端），以及 `apps/web/dist` 前端构建产物中打包的 React 运行时代码。
 
-- 服务端生产依赖：共 72 个第三方包（不含工作区包 `@proxyhub/contracts`；该包属于 ProxyHub 自身代码，项目许可证待维护者选定）。
+- 服务端生产依赖：共 72 个第三方包（不含工作区包 `@proxyhub/contracts`；该包属于 ProxyHub 自身代码，适用项目自身的 Apache-2.0 许可，见仓库根 `LICENSE` 与 `NOTICE`）。
 - 前端构建产物打包：`react@19.3.1`、`react-dom@19.3.1`、`scheduler@0.28.0`（均为 MIT，许可文本见下文）。
 - 构建与测试依赖（TypeScript、Vite、Vitest、@playwright/test、Testing Library 等）不进入最终运行镜像，不在本清单内。
 - 每项许可依据包内 `package.json` 声明与随包 `LICENSE`/`NOTICE` 文件整理，文本逐字保留（仅统一换行与首尾空白）。

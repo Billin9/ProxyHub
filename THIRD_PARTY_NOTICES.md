@@ -2,14 +2,15 @@
 
 更新日期：2026-12-17
 
-本仓库自身尚未选定并添加项目级 `LICENSE`（维护者发布前决策；选项比较与建议见 [`delivery/license-options.md`](delivery/license-options.md)）。本文件记录 ProxyHub 首版单容器镜像与仓库中使用的第三方组件、版本固定方式、许可核对结果、随镜像/发布物分发的许可材料与发布前剩余事项；不构成法律意见。
+ProxyHub 项目自身采用 **Apache-2.0** 许可（根 [`LICENSE`](LICENSE) 为标准全文、[`NOTICE`](NOTICE) 为项目 NOTICE；选择记录见 [`delivery/license-options.md`](delivery/license-options.md)）。本文件记录 ProxyHub 首版单容器镜像与仓库中使用的第三方组件、版本固定方式、许可核对结果、随镜像/发布物分发的许可材料与发布前剩余事项；不构成法律意见。注意镜像同时包含 GPL-3.0-only 的 Mihomo 等第三方组件，**整体镜像不是单一 Apache-2.0 许可**，镜像组合标签与第三方许可见下文。
 
 ## 1. 镜像内分发组件与随分发许可材料
 
-所有许可证全文与声明文件位于仓库 [`licenses/`](licenses/README.md)，由 `docker/Dockerfile` 复制到镜像内 `/licenses/`；Chromium Headless Shell 自带的 `LICENSE.headless_shell` 保留在镜像 `/ms-playwright/` 目录。索引、上游核对记录与复测命令见 [`licenses/README.md`](licenses/README.md)。
+所有第三方许可证全文与声明文件位于仓库 [`licenses/`](licenses/README.md)，由 `docker/Dockerfile` 复制到镜像内 `/licenses/`；项目自身根 `LICENSE` 与 `NOTICE` 由 Dockerfile 复制为镜像内 `/licenses/ProxyHub-LICENSE.txt` 与 `/licenses/ProxyHub-NOTICE.txt`；Chromium Headless Shell 自带的 `LICENSE.headless_shell` 保留在镜像 `/ms-playwright/` 目录。索引、上游核对记录与复测命令见 [`licenses/README.md`](licenses/README.md)。
 
 | 组件 | 版本 / 固定方式 | 许可 | 随分发材料与核对证据 |
 | --- | --- | --- | --- |
+| ProxyHub 项目代码 | 仓库当前版本；根与各 workspace `package.json` 均声明 `"license": "Apache-2.0"` | **Apache-2.0** | 根 `LICENSE` 为 Apache License 2.0 官方标准全文（202 行，SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`，未改条文）；根 `NOTICE` 声明项目名 ProxyHub、`Copyright 2026 ProxyHub maintainers`、仓库 `https://github.com/Billin9/ProxyHub` 与第三方组件指引；两者随镜像分发于 `/licenses/ProxyHub-LICENSE.txt` 与 `/licenses/ProxyHub-NOTICE.txt`（权限 `0644`，`proxyhub` 用户可读）。 |
 | Mihomo（MetaCubeX/mihomo） | `v1.19.34`（commit `0455d0d28c4526937380505153e65a843d8612e8`）；`metacubex/mihomo:v1.19.34@sha256:4c2495d705f152897a58eac410350f243835fd01ce2fe44949a571faa824d532`，仅复制静态二进制 `/mihomo` 到 `/usr/local/bin/mihomo` | **GPL-3.0-only**（上游源码 LICENSE 文本） | 已核对上游 tag `v1.19.34` 的 `LICENSE`（GNU GPL v3，674 行，SHA-256 `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`）与 README「License」节：声明释放于 GPL-3.0，并附加「非 MetaCubeX 关联下游项目名称不得包含 `mihomo` 一词」。随镜像分发 `licenses/Mihomo-COPYING.txt`（GPL-3.0 全文）与 `licenses/Mihomo-NOTICE.md`（版权、上游 commit、对应源码获取方式、书面要约模板、名称与元数据说明）到 `/licenses/`。来源镜像 `org.opencontainers.image.revision` 为 commit `0455d0d28c4526937380505153e65a843d8612e8`，`mihomo -v` 输出 `Mihomo Meta v1.19.34`（Go 1.26.11，构建时间 2026-11-11）。**上游元数据不一致**：该镜像标签 `org.opencontainers.image.licenses` 写为 `MIT`、`description` 为无关文本，且镜像内未附带 `LICENSE` 文本；ProxyHub 按上游 LICENSE/README 的 GPL-3.0 处理并在自身镜像中如实标注，维护者仍需与上游沟通修正元数据。ProxyHub 项目、镜像与分发物名称不含 `mihomo`。 |
 | Node.js | `24.24.0`（自 `node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8` 复制 `/usr/local/bin/node`） | MIT（含内置第三方组件声明） | 上游 `nodejs/node` tag `v24.24.0`（commit `5ce7963b998f5e944b6f18def1dbe23e7e2e164d`）的 `LICENSE`（2,946 行，SHA-256 `0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b`）原文随镜像分发于 `licenses/Node.js-LICENSE.txt`（`/licenses/`）。镜像仅复制 Node 二进制，不再分发 npm。 |
 | Python | `3.12.16`（基础镜像 `python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64`） | PSF-2.0（Python Software Foundation License Version 2） | 上游 `python/cpython` tag `v3.12.16`（commit `0faab99157caf193e238b566bb207aeda2b47afa`）的 `LICENSE`（279 行，SHA-256 `3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf`）原文随镜像分发于 `licenses/Python-LICENSE.txt`；镜像内 `/usr/local/lib/python3.12/LICENSE.txt` 与之一致。Playwright 依赖 greenlet 3.5.6（`MIT AND PSF-2.0`）与 pip 25.0.1（MIT）的元数据/许可文件保留在 `site-packages`，说明见 `licenses/Python-and-Debian-NOTICE.md`。 |
@@ -34,19 +35,19 @@
 
 ## 4. 许可动作进度与剩余事项（维护者）
 
-### 4.1 已完成的合规准备（2026-12-17）
+### 4.1 已完成的合规准备与项目许可落地（2026-12-17）
 
-1. **随镜像/发布物分发的许可材料**：新增 `licenses/`，包含 Mihomo GPL-3.0 全文与源码获取说明、Node.js MIT 全文、Playwright Apache-2.0 全文、Python PSF-2.0 全文、Chromium Headless Shell 许可说明、Python/Debian 运行库说明与生产 JS 依赖逐包许可文本；`docker/Dockerfile` 通过 `COPY --chown=proxyhub:proxyhub licenses/ /licenses/` 复制进镜像固定位置 `/licenses/`，并显式校验 Chromium `LICENSE.headless_shell` 存在且保留。
-2. **镜像标签与说明**：`docker/Dockerfile` 的 `org.opencontainers.image.licenses` 使用组合 SPDX 表达式，包含 `GPL-3.0-only`、`MIT`、`Apache-2.0`、`PSF-2.0`、`BSD-3-Clause` 及待定的项目许可占位 `LicenseRef-ProxyHub-Project-License-Pending`；新增 `org.opencontainers.image.description`、`proxyhub.project.license`、`proxyhub.mihomo.license="GPL-3.0-only"`、`proxyhub.mihomo.commit`、`proxyhub.licenses.path="/licenses"`、`proxyhub.third-party-notices="/licenses/README.md"` 等标签，避免把整体镜像错标为 MIT 或单一宽松许可。
-3. **持续检查**：`scripts/check-public-content.mjs`（`pnpm check:public`）现在核对：`licenses/` 必需文件存在、四份上游全文许可证 SHA-256 与文本标记、Mihomo/Node/Playwright/Python 版本与 commit/镜像摘要和 Dockerfile 一致、Chromium 与 JS 声明关键内容、Dockerfile 的 `/licenses/` 复制指令和 Chromium 许可校验、镜像许可标签包含 GPL-3.0-only 且不单独标 MIT、根 `LICENSE` 缺失时 `PROJECT_LICENSE` 必须标注待定。
-4. **项目许可证选项建议**：新增 [`delivery/license-options.md`](delivery/license-options.md)，比较 MIT、Apache-2.0、GPL-3.0-only 及双许可在本项目结构下的适用性并给出推荐（Apache-2.0 首选，MIT / GPL-3.0-only 备选）。
+1. **随镜像/发布物分发的许可材料**：新增 `licenses/`，包含 Mihomo GPL-3.0 全文与源码获取说明、Node.js MIT 全文、Playwright Apache-2.0 全文、Python PSF-2.0 全文、Chromium Headless Shell 许可说明、Python/Debian 运行库说明与生产 JS 依赖逐包许可文本；`docker/Dockerfile` 通过 `COPY --chown=proxyhub:proxyhub licenses/ /licenses/` 复制进镜像固定位置 `/licenses/`，并把根 `LICENSE`、`NOTICE` 复制为 `/licenses/ProxyHub-LICENSE.txt`、`/licenses/ProxyHub-NOTICE.txt`（`chmod 0644`），同时显式校验 Chromium `LICENSE.headless_shell` 存在且保留。
+2. **镜像标签与说明**：项目许可证已定为 Apache-2.0。`docker/Dockerfile` 的 `ARG PROJECT_LICENSE=Apache-2.0`、`proxyhub.project.license="${PROJECT_LICENSE}"`，`org.opencontainers.image.licenses` 使用组合 SPDX 表达式 `Apache-2.0 AND GPL-3.0-only AND MIT AND PSF-2.0 AND BSD-3-Clause`（项目自身与 Playwright 同为 `Apache-2.0`，Mihomo 为 `GPL-3.0-only`，另含 Node.js、Python 与 Debian/Chromium 等第三方许可）；`org.opencontainers.image.description` 说明项目采用 Apache-2.0、镜像含 GPL-3.0-only 的 Mihomo 并指向 `/licenses/`；另有 `proxyhub.project.license`、`proxyhub.mihomo.license="GPL-3.0-only"`、`proxyhub.mihomo.commit`、`proxyhub.licenses.path="/licenses"`、`proxyhub.third-party-notices="/licenses/README.md"` 等标签，避免把整体镜像错标为 MIT 或单一 Apache-2.0。
+3. **持续检查**：`scripts/check-public-content.mjs`（`pnpm check:public`）核对：根 `LICENSE` 存在且与 Apache-2.0 官方标准全文 SHA-256 及关键标记一致、根 `NOTICE` 存在且含项目名/年份/仓库与许可声明、根与各 workspace `package.json` 的 `license="Apache-2.0"`、`licenses/` 必需文件存在、四份上游全文许可证 SHA-256 与文本标记、Mihomo/Node/Playwright/Python 版本与 commit/镜像摘要和 Dockerfile 一致、Chromium 与 JS 声明关键内容、Mihomo 书面要约模板无待填占位且含项目仓库联系渠道、Dockerfile 的 `/licenses/` 与项目 `LICENSE`/`NOTICE` 复制指令及 Chromium 许可校验、`PROJECT_LICENSE`/`proxyhub.project.license`/镜像描述为 Apache-2.0、组合许可标签包含 Apache-2.0 且保留 `GPL-3.0-only` 与 `MIT`/`PSF-2.0`/`BSD-3-Clause`、不单独标宽松许可且无项目许可占位标识。
+4. **项目许可证决策与落地**：维护者已选定 **Apache-2.0**（[`delivery/license-options.md`](delivery/license-options.md) 记录选项分析、选择结论与落地状态）；已完成根 `LICENSE`/`NOTICE`、根与各 workspace `package.json` 的 `license` 字段、`README.md`、`THIRD_PARTY_NOTICES.md`、`licenses/README.md`、`delivery/` 文档及 Dockerfile 标签/镜像内复制更新；`licenses/Mihomo-NOTICE.md` 第 4 节已填入上游 tag/commit 源码链接与项目仓库 Issue 联系渠道（并记录官方源码归档 URL/摘要）。
 
 ### 4.2 对外发布前仍需维护者完成
 
-1. **项目自身许可**：仓库尚无根 `LICENSE`；维护者按 [`delivery/license-options.md`](delivery/license-options.md) 拍板后添加 `LICENSE`、更新 `package.json` 的 `license`、README 与 `THIRD_PARTY_NOTICES.md`，并把 Dockerfile 的 `ARG PROJECT_LICENSE` / `proxyhub.project.license` 从待定占位替换为选定 SPDX 标识，重新构建并检查镜像标签。
-2. **Mihomo 源码要约与上游沟通**：发布前填写 `licenses/Mihomo-NOTICE.md` 第 4 节占位符（源码归档链接与维护者联系渠道），确保对应源码在分发后至少三年可得或保留固定归档；与 MetaCubeX 沟通官方镜像 `org.opencontainers.image.licenses=MIT`、错误 `description` 与缺少 `LICENSE` 的问题并保存记录；继续遵守下游名称不含 `mihomo` 的要求。
-3. **版本升级同步**：升级 Mihomo / Node.js / Playwright / Python、基础镜像 digest 或生产依赖时，同步更新 `docker/Dockerfile`、`licenses/` 文本与声明、`licenses/README.md` 和 `scripts/check-public-content.mjs` 中的版本/SHA-256 校验；升级 Debian 基础镜像后复核 `/usr/share/doc/*/copyright`。
-4. **发布验证**：正式对外分发前执行 `pnpm check`、`pnpm check:public`，构建镜像核对 `/licenses/`、镜像标签、Chromium `LICENSE.headless_shell` 与 `mihomo -v`，并记录构建证据与分发日期。
+1. **Mihomo 源码要约渠道确认与源码归档**：`licenses/Mihomo-NOTICE.md` 第 4 节源码链接与「通过项目仓库 Issue 联系维护者（`https://github.com/Billin9/ProxyHub`）」已填写；正式对外发布前请维护者确认该 Issue 渠道可用并会持续响应，并保存一份固定源码归档（如发布页或本地归档）确保对应源码在分发后至少三年可得；书面要约与源码链接的有效期应覆盖法定期限。
+2. **Mihomo 上游沟通**：与 MetaCubeX 沟通官方镜像 `org.opencontainers.image.licenses=MIT`、错误 `description` 与缺少 `LICENSE` 的问题并保存沟通记录；继续遵守下游名称不含 `mihomo` 的要求，可一并确认名称限制与 GPLv3 的关系。
+3. **版本升级同步**：升级 Mihomo / Node.js / Playwright / Python、基础镜像 digest 或生产依赖时，同步更新 `docker/Dockerfile`、`licenses/` 文本与声明、`licenses/README.md` 和 `scripts/check-public-content.mjs` 中的版本/SHA-256 校验（项目 `LICENSE` 保持标准原文不得修改；如更换项目许可需同步更新 `NOTICE`、`package.json`、Dockerfile 与检查脚本）；升级 Debian 基础镜像后复核 `/usr/share/doc/*/copyright`。
+4. **发布验证**：正式对外分发前执行 `pnpm check`、`pnpm check:public`，构建镜像核对 `/licenses/`（含 `ProxyHub-LICENSE.txt`、`ProxyHub-NOTICE.txt`）、镜像标签、Chromium `LICENSE.headless_shell` 与 `mihomo -v`，并记录构建证据、分发日期与发布前复扫结果。
 
 ## 5. 检查入口
 
