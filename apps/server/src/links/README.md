@@ -86,7 +86,7 @@ service.revokeLink({ linkId, reason?, revokedAt?, requestId? });
 
 - 成功：`200` + 原始订阅内容，`Content-Type` 为 `text/yaml; charset=utf-8`（Clash）或 `text/plain; charset=utf-8`（QX、Shadowrocket）。
 - 令牌未知、类型不匹配（跨资源读取）、已撤销、配置已删除、来源停用/缺失、节点失去资格：统一 `404` JSON `{ requestId, error: { code: 'NOT_FOUND', message } }`，不区分原因、不回显令牌，不泄露资源是否存在。
-- 暂停分发影响该资源：`503` JSON `error.code = 'DISTRIBUTION_SUSPENDED'`。暂停范围支持 `all`、`resources`（匹配链接 ID 或配置订阅 ID）、`sources`（匹配小火箭来源；聚合链接在活动批次含受影响来源节点时阻断）。
+- 暂停分发影响该资源：`503` JSON `error.code = 'DISTRIBUTION_SUSPENDED'`。暂停范围支持 `all`、`resources`（匹配链接 ID 或配置订阅 ID）、`sources`（匹配小火箭来源；聚合链接在活动批次含受影响来源节点时阻断）。当启动核对已将无法核实来源的节点移出活动批次后，聚合链接不包含这些节点，仅单一来源时返回 `200` 空内容，不泄露未核实节点；单节点小火箭链接按来源继续阻断。
 - 完整配置模板不可渲染/缺少基址：`503` JSON `error.code = 'INTERNAL_ERROR'`，不回显模板内容。
 - 写方法、未知 `/sub/*` 路径返回 `404` JSON，不回落前端页面。
 - 订阅路由不设置 Cookie、不读取管理员会话；管理接口必须继续使用管理员会话鉴权，不得把订阅令牌解析结果作为管理鉴权依据。

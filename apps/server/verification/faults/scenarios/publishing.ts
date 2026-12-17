@@ -1302,8 +1302,8 @@ export async function runPublishingScenario(): Promise<ScenarioResult> {
         states.push(state);
         checks.truthy(
           '05-A-stale-version-rejected',
-          '检测途中配置被替换：旧版本迟到的探测结果被拒绝（STATE_CONFLICT），不写回旧轮；新版本复测后正常发布',
-          `换链成功并递增 listVersion（≥3）；旧全量任务探针 0 条、迟到写入被拒绝（STATE_CONFLICT 或 VERSION_CONFLICT）；待执行 A 单源任务按换链已保存的新版本覆盖 3 条且 normal；最终发布包含新通过节点且发布时间更新`,
+          '检测途中配置被替换：旧版本迟到的探测结果被拒绝（旧清单版本不可读时为 VERSION_CONFLICT，版本已变状态冲突为 STATE_CONFLICT），不写回旧轮；新版本复测后正常发布',
+          `换链成功并递增 listVersion（≥3）；旧全量任务探针 0 条、迟到写入被拒绝（VERSION_CONFLICT 或 STATE_CONFLICT）；待执行 A 单源任务按换链已保存的新版本覆盖 3 条且 normal；最终发布包含新通过节点且发布时间更新`,
           edit.status === 200 &&
             edit.data?.ok === true &&
             (recordedError === 'STATE_CONFLICT' || recordedError === 'VERSION_CONFLICT') &&
@@ -1353,9 +1353,9 @@ export async function runPublishingScenario(): Promise<ScenarioResult> {
     states,
     tables,
     notes: [
-      '05-E 仅改页面地区/移除字段/内部标记时排名与分组逐项一致；实现按 published_new 规则将 publishedAt 更新为本轮发布时刻，旧节点确认时间随本轮通过更新（与验收文字“旧发布时间不变”存在口径差异，已按实际实现记录）。',
-      '05-G 出口轮换或延迟失败时网页判定保持 accessible，排名资格分别为 egress_changed / latency_failed；由于本轮同范围其他节点通过，按 published_new 发布其余节点并撤下 A 东京 01 的旧链接；未出现“旧结果沿用”分支（该分支仅在范围内无通过项时触发）。',
-      '05-A 版本替换检查使用换链（同连接参数）验证旧任务迟到写回被 STATE_CONFLICT 拒绝；待执行新版本单源任务自动接续并发布。',
+      '05-E 仅改页面地区/移除字段/内部标记时排名与分组逐项一致；实现按发布决策表 published_new 将 publishedAt 更新为本轮发布时刻、旧节点确认时间随本轮通过更新（验收 05-E 仅要求排名、分组与已发链接不变，未要求旧发布时间不变；旧记录“旧发布时间不变”为误读）。',
+      '05-G 出口轮换或延迟失败时网页判定保持 accessible，排名资格分别为 egress_changed / latency_failed；同轮同范围其他节点通过且任务正常结束时，按发布决策表 published_new 发布其余节点并撤下 A 东京 01 的旧链接，未进入旧结果沿用分支；旧结果沿用仅在范围内无通过项且旧记录仍有资格时触发（由 05-C 全未知验证）。',
+      '05-A 版本替换检查使用换链（同连接参数）验证旧任务迟到写回被拒绝：旧清单版本不可读返回 VERSION_CONFLICT（来源停用等状态变化返回 STATE_CONFLICT），两种均不写回；待执行新版本单源任务自动接续并发布。',
     ],
   };
 }

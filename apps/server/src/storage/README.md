@@ -57,7 +57,7 @@ const result = migrateStorage(dataDir);     // 仅建库/升级并关闭，不�
 
 - 所有写操作使用短事务（`BEGIN IMMEDIATE`）；探测/拉取等网络异步操作在事务外执行，结果返回后再开启短事务写入。
 - `storage.transaction((tx) => ...)` 的回调必须同步；返回 Promise/Thenable 会抛出 `STATE_CONFLICT` 并回滚，确保不会在探测等待期间持有写锁。
-- 嵌套事务使用 `SAVEPOINT`；文件写入通过提交/回滚钩子与数据库事务对齐：提交后才清理旧清单文件，回滚时删除本次新文件。
+- 嵌套事务使用 `SAVEPOINT`；文件写入通过提交/回滚钩子与数据库事务对齐：提交后才清理旧清单文件，回滚时删除本次新文件。进程在 rename 后、事务提交前中断可能留下未引用的完整清单文件，由启动核对调用 `sources.pruneOrphanListFiles()` 清理（仅删除未被 `source_lists.file_path` 引用且内容和命名完整的文件，保留引用文件、临时文件与元数据不一致的文件）。
 - 旧任务防护：
   - 清单替换校验 `expectedListVersion`（换链再校验 `expectedUrl`）；
   - 发布/运行任务/暂停更新校验 `distribution_state.generation`；

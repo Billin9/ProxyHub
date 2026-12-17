@@ -1429,12 +1429,18 @@ export class PublishingService {
     }
   }
 
-  /** 启动核对：中断遗留任务、补处理未发布任务、核对活动批次与清单，无法核实时暂停受影响来源。 */
+  /** 启动核对：清理未引用孤儿清单文件、中断遗留任务、补处理未发布任务、核对活动批次与清单，无法核实时暂停受影响来源。 */
   reconcileStartup(options: PublishTaskOptions = {}): StartupReconcileResult {
     const now = this.nowIso(options.now);
     const processedTaskIds: TaskId[] = [];
     const failedTaskIds: TaskId[] = [];
     const failures: unknown[] = [];
+    let removedOrphanListFiles: string[] = [];
+    try {
+      removedOrphanListFiles = this.storage.sources.pruneOrphanListFiles();
+    } catch {
+      // 孤儿清单清理为尽力而为，不影响启动核对。
+    }
 
     for (const task of this.storage.tasks.listUnfinishedTasks()) {
       if (task.status !== 'running') continue;
@@ -1515,6 +1521,7 @@ export class PublishingService {
       verified: failures.length === 0 && unverifiableSourceIds.length === 0,
       unverifiableSourceIds,
       suspended: final.status.suspension,
+      removedOrphanListFiles,
     };
   }
 

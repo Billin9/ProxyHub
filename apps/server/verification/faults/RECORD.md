@@ -5,7 +5,8 @@
 - 运行前置：先在仓库根目录执行 `pnpm build`（`run.ts` 依赖 `apps/server/dist/recovery-cli.js` 与 `admin-cli.js`）
 - 验证时间：2026-12-16T20:35:52Z（2026-12-17 04:35 UTC+8），约 5.6 秒
 - 分支 / 验证时 HEAD：`Billin9/ph25-faults` / `267878f9973197ee3a1d0b6a459edbbffe214644`（在 `db238a6` 基础上新增本验证脚本）
-- 结论：**受控隔离环境 6 个场景、103/103 项检查通过**；记录敏感信息泄露审计 0 命中。真实第三方线路、真实 Gemini 页面、真实设备客户端、真实宿主机掉电/写满与多架构压测未验证（见第 10 节）。
+- 口径复核复跑：2026-12-17T06:13:20Z（2026-12-17 14:13 UTC+8），分支 `Billin9/qa-clarify` / `f937e68e2d93cfd4c3f72618d262930c468b401d`，约 7.5 秒，103/103 项通过（含 O-1 启动清理断言与 O-2–O-5 口径更新）；为避免替换既有短编号/指纹对照，本次复跑输出到临时文件，仓库 `record.json` 保留 PH25 原始记录，场景脚本已同步更新供下次重跑使用
+- 结论：**受控隔离环境 6 个场景、103/103 项检查通过**；记录敏感信息泄露审计 0 命中。口径复核：O-1 已修复（启动核对清理未引用完整孤儿清单）并复验；O-2–O-5 判定实现符合设计/既有约定，已对齐文档口径，不再列为待确认项。真实第三方线路、真实 Gemini 页面、真实设备客户端、真实宿主机掉电/写满与多架构压测未验证（见第 10 节）。
 
 ## 1. 对应目标与完成标准
 
@@ -110,7 +111,7 @@
 | 注入点 | 模拟方式 | 断电/失败后外部与卷内状态 | 恢复/重启结果 |
 | --- | --- | --- | --- |
 | 写清单前 | worker 在 `StorageFs.writeAtomic` 前 `SIGKILL` | `listVersion=1`、3 节点、1 个清单文件、活动批次 `batch-1`；重启后旧地址 200 | 无半成品；旧缓存可用 |
-| 写清单后、DB 提交前 | `writeAtomic` rename 成功后 `SIGKILL` | `listVersion=1`、3 节点、活动批次 `batch-1`；目录 2 个文件、0 个 `.tmp`，新增 1 个**完整但未引用的孤儿 v2 清单 JSON**；重启后旧地址/配置 200 | 服务读取旧版本；见第 9 节观察项 O-1 |
+| 写清单后、DB 提交前 | `writeAtomic` rename 成功后 `SIGKILL` | `listVersion=1`、3 节点、活动批次 `batch-1`；目录 2 个文件、0 个 `.tmp`，新增 1 个**完整但未引用的孤儿 v2 清单 JSON**；重启后旧地址/配置 200 | 服务读取旧版本；启动核对清理孤儿文件，目录仅保留被引用的 v1 清单（已修复 O-1） |
 | 发布 + 撤销同一事务提交前 | 事务内 `commitPublishBatch` + `revokeIssuedLink` 后 `SIGKILL` | 活动批次仍 `batch-1`、`publishedAt` 仍 15T00:00Z；`ph25-crash-batch` 不存在；jp1 链接未撤销、撤销记录数不变（3） | SQLite 回滚；旧链接与旧批次继续对外可用 |
 | 撤销事务提交前 | 事务内 `revokeIssuedLink` 后 `SIGKILL` | quick_qx `revokedAt=null`；`revoked_tokens`（2）与撤销记录（3）不变 | 地址仍 200 |
 | 撤销提交后 | 经 API `POST /api/links/:id/revoke` 成功后重启 | 撤销记录持久；jp1 链接 404 | 重启后仍 404，其他链接 200 |
@@ -190,15 +191,15 @@ node apps/server/verification/faults/run.ts --scenario permissions            # 
 4. **旧卷恢复**：将临时数据卷复制为备份副本，运行 `node apps/server/dist/recovery-cli.js isolate` 后再启动应用；取消输入 `取消\n`，确认换发输入 `确认\n<新密码>\n<新密码>\n`，可信还原使用 `recover --trusted-record <文件>` + `确认\n`。
 5. **迟到回包**：`publishing` 的取消/中断场景在门闩处挂起执行器，取消或替换清单后释放门闩；预期写入抛 `TASK_CLOSED`（任务已结束）或 `VERSION_CONFLICT`/`STATE_CONFLICT`（旧清单版本不可读/已替换），探针记录不增加。
 
-### 9.3 非阻塞观察项（与验收文字口径差异或可改进点）
+### 9.3 非阻塞观察项（验收口径复核结论）
 
-| 编号 | 现象 | 复现命令 | 评估与建议 |
+| 编号 | 现象 | 复现命令 | 复核结论 |
 | --- | --- | --- | --- |
-| O-1 | 断电点位于“清单文件 rename 成功、DB 提交前”时，`sources/<sourceId>/` 会留下 1 个**完整且可解析**的新版本 JSON 孤儿文件（无 `.tmp` 半写文件）；DB 仍指向旧版本，服务与旧链接正常 | `--scenario recovery` 检查 `06-A-source-after-rename` | 不影响对外可见状态与缓存恢复；可考虑在 `reconcileStartup` 增加未引用清单文件清理，属低优先级改进，不阻塞验收 |
-| O-2 | 05-E 仅改变 Gemini 页面地区/移除地区字段/内部标记为假时，排名与分组完全一致，但按 `published_new` 规则 `publishedAt` 更新为本轮发布时刻、旧链接保持 200 | `--scenario publishing` 检查 `05-E-*` | 与验收用例 05-E 文字“旧发布时间不变”存在口径差异；实现遵循发布决策表（正常完成且有通过项则更新发布时间）。若要求页面地区变化不更新时间，需要产品确认 |
-| O-3 | 05-G 出口轮换/延迟超时：同轮其他 5 个节点通过，因此按 `published_new` 发布其余 5 个节点，`A 东京 01` 不再保留旧资格且旧链接 404；未进入“沿用旧结果”分支（该分支要求本范围内无通过项） | `--scenario publishing` 检查 `05-G-*` | 网页判定保持 `accessible`、未误报为受限；资格原因分别为 `egress_changed` / `latency_failed`。若要验证“旧结果沿用”，需构造范围内仅该节点且全部无法确认的场景 |
-| O-4 | 清单不可读且仅单一来源时，活动批次被核对为空（旧节点移除且暂停），聚合快捷地址返回 200 空内容，单节点小火箭链接返回 503 `DISTRIBUTION_SUSPENDED` | `--scenario recovery` 检查 `06-A-list-unreadable` | 与 `suspensionBlocksLink` 约定一致（聚合链接在活动批次仍含受影响来源节点时阻断；单节点按来源暂停）；若希望聚合链接也返回 503/暂停提示，需要修订该约定 |
-| O-5 | 换链中途旧版本迟到写回被拒的错误码为 `VERSION_CONFLICT`（旧清单版本已不可读），而非 `STATE_CONFLICT`；任务探针 0 条、旧结果未被污染 | `--scenario publishing` 检查 `05-A-stale-version-rejected` | 两种错误码均表示拒收；若需统一错误码可调整 `storage.tasks.recordProbeResults` 的读取顺序或错误映射 |
+| O-1 | 断电点位于“清单文件 rename 成功、DB 提交前”时，`sources/<sourceId>/` 会留下 1 个**完整且可解析**的新版本 JSON 孤儿文件（无 `.tmp` 半写文件）；DB 仍指向旧版本，服务与旧链接正常 | `--scenario recovery` 检查 `06-A-source-after-rename` | **已修复（低风险实现修正）**：`reconcileStartup` 启动时调用 `SourceRepository.pruneOrphanListFiles()`，只删除来源元数据一致、命名符合写入规则、未被 `source_lists.file_path` 引用且内容完整匹配的完整孤儿清单；被引用文件、`.tmp`、元数据不一致目录与无法解析文件一律保留。复跑验证重启后目录仅保留被引用的 v1 清单、旧链接与旧配置 200；新增 `publishing.test.ts` 回归。 |
+| O-2 | 05-E 仅改变 Gemini 页面地区/移除地区字段/内部标记为假时，排名与分组完全一致，但按 `published_new` 规则 `publishedAt` 更新为本轮发布时刻、旧链接保持 200 | `--scenario publishing` 检查 `05-E-*` | **实现符合设计，已对齐口径**：设计规定正常完成且有通过项时发布新批次并更新优选结果发布时间（`published_new`），验收 05-E 与设计“Gemini 访问判定”仅要求排名、分组与已发链接不变，并未要求旧发布时间不变；旧记录所引“旧发布时间不变”为误读，已同步修正 fixture 与交付文档。 |
+| O-3 | 05-G 出口轮换/延迟超时：同轮其他 5 个节点通过，因此按 `published_new` 发布其余 5 个节点，`A 东京 01` 不再保留旧资格且旧链接 404；未进入“沿用旧结果”分支（该分支要求本范围内无通过项） | `--scenario publishing` 检查 `05-G-*` | **实现符合发布决策表，已对齐口径**：网页判定保持 `accessible`、未误报受限，资格原因分别为 `egress_changed` / `latency_failed`；有通过项且正常完成时只发布本轮新通过完整排名，旧结果沿用仅适用于范围内无通过项且旧记录仍有资格（05-C 全未知已验证）。已修正 fixture 与交付文档。 |
+| O-4 | 清单不可读且仅单一来源时，活动批次被核对为空（旧节点移除且暂停），聚合快捷地址返回 200 空内容，单节点小火箭链接返回 503 `DISTRIBUTION_SUSPENDED` | `--scenario recovery` 检查 `06-A-list-unreadable` | **实现符合既有暂停约定，不改对外契约**：`suspensionBlocksLink` 对来源范围暂停阻断该来源单节点链接，聚合链接仅在活动批次仍含受影响来源节点时阻断；清单不可读时不可核实节点已移出活动批次，聚合链接不再分发任何未核实节点（单一来源批次为空即返回 200 空内容），首页明确显示暂停范围与原因。已在 `links/README.md` 与 fixture 06-A 说明；若要求聚合链接统一返回 503 需修订外部约定，不属本次口径核对。 |
+| O-5 | 换链中途旧版本迟到写回被拒的错误码为 `VERSION_CONFLICT`（旧清单版本已不可读），而非 `STATE_CONFLICT`；任务探针 0 条、旧结果未被污染 | `--scenario publishing` 检查 `05-A-stale-version-rejected` | **实现符合设计，保留现状**：设计未规定内部错误码；旧清单版本不可读时 `getSourceListVersion` 返回 `VERSION_CONFLICT`（`storage-core.test.ts` 明确约定），来源停用/删除/快照不符等状态变化返回 `STATE_CONFLICT`；执行器对两类均丢弃迟到结果且探针未被污染。场景说明已与实现对齐。 |
 
 ## 10. 未覆盖与遗留风险
 
@@ -213,4 +214,4 @@ node apps/server/verification/faults/run.ts --scenario permissions            # 
 
 - 在隔离临时数据卷、受控订阅源、虚拟时钟与数据集驱动探测结果的受控环境中，任务卡三项故障验收要求与验收第 04、05、06、10 组核心链路、第 13-B 组均按预期通过（103/103 项检查，0 失败、0 场景异常）。
 - 所有发布版本、发布时间、四类地址（快捷 Clash/QX、完整配置、专属节点、小火箭单节点）与撤销状态均从真实 HTTP/存储链路观测并整理为对照表；旧卷恢复逐阶段记录了密码、会话与四类地址的对外可见状态。
-- 未发现会阻塞通过的功能缺陷；第 9.3 节列出的 5 项为口径差异或非阻塞改进建议，真实线路、真实设备、真实断电/写满与资源矩阵仍需后续在获准环境补充验证。
+- 未发现会阻塞通过的功能缺陷；第 9.3 节列出的 5 项已逐项复核：O-1 已修复并复验，O-2–O-5 判定实现符合设计意图/既有约定且已完成文档口径对齐；真实线路、真实设备、真实断电/写满与资源矩阵仍需后续在获准环境补充验证。
