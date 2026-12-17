@@ -110,6 +110,8 @@ const CONTROL_COMMAND_EXAMPLES = [
 
 const HARNESS_NOTE =
   '临时测试台状态：包含测试配置订阅地址令牌、测试管理员密码、小火箭单节点测试链接/分享链接，以及测试 CA 材料。仅用于本次局域网真机验证；请勿提交仓库、粘贴到公共渠道或写入正式验收记录。测完请按 HARNESS.md 清理。';
+const PLAIN_HTTP_NOTE =
+  '临时测试台状态（纯 HTTP 测试模式，--plain-http）：包含测试配置订阅地址令牌、测试管理员密码与小火箭单节点测试链接/分享链接；不生成测试 CA 材料。仅用于本次局域网临时真机验证，不得用于正式部署；请勿提交仓库、粘贴到公共渠道或写入正式验收记录。测完请按 HARNESS.md 清理。';
 
 // ---------------------------------------------------------------------------
 // Fixtures 类型（与 PH26 devices/run.ts 使用同一份脱敏数据）
@@ -257,6 +259,18 @@ interface CaState {
   profileHttpsUrl: string;
 }
 
+interface UrlRewriteInfo {
+  /** 产品内部生成链接使用的可信 HTTPS 基址（纯 HTTP 模式不监听）。 */
+  from: string;
+  /** 外部 HTTP 测试入口基址。 */
+  to: string;
+  /** 应用响应体改写的路径范围（完整配置与 API JSON）。 */
+  paths: string[];
+  note: string;
+}
+
+type HarnessMode = 'https' | 'plain-http';
+
 interface ControlState {
   url: string;
   token: string;
@@ -352,6 +366,7 @@ interface ScenarioState {
 interface HarnessState {
   schemaVersion: 1;
   harness: 'proxyhub-device-harness';
+  mode: HarnessMode;
   note: string;
   startedAt: string;
   updatedAt: string;
@@ -359,13 +374,16 @@ interface HarnessState {
   dataDir: string;
   lanIp: string;
   lanIps: string[];
+  /** HTTPS 监听端口；纯 HTTP 模式下为 0（未启动 HTTPS）。 */
   httpsPort: number;
+  /** 外部入口端口：HTTPS 模式下为 CA 辅助 HTTP 端口，纯 HTTP 模式下为完整反向代理端口。 */
   httpPort: number;
   baseUrl: string;
   adminUrl: string;
   adminPassword: string;
   adminInit: string;
-  ca: CaState;
+  ca: CaState | null;
+  urlRewrite: UrlRewriteInfo | null;
   control: ControlState;
   scenario: ScenarioState;
 }
@@ -875,10 +893,10 @@ function apiErrorMessage(res: HttpResult): string {
 
 class AdminClient {
   baseUrl: string;
-  ca: Buffer;
+  ca: Buffer | null;
   cookie: string | null = null;
 
-  constructor(baseUrl: string, ca: Buffer) {
+  constructor(baseUrl: string, ca: Buffer | null = null) {
     this.baseUrl = baseUrl;
     this.ca = ca;
   }
@@ -915,52 +933,55 @@ class AdminClient {
     if (payload !== null) headers['Content-Length'] = String(payload.length);
 
     return new Promise((resolve, reject) => {
-      const req = httpsRequest(
-        {
-          host: url.hostname,
-          port: Number(url.port || '443'),
-          path: `${url.pathname}${url.search}`,
-          method,
-          headers,
-          ca: this.ca,
-          rejectUnauthorized: true,
-          agent: false,
-        },
-        (res) => {
-          const chunks: Buffer[] = [];
-          res.on('data', (chunk: Buffer) => chunks.push(chunk));
-          res.on('end', () => {
-            const body = Buffer.concat(chunks);
-            const rawHeaders = res.headers as Record<string, string | string[] | undefined>;
-            const setCookie = rawHeaders['set-cookie'];
-            if (Array.isArray(setCookie)) {
-              const first = setCookie.find((item) => item.startsWith('proxyhub_session='));
-              if (first !== undefined) {
-                const pair = first.split(';')[0] ?? '';
-                if (pair !== 'proxyhub_session=') this.cookie = pair;
-              }
+      const isHttps = url.protocol === 'https:';
+      const onResponse = (res: IncomingMessage): void => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => {
+          const body = Buffer.concat(chunks);
+          const rawHeaders = res.headers as Record<string, string | string[] | undefined>;
+          const setCookie = rawHeaders['set-cookie'];
+          if (Array.isArray(setCookie)) {
+            const first = setCookie.find((item) => item.startsWith('proxyhub_session='));
+            if (first !== undefined) {
+              const pair = first.split(';')[0] ?? '';
+              if (pair !== 'proxyhub_session=') this.cookie = pair;
             }
-            const contentType = headerValue(rawHeaders['content-type']);
-            const text = body.toString('utf8');
-            let json: unknown = null;
-            if (contentType?.includes('application/json') === true) {
-              try {
-                json = JSON.parse(text);
-              } catch {
-                json = null;
-              }
+          }
+          const contentType = headerValue(rawHeaders['content-type']);
+          const text = body.toString('utf8');
+          let json: unknown = null;
+          if (contentType?.includes('application/json') === true) {
+            try {
+              json = JSON.parse(text);
+            } catch {
+              json = null;
             }
-            resolve({
-              status: res.statusCode ?? 0,
-              headers: rawHeaders,
-              body,
-              text,
-              json,
-              contentType,
-            });
+          }
+          resolve({
+            status: res.statusCode ?? 0,
+            headers: rawHeaders,
+            body,
+            text,
+            json,
+            contentType,
           });
-        },
-      );
+        });
+      };
+      const requestOptions = {
+        host: url.hostname,
+        port: Number(url.port || (isHttps ? '443' : '80')),
+        path: `${url.pathname}${url.search}`,
+        method,
+        headers,
+        agent: false,
+      };
+      const req = isHttps
+        ? httpsRequest(
+            { ...requestOptions, ca: this.ca ?? undefined, rejectUnauthorized: true },
+            onResponse,
+          )
+        : httpRequest(requestOptions, onResponse);
       req.on('error', (error) => {
         reject(
           new Error(
@@ -1015,10 +1036,15 @@ function expectStatus(res: HttpResult, expected: number, label: string): void {
 // 监听服务：HTTPS 反向代理、HTTP CA 辅助入口、本地控制端口
 // ---------------------------------------------------------------------------
 
-interface HttpsFront {
-  server: HttpsServer;
+interface ProxyFront {
+  server: HttpServer | HttpsServer;
   port: number;
   setTargetPort(port: number | null): void;
+}
+
+interface ProxyForwardRewrite {
+  productBaseUrl: string;
+  externalBaseUrl: string;
 }
 
 function listenServer(
@@ -1053,17 +1079,86 @@ function closeServer(server: HttpServer | HttpsServer | null): Promise<void> {
   });
 }
 
-function startHttpsFront(
-  key: string,
-  cert: string,
-  port: number,
-  harnessRoute: (req: IncomingMessage, res: ServerResponse, pathname: string) => boolean,
-): Promise<HttpsFront> {
+function replaceAllBuffer(input: Buffer, search: Buffer, replacement: Buffer): Buffer {
+  if (search.length === 0) return input;
+  const chunks: Buffer[] = [];
+  let position = 0;
+  for (;;) {
+    const index = input.indexOf(search, position);
+    if (index < 0) {
+      chunks.push(input.subarray(position));
+      break;
+    }
+    chunks.push(input.subarray(position, index), replacement);
+    position = index + search.length;
+  }
+  return Buffer.concat(chunks);
+}
+
+/**
+ * 纯 HTTP 测试模式的代理层请求头适配：
+ * 产品仍以内部可信 HTTPS 基址做同源来源校验；仅当 Origin / Referer 精确等于外部 HTTP
+ * 测试基址时映射为产品内部基址，其他来源保持原样并继续由产品拒绝（跨站仍 403）。
+ */
+function adaptPlainHttpRequestHeaders(
+  req: IncomingMessage,
+  rewrite: ProxyForwardRewrite,
+): Record<string, string | string[] | undefined> {
+  const headers: Record<string, string | string[] | undefined> = { ...req.headers };
+  try {
+    const externalOrigin = new URL(rewrite.externalBaseUrl).origin;
+    const productOrigin = new URL(rewrite.productBaseUrl).origin;
+    const origin = headers.origin;
+    if (typeof origin === 'string' && origin.trim() !== '') {
+      try {
+        if (new URL(origin.trim()).origin === externalOrigin) headers.origin = productOrigin;
+      } catch {
+        // 非法 Origin 原样转发给产品校验。
+      }
+    }
+    const referer = headers.referer;
+    if (
+      typeof referer === 'string' &&
+      (referer === rewrite.externalBaseUrl ||
+        referer.startsWith(`${rewrite.externalBaseUrl}/`) ||
+        referer.startsWith(`${rewrite.externalBaseUrl}?`))
+    ) {
+      headers.referer = `${rewrite.productBaseUrl}${referer.slice(rewrite.externalBaseUrl.length)}`;
+    }
+  } catch {
+    // 极端情况下保持原请求头，由产品自行校验。
+  }
+  return headers;
+}
+
+function stripSecureCookies(
+  headers: Record<string, string | string[] | undefined>,
+): Record<string, string | string[] | undefined> {
+  const out: Record<string, string | string[] | undefined> = { ...headers };
+  const setCookie = out['set-cookie'];
+  if (setCookie !== undefined) {
+    const strip = (value: string): string => value.replace(/;\s*Secure\b/gi, '');
+    out['set-cookie'] = Array.isArray(setCookie) ? setCookie.map(strip) : strip(setCookie);
+  }
+  return out;
+}
+
+interface ReverseProxyOptions {
+  kind: 'https' | 'http';
+  port: number;
+  key?: string;
+  cert?: string;
+  harnessRoute: (req: IncomingMessage, res: ServerResponse, pathname: string) => boolean;
+  getRewrite?: () => ProxyForwardRewrite | null;
+}
+
+function startReverseProxy(options: ReverseProxyOptions): Promise<ProxyFront> {
   let targetPort: number | null = null;
-  const server = createHttpsServer({ key, cert }, (req, res) => {
-    const pathname = new URL(req.url ?? '/', 'https://harness.local').pathname;
+  const label = options.kind === 'https' ? 'HTTPS' : 'HTTP';
+  const handler = (req: IncomingMessage, res: ServerResponse): void => {
+    const pathname = new URL(req.url ?? '/', 'http://harness.local').pathname;
     if (pathname === '/__harness' || pathname.startsWith('/__harness/')) {
-      harnessRoute(req, res, pathname);
+      options.harnessRoute(req, res, pathname);
       return;
     }
     if (targetPort === null) {
@@ -1074,22 +1169,70 @@ function startHttpsFront(
       res.end('ProxyHub 测试台实例尚未就绪或正在重启，请稍后重试。\n');
       return;
     }
+    const rewrite = options.getRewrite === undefined ? null : options.getRewrite();
+    const headers = rewrite === null ? req.headers : adaptPlainHttpRequestHeaders(req, rewrite);
     const upstream = httpRequest(
       {
         host: '127.0.0.1',
         port: targetPort,
         method: req.method,
         path: req.url,
-        headers: req.headers,
+        headers,
         agent: false,
       },
       (upRes) => {
-        res.writeHead(upRes.statusCode ?? 502, upRes.headers);
-        upRes.pipe(res);
+        const status = upRes.statusCode ?? 502;
+        if (rewrite === null) {
+          res.writeHead(status, upRes.headers);
+          upRes.pipe(res);
+          return;
+        }
+        const responseHeaders = stripSecureCookies(upRes.headers);
+        // 仅纯 HTTP 测试模式改写：
+        // 1) GET /sub/config/* 200 响应体的内部可信 HTTPS 基址 -> 外部 HTTP 基址；
+        // 2) /api/* 的 2xx JSON 响应体同样替换（使管理界面展示/复制到的订阅地址为 HTTP）。
+        // 其他 /sub/* 响应逐字节透传，不改写。
+        const contentType = String(upRes.headers['content-type'] ?? '');
+        const shouldRewriteConfigBody =
+          req.method === 'GET' &&
+          pathname.startsWith('/sub/config/') &&
+          status === 200 &&
+          upRes.headers['content-encoding'] === undefined;
+        const shouldRewriteApiJsonBody =
+          pathname.startsWith('/api/') &&
+          status >= 200 &&
+          status < 300 &&
+          contentType.includes('application/json') &&
+          upRes.headers['content-encoding'] === undefined;
+        if (!shouldRewriteConfigBody && !shouldRewriteApiJsonBody) {
+          res.writeHead(status, responseHeaders);
+          upRes.pipe(res);
+          return;
+        }
+        const chunks: Buffer[] = [];
+        upRes.on('data', (chunk: Buffer) => chunks.push(chunk));
+        upRes.on('end', () => {
+          const original = Buffer.concat(chunks);
+          const transformed = replaceAllBuffer(
+            original,
+            Buffer.from(rewrite.productBaseUrl, 'utf8'),
+            Buffer.from(rewrite.externalBaseUrl, 'utf8'),
+          );
+          delete responseHeaders['content-length'];
+          delete responseHeaders['transfer-encoding'];
+          delete responseHeaders['content-encoding'];
+          responseHeaders['content-length'] = String(transformed.length);
+          res.writeHead(status, responseHeaders);
+          res.end(transformed);
+        });
+        upRes.on('error', (error) => {
+          process.stderr.write(`代理改写读取上游失败：${redactSensitiveText(error.message)}\n`);
+          res.destroy();
+        });
       },
     );
     upstream.on('error', (error) => {
-      process.stderr.write(`HTTPS 代理上游错误：${redactSensitiveText(error.message)}\n`);
+      process.stderr.write(`${label} 代理上游错误：${redactSensitiveText(error.message)}\n`);
       if (!res.headersSent) {
         res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
       }
@@ -1097,8 +1240,12 @@ function startHttpsFront(
     });
     req.on('aborted', () => upstream.destroy());
     req.pipe(upstream);
-  });
-  return listenServer(server, port, '0.0.0.0').then((actualPort) => ({
+  };
+  const server =
+    options.kind === 'https'
+      ? createHttpsServer({ key: options.key ?? '', cert: options.cert ?? '' }, handler)
+      : createHttpServer(handler);
+  return listenServer(server, options.port, '0.0.0.0').then((actualPort) => ({
     server,
     port: actualPort,
     setTargetPort(next: number | null) {
@@ -1230,6 +1377,7 @@ interface HarnessOptions {
   stateDir: string;
   explicitStateDir: boolean;
   keepState: boolean;
+  plainHttp: boolean;
   port: number;
   httpPort: number;
   lanIpOverride?: string;
@@ -1260,6 +1408,10 @@ class Harness {
   qrDir: string;
   options_keepState: boolean;
   cleanupOnExit: boolean;
+  plainHttp: boolean;
+  logicalHttpsPort: number;
+  /** 产品内部使用的可信 HTTPS 基址；HTTPS 模式等于 baseUrl，纯 HTTP 模式仅用于链接生成与改写。 */
+  productBaseUrl = '';
 
   dataset: FixtureDataset;
   datasetRound2: FixtureDataset;
@@ -1274,14 +1426,14 @@ class Harness {
   httpsPort = 0;
   httpPort = 0;
   baseUrl = '';
-  certs: CertBundle;
-  caMobileconfig: Buffer;
-  caPem: Buffer;
+  certs: CertBundle | null = null;
+  caMobileconfig: Buffer | null = null;
+  caPem: Buffer | null = null;
   state: HarnessState;
   client: AdminClient;
   fetchStub: ReturnType<typeof createFetchStub>;
 
-  front: HttpsFront | null = null;
+  front: ProxyFront | null = null;
   httpHelper: HttpServer | null = null;
   controlServer: HttpServer | null = null;
   controlToken = '';
@@ -1297,6 +1449,8 @@ class Harness {
     this.qrDir = path.join(options.stateDir, 'qr');
     this.options_keepState = options.keepState;
     this.cleanupOnExit = !options.explicitStateDir && !options.keepState;
+    this.plainHttp = options.plainHttp;
+    this.logicalHttpsPort = options.port === 0 ? DEFAULT_HTTPS_PORT : options.port;
 
     this.dataset = safeReadJson<FixtureDataset>(BASE_FIXTURE_FILE);
     const round2Raw = safeReadJson<FixtureDataset>(ROUND2_FIXTURE_FILE);
@@ -1326,13 +1480,14 @@ class Harness {
     this.timeTag = now.toISOString().replace(/[-:.TZ]/g, '').slice(0, 14);
     this.runId = `${this.timeTag}-${randomBytes(3).toString('hex')}`;
     ensureDirectory(this.stateDir, 0o700);
-    ensureDirectory(this.certDir, 0o700);
     ensureDirectory(this.qrDir, 0o700);
-
-    this.certs = generateTestCertificates(this.certDir, [this.lanIp, ...this.lanIps], this.runId);
-    this.caPem = this.certs.caPem;
-    this.caMobileconfig = buildMobileConfig(this.caPem, this.certs.caCn, this.runId);
-    writeFileSync(path.join(this.certDir, 'ca.mobileconfig'), this.caMobileconfig, { mode: 0o600 });
+    if (!this.plainHttp) {
+      ensureDirectory(this.certDir, 0o700);
+      this.certs = generateTestCertificates(this.certDir, [this.lanIp, ...this.lanIps], this.runId);
+      this.caPem = this.certs.caPem;
+      this.caMobileconfig = buildMobileConfig(this.caPem, this.certs.caCn, this.runId);
+      writeFileSync(path.join(this.certDir, 'ca.mobileconfig'), this.caMobileconfig, { mode: 0o600 });
+    }
 
     this.fetchStub = createFetchStub(
       Object.fromEntries(
@@ -1348,7 +1503,8 @@ class Harness {
     this.state = {
       schemaVersion: 1,
       harness: 'proxyhub-device-harness',
-      note: HARNESS_NOTE,
+      mode: this.plainHttp ? 'plain-http' : 'https',
+      note: this.plainHttp ? PLAIN_HTTP_NOTE : HARNESS_NOTE,
       startedAt: utcNow(),
       updatedAt: utcNow(),
       stateDir: this.stateDir,
@@ -1361,16 +1517,20 @@ class Harness {
       adminUrl: '',
       adminPassword,
       adminInit: 'pending',
-      ca: {
-        cn: this.certs.caCn,
-        fingerprint256: this.certs.caFingerprint256,
-        crtPath: path.join(this.certDir, 'ca.crt'),
-        mobileconfigPath: path.join(this.certDir, 'ca.mobileconfig'),
-        caHttpUrl: '',
-        caHttpsUrl: '',
-        profileHttpUrl: '',
-        profileHttpsUrl: '',
-      },
+      ca:
+        this.plainHttp || this.certs === null
+          ? null
+          : {
+              cn: this.certs.caCn,
+              fingerprint256: this.certs.caFingerprint256,
+              crtPath: path.join(this.certDir, 'ca.crt'),
+              mobileconfigPath: path.join(this.certDir, 'ca.mobileconfig'),
+              caHttpUrl: '',
+              caHttpsUrl: '',
+              profileHttpUrl: '',
+              profileHttpsUrl: '',
+            },
+      urlRewrite: null,
       control: { url: '', token: '' },
       scenario: {
         round: 'round1',
@@ -1390,39 +1550,63 @@ class Harness {
         commandLog: [],
       },
     };
-    this.client = new AdminClient('https://placeholder.invalid', this.caPem);
+    this.client = new AdminClient('https://placeholder.invalid', null);
     this.expected = computeExpectedOverview(this.dataset, this.datasetRound2, TEMPLATE_SPECS);
   }
 
   // ---- 生命周期 -----------------------------------------------------------
 
   async start(): Promise<void> {
-    const httpHelper = createHttpServer((req, res) => {
-      const pathname = new URL(req.url ?? '/', 'http://harness.local').pathname;
-      if (this.handleHarnessRoute(req, res, pathname, false)) return;
-      if (req.method === 'GET' && (pathname === '/' || pathname === '/admin')) {
-        const location = this.baseUrl !== '' ? this.baseUrl : '/__harness/';
-        res.writeHead(302, { Location: `${location}/`, 'Cache-Control': 'no-store' });
-        res.end();
-        return;
-      }
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end('仅提供 ProxyHub 真机验证测试台 CA 下载；管理首页请通过 HTTPS 访问。\n');
-    });
-    this.httpHelper = httpHelper;
-    this.httpPort = await listenServer(httpHelper, this.options.httpPort, '0.0.0.0');
+    if (this.plainHttp) {
+      // 纯 HTTP 测试模式：不生成 CA、不启动 HTTPS；单个 HTTP 反向代理提供全部测试入口。
+      this.productBaseUrl = `https://${this.lanIp}:${this.logicalHttpsPort}`;
+      const rewriteState: { from: string; to: string } = { from: this.productBaseUrl, to: '' };
+      this.front = await startReverseProxy({
+        kind: 'http',
+        port: this.options.httpPort,
+        harnessRoute: (req, res, pathname) => {
+          this.handleHarnessRoute(req, res, pathname, false);
+        },
+        getRewrite: () =>
+          rewriteState.to === ''
+            ? null
+            : { productBaseUrl: rewriteState.from, externalBaseUrl: rewriteState.to },
+      });
+      this.httpPort = this.front.port;
+      this.baseUrl = `http://${this.lanIp}:${this.httpPort}`;
+      rewriteState.to = this.baseUrl;
+      this.client = new AdminClient(this.baseUrl, null);
+    } else {
+      const httpHelper = createHttpServer((req, res) => {
+        const pathname = new URL(req.url ?? '/', 'http://harness.local').pathname;
+        if (this.handleHarnessRoute(req, res, pathname, false)) return;
+        if (req.method === 'GET' && (pathname === '/' || pathname === '/admin')) {
+          const location = this.baseUrl !== '' ? this.baseUrl : '/__harness/';
+          res.writeHead(302, { Location: `${location}/`, 'Cache-Control': 'no-store' });
+          res.end();
+          return;
+        }
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end('仅提供 ProxyHub 真机验证测试台 CA 下载；管理首页请通过 HTTPS 访问。\n');
+      });
+      this.httpHelper = httpHelper;
+      this.httpPort = await listenServer(httpHelper, this.options.httpPort, '0.0.0.0');
 
-    this.front = await startHttpsFront(
-      this.certs.serverKeyPem,
-      this.certs.serverCertPem,
-      this.options.port,
-      (req, res, pathname) => {
-        this.handleHarnessRoute(req, res, pathname, true);
-      },
-    );
-    this.httpsPort = this.front.port;
-    this.baseUrl = `https://${this.lanIp}:${this.httpsPort}`;
-    this.client = new AdminClient(this.baseUrl, this.caPem);
+      if (this.certs === null) throw new Error('HTTPS 模式缺少测试证书');
+      this.front = await startReverseProxy({
+        kind: 'https',
+        port: this.options.port,
+        key: this.certs.serverKeyPem,
+        cert: this.certs.serverCertPem,
+        harnessRoute: (req, res, pathname) => {
+          this.handleHarnessRoute(req, res, pathname, true);
+        },
+      });
+      this.httpsPort = this.front.port;
+      this.baseUrl = `https://${this.lanIp}:${this.httpsPort}`;
+      this.productBaseUrl = this.baseUrl;
+      this.client = new AdminClient(this.baseUrl, this.caPem);
+    }
 
     this.updateEndpointState();
 
@@ -1445,10 +1629,36 @@ class Harness {
     const st = this.state;
     st.lanIp = this.lanIp;
     st.lanIps = this.lanIps;
-    st.httpsPort = this.httpsPort;
-    st.httpPort = this.httpPort;
+    st.mode = this.plainHttp ? 'plain-http' : 'https';
     st.baseUrl = this.baseUrl;
     st.adminUrl = `${this.baseUrl}/`;
+    st.httpPort = this.httpPort;
+    if (this.plainHttp) {
+      st.httpsPort = 0;
+      st.ca = null;
+      st.urlRewrite = {
+        from: this.productBaseUrl,
+        to: this.baseUrl,
+        paths: ['/sub/config/', '/api/* (2xx JSON)'],
+        note: '仅测试台纯 HTTP 代理层改写：/sub/config/* 200 响应内嵌专属节点 URL 由产品内部可信 HTTPS 基址改写为外部 HTTP 基址；/api/* 2xx JSON 响应体同样替换该基址前缀以便管理界面展示/复制 HTTP 地址；其他 /sub/* 内容逐字节透传；产品代码未修改、未放宽 HTTPS 校验。',
+      };
+      return;
+    }
+    st.httpsPort = this.httpsPort;
+    st.urlRewrite = null;
+    if (this.certs === null) throw new Error('HTTPS 模式缺少测试证书状态');
+    if (st.ca === null) {
+      st.ca = {
+        cn: this.certs.caCn,
+        fingerprint256: this.certs.caFingerprint256,
+        crtPath: path.join(this.certDir, 'ca.crt'),
+        mobileconfigPath: path.join(this.certDir, 'ca.mobileconfig'),
+        caHttpUrl: '',
+        caHttpsUrl: '',
+        profileHttpUrl: '',
+        profileHttpsUrl: '',
+      };
+    }
     st.ca.crtPath = this.certs.caCertPath;
     st.ca.mobileconfigPath = path.join(this.certDir, 'ca.mobileconfig');
     st.ca.caHttpsUrl = `${this.baseUrl}/__harness/ca.crt`;
@@ -1480,11 +1690,15 @@ class Harness {
     }
     if (this.cleanupOnExit) {
       rmSync(this.stateDir, { recursive: true, force: true });
-      process.stdout.write(`已删除临时状态目录（含临时数据与测试 CA）：${this.stateDir}\n`);
+      process.stdout.write(
+        `已删除临时状态目录（含${this.plainHttp ? '临时数据' : '临时数据与测试 CA'}）：${this.stateDir}\n`,
+      );
     } else {
       process.stdout.write(
         `状态目录已保留：${this.stateDir}\n清理命令：rm -rf '${this.stateDir}'\n` +
-          '另请按 HARNESS.md 从 iPhone 移除描述文件/信任设置，并从 macOS 钥匙串移除测试 CA（如已信任）。\n',
+          (this.plainHttp
+            ? '纯 HTTP 测试模式未生成测试 CA；请移除客户端/设备中的测试配置并恢复备份。\n'
+            : '另请按 HARNESS.md 从 iPhone 移除描述文件/信任设置，并从 macOS 钥匙串移除测试 CA（如已信任）。\n'),
       );
     }
   }
@@ -1510,23 +1724,23 @@ class Harness {
       this.sendHtml(res, this.renderLandingPage(secure), method === 'HEAD');
       return true;
     }
-    if (pathname === '/__harness/ca.crt') {
-      const body = Buffer.from(this.caPem);
+    if (pathname === '/__harness/ca.crt' || pathname === '/__harness/ca.mobileconfig') {
+      if (this.plainHttp || this.caPem === null || this.caMobileconfig === null) {
+        res.writeHead(404, {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        });
+        res.end('纯 HTTP 测试模式不生成测试 CA，无需安装描述文件或信任证书。\n');
+        return true;
+      }
+      const isProfile = pathname === '/__harness/ca.mobileconfig';
+      const body = isProfile ? this.caMobileconfig : Buffer.from(this.caPem);
       res.writeHead(200, {
-        'Content-Type': 'application/x-x509-ca-cert',
-        'Content-Disposition': 'attachment; filename="proxyhub-device-harness-ca.crt"',
-        'Content-Length': String(body.length),
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff',
-      });
-      res.end(method === 'HEAD' ? undefined : body);
-      return true;
-    }
-    if (pathname === '/__harness/ca.mobileconfig') {
-      const body = this.caMobileconfig;
-      res.writeHead(200, {
-        'Content-Type': 'application/x-apple-aspen-config',
-        'Content-Disposition': 'attachment; filename="proxyhub-device-harness-ca.mobileconfig"',
+        'Content-Type': isProfile ? 'application/x-apple-aspen-config' : 'application/x-x509-ca-cert',
+        'Content-Disposition': isProfile
+          ? 'attachment; filename="proxyhub-device-harness-ca.mobileconfig"'
+          : 'attachment; filename="proxyhub-device-harness-ca.crt"',
         'Content-Length': String(body.length),
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
@@ -1535,18 +1749,31 @@ class Harness {
       return true;
     }
     if (pathname === '/__harness/info') {
-      const payload = {
-        harness: 'proxyhub-device-harness',
-        note: '测试台专属信息端点，仅由 verification 脚本层提供；不含令牌。',
-        lanIp: this.lanIp,
-        httpsPort: this.httpsPort,
-        httpPort: this.httpPort,
-        adminUrl: `${this.baseUrl}/`,
-        caCn: this.certs.caCn,
-        caFingerprint256: this.certs.caFingerprint256,
-        profileHttpUrl: this.state.ca.profileHttpUrl,
-        profileHttpsUrl: this.state.ca.profileHttpsUrl,
-      };
+      const payload = this.plainHttp
+        ? {
+            harness: 'proxyhub-device-harness',
+            mode: 'plain-http',
+            note: '测试台专属信息端点；纯 HTTP 测试模式不生成测试 CA、不启动 HTTPS，仅限临时局域网验证。',
+            lanIp: this.lanIp,
+            httpsPort: 0,
+            httpPort: this.httpPort,
+            adminUrl: `${this.baseUrl}/`,
+            internalProductBaseUrl: this.productBaseUrl,
+            urlRewrite: this.state.urlRewrite,
+          }
+        : {
+            harness: 'proxyhub-device-harness',
+            mode: 'https',
+            note: '测试台专属信息端点，仅由 verification 脚本层提供；不含令牌。',
+            lanIp: this.lanIp,
+            httpsPort: this.httpsPort,
+            httpPort: this.httpPort,
+            adminUrl: `${this.baseUrl}/`,
+            caCn: this.certs?.caCn ?? '',
+            caFingerprint256: this.certs?.caFingerprint256 ?? '',
+            profileHttpUrl: this.state.ca?.profileHttpUrl ?? '',
+            profileHttpsUrl: this.state.ca?.profileHttpsUrl ?? '',
+          };
       const body = Buffer.from(`${JSON.stringify(payload, null, 2)}\n`, 'utf8');
       res.writeHead(200, {
         'Content-Type': 'application/json; charset=utf-8',
@@ -1566,10 +1793,43 @@ class Harness {
   }
 
   renderLandingPage(secure: boolean): string {
-    const profileHttp = this.state.ca.profileHttpUrl;
-    const profileHttps = this.state.ca.profileHttpsUrl;
     const adminUrl = `${this.baseUrl}/`;
-    const fingerprint = this.certs.caFingerprint256;
+    if (this.plainHttp || this.state.ca === null || this.certs === null) {
+      return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProxyHub 真机验证测试台（纯 HTTP 测试模式）</title>
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; margin: 0; padding: 24px; color: #162034; background: #f6f8fb; line-height: 1.65; }
+main { max-width: 720px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 16px rgba(22,32,52,.08); }
+h1 { font-size: 22px; margin-top: 0; }
+a.button { display: inline-block; margin: 8px 0; padding: 10px 16px; border-radius: 8px; background: #162034; color: #fff; text-decoration: none; }
+code { background: #eef1f6; padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+.warn { color: #8a4b00; background: #fff6e5; padding: 10px 12px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<main>
+<h1>ProxyHub 真机验证测试台（纯 HTTP 测试模式）</h1>
+<p class="warn">仅限临时局域网真机验证，不得用于正式部署。本模式不生成测试 CA、不启动 HTTPS；iPhone/Mac 无需安装描述文件或信任任何证书，直接使用 http:// 地址即可。</p>
+<h2>直接访问</h2>
+<p>管理地址：<a class="button" href="${escapeHtml(adminUrl)}">${escapeHtml(adminUrl)}</a></p>
+<p>管理员测试密码见测试台状态目录 <code>OPERATIONS.md</code>（不在页面展示）。</p>
+<p>所有测试入口（/、/sub/*、/api/*、/__harness/*）均由同一 HTTP 反向代理提供。</p>
+<p>完整配置与 API JSON 中的内部地址由测试台代理层从 <code>${escapeHtml(this.productBaseUrl)}</code> 改写为 <code>${escapeHtml(this.baseUrl)}</code>；其他 /sub/* 内容不变，产品代码未修改、未放宽 HTTPS 校验。</p>
+<p><a href="/__harness/info">测试台信息 JSON</a></p>
+</main>
+</body>
+</html>
+`;
+    }
+    const ca = this.state.ca;
+    const certs = this.certs;
+    const profileHttp = ca.profileHttpUrl;
+    const profileHttps = ca.profileHttpsUrl;
+    const fingerprint = certs.caFingerprint256;
     return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -1594,11 +1854,11 @@ ol { padding-left: 20px; }
 <ol>
 <li>保持 iPhone 与 Mac 连接同一 Wi-Fi，用 Safari 打开：<br><code>${escapeHtml(profileHttp)}</code><br>或使用 HTTPS 地址：<code>${escapeHtml(profileHttps)}</code></li>
 <li>允许下载描述文件后，打开 设置 → 通用 → VPN 与设备管理，安装「ProxyHub 真机验证测试 CA」描述文件（需输入锁屏密码）。</li>
-<li>打开 设置 → 通用 → 关于本机 → 证书信任设置，对「${escapeHtml(this.certs.caCn)}」开启完全信任。</li>
+<li>打开 设置 → 通用 → 关于本机 → 证书信任设置，对「${escapeHtml(certs.caCn)}」开启完全信任。</li>
 </ol>
 <p>CA 指纹（SHA-256）：<code>${escapeHtml(fingerprint)}</code></p>
 <p><a class="button" href="${escapeHtml(profileHttp)}">下载测试 CA 描述文件（.mobileconfig）</a></p>
-<p><a href="${escapeHtml(this.state.ca.caHttpUrl)}">下载 CA 证书（.crt）</a> · <a href="/__harness/info">测试台信息 JSON</a></p>
+<p><a href="${escapeHtml(ca.caHttpUrl)}">下载 CA 证书（.crt）</a> · <a href="/__harness/info">测试台信息 JSON</a></p>
 <h2>2. 打开管理首页</h2>
 <p>管理地址：<a href="${escapeHtml(adminUrl)}">${escapeHtml(adminUrl)}</a>（管理员测试密码见测试台状态目录 <code>OPERATIONS.md</code>，不在页面展示）。</p>
 <p>${secure ? '当前通过 HTTPS 测试台入口访问。' : '当前通过仅用于 CA 下载的 HTTP 入口访问；管理首页请使用 HTTPS。'}</p>
@@ -1655,7 +1915,7 @@ ol { padding-left: 20px; }
       port: 0,
       dataDir: this.dataDir,
       webDir: WEB_DIR,
-      publicBaseUrl: this.baseUrl,
+      publicBaseUrl: this.productBaseUrl,
     };
     const app = await buildApp({
       config,
@@ -1865,6 +2125,18 @@ ol { padding-left: 20px; }
     await this.syncShadowLinks();
   }
 
+  /**
+   * 纯 HTTP 测试模式：把产品基于内部可信 HTTPS 基址生成的地址改写为外部 HTTP 测试入口地址；
+   * 仅用于测试台状态/输出与内部请求，产品代码与配置内容仍保持原校验逻辑。
+   */
+  toExternalUrl(raw: string): string {
+    if (!this.plainHttp) return raw;
+    if (raw.startsWith(this.productBaseUrl)) {
+      return `${this.baseUrl}${raw.slice(this.productBaseUrl.length)}`;
+    }
+    return raw;
+  }
+
   async createAllConfigs(): Promise<void> {
     const created: ConfigState[] = [];
     for (const spec of CONFIG_SPECS) {
@@ -1900,8 +2172,8 @@ ol { padding-left: 20px; }
         regionLimit: spec.regionLimit,
         configId: config.id,
         shortId: config.shortId,
-        configUrl: config.subscriptionUrl,
-        providerUrl: config.providerUrl,
+        configUrl: this.toExternalUrl(config.subscriptionUrl),
+        providerUrl: this.toExternalUrl(config.providerUrl),
         deleted: false,
         deletedAt: null,
         deletedEvidence: null,
@@ -1997,7 +2269,8 @@ ol { padding-left: 20px; }
     if (!data.qrAvailable || data.qrPayload === null) {
       throw new Error(`节点「${nodeName}」当前不可生成二维码导入数据`);
     }
-    await this.verifyShadowSubscription(data.url, data.qrPayload);
+    const externalUrl = this.toExternalUrl(data.url);
+    await this.verifyShadowSubscription(externalUrl, data.qrPayload);
     const scenario = this.ensureShadowScenario(nodeName);
     scenario.nodeId = located.id;
     const shortId = data.link.shortId;
@@ -2017,13 +2290,14 @@ ol { padding-left: 20px; }
       existingCurrent.qrPayload = data.qrPayload;
       existingCurrent.qrPayloadSha256 = qrPayloadSha256;
       existingCurrent.qrFile = relQrFile;
+      existingCurrent.url = externalUrl;
       await this.syncShadowLinks();
       return scenario;
     }
     const entry: ShadowHistoryEntry = {
       linkId: data.link.id,
       shortId,
-      url: data.url,
+      url: externalUrl,
       qrPayload: data.qrPayload,
       qrPayloadSha256,
       qrFile: relQrFile,
@@ -2187,6 +2461,10 @@ ol { padding-left: 20px; }
   buildSummary(full: boolean): Record<string, unknown> {
     const sc = this.state.scenario;
     return {
+      mode: this.state.mode,
+      baseUrl: this.state.baseUrl,
+      httpPort: this.state.httpPort,
+      httpsPort: this.state.httpsPort,
       round: sc.round,
       empty: sc.empty,
       ineligibleNodes: sc.ineligibleNodes,
@@ -2771,16 +3049,20 @@ ol { padding-left: 20px; }
     const st = this.state;
     const sc = st.scenario;
     const lines: string[] = [];
-    lines.push('# ProxyHub 真机验证测试台操作单');
+    lines.push(
+      this.plainHttp
+        ? '# ProxyHub 真机验证测试台操作单（纯 HTTP 测试模式）'
+        : '# ProxyHub 真机验证测试台操作单',
+    );
     lines.push('');
     lines.push(`- 生成时间：${utcNow()}`);
     lines.push(`- 状态目录：\`${this.stateDir}\``);
     lines.push(`- 分支 / HEAD：${safeGit(['rev-parse', '--abbrev-ref', 'HEAD'])} / ${safeGit(['rev-parse', 'HEAD'])}`);
     lines.push(`- 数据目录：\`${this.dataDir}\`（临时目录，未写入仓库或真实数据卷）`);
     lines.push(`- 管理员初始化：${st.adminInit}`);
-    lines.push(`- **敏感提示**：${HARNESS_NOTE}`);
+    lines.push(`- **敏感提示**：${st.note}`);
     lines.push('');
-    lines.push('## 1. 实例入口与测试 CA');
+    lines.push(this.plainHttp ? '## 1. 实例入口（纯 HTTP 测试模式）' : '## 1. 实例入口与测试 CA');
     lines.push('');
     lines.push(`- 管理首页：\`${st.adminUrl}\``);
     lines.push(`- 管理员测试密码：\`${st.adminPassword}\``);
@@ -2790,26 +3072,50 @@ ol { padding-left: 20px; }
     lines.push(
       `- 最近发布：\`${sc.lastPublishLabel}\` · 首页状态 \`${sc.homeState ?? '未知'}\` · 检测 ${sc.stats?.checkedCount ?? '—'} / 可排名 ${sc.stats?.rankedNodeCount ?? '—'} / 地区 ${sc.stats?.regionCount ?? '—'} · 发布时间 ${sc.lastPublishAt ?? '—'}`,
     );
-    lines.push(`- 测试 CA 名称：\`${st.ca.cn}\``);
-    lines.push(`- 测试 CA 指纹（SHA-256）：\`${st.ca.fingerprint256}\``);
-    lines.push(`- 服务器证书 SAN：\`${this.certs.subjectAltName}\`（运行时探测当前 LAN IP：${st.lanIps.join('、')}）`);
-    lines.push(`- iPhone 描述文件（HTTP，首次安装用）：\`${st.ca.profileHttpUrl}\``);
-    lines.push(`- iPhone 描述文件（HTTPS）：\`${st.ca.profileHttpsUrl}\``);
-    lines.push(`- CA 证书下载（HTTPS）：\`${st.ca.caHttpsUrl}\``);
-    lines.push(`- 本地文件：\`${st.ca.mobileconfigPath}\`、\`${st.ca.crtPath}\`（可 AirDrop 到 iPhone）`);
-    lines.push(
-      '- 测试台专属路径 `/__harness/*` 仅在测试台脚本的反向代理层响应（CA 描述文件/证书/信息页），其余请求原样转发正式应用，未放宽产品安全校验。',
-    );
-    lines.push('');
-    lines.push('### iPhone 安装与信任测试 CA');
-    lines.push('');
-    lines.push('1. iPhone 与 Mac 连接同一 Wi-Fi，用 Safari 打开上面的 HTTP 描述文件地址（或 AirDrop `ca.mobileconfig` 并在 iPhone 上打开）。');
-    lines.push('2. 允许下载描述文件；打开 设置 → 通用 → VPN 与设备管理，安装「ProxyHub 真机验证测试 CA」描述文件（需输入锁屏密码）。');
-    lines.push('3. 打开 设置 → 通用 → 关于本机 → 证书信任设置，对测试 CA 开启「完全信任」。');
-    lines.push('4. 测完在 设置 → 通用 → VPN 与设备管理 移除描述文件，并在 证书信任设置 关闭信任。');
+    if (this.plainHttp) {
+      lines.push(
+        '- 运行模式：**纯 HTTP 测试模式（`--plain-http`）**；仅限本机/局域网临时真机验证，**不得用于正式部署**。未生成/不需要测试 CA，未启动 HTTPS；iPhone/Mac 无需安装描述文件或信任任何证书。',
+      );
+      lines.push(
+        `- 外部入口：\`${st.baseUrl}\`（\`/\`、\`/sub/*\`、\`/api/*\`、\`/__harness/*\` 全部经同一 HTTP 反向代理提供；应用仍只监听 127.0.0.1 随机端口）。`,
+      );
+      lines.push(
+        `- 完整配置与 API 改写规则：产品内部使用可信 HTTPS 基址 \`${st.urlRewrite?.from ?? ''}\` 生成链接（纯 HTTP 模式下不监听 HTTPS）；测试台 HTTP 代理层仅将 \`/sub/config/*\` 的 200 响应体与 \`/api/*\` 的 2xx JSON 响应体中的该基址前缀改写为 \`${st.baseUrl}\`（管理界面展示/复制的地址也为 HTTP）；其他 \`/sub/*\` 响应逐字节透传；产品代码未修改、未放宽 HTTPS 校验。`,
+      );
+      lines.push(
+        '- 管理入口适配（仅测试台 HTTP 代理层）：仅当请求 Origin/Referer 精确等于外部 HTTP 基址时映射为产品内部基址，并移除测试响应 Set-Cookie 的 Secure 属性，使 HTTP 管理入口可用；其他来源（含跨站）原样交由产品校验并拒绝（403）。',
+      );
+      lines.push(
+        '- 无需 CA：iPhone/Mac 直接使用上述 `http://` 地址；测完按 HARNESS.md 清理测试配置与状态目录即可（本模式没有 CA 证书/描述文件需要移除）。',
+      );
+    } else {
+      const ca = st.ca;
+      if (ca === null || this.certs === null) throw new Error('HTTPS 模式缺少测试 CA 状态');
+      lines.push(`- 测试 CA 名称：\`${ca.cn}\``);
+      lines.push(`- 测试 CA 指纹（SHA-256）：\`${ca.fingerprint256}\``);
+      lines.push(`- 服务器证书 SAN：\`${this.certs.subjectAltName}\`（运行时探测当前 LAN IP：${st.lanIps.join('、')}）`);
+      lines.push(`- iPhone 描述文件（HTTP，首次安装用）：\`${ca.profileHttpUrl}\``);
+      lines.push(`- iPhone 描述文件（HTTPS）：\`${ca.profileHttpsUrl}\``);
+      lines.push(`- CA 证书下载（HTTPS）：\`${ca.caHttpsUrl}\``);
+      lines.push(`- 本地文件：\`${ca.mobileconfigPath}\`、\`${ca.crtPath}\`（可 AirDrop 到 iPhone）`);
+      lines.push(
+        '- 测试台专属路径 `/__harness/*` 仅在测试台脚本的反向代理层响应（CA 描述文件/证书/信息页），其余请求原样转发正式应用，未放宽产品安全校验。',
+      );
+      lines.push('');
+      lines.push('### iPhone 安装与信任测试 CA');
+      lines.push('');
+      lines.push('1. iPhone 与 Mac 连接同一 Wi-Fi，用 Safari 打开上面的 HTTP 描述文件地址（或 AirDrop `ca.mobileconfig` 并在 iPhone 上打开）。');
+      lines.push('2. 允许下载描述文件；打开 设置 → 通用 → VPN 与设备管理，安装「ProxyHub 真机验证测试 CA」描述文件（需输入锁屏密码）。');
+      lines.push('3. 打开 设置 → 通用 → 关于本机 → 证书信任设置，对测试 CA 开启「完全信任」。');
+      lines.push('4. 测完在 设置 → 通用 → VPN 与设备管理 移除描述文件，并在 证书信任设置 关闭信任。');
+    }
     lines.push('');
     lines.push('## 2. 六份配置地址');
     lines.push('');
+    if (this.plainHttp) {
+      lines.push('> 纯 HTTP 模式：以下完整配置与专属节点地址均为 `http://`；完整配置响应内嵌的专属节点 URL 已由测试台代理层按 §1 规则改写为 HTTP。');
+      lines.push('');
+    }
     lines.push(...this.configAddressLines(true));
     lines.push('');
     lines.push('## 3. 小火箭单节点链接与二维码');
@@ -2858,6 +3164,9 @@ ol { padding-left: 20px; }
     lines.push('- 本测试台使用受控执行器与脱敏 fixtures 提供排名，**不验证真实第三方线路或真实 Gemini 页面**。');
     lines.push('- 真机结果只以 Clash / Quantumult X / Shadowrocket 设备上可见内容与脱敏截图为准，不以服务端响应或文件解析冒充真机通过。');
     lines.push('- 客户端旧缓存/已保存副本残留为观察项，不单独作为 ProxyHub 失败条件；请按 HARNESS.md 记录客户端版本、时间、可见节点与截图。');
+    if (this.plainHttp) {
+      lines.push('- 纯 HTTP 测试模式仅用于按主人要求免装 CA 的临时真机验证，不代表正式部署的传输安全要求；产品代码与既有安全校验未放宽。');
+    }
     lines.push('');
     lines.push('## 6. 最近控制命令');
     lines.push('');
@@ -2876,19 +3185,32 @@ ol { padding-left: 20px; }
     const st = this.state;
     const lines: string[] = [];
     lines.push('');
-    lines.push('================ ProxyHub 真机验证测试台已启动 ================');
+    lines.push(
+      this.plainHttp
+        ? '================ ProxyHub 真机验证测试台已启动（纯 HTTP 测试模式） ================'
+        : '================ ProxyHub 真机验证测试台已启动 ================',
+    );
     lines.push(`状态目录：${this.stateDir}`);
     lines.push(`管理首页：${st.adminUrl}`);
     lines.push(`管理员测试密码：${st.adminPassword}`);
     lines.push(`当前场景：排名 ${st.scenario.round} · 首页上限 ${st.scenario.homeLimit} · 空结果 ${st.scenario.empty ? '是' : '否'}`);
     lines.push('');
-    lines.push('【测试 CA 下载与安装】');
-    lines.push(`- iPhone 描述文件（HTTP）：${st.ca.profileHttpUrl}`);
-    lines.push(`- iPhone 描述文件（HTTPS）：${st.ca.profileHttpsUrl}`);
-    lines.push(`- CA 证书（HTTPS）：${st.ca.caHttpsUrl}`);
-    lines.push(`- 本地文件：${st.ca.mobileconfigPath}（可 AirDrop）`);
-    lines.push(`- CA 名称/指纹：${st.ca.cn} / ${st.ca.fingerprint256}`);
-    lines.push('  安装步骤：Safari 打开描述文件地址并允许下载 → 设置 → 通用 → VPN 与设备管理 → 安装描述文件（需锁屏密码）→ 设置 → 通用 → 关于本机 → 证书信任设置 → 对测试 CA 开启完全信任。');
+    if (this.plainHttp) {
+      lines.push('【纯 HTTP 测试模式（仅限临时局域网测试，不得用于正式部署）】');
+      lines.push('- 不生成/不需要测试 CA，未启动 HTTPS；iPhone/Mac 无需安装描述文件或信任任何证书，直接使用 http:// 地址。');
+      lines.push(`- 全部测试入口（/、/sub/*、/api/*、/__harness/*）由 HTTP 反向代理提供：${st.baseUrl}`);
+      lines.push(`- 完整配置与 API 改写规则：/sub/config/* 响应内嵌专属节点 URL 与 /api/* 2xx JSON 响应中的内部基址由 ${st.urlRewrite?.from ?? ''} 改写为 ${st.baseUrl}；其他 /sub/* 内容逐字节透传；产品代码未修改、未放宽 HTTPS 校验。`);
+    } else {
+      const ca = st.ca;
+      if (ca === null) throw new Error('HTTPS 模式缺少测试 CA 状态');
+      lines.push('【测试 CA 下载与安装】');
+      lines.push(`- iPhone 描述文件（HTTP）：${ca.profileHttpUrl}`);
+      lines.push(`- iPhone 描述文件（HTTPS）：${ca.profileHttpsUrl}`);
+      lines.push(`- CA 证书（HTTPS）：${ca.caHttpsUrl}`);
+      lines.push(`- 本地文件：${ca.mobileconfigPath}（可 AirDrop）`);
+      lines.push(`- CA 名称/指纹：${ca.cn} / ${ca.fingerprint256}`);
+      lines.push('  安装步骤：Safari 打开描述文件地址并允许下载 → 设置 → 通用 → VPN 与设备管理 → 安装描述文件（需锁屏密码）→ 设置 → 通用 → 关于本机 → 证书信任设置 → 对测试 CA 开启完全信任。');
+    }
     lines.push('');
     lines.push('【六份完整配置地址】');
     for (const cfg of st.scenario.configs) {
@@ -2953,6 +3275,7 @@ interface ParsedServeOptions {
   httpPort: number;
   lanIp?: string;
   keepState: boolean;
+  plainHttp: boolean;
 }
 
 interface ParsedControlOptions {
@@ -2970,8 +3293,13 @@ const USAGE = `ProxyHub 真机验证测试台
 
 测试台选项：
   --state-dir <目录>   状态目录（默认在系统临时目录新建 proxyhub-device-harness-*，退出时删除）
-  --port <端口>        HTTPS 对外端口（默认 ${DEFAULT_HTTPS_PORT}，0 表示自动选择）
-  --http-port <端口>   仅用于测试 CA 下载的 HTTP 端口（默认 ${DEFAULT_HTTP_PORT}，0 表示自动选择）
+  --plain-http         纯 HTTP 测试模式：不生成/不需要测试 CA、不启动 HTTPS；仅用 HTTP 反向代理在
+                       --http-port 提供全部入口（/、/sub/*、/api/*、/__harness/*），所有地址为
+                       http://<LAN-IP>:<http-port>/...；仅限临时真机验证，不得用于正式部署
+  --port <端口>        HTTPS 模式对外端口（默认 ${DEFAULT_HTTPS_PORT}，0 表示自动选择）；
+                       纯 HTTP 模式不监听此端口，仅作为产品内部 HTTPS 基址端口用于响应体地址改写规则
+  --http-port <端口>   HTTPS 模式下为测试 CA 下载的 HTTP 辅助端口（默认 ${DEFAULT_HTTP_PORT}）；
+                       纯 HTTP 模式下为完整 HTTP 反向代理端口（默认 ${DEFAULT_HTTP_PORT}，0 表示自动选择）
   --lan-ip <IPv4>      指定首页/证书使用的 LAN IP（默认运行时探测当前非回环 IPv4）
   --keep-state         默认临时目录退出时保留（显式 --state-dir 总是保留，需手动清理）
   --help               显示本帮助
@@ -2986,6 +3314,7 @@ function parseServeArgs(argv: string[]): ParsedServeOptions | 'help' {
     port: DEFAULT_HTTPS_PORT,
     httpPort: DEFAULT_HTTP_PORT,
     keepState: false,
+    plainHttp: false,
   };
   const readValue = (index: number, flag: string): string => {
     const value = argv[index + 1];
@@ -3019,6 +3348,8 @@ function parseServeArgs(argv: string[]): ParsedServeOptions | 'help' {
       out.lanIp = arg.slice('--lan-ip='.length);
     } else if (arg === '--keep-state') {
       out.keepState = true;
+    } else if (arg === '--plain-http') {
+      out.plainHttp = true;
     } else {
       throw new Error(`未知参数：${arg}`);
     }
@@ -3145,7 +3476,7 @@ async function runServe(argv: string[]): Promise<void> {
       `未找到管理员 CLI 构建产物：${path.relative(REPO_ROOT, ADMIN_CLI)}。请先执行 pnpm build。`,
     );
   }
-  if (parsed.port !== 0 && parsed.httpPort !== 0 && parsed.port === parsed.httpPort) {
+  if (!parsed.plainHttp && parsed.port !== 0 && parsed.httpPort !== 0 && parsed.port === parsed.httpPort) {
     throw new Error('--port 与 --http-port 不能相同');
   }
 
@@ -3180,6 +3511,7 @@ async function runServe(argv: string[]): Promise<void> {
       stateDir,
       explicitStateDir,
       keepState: parsed.keepState,
+      plainHttp: parsed.plainHttp,
       port: parsed.port,
       httpPort: parsed.httpPort,
       ...(parsed.lanIp === undefined ? {} : { lanIpOverride: parsed.lanIp }),
