@@ -2073,7 +2073,7 @@ async function phaseRealFlows(): Promise<void> {
     check(
       'config.local_storage_disabled',
       '07-多标签',
-      '禁用本地存储时页面不崩溃、可查看并新建配置（不依赖 localStorage；未出现本地存储提示，与验收 07-B 提示要求存在文档差异）',
+      '禁用本地存储时页面不崩溃、可查看并新建配置（产品使用服务端持久化，不依赖 localStorage，无需本地存储提示）',
       'real-instance',
       {
         blockedListCount,
@@ -3984,19 +3984,21 @@ async function main(): Promise<void> {
       },
       {
         id: 'D-03',
-        title: '禁用本地存储时没有出现验收 07-B 所述提示（产品当前不依赖 localStorage）',
+        title: '禁用本地存储时页面无崩溃且可操作；旧记录所称“07-B 提示要求”与设计不符（已口径对齐）',
         severity: 'info',
         discoveredBy: ['config.local_storage_disabled'],
-        expected: '验收 07-B 期望禁用 localStorage 时出现提示且页面不崩溃、可继续操作',
+        expected:
+          '验收 07-B 仅要求测试禁用本地存储；设计采用服务端持久化，页面不依赖 localStorage、无需本地存储提示（提示仅存在于草图演示）',
         observed:
           '页面无崩溃、无 pageerror、可正常查看并新建配置；界面没有本地存储相关提示，源码与构建产物中未使用 localStorage/sessionStorage',
         rootCause: '实现选择服务端持久化，未使用浏览器本地存储，因此没有对应的降级提示',
-        resolution: '未改产品行为；建议协调者确认是否把验收 07-B 的「出现提示」调整为不要求，或另行补充说明',
-        status: 'open_for_confirmation',
+        resolution:
+          '未改产品行为；已对齐 fixtures/acceptance/cases.json 07-B 与交付文档：禁用 localStorage 时页面无崩溃且可继续操作即符合设计，不要求提示',
+        status: 'resolved_doc_alignment',
       },
     ],
     documentationNotes: [
-      '验收 11-B 提到的「同名同上限确认与撤销」：当前实现按独立标识直接创建同名/同模板记录（既有测试与接口按同名独立记录设计），本次任务卡未要求新增确认弹窗，未改动，建议协调者确认是否另立任务。',
+      '验收 11-B「同名同上限确认和撤销」按设计解读为：同名同模板/同上限按独立标识直接创建、不覆盖旧记录（无需创建前确认弹窗）；提交丢响应时确认保存结果并以同一操作标识核对；删除确认按短编号区分并只撤销所选配置及其专属节点地址，撤销后迟到重试不重建。实现与契约/测试一致，已对齐验收 fixture 与交付文档。',
       '本次 200% 字号/缩放以 1280×900 窗口 200% 页面缩放等价 CSS 视口 640×450 核对无横向溢出与控件可达；未使用真实屏幕阅读器，状态朗读通过 role=status/alert、aria-live、aria-describedby 与焦点轨迹验证。',
       '第 08 组的「暂停」「沿用旧版」「缓存复测通过」「单源混合」在页面 ?mock= 演示模式核对（classification=mock-demo）；「全部停用」「无缓存」「全拒」「真实筛选计数」「隐藏链接管理」「删除最后一源」在真实 HTTP 隔离实例上核对（classification=real-instance）。',
     ],

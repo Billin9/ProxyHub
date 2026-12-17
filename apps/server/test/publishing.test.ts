@@ -1732,6 +1732,46 @@ test('无法核实来源清单时暂停受影响分发并保留链接，清单�
   }
 });
 
+test('启动核对清理断电遗留的未引用完整孤儿清单，保留引用文件与无法确认的文件', () => {
+  const ctx = createPubContext();
+  try {
+    const nodes = addSource(ctx.storage, 'src-a', ['a1']);
+    const dir = path.join(ctx.dataDir, 'sources', 'src-a');
+    const fs = createNodeStorageFs();
+    const referenced = fs.listFilesRecursive(dir);
+    assert.equal(referenced.length, 1);
+    const orphanPath = path.join(dir, 'v2-00000000-0000-4000-8000-000000000000.json');
+    writeFileSync(
+      orphanPath,
+      JSON.stringify({
+        format: 1,
+        sourceId: 'src-a',
+        listVersion: 2,
+        fetchedAt: T1,
+        nodes,
+      }),
+    );
+    const malformedPath = path.join(dir, 'v3-00000000-0000-4000-8000-000000000000.json');
+    writeFileSync(malformedPath, '{"format":1}');
+    const tempPath = path.join(dir, 'v2-00000000-0000-4000-8000-000000000001.json.tmp-1-x');
+    writeFileSync(tempPath, '{"format":1');
+
+    ctx.setClock(T2);
+    const result = ctx.publishing.reconcileStartup({ now: T2 });
+    assert.deepEqual(result.removedOrphanListFiles, [path.relative(ctx.dataDir, orphanPath)]);
+    const remaining = fs.listFilesRecursive(dir).sort();
+    assert.deepEqual(remaining, [referenced[0]!, malformedPath, tempPath].sort());
+    assert.equal(ctx.storage.sources.getSource('src-a')?.listVersion, 1);
+    assert.deepEqual(
+      ctx.storage.sources.getSourceList('src-a')?.nodes.map((node) => node.nodeKey),
+      ['a1'],
+    );
+    assert.equal(result.verified, true);
+  } finally {
+    ctx.dispose();
+  }
+});
+
 test('发布写入失败时保留原批次与发布时间并暂停受影响来源；重启重试成功后解除暂停', () => {
   const ctx = createPubContext();
   try {

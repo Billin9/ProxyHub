@@ -66,6 +66,7 @@ const sources = new SourceService({
 
 `reconcileStartup()`：
 
+0. 尽力清理断电遗留的完整孤儿清单文件（`SourceRepository.pruneOrphanListFiles`）：仅删除来源元数据一致、文件名符合写入规则、未被 `source_lists.file_path` 引用且内容完整匹配的 `sources/<sourceId>/vN-*.json`；被引用文件、临时文件、元数据不一致目录及无法解析的文件一律保留，清理失败不阻断启动。
 1. 将上次进程遗留的 `running` 任务记为 `engine_exit` 并按其范围执行中断回退发布（不发布部分新结果）。
 2. 补处理已完成但没有 `task_publish_completions` 记录的任务（例如发布提交前断电），按其 `endReason` 重新计算并提交。
 3. 核对活动批次与保留池：根据来源启用状态、当前清单成员与可读性移除可确定失效的节点并撤销链接；无法读取来源清单时保留其保留池与单节点链接（不撤销），将其节点从可分发批次移除并以 `revocation_unverified` 暂停该来源分发，恢复后再次核对可重新纳入并解除暂停。
@@ -73,7 +74,7 @@ const sources = new SourceService({
 
 ## 测试
 
-- `apps/server/test/publishing.test.ts`：决策表（全量只发本轮通过、单源/多局部逐源判定合并去重、A 全未知 B 通过、全未知/混合/全拒/中断）、落选记录与保留池持久化、缓存复测只更新发布时间、来源换链重选落选胜者/停用/启用/删除最后一源、A→B→A 链接不复活、来源变更事务回滚、重启核对与暂停恢复、调度器任务结束回调接入。
+- `apps/server/test/publishing.test.ts`：决策表（全量只发本轮通过、单源/多局部逐源判定合并去重、A 全未知 B 通过、全未知/混合/全拒/中断）、落选记录与保留池持久化、缓存复测只更新发布时间、来源换链重选落选胜者/停用/启用/删除最后一源、A→B→A 链接不复活、来源变更事务回滚、重启核对与暂停恢复、启动核对清理未引用完整孤儿清单并保留引用/无法确认文件、调度器任务结束回调接入。
 
 ```sh
 pnpm --filter @proxyhub/server run build

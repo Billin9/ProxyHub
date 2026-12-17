@@ -3,7 +3,8 @@
 - 验证入口：`pnpm build && node apps/server/verification/regression/run.ts`（输出同目录 `record.json` 与 `screenshots/*.png`）
 - 浏览器回归测试：`apps/web/e2e/ph28-regression.spec.ts`（`pnpm --filter @proxyhub/web run test:e2e`）
 - 运行基线：分支 `Billin9/ph28-regression`，基线 commit `db238a6`（合并 PH23 后的 master）；本次缺陷修复与回归产物见本分支后续提交
-- 结论：**隔离实例回归 69/69 项通过**；`pnpm check` 通过（契约/后端 265 通过、1 skipped；前端 Vitest 70 通过）；Playwright e2e 18/18 通过。回归发现并修复 2 个缺陷（D-01、D-02），另记录 1 项验收文字与实现差异待确认（D-03）。
+- 结论：**隔离实例回归 69/69 项通过**；`pnpm check` 通过（契约/后端 265 通过、1 skipped；前端 Vitest 70 通过）；Playwright e2e 18/18 通过。回归发现并修复 2 个缺陷（D-01、D-02）；D-03 与 11-B“同名同上限”经后续验收口径核对确认实现符合设计，已对齐 fixture 与交付文档（见 §3）。
+- 口径复核说明：`record.json` 保留 PH28 原始输出（其中 D-03 原 `status=open_for_confirmation`）；已同步更新 `run.ts` 与本文档，下次运行将写入关闭后的结论。
 
 ## 1. 环境与证据分类（请勿混用）
 
@@ -56,7 +57,7 @@
 | `config.save_failure_form` / `config.save_500_confirm_retry` | 400 明确失败保留输入并显示错误、不产生记录；500 进入确认状态，重试后只新增一条 |
 | `config.copy_failure_retry` | 保存后自动复制失败仍保留订阅并提示重试；重试复制同一地址（两次尝试一致）且记录数不增 |
 | `config.name_boundaries` | 全空白拒绝并聚焦；单字符「甲」与 60 字符名称保存成功；61 字符被拒绝（不超限保存、不产生半条记录） |
-| `config.local_storage_disabled` | 禁用 `window.localStorage` 与 `Storage` 方法的新上下文中无 `pageerror`，可查看已有配置并新建保存；界面没有本地存储提示（见 D-03） |
+| `config.local_storage_disabled` | 禁用 `window.localStorage` 与 `Storage` 方法的新上下文中无 `pageerror`，可查看已有配置并新建保存；产品使用服务端持久化，不依赖 localStorage，不要求本地存储提示（见 D-03 口径核对） |
 
 ### 3）来源全停、无缓存、暂停、沿用旧版、全拒、断网/500、筛选计数、隐藏链接管理与删除最后一源；390×844 首屏
 
@@ -94,11 +95,11 @@
 | --- | --- | --- | --- | --- | --- |
 | D-01 | 在真实实例添加并发布节点后，于「订阅源」停用全部来源（或删除最后一源），刷新首页 | 首页显示「所有订阅源已停用」/「还没有订阅源」并引导启用/添加，无复制入口、无旧节点 | `snapshot.state=published_empty`、`unpublishedReason=null`；界面标题「本轮没有节点入选」、说明「本轮检测的 0 个节点均未通过 Gemini 访问检测或排名资格检查。」 | `buildHomeSnapshot` 仅在发布层 `status.state==='unpublished'` 时推导 `unpublishedReason`；停用/删除来源后发布层留下空批次且状态为 `published_empty`。修复：`apps/server/src/home/service.ts` 在无地区结果且无来源/全部停用/启用来源均无缓存时返回 `unpublished` 与对应原因；同步更新 `apps/server/test/integration-flow.test.ts` | **通过**：`home.real_all_disabled`、`home.real_no_cache`、`sources.real_delete_last` 均通过；截图 `screenshots/17-real-all-disabled.png`；`pnpm check` 通过 |
 | D-02 | 点击首页或配置表单的「每个地区最多 N 个」，菜单打开后检查 `document.activeElement` | 焦点进入选中项或首个菜单按钮，方向键与 Esc 在菜单层生效 | `menuFocused=false`，焦点仍在触发按钮；追踪显示菜单项在 `visibility:hidden` 状态下收到 `focus()` 调用导致聚焦失败 | `Menu` 在 `useEffect` 中同步聚焦，早于 `useLayoutEffect` 定位后的 `visibility:visible` 提交。修复：`apps/web/src/components/Menu.tsx` 将初始聚焦移到依赖 `style.visibility` 的 `useEffect`，仅可见后聚焦 | **通过**：`a11y.keyboard_focus_and_status` 中 `limitMenuFocused=true`；新增 `apps/web/e2e/ph28-regression.spec.ts` 菜单焦点与 Esc 返回断言；e2e 18/18 通过 |
-| D-03 | 在禁用 `localStorage` 的浏览器上下文登录并新建配置 | 验收 07-B 期望出现提示且页面不崩溃、可继续操作 | 页面无崩溃、无 `pageerror`，可查看并新建保存；没有出现本地存储提示 | 产品完全使用服务端持久化，未使用 `localStorage`/`sessionStorage`，因此无降级提示；本次未改产品行为 | **待协调者确认**：建议调整验收 07-B 的「出现提示」措辞，或后续补充说明；回归检查 `config.local_storage_disabled` 通过（按实际行为记录） |
+| D-03 | 在禁用 `localStorage` 的浏览器上下文登录并新建配置 | 验收 07-B 仅要求测试禁用本地存储；设计使用服务端持久化，不要求本地存储提示（提示仅存在于草图演示） | 页面无崩溃、无 `pageerror`，可查看并新建保存；没有出现本地存储提示 | 产品完全使用服务端持久化，未使用 `localStorage`/`sessionStorage`，因此无降级提示；不回改产品行为 | **已关闭（口径对齐）**：页面无崩溃且可继续操作即符合设计；已更新 `fixtures/acceptance/cases.json` 07-B 与 `delivery/acceptance-matrix.md`、`delivery/release-readiness.md` |
 
-文档缺口/差异（未改产品，供协调者确认）：
+口径差异复核：
 
-- 验收 11-B 提到「同名同上限确认与撤销」：当前实现按独立标识直接创建同名/同模板记录（既有接口与测试按同名独立记录设计），没有确认弹窗；本任务卡未要求新增，未改动。
+- 验收 11-B“同名同上限确认和撤销”：设计明确“每次新建都分配独立标识……按标识管理，同名或同模板也不会覆盖旧记录”，并规定提交丢响应时“确认保存结果”、删除前确认（显示名称、客户端、上限、替换项和短编号）及“撤销后迟到的重试不能重新生成链接”。当前实现按独立标识直接创建同名同模板/同上限记录、不提供创建前确认弹窗；同名记录以短编号区分，删除确认只撤销所选配置及专属节点地址，取消不改数据，撤销后迟到重试返回 `RESOURCE_REVOKED` 不重建。既有测试（`configs-http.test.ts`、`links.test.ts`、`subscriptions.test.tsx`）与契约一致，**判定实现符合设计意图，不改产品行为**；已对齐 `fixtures/acceptance/cases.json` 11-B、`fixtures/acceptance/results-table.md` 与交付文档。
 - 200% 字号/缩放通过 1280×900 窗口的等价 CSS 视口 640×450 核对；未使用真实屏幕阅读器，状态朗读通过 ARIA 属性与焦点轨迹验证。
 
 ## 4. 实际执行的验证命令与结果

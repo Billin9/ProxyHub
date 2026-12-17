@@ -531,6 +531,7 @@ export async function runRecoveryScenario(): Promise<ScenarioResult> {
 
       // 写清单后（rename 完成、DB 提交前）断电
       const afterDir = path.join(seeded.root, 'after-write');
+      const expectedListFileName = path.basename(lastListFile(seeded.dataDir, 'src-jp'));
       copyDir(seeded.dataDir, afterDir);
       const afterKill = runTsWorker(
         path.resolve(import.meta.dirname, '..', 'worker', 'power-loss.ts'),
@@ -573,6 +574,10 @@ export async function runRecoveryScenario(): Promise<ScenarioResult> {
         }
       })();
       let afterAppLinksOk = false;
+      let afterStartup: { files: number; onlyReferenced: boolean } = {
+        files: 0,
+        onlyReferenced: false,
+      };
       {
         const handle = await openRecoveryApp(afterDir);
         try {
@@ -590,11 +595,18 @@ export async function runRecoveryScenario(): Promise<ScenarioResult> {
         } finally {
           await handle.close();
         }
+        const filesAfterStartup = listFilesRecursive(path.join(afterDir, 'sources', 'src-jp'));
+        afterStartup = {
+          files: filesAfterStartup.length,
+          onlyReferenced:
+            filesAfterStartup.length === 1 &&
+            path.basename(filesAfterStartup[0]!) === expectedListFileName,
+        };
       }
       checks.truthy(
         '06-A-source-after-rename',
-        '写清单后（文件已 rename、DB 提交前）断电：DB 仍为旧版本，旧缓存与旧链接可用，无半写临时文件',
-        'worker 被 SIGKILL；DB listVersion=1、3 节点、活动批次 batch-1；有 1 个完整孤儿新清单文件（未引用）且无 .tmp；重启后旧链接与旧配置继续 200',
+        '写清单后（文件已 rename、DB 提交前）断电：DB 仍为旧版本，旧缓存与旧链接可用，无半写临时文件；启动核对清理孤儿清单',
+        'worker 被 SIGKILL；DB listVersion=1、3 节点、活动批次 batch-1；重启前有 1 个完整孤儿新清单文件（未引用）且无 .tmp；启动核对后仅保留被引用的 v1 清单；旧链接与旧配置继续 200',
         afterCheck.killed &&
           afterCheck.version === 1 &&
           afterCheck.nodes === 3 &&
@@ -602,13 +614,19 @@ export async function runRecoveryScenario(): Promise<ScenarioResult> {
           afterCheck.tmpFiles === 0 &&
           afterCheck.orphanValidJson &&
           afterCheck.batch === 'batch-1' &&
-          afterAppLinksOk,
-        JSON.stringify({ afterCheck, afterAppLinksOk, signal: afterKill.signal }),
+          afterAppLinksOk &&
+          afterStartup.files === 1 &&
+          afterStartup.onlyReferenced,
+        JSON.stringify({ afterCheck, afterStartup, afterAppLinksOk, signal: afterKill.signal }),
       );
       tables['powerLoss'] = [
         ...(tables['powerLoss'] as unknown[]),
         { point: '写清单前', result: beforeCheck },
-        { point: '写清单后/DB 提交前', result: afterCheck, note: '存在 1 个完整但未引用的孤儿 v2 清单文件，服务读取旧版本' },
+        {
+          point: '写清单后/DB 提交前',
+          result: { ...afterCheck, afterStartup },
+          note: '断电遗留 1 个完整但未引用的孤儿 v2 清单文件，服务读取旧版本；启动核对后清理孤儿文件，仅保留被引用的 v1 清单',
+        },
       ];
     }
 
@@ -1050,7 +1068,7 @@ export async function runRecoveryScenario(): Promise<ScenarioResult> {
         checks.truthy(
           '06-A-list-unreadable',
           '来源清单无法读取（无法核实撤下结果）：按来源暂停分发，保留原发布时间与单节点链接不撤销',
-          '首页 state=suspended、suspension.reason=revocation_unverified、scope=sources[该来源]；publishedAt 保持原值；受影响来源小火箭链接 503 DISTRIBUTION_SUSPENDED；保留池与撤销记录不变',
+          '首页 state=suspended、suspension.reason=revocation_unverified、scope=sources[该来源]；publishedAt 保持原值；受影响来源小火箭链接 503 DISTRIBUTION_SUSPENDED；不可核实节点已从活动批次移除，聚合快捷地址不包含这些节点（单一来源时返回 200 空内容）；保留池与撤销记录不变',
           suspended.distributionState === 'suspended' &&
             suspended.publishedAt === basePublishedAt &&
             (suspended.suspension as { reason?: string } | null)?.reason === 'revocation_unverified' &&
@@ -1058,7 +1076,8 @@ export async function runRecoveryScenario(): Promise<ScenarioResult> {
               sourceId &&
             suspendedHome.suspension?.message.includes('无法核实来源清单') === true &&
             rocketSuspended?.httpStatus === 503 &&
-            rocketSuspended?.errorCode === 'DISTRIBUTION_SUSPENDED',
+            rocketSuspended?.errorCode === 'DISTRIBUTION_SUSPENDED' &&
+            quickSuspended?.httpStatus === 200,
           `state=${suspended.distributionState} suspension=${JSON.stringify(suspendedHome.suspension)} publishedAt=${suspended.publishedAt}/${basePublishedAt} rocket=${rocketSuspended?.httpStatus}/${rocketSuspended?.errorCode} quick=${quickSuspended?.httpStatus}/${quickSuspended?.errorCode}`,
           { suspension: suspendedHome.suspension, links: suspended.links },
         );
@@ -1797,7 +1816,7 @@ export async function runRecoveryScenario(): Promise<ScenarioResult> {
     states,
     tables,
     notes: [
-      '断电为进程级模拟：写清单/发布/撤销事务内通过 SIGKILL 进程形成未提交事务并由 SQLite 恢复回滚；写清单后断电留下 1 个完整但未引用的孤儿清单文件（不影响读取与旧缓存）。未做真实宿主机掉电与文件系统损坏。',
+      '断电为进程级模拟：写清单/发布/撤销事务内通过 SIGKILL 进程形成未提交事务并由 SQLite 恢复回滚；写清单后断电遗留 1 个完整但未引用的孤儿清单文件（不影响读取与旧缓存），启动核对会安全清理该孤儿文件。未做真实宿主机掉电与文件系统损坏。',
       '写满通过 SQLite 触发器（发布批次写入失败）与 StorageFs ENOSPC（写清单失败）模拟。',
       '换发中途重启由 worker 在 RecoveryService.reissueAfterConfirm 事务内生成第 2 个令牌时 SIGKILL，验证整卷回滚并保持隔离。',
       '旧卷恢复全部在临时目录副本执行，使用 seedRecoveryVolume 构造的脱敏数据卷，未触碰任何真实数据卷。',

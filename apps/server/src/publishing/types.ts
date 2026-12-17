@@ -49,4 +49,6 @@ export interface StartupReconcileResult {
   /** 无法核实清单的来源（受影响分发已暂停或保留暂停）。 */
   unverifiableSourceIds: SourceId[];
   suspended: SuspensionInfo | null;
+  /** 启动核对清理的未引用完整孤儿清单文件（相对数据卷根目录）。 */
+  removedOrphanListFiles: string[];
 }

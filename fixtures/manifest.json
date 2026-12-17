@@ -20,8 +20,8 @@
     {
       "path": "acceptance/cases.json",
       "kind": "acceptance_doc",
-      "size_bytes": 78288,
-      "sha256": "71236c4c177ba2e0440dfb42f6752735899bc36bda61f22502499d681c2aca92"
+      "size_bytes": 79455,
+      "sha256": "e196a397aa18241bc948689d887d083d2fdb9fe1ea68a96c3735cdc0ae852973"
     },
     {
       "path": "acceptance/environments.md",
@@ -38,8 +38,8 @@
     {
       "path": "acceptance/results-table.md",
       "kind": "acceptance_doc",
-      "size_bytes": 21952,
-      "sha256": "7cf2018d46c922d9147f05d08a5102a50d819208031da4321b3f384c3c802b28"
+      "size_bytes": 21973,
+      "sha256": "840ec882e23e0706a9a7ff36589ed50244b548e2633f166e5cb56cef362e69af"
     },
     {
       "path": "datasets/boundary-inputs.json",

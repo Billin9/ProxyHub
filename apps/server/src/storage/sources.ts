@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
 import type {
   SourceFetchState,
   SourceFetchStatus,
@@ -54,6 +55,10 @@ const FETCH_STATES: readonly SourceFetchState[] = [
   'failed_using_cache',
   'failed_no_cache',
 ];
+
+/** writeSourceList 生成的完整清单文件名。 */
+const SOURCE_LIST_FILE_PATTERN =
+  /^v([1-9]\d*)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.json$/;
 
 function isFetchState(value: string): value is SourceFetchState {
   return (FETCH_STATES as readonly string[]).includes(value);
@@ -451,6 +456,100 @@ export class SourceRepository {
         .get(id);
       return row ? mapListMetadataRow(row).metadata : null;
     });
+  }
+
+  /**
+   * 启动核对时清理断电遗留的完整孤儿清单文件（例如 rename 成功但事务未提交）。
+   * 只删除同时满足以下条件的文件：位于元数据一致的来源目录、文件名符合 writeSourceList 规则、
+   * 未被 source_lists.file_path 引用、且内容完整匹配该来源与版本；引用文件、临时文件、
+   * 元数据不一致目录及无法解析的文件一律保留。清理失败不影响调用方。
+   */
+  pruneOrphanListFiles(): string[] {
+    const { layout, files } = this.core;
+    let referenced: Set<string>;
+    let verifiableSources: Set<string>;
+    let candidates: string[];
+    try {
+      const snapshot = this.core.db.read(() => ({
+        sourceRows: this.core.db.prepare('SELECT id, list_version FROM sources').all(),
+        listRows: this.core.db
+          .prepare('SELECT source_id, list_version, file_path FROM source_lists')
+          .all(),
+      }));
+      const sourceVersions = new Map<string, number>();
+      for (const row of snapshot.sourceRows) {
+        sourceVersions.set(rowString(row, 'id'), rowInt(row, 'list_version'));
+      }
+      const listVersions = new Map<string, number>();
+      const invalidListPaths = new Set<string>();
+      referenced = new Set<string>();
+      for (const row of snapshot.listRows) {
+        const sourceId = rowString(row, 'source_id');
+        listVersions.set(sourceId, rowInt(row, 'list_version'));
+        const storedPath = rowString(row, 'file_path');
+        const storedSegments = storedPath.split(/[\\/]+/);
+        if (
+          storedPath.length === 0 ||
+          path.isAbsolute(storedPath) ||
+          storedSegments.some((segment) => segment.length === 0 || segment === '..')
+        ) {
+          invalidListPaths.add(sourceId);
+          continue;
+        }
+        referenced.add(path.resolve(layout.root, ...storedSegments));
+      }
+      verifiableSources = new Set<string>();
+      for (const [sourceId, listVersion] of sourceVersions) {
+        const metaVersion = listVersions.get(sourceId);
+        if (
+          !invalidListPaths.has(sourceId) &&
+          (listVersion === 0 ? metaVersion === undefined : metaVersion === listVersion)
+        ) {
+          verifiableSources.add(sourceId);
+        }
+      }
+      candidates = files.listFilesRecursive('sources');
+    } catch {
+      return [];
+    }
+
+    const removed: string[] = [];
+    for (const absolutePath of candidates) {
+      const relativeToSources = path.relative(layout.sources, absolutePath);
+      const segments = relativeToSources.split(path.sep);
+      if (segments.length !== 2) continue;
+      const [sourceId, fileName] = segments;
+      if (!sourceId || !fileName || !verifiableSources.has(sourceId)) continue;
+      const match = SOURCE_LIST_FILE_PATTERN.exec(fileName);
+      if (!match) continue;
+      const listVersion = Number(match[1]);
+      if (!Number.isSafeInteger(listVersion) || listVersion < 1) continue;
+      const resolved = path.resolve(absolutePath);
+      if (referenced.has(resolved)) continue;
+      const relativePath = path.relative(layout.root, resolved);
+      if (relativePath.length === 0 || relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
+        continue;
+      }
+      try {
+        const parsed = JSON.parse(files.readText(relativePath)) as unknown;
+        if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) continue;
+        const envelope = parsed as Record<string, unknown>;
+        if (
+          envelope.format !== 1 ||
+          envelope.sourceId !== sourceId ||
+          envelope.listVersion !== listVersion ||
+          typeof envelope.fetchedAt !== 'string'
+        ) {
+          continue;
+        }
+        validateRawNodes(envelope.nodes);
+        files.removeRelative(relativePath);
+        removed.push(relativePath);
+      } catch {
+        // 读取、解析或删除失败时保留原文件，不阻断启动。
+      }
+    }
+    return removed.sort();
   }
 
   deleteSource(input: DeleteSourceInput): DeleteSourceResult {

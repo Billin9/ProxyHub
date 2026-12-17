@@ -1,6 +1,6 @@
 # ProxyHub V1 交付核对与自托管文档（PH29）
 
-更新日期：2026-12-17 · 基线 commit `1d000c7073bfe60bfbd80c48081bdc58558f9196`（含 PH01–PH28 合并）
+更新日期：2026-12-17 · 基线 commit `1d000c7073bfe60bfbd80c48081bdc58558f9196`（含 PH01–PH28 合并）；验收口径核对更新：分支 `Billin9/qa-clarify`（基线 `f937e68`）
 
 本目录汇总首版 13 组验收对照、可公开的自托管部署与恢复说明、脱敏示例索引、持续集成与维护者发布前检查结果。本任务负责核对与整理，**不对外发布、不推送、不合并**；是否发布由维护者决策。
 
@@ -8,10 +8,10 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| [`acceptance-matrix.md`](./acceptance-matrix.md) | **13 组验收对照表**：逐组关联版本、环境、输入、预期、实测与证据；区分模拟/受控、草图演示、真实线路与真实设备；合并 PH11/PH19/PH23/PH25–PH28 专项结果与 PH29 复验；列出未通过/未验证项、观察项与复测方法 |
+| [`acceptance-matrix.md`](./acceptance-matrix.md) | **13 组验收对照表**：逐组关联版本、环境、输入、预期、实测与证据；区分模拟/受控、草图演示、真实线路与真实设备；合并 PH11/PH19/PH23/PH25–PH28 专项结果与 PH29 复验；列出未通过/未验证项与已关闭口径项 |
 | [`deployment-and-recovery.md`](./deployment-and-recovery.md) | **Docker 部署与恢复文档（可公开自托管说明）**：干净构建、单容器启动、可信 HTTPS 基址与反向代理、数据卷、管理员初始化/重置、订阅导入、正常重启/重建、旧备份隔离恢复两条路径（可信记录还原 / 确认后换发），以及客户端手动缓存、二维码副本与匿名网页检测的能力边界 |
 | [`sanitized-examples.md`](./sanitized-examples.md) | **脱敏示例索引**：凭据/域名/IP 策略、部署示例、客户端节点样例、fixtures、验证记录脱敏方式与检查命令 |
-| [`release-readiness.md`](./release-readiness.md) | **维护者发布前检查结果与待解决问题**：CI 检查、敏感内容与日志审计、Mihomo 许可与第三方声明、剩余阻塞、风险与复测方法、待确认口径清单 |
+| [`release-readiness.md`](./release-readiness.md) | **维护者发布前检查结果与待解决问题**：CI 检查、敏感内容与日志审计、Mihomo 许可与第三方声明、剩余阻塞、风险与复测方法、验收口径核对结论（§3.3） |
 | [`license-options.md`](./license-options.md) | **项目许可证选项与建议**：比较 MIT、Apache-2.0、GPL-3.0-only / 双许可在独立进程调用 Mihomo + 同镜像分发 GPL-3.0 组件结构下的义务与风险，给出推荐（Apache-2.0 首选）与拍板后落地清单 |
 | [`../THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) | 第三方组件许可核对、随镜像分发材料与发布前许可动作 |
 | [`../licenses/README.md`](../licenses/README.md) | 随镜像/发布物分发的许可证全文与声明索引（镜像内 `/licenses/`） |
@@ -20,7 +20,7 @@
 
 ## 一句话结论
 
-- **受控/模拟与自动化验证**：01、03–11（除 11-B 同名同上限确认措辞待确认）、13 组核心要求通过；02 组模拟页面与受控 Chromium 通过但真实反例未验证。
+- **受控/模拟与自动化验证**：01、03–11、13 组核心要求通过（D-03、11-B 同名同上限与 PH25 O-1–O-5 口径已逐项关闭：O-1 已修复并补回归，其余实现符合设计并已对齐文档）；02 组模拟页面与受控 Chromium 通过但真实反例未验证。
 - **未验证/阻塞**：第 12 组真机客户端 0/3 blocked（服务端准备 296/296 通过）；真实第三方线路、真实 Gemini 反例、真实宿主机断电/写满、真实 amd64 原生硬件与真实长时间负载未验证。
 - **发布前阻塞**：项目 `LICENSE` 未选定（[`license-options.md`](./license-options.md) 已给出选项与推荐）；Mihomo GPL-3.0 合规材料与第三方声明已随镜像 `/licenses/` 准备（见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) §4），仍需维护者填写源码要约联系渠道并与上游沟通官方镜像 `MIT` 标签冲突；真机与真实线路复测安排待定。
 - 建议维护者先处理 [`release-readiness.md`](./release-readiness.md) 第 4–5 节事项，再决定是否对外发布。本任务未对外发布。
@@ -29,7 +29,7 @@
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm check                                  # 类型检查 + 全量测试（273 pass + 1 skipped / web 70 pass）
+pnpm check                                  # 类型检查 + 全量测试（274 pass + 1 skipped / web 70 pass）
 pnpm test:core                              # 筛选、模板与导入专项（80 项）
 pnpm --filter @proxyhub/web run test:e2e    # 浏览器 e2e（18/18）
 uv run fixtures/tools/validate_fixtures.py  # 脱敏 fixtures 校验（7290 项）
