@@ -7,6 +7,8 @@
 - 结论：**服务端/前置检查 296/296 通过；真实客户端 0/3（Clash / Quantumult X / Shadowrocket 全部 blocked/待验）**。
   本记录不能勾选第 12 组真机通过：没有操作任何真实客户端配置，也没有生成真机脱敏截图。
 
+> **后续进展**：第 12 组真机客户端验证已于 2026-12-17 完成并全部符合预期，结果见同目录 [`REAL-CLIENT-RECORD.md`](./REAL-CLIENT-RECORD.md)（受控 fixtures + `harness.ts --plain-http` 纯 HTTP 测试台；主人口头确认，无脱敏截图；QX/Shadowrocket 版本未记录；真实第三方线路与真实 Gemini 页面仍未验证）。本文件与 `record.json` 保留 PH26 服务端准备/前置核对的原始记录，文中“真机 blocked/待验”为当时状态。
+
 ## 1. 证据分类（请勿混用）
 
 | 分类 | 本次内容 | 结论边界 |

@@ -1,13 +1,14 @@
 # ProxyHub V1 · 13 组验收对照表（PH29 汇总 + 验收口径核对）
 
-> 汇总日期：2026-12-17（Asia/Shanghai）；验收口径核对更新：2026-12-17（分支 `Billin9/qa-clarify`，基线 `f937e68`）
+> 汇总日期：2026-12-17（Asia/Shanghai）；验收口径核对更新：2026-12-17（分支 `Billin9/qa-clarify`，基线 `f937e68`）；第 12 组真机验证记录更新：2026-12-17（分支 `Billin9/device-record`，基线 `2d11d7c`）
 > 验收要求来源：主工作区 `docs/designs/proxyhub-v1/acceptance.md`（未随公开仓库分发）；结构化用例见 `fixtures/acceptance/cases.json`。
 > 口径核对结论：D-03、11-B（G-01）与 PH25 O-2–O-5 均判定实现符合设计意图/既有约定，已对齐 fixture 与交付文档；O-1 判定为低风险实现问题，已在 `reconcileStartup` 安全清理未引用完整孤儿清单文件并补回归测试。7 项均已关闭，不再列为待确认项。
+> 第 12 组真机验证结论：使用测试台受控 fixtures（`sketch-round` / `sketch-round.round2`）与 `harness.ts --plain-http` 纯 HTTP 测试台，在 macOS ClashX Meta、iPhone Quantumult X 与 Shadowrocket 上完成导入、刷新、两轮排名、空结果、删除、撤销/失去资格/恢复/重新签发与二维码导入；结果符合验收要求与设计口径。**无脱敏截图（主人口头确认，按决定不另交截图）；Quantumult X / Shadowrocket 版本未记录；真实第三方线路、真实 Gemini 反例、真实负载与真实 amd64 原生硬件仍未验证**。详见 `apps/server/verification/devices/REAL-CLIENT-RECORD.md`。
 > 本表只汇总与核对既有证据，不替代原始记录；所有路径均相对仓库根目录。
 
 ## 1. 结论摘要
 
-**总判断：模拟 / 受控环境与自动化验证覆盖的 01、03、04、05、06、07、08、09、10、11、13 组核心要求均已通过；第 02 组模拟/受控页面通过但真实反例未验证；第 12 组真机验证全部阻塞未验证（服务端准备 296/296 通过）；第 06 组真实宿主机掉电/磁盘写满、第 13 组真实 amd64 原生硬件与真实长时间负载均未验证。原第 11 组“同名同上限确认”口径差异已按设计关闭，第 11 组不再保留待确认项。**
+**总判断：模拟 / 受控环境与自动化验证覆盖的 01、03、04、05、06、07、08、09、10、11、13 组核心要求均已通过；第 02 组模拟/受控页面通过但真实反例未验证；第 12 组真机客户端（ClashX Meta / Quantumult X / Shadowrocket）导入、刷新、两轮排名、空结果、删除、撤销/失去资格/恢复/重新签发与二维码导入已通过真机验证（2026-12-17，受控 fixtures + 纯 HTTP 测试台；无脱敏截图、QX/Shadowrocket 版本未记录；服务端准备 296/296 通过），但该组真实第三方线路与真实 Gemini 页面仍未验证；第 06 组真实宿主机掉电/磁盘写满、第 13 组真实 amd64 原生硬件与真实长时间负载均未验证。原第 11 组“同名同上限确认”口径差异已按设计关闭，第 11 组不再保留待确认项。**
 
 | 组 | 主题 | 模拟 / 受控 / 自动化 | 草图演示 | 真实线路 | 设备 | 整组结论（按证据类别） |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -20,9 +21,9 @@
 | 07 | 多标签独立性 | 通过 | 不适用 | 不要求 | 不适用 | **通过**（隔离实例真实后端 + 前端） |
 | 08 | 状态、窄屏与键盘 | 通过 | 通过 | 不要求 | 真实屏幕阅读器/真机字体**未验证** | **通过**（Chromium 测量 + 草图演示） |
 | 09 | 隔离与探测归属 | 通过（真实 Mihomo 内核 + 受控出口） | 不适用 | 真实第三方线路**未验证** | 不适用 | 受控内核**通过**；真实线路**未验证** |
-| 10 | 管理和分发权限 | 通过 | 不适用 | 不要求 | 真机导入**未验证** | **通过**（隔离实例 + 容器） |
+| 10 | 管理和分发权限 | 通过 | 不适用 | 不要求 | 见第 12 组真机验证（导入已通过） | **通过**（隔离实例 + 容器） |
 | 11 | 登录与模板流程 | 通过（含同名同上限口径对齐） | 不适用 | 不要求 | 不适用 | **通过** |
-| 12 | 设备可用性与缓存 | 服务端准备通过（296/296） | 不适用 | 真实线路**未验证** | **未验证（阻塞）** | **未验证**（真机 0/3 blocked） |
+| 12 | 设备可用性与缓存 | 服务端准备通过（296/296）；真机流程通过（受控 fixtures + 纯 HTTP 测试台） | 不适用 | 真实线路**未验证** | **通过**（2026-12-17 真机；ClashX Meta / Quantumult X / Shadowrocket；无截图、QX/SR 版本未记录） | **通过**（真机客户端 + 服务端准备；真实线路/真实 Gemini 未验证） |
 | 13 | 资源退化 | 通过（arm64 原生指令集 + amd64 模拟） | 不适用 | 真实订阅/负载**未验证** | 不适用 | 受控压测**通过**；真实 amd64 硬件与真实负载**未验证** |
 
 状态口径：**通过** = 在对应证据类别内按用例预期实测满足；**未通过** = 实测不符或存在产品缺陷（本次汇总无产品功能未通过项；发现并修正了 2 项过期验证脚本断言）；**未验证** = 缺少对应环境或设备证据，不能以其他类别替代勾选。
@@ -31,12 +32,12 @@
 
 | 项 | 值 / 来源 |
 | --- | --- |
-| 验收对象版本 | 分支 `Billin9/ph29-delivery`，基线 commit `1d000c7073bfe60bfbd80c48081bdc58558f9196`（含 PH01–PH28 合并）。PH29 未改运行时代码；仅更新 PH25 两处过期验证断言（见第 5 节）、新增交付文档、CI 与 PH29 干净环境 Docker 验证脚本。验收口径核对分支 `Billin9/qa-clarify`（基线 `f937e68`）：O-1 新增启动核对孤儿清单清理及回归测试，其余 D-03/11-B/O-2–O-5 为文档与 fixture 口径对齐，未改产品行为。 |
-| 宿主机环境 | macOS 27.0.1（arm64），Docker 29.8.2（OrbStack Linux arm64 引擎），Python 3.13.10，OpenSSL 4.0.3，Node 宿主 v24.22.1；PH29 记录生成时间 2026-12-16T22:5xZ（2026-12-17 06:5x UTC+8）；验收口径核对复跑 PH25 于 2026-12-17T06:13:20Z（14:13 UTC+8）。 |
+| 验收对象版本 | 分支 `Billin9/ph29-delivery`，基线 commit `1d000c7073bfe60bfbd80c48081bdc58558f9196`（含 PH01–PH28 合并）。PH29 未改运行时代码；仅更新 PH25 两处过期验证断言（见第 5 节）、新增交付文档、CI 与 PH29 干净环境 Docker 验证脚本。验收口径核对分支 `Billin9/qa-clarify`（基线 `f937e68`）：O-1 新增启动核对孤儿清单清理及回归测试，其余 D-03/11-B/O-2–O-5 为文档与 fixture 口径对齐，未改产品行为。第 12 组真机验证分支 `Billin9/device-record`（基线 `2d11d7c`，已含 QX 模板四轮修正 `57cbcc7`/`c033fce`/`939fc9d`/`2d11d7c`）：仅新增验证记录与更新交付文档，未改产品运行时逻辑。 |
+| 宿主机环境 | macOS 27.0.1（arm64），Docker 29.8.2（OrbStack Linux arm64 引擎），Python 3.13.10，OpenSSL 4.0.3，Node 宿主 v24.22.1；PH29 记录生成时间 2026-12-16T22:5xZ（2026-12-17 06:5x UTC+8）；验收口径核对复跑 PH25 于 2026-12-17T06:13:20Z（14:13 UTC+8）；第 12 组真机验证于 2026-12-17（Asia/Shanghai）在 macOS（ClashX Meta v1.4.48）与本机局域网连接的 iPhone（Quantumult X、Shadowrocket，版本未记录）完成。 |
 | 单容器镜像运行环境 | PH29 最终复验镜像 `proxyhub/app:ph29-delivery`（ID `sha256:21c479e532a61d4e2cc255ba733fabdb9ec2ddfa092bd0beaabe65e33fc13154`，`--no-cache` 构建 24.1s，859.6 MiB）；另 PH23 重跑镜像 `proxyhub/app:ph29-e2e`（`sha256:723c8f4c86aa…`，859.6 MiB）及 PH27 镜像 `ph27-arm64`（`sha256:cd9d10ba73ab…`，859.6 MiB）/ `ph27-amd64`（`sha256:8bc480e79c56…`，842.1 MiB）：Node 24.24.0、Mihomo `v1.19.34`、Playwright 1.66.0、`chromium_headless_shell-1259`（Chrome for Testing 160.0.8195.19）、非 root 用户 `proxyhub`（uid 10001）、SQLite schema v5、仅声明 `8080/tcp`。 |
 | 脱敏样例基线 | `fixtures/manifest.json`：`fixture_set: proxyhub-v1-ph02`，83 个 fixture 文件；`uv run fixtures/tools/validate_fixtures.py` → **7290 项检查全部通过**（口径核对更新 `cases.json` 05-E/05-G/06-A/07-B/11-B 与 `results-table.md` 后复跑通过）；全部样例使用 `.invalid` / `example.com` / `*.mock.test` 保留域、RFC 5737/3849 文档 IP 与虚构凭据。 |
 | 当前自动化测试基线 | 口径核对后 `pnpm check` 通过：契约/后端 275 项（274 通过、1 skipped，skipped 为 `PROXYHUB_SLOW_PROBE_TEST` 按需慢探测；新增 O-1 孤儿清单清理回归 1 项）；前端 Vitest 10 文件 70 通过。`pnpm test:core`（筛选、模板与导入专项）80 通过。`pnpm --filter @proxyhub/web run test:e2e` 18/18 通过。 |
-| 主要证据文件 | `fixtures/acceptance/cases.json`、`results-table.md`、`environments.md`、`record-template.md`；`apps/server/test/**`、`apps/web/test/**`、`apps/web/e2e/**`；`apps/server/verification/{pipeline,probe-isolation,e2e,faults,devices,load,regression,delivery}/`；`docker/RECORDS.md`、`docker/records/*.json`；`packages/contracts/`。 |
+| 主要证据文件 | `fixtures/acceptance/cases.json`、`results-table.md`、`environments.md`、`record-template.md`；`apps/server/test/**`、`apps/web/test/**`、`apps/web/e2e/**`；`apps/server/verification/{pipeline,probe-isolation,e2e,faults,devices,load,regression,delivery}/`（第 12 组真机验证记录：`devices/REAL-CLIENT-RECORD.md`；服务端准备：`devices/RECORD.md`、`devices/record.json`）；`docker/RECORDS.md`、`docker/records/*.json`；`packages/contracts/`。 |
 
 ### 2.1 证据分类（真实线路、设备、模拟与草图分开记录）
 
@@ -45,7 +46,7 @@
 | **模拟服务 / 受控环境** | PH11 `probe-isolation`（真实 Mihomo v1.19.34 容器 + 受控 HTTP 出口与 stub 目标）、PH19 `pipeline`（FakeProbeKernel/stub 页面）、PH23 `e2e`（单容器 + 真实 Mihomo/Chromium + 受控 Shadowsocks 出口/模拟 Gemini/受控 HTTPS 反向代理）、PH25 `faults`（受控 fetch/执行器/虚拟时钟/临时卷/进程 SIGKILL/SQLite 触发器/ENOSPC）、PH27 `load`（单容器 + 受控模拟网络 + 合成数据）、PH28 `regression` real-instance（真实 Fastify + SQLite + 前端 + 受控执行器）、PH29 `delivery`（干净容器 + 受控网络，36/36）及自动化测试。 | 第 01、03–13 组的模拟/受控/自动化项；不勾选任何真实第三方线路或真机项。 |
 | **草图演示（`?mock=`）** | PH28 `mock-demo` 8 项（`mock.sketch_counts`、`mock.sketch_limits`、`mock.states`、`mock.hidden_link_management`、`mock.layout_*`）；`fixtures/acceptance/results-table.md` 与 `sketch-round*.json` 脱敏示例数据。 | 仅核对页面展示、计数与交互（如 246/154/58、上限 4/18/28、暂停/沿用旧版/缓存复测/空结果文案）；不代表真实后端数据或真实设备。 |
 | **真实线路** | **未验证**：PH19–PH29 产品验收记录中没有使用真实第三方代理节点或真实 Gemini 页面。设计文档「已验证的范围」列出的 `multi-sub`、`docker-probe`、`arm-real-nodes`、`arm-real-nodes/browser-report`（`.gstack/verification/`，不随仓库分发）均早于产品实现，按验收要求只作背景参考；其中 `arm-real-nodes` 仅有 6 个 AnyTLS 节点/4 个浏览器节点，`docker-probe` 与 `multi-sub` 目标/出口为受控环境。 | 不计入第 02/09/12/13 组真实线路部分的通过依据。 |
-| **设备** | **未验证（阻塞）**：PH26 只完成服务端/前置核对 296/296 通过；Clash、Quantumult X、Shadowrocket 真机 0/3（blocked）：macOS 屏幕锁定且 ClashX Meta 运行用户配置未获授权、本机无 QX/Shadowrocket、无 iOS 设备/Xcode 模拟器；脱敏真机截图 0 张。 | 不计入第 12 组真机通过；PH26 服务端结果只证明服务端响应与链接生命周期。 |
+| **设备** | **通过（2026-12-17 真机）**：`apps/server/verification/devices/REAL-CLIENT-RECORD.md`。真实 ProxyHub 服务端代码 + 受控执行器 + 脱敏 fixtures（`sketch-round`/`sketch-round.round2`），`harness.ts --plain-http` 纯 HTTP 测试台（用户态局域网地址，仅限临时测试、不用于生产）；ClashX Meta `v1.4.48`（核心 `Mihomo Meta v1.19.34`）、iPhone Quantumult X（版本未记录）、Shadowrocket（版本未记录）实测导入、刷新、两轮排名、空结果、删除、撤销/失去资格/恢复/重新签发与二维码导入；脱敏截图 0 张（主人口头确认，按决定不另交截图）。**边界**：受控 fixtures、不验证真实第三方线路、真实 Gemini 反例、真实负载与真实 amd64 原生硬件；正式 HTTPS 部署由 PH23/PH29 受控环境验证。 | 第 12 组真机客户端项；服务端准备仍见 PH26 `devices/RECORD.md`（296/296 通过）。 |
 
 ## 3. 13 组逐组对照
 
@@ -77,14 +78,14 @@
 
 ### 03 模板保真
 
-结论：**通过**（离线模板样例 + 模拟/隔离实例；真实客户端缓存行为归第 12 组未验证）。
+结论：**通过**（离线模板样例 + 模拟/隔离实例；真实客户端缓存行为见第 12 组真机验证记录）。
 
 | 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
 | --- | --- | --- | --- | --- | --- |
 | 03-A | 基线；离线模板 + PH23 e2e + PH26 服务端 | 两格式单项自动选、多项由人单选。 | `templates.test.ts` 覆盖 `auto_select`/`multi_select`；PH23 `configs.template_preview`、PH26 `templates.preview.clash_auto/qx_selected_line` 通过；`configs-http.test.ts` 模板目录/预览通过。 | `apps/server/test/templates.test.ts`、`configs-http.test.ts`；`e2e/RECORD.md`；`devices/RECORD.md` | **通过** |
 | 03-B | 基线；离线模板 + 受控/隔离实例 | BOM、换行、引号、注释、参数、备用源逐字比较；仅改选中 URL 字节范围。 | `templates.test.ts` 逐字节替换全部 15 个模板目标通过，BOM+CRLF 十六进制核对；PH23 `configs.byte_fidelity`；PH26 六份配置 `byte_exact`、QX BOM/CRLF/备用行保留、两轮完整配置哈希稳定。 | `templates.test.ts`；`fixtures/templates/index.json`；`e2e/RECORD.md`；`devices/RECORD.md` | **通过** |
 | 03-C | 基线；离线模板 | QX 同域名、无标签、重复标签按原文件行号单选，保留项未变。 | `templates.test.ts` 覆盖 `multi-remote-same-domain.conf` 行号 15/16/17/18 单选与其余字节不变；PH26 `qx_selected_line` 精确到 line:13；`configs-http.test.ts` 同名文件单选通过。 | `templates.test.ts`；`fixtures/templates/qx/*`；`devices/RECORD.md` | **通过** |
-| 03-D | 基线；离线模板 + PH26 服务端 | 显式指定、重复使用或省略 `path` 原样保留，缺省不补写，界面无路径冲突检测/提示。 | `templates.test.ts` `path` 显式/重复/省略三种情形均保留原样；PH26 `path_preserved`/`path_omitted`、`no_path_warning` 通过；真机共享缓存行为未验证（见第 12 组）。 | `templates.test.ts`；`apps/server/verification/devices/RECORD.md` | **通过**（服务端/模板） |
+| 03-D | 基线；离线模板 + PH26 服务端；2026-12-17 真机（ClashX Meta） | 显式指定、重复使用或省略 `path` 原样保留，缺省不补写，界面无路径冲突检测/提示。 | `templates.test.ts` `path` 显式/重复/省略三种情形均保留原样；PH26 `path_preserved`/`path_omitted`、`no_path_warning` 通过；真机共享缓存行为已由第 12 组实测：Clash 显式同 `path` 共用 `shared-provider.yaml`，省略 `path` 按 URL MD5 独立缓存，上限 1↔5 切换/刷新立即更新（见 `devices/REAL-CLIENT-RECORD.md`）。 | `templates.test.ts`；`apps/server/verification/devices/RECORD.md`；`devices/REAL-CLIENT-RECORD.md` | **通过**（服务端/模板 + 真机缓存观察） |
 | 03-E | 基线；离线模板 | 无目标、重复键、共享引用歧义、敏感请求头阻止保存。 | `templates.test.ts`、`configs-http.test.ts` 覆盖四类拒绝原因且错误不泄露模板内容；说明：QX 格式无 YAML 锚点/请求头，`shared_reference_ambiguity` 与 `sensitive_headers` 仅 Clash 样例覆盖（`fixtures/README.md` 已登记该格式假设）。 | `templates.test.ts`；`configs-http.test.ts`；`fixtures/README.md`；`fixtures/templates/clash/reject-*.yaml` | **通过**（按已登记假设） |
 | 03-F | 基线；离线模板 + 隔离实例 | 预览不访问外部资源，隐藏凭据与参数。 | `templates.test.ts` 断言解析/预览期间外部请求 0；`configs-http.test.ts` 脱敏预览隐藏 URL/参数/凭据；PH23 `configs.template_preview` 通过。 | `templates.test.ts`；`configs-http.test.ts`；`e2e/RECORD.md` | **通过** |
 
@@ -163,14 +164,14 @@
 
 ### 10 管理和分发权限
 
-结论：**通过**（隔离实例 + 单容器受控网络；真机导入不属于本组通过依据，归第 12 组未验证）。
+结论：**通过**（隔离实例 + 单容器受控网络；真机导入不属于本组通过依据，已由第 12 组真机验证覆盖）。
 
 | 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
 | --- | --- | --- | --- | --- | --- |
 | 10-A | PH28 real-instance + 虚拟认证时钟；PH25；PH29 容器 | 未初始化、登录限流、未保持/30 天边界、退出、改密、重置、跨站写入拒绝、无管理会话访问。 | PH28 23 项 auth 检查通过：未初始化仅引导、8 个管理接口 401；`docker/admin-password.sh init` 成功且输出不含密码；跨站/缺失 Origin/`cross-site` 403 `CSRF_REJECTED`；未勾选会话 Cookie 无 Max-Age、12h 边界；勾选 Max-Age=2592000、30 天边界；退出只撤销当前会话；改密后旧会话/旧密码 401、新密码 200；连续 3 次错误 429 + `Retry-After: 30`，31s 后恢复；PH25 `10-A-*` 通过；PH29 容器 init + 跨站 403 通过。 | `regression/RECORD.md` §2；`faults/RECORD.md` §4；`delivery/record.json`（`admin.*`、`trusted_base.*`）；`apps/server/test/auth*.test.ts` | **通过** |
 | 10-B | PH23 单容器 e2e；PH28；PH25；PH29 | 反向代理缓存、日志、基址、令牌隔离与改密不影响订阅。 | PH23 `security.trusted_https`、`security.sensitive_headers`（`Cache-Control: no-store`/`Pragma: no-cache`/`nosniff`、代理 `x-proxy-cache: BYPASS`）、`security.logs_no_tokens`（代理与应用日志均无令牌，含 `[REDACTED]`）、`security.tokens_present`；PH28 订阅令牌不能管理或跨资源、退出/改密后有效订阅仍匿名 200 内容不变；PH25 `10-B-*`；PH29 可信 HTTPS 基址生成链接、容器日志无密码/令牌、`logs.no_secrets`。 | `e2e/RECORD.md`；`regression/RECORD.md` §2；`faults/RECORD.md` §4；`delivery/record.json`；`docker/nginx-proxy.conf.example` | **通过** |
 | 10-C | PH23；PH25；PH28；PH29 | 快捷地址 1→5→1 复用；同名不同编号；提交超时重试仍一份；撤销后迟到重试不重建。 | PH23 `links.quick.reuse`（1→5→1 同 URL/短编号）、`configs.idempotent`、`configs.independent`；PH25 `10-C-quick-reuse`、`10-C-config-idempotency-and-same-name`（重放 `replayed=true`，删除后迟到创建 410 `RESOURCE_REVOKED`）；PH28 `links.quick_reuse_and_revoke`；PH29 重建后快捷地址复用同 URL/短编号。 | `e2e/RECORD.md`；`faults/RECORD.md` §4–5；`regression/RECORD.md` §2；`delivery/record.json`；`links-management-http.test.ts`、`configs-http.test.ts` | **通过** |
-| 10-D | PH23；PH25；PH28；PH26 服务端 | 第 3 名小火箭链接上限 5→1 后仍可管理链接复制、取消、确认撤销，原地址失效且改回 5 不复活；范围/失效影响清晰。 | PH23 `shadowrocket.link_qr`/`reuse`；PH28 `links.shadowrocket_issue_hidden`（二维码可见、Esc 焦点返回）、`links.hidden_manage_revoke`（管理链接复制/取消/确认撤销，原地址 404 且禁缓存）、`links.revoked_not_resurrected`（改回 5 仍失效，重新生成新短编号/地址）；PH25 `10-D-third-place-rocket-revoke`；PH26 服务端小火箭隐藏/撤销/失去资格/重新入选全部通过。 | `e2e/RECORD.md`；`faults/RECORD.md` §5.2；`regression/RECORD.md` §2；`devices/RECORD.md` §5 | **通过**（服务端/浏览器；真机 Shadowrocket 未验证） |
+| 10-D | PH23；PH25；PH28；PH26 服务端；2026-12-17 真机（Shadowrocket） | 第 3 名小火箭链接上限 5→1 后仍可管理链接复制、取消、确认撤销，原地址失效且改回 5 不复活；范围/失效影响清晰。 | PH23 `shadowrocket.link_qr`/`reuse`；PH28 `links.shadowrocket_issue_hidden`（二维码可见、Esc 焦点返回）、`links.hidden_manage_revoke`（管理链接复制/取消/确认撤销，原地址 404 且禁缓存）、`links.revoked_not_resurrected`（改回 5 仍失效，重新生成新短编号/地址）；PH25 `10-D-third-place-rocket-revoke`；PH26 服务端小火箭隐藏/撤销/失去资格/重新入选全部通过。真机 Shadowrocket 实测（东京 03、新加坡 03）：仅上限隐藏仍可刷新/使用；主动撤销后旧地址失效且改回 5 不恢复；失去资格后旧地址 404 且本地副本保留；恢复资格旧地址不复活；重新签发新短编号 `5VPSS8` 可用（见 `devices/REAL-CLIENT-RECORD.md` §4.3）。 | `e2e/RECORD.md`；`faults/RECORD.md` §5.2；`regression/RECORD.md` §2；`devices/RECORD.md` §5；`devices/REAL-CLIENT-RECORD.md` §4.3 | **通过**（服务端/浏览器；真机 Shadowrocket 已由第 12 组验证通过） |
 | 10-E | PH25；PH28；服务端测试 | 停用、换链、删除前的影响范围、确认后撤销；取消不改数据。 | PH25 `permissions` 16/16：来源停用/换链/删除影响预览与联动撤销；PH28 `home.real_all_disabled`（停用确认影响范围/失效数量/重新生成要求）、`sources.real_delete_last`（确认默认聚焦取消、取消不改、确认删除清空）；`sources-management.test.ts` 覆盖；`integration-flow.test.ts` 覆盖单源失败/换链。 | `faults/RECORD.md` §4；`regression/RECORD.md` §2–3；`apps/server/test/sources-management.test.ts`、`integration-flow.test.ts` | **通过** |
 
 ### 11 登录与模板流程
@@ -185,15 +186,15 @@
 
 ### 12 设备可用性与缓存
 
-结论：**未验证（真机阻塞）**；服务端/前置准备 **296/296 通过**，但真实 Clash / Quantumult X / Shadowrocket 0/3，不得据此勾选第 12 组通过。
+结论：**通过**（真机客户端，2026-12-17；受控 fixtures + `harness.ts --plain-http` 纯 HTTP 测试台）。ClashX Meta、Quantumult X、Shadowrocket 的导入、刷新、两轮排名、空结果、删除、撤销/失去资格/恢复/重新签发与二维码导入均符合验收要求与设计口径；无脱敏截图（主人口头确认，按决定不另交截图）、Quantumult X / Shadowrocket 版本未记录；**真实第三方线路、真实 Gemini 页面反例、真实负载与真实 amd64 原生硬件仍未验证**。详见 `apps/server/verification/devices/REAL-CLIENT-RECORD.md`。
 
 | 用例 | 版本 / 环境 | 输入与预期 | 实测结果 | 证据 | 结论 |
 | --- | --- | --- | --- | --- | --- |
-| 12-A | PH26 服务端准备（隔离实例 + 自签 HTTPS + 受控执行器）；真实设备缺失 | 同一时段实例与设备对照；Clash/QX 导入上限 1 和 5，首页设 10；两轮排名互换核对整份下载与内嵌刷新。 | 服务端已核对 6 份配置（Clash 显式/省略 ×1/5，QX×1/5）独立令牌/短编号，两轮排名互换后专属节点返回新排名、完整配置哈希稳定、上限不随首页 10 改变；**真实设备未操作**：macOS 屏幕锁定（`CGSSessionScreenIsLocked=Yes`）、ClashX Meta 运行用户配置未获授权；QX/Shadowrocket 无安装与 iOS 设备；脱敏截图 0 张。 | `apps/server/verification/devices/RECORD.md` §§1–6；`devices/record.json`；服务端准备 296/296 | **未验证**（真机阻塞） |
-| 12-B | PH26 服务端；参考实验仅背景 | Clash 显式同 path 与省略 path 各测一遍；切换后离线、在线再刷新。 | 服务端：显式 `path` 原样保留、不检测/提示冲突；省略 `path` 不补写；完整配置仅改选中 URL 字节范围。**真机缓存行为未验证**；`.gstack/verification/multi-sub/report.md` 的隔离 Mihomo 观察仅作背景参考（显式同 path 共享缓存文件、省略 path 按 URL MD5 独立、空结果不清旧缓存），不能代替客户端 GUI 实测。 | `devices/RECORD.md` §5–6；`fixtures/templates/clash/path-*.yaml` | **未验证**（真机） |
-| 12-C | PH26 服务端 | 空结果及删除一份后的服务端拒绝与客户端残留。 | 服务端：删除一份配置后完整配置/专属节点均 404，幸存配置仍按原上限刷新；空结果后专属节点 200 返回空列表、完整配置字节不变、小火箭全部失效 404。**客户端空结果/删除后的旧缓存残留未验证**。 | `devices/RECORD.md` §§3、5 | **未验证**（真机；服务端部分通过） |
-| 12-D | PH26 服务端 | 小火箭实测单链接、二维码、只因上限隐藏和实际失去资格。 | 服务端：隐藏第 3 名在第 3 名上限 5→1 后仍有效可复制，主动撤销后 404 且改回 5 不复活，失去资格后 404/`revoked` 且同出口下一候选接替，再次入选旧地址不自动恢复；二维码 payload 与订阅解码一致。**真机导入、扫码与客户端已保存副本残留未验证**。 | `devices/RECORD.md` §5–6 | **未验证**（真机；服务端部分通过） |
-| 12-E | PH26；PH23；PH25；PH29 | QX 文件验证不能替代客户端实测；服务端分别核对两份完整配置及专属节点 URL；共享本地缓存时单独记录切换/刷新表现。 | PH26 服务端 296/296 通过：6 份配置身份/地址独立、只含自身专属节点 URL、字节保真、QX BOM/CRLF/备用行保留、两轮互换、删除与空结果；PH23 `configs.*`；PH25 链接隔离/撤销；PH29 容器快捷地址与恢复后地址保持。真机共享缓存表现未验证，客户端是否自动清除/隔离本地文件不作为通过条件。 | `devices/RECORD.md`；`e2e/RECORD.md`；`faults/RECORD.md`；`delivery/RECORD.md` | 服务端 **通过**；真机 **未验证**（整体第 12 组未验证） |
+| 12-A | 2026-12-17 真机（真实服务端 + 受控执行器 + 脱敏 fixtures `sketch-round`/`round2` + `--plain-http` 纯 HTTP 测试台）；ClashX Meta v1.4.48（核心 Mihomo Meta v1.19.34）；Quantumult X（版本未记录）；PH26 服务端准备（隔离实例 + 自签 HTTPS + 受控执行器） | 同一时段实例与设备对照；Clash/QX 导入上限 1 和 5，首页设 10；两轮排名互换核对整份下载与内嵌刷新。 | 真机 Clash：4 份配置（显式/省略 × 上限 1/5）导入正常，上限 1 各 4 节点（JP 东京01 / SG 狮城01 / US 西雅图01 / DE 法兰克福01），上限 5 各 18 节点；真机 QX：2 份配置（上限 1/5）导入成功、无语法/模块错误，`server_remote` 主力线路分别拉取 4 / 18 节点，备用线路行与 BOM+CRLF 保留。第 2 轮（round2，各地区前两名延迟互换）刷新 Clash 与 QX 均符合预期：上限 1 → 大阪02 / 狮城02 / 圣何塞02 / 柏林02；上限 5 各地区前两名互换（JP 大阪02、东京01；SG 狮城02、狮城01；US 圣何塞02、西雅图01；DE 柏林02、法兰克福01）。服务端 PH26 6 份配置独立令牌/短编号，两轮排名互换后专属节点返回新排名、完整配置哈希稳定、上限不随首页 10 改变（296/296）。无脱敏截图（口头确认）；QX 版本未记录。 | `apps/server/verification/devices/REAL-CLIENT-RECORD.md` §§3–4；`devices/RECORD.md` §§1–6；`devices/record.json` | **通过**（真机） |
+| 12-B | 2026-12-17 真机（ClashX Meta v1.4.48 / Mihomo Meta v1.19.34）；PH26 服务端；参考实验仅背景 | Clash 显式同 path 与省略 path 各测一遍；切换后离线、在线再刷新。 | 真机：显式 `path` 两份配置共用 `~/.config/clash.meta/provider/shared-provider.yaml`；省略 `path` 缓存位于 `~/.config/clash.meta/proxies/<md5(provider URL)>`（省略上限的缓存包含 4 个节点）；完整配置中显式 `path` 原样保留、省略 `path` 不补写。上限 1↔5 切换/刷新后 provider 文件立即更新为最新内容，未出现旧缓存卡住；主人认为显式/省略 path 缓存差异不构成问题，按观察记录。证据汇总未单列断网离线重启步骤；服务端 path 字节保真见 PH26。无脱敏截图（口头确认）。 | `devices/REAL-CLIENT-RECORD.md` §§3–5；`devices/RECORD.md` §5–6；`fixtures/templates/clash/path-*.yaml` | **通过**（真机；离线重启步骤未单独记录） |
+| 12-C | 2026-12-17 真机（ClashX Meta、Quantumult X）；PH26 服务端 | 空结果及删除一份后的服务端拒绝与客户端残留。 | 真机 Clash：空结果（`published_empty`，专属节点 `proxies: []`）刷新报错、旧节点保留；上限 1 显式/省略保留各自旧节点；上限 5 省略保留自己的旧节点（独立 MD5 缓存）；上限 5 显式因与上限 1 显式共用 `shared-provider.yaml`、空结果刷新失败未覆盖文件，显示上限 1 的旧 4 节点（已知共享缓存观察项）。删除「Clash 显式上限 5」：服务端完整配置/专属节点旧地址 404，Clash 刷新显式 5 失败并保留旧缓存，显式 1、省略 1、省略 5 正常刷新回第 1 轮（上限 1：东京01/狮城01/西雅图01/法兰克福01；上限 5 省略：18 节点）。真机 QX：空结果（专属节点 200 空内容、完整配置 200）刷新失败/报错、主力线路旧节点保留；删除「QX 上限 5」后服务端旧地址 404，不切换配置时 QX5 仍可用旧节点；切到 QX1 可正常刷新（第 1 轮 4 节点），切回 QX5 提示 404。客户端旧缓存残留不作为通过/失败条件；无脱敏截图（口头确认）。 | `devices/REAL-CLIENT-RECORD.md` §§4–5；`devices/RECORD.md` §§3、5 | **通过**（真机） |
+| 12-D | 2026-12-17 真机（iPhone Shadowrocket，版本未记录）；PH26 服务端 | 小火箭实测单链接、二维码、只因上限隐藏和实际失去资格。 | 真机 Shadowrocket：两条单节点订阅链接（东京 03、新加坡 03）导入与刷新正常；两个二维码均可添加，导入后显示为本地单节点而非订阅（符合设计：二维码内容为 `ss://` 分享链接、为当时配置的一次性副本，无法远程撤回；订阅链接才是可撤销的单节点订阅）；仅上限隐藏（首页上限改 1）后东京 03 订阅地址仍可刷新/使用；主动撤销东京 03 后旧订阅地址刷新失败/失效，上限改回 5 也不恢复；失去资格（新加坡 03 置为不兼容/受限并重发布）后旧订阅刷新失败/报错、旧节点副本仍保留本地列表，服务端旧地址 404，SG 由「新加坡 03 备用03」接替；恢复资格后新加坡 03 重新进入 SG 排名但旧订阅地址仍 404（不复活）；重新签发（新短编号 `5VPSS8`）后新订阅地址导入成功可用、新二维码可添加，旧地址仍失效。过程中一次新地址报错为协调者转写 token 大小写错误，非产品问题，更正后正常。服务端链接生命周期见 PH26（隐藏仍有效、撤销/失去资格 404 且不复活、恢复不自动复活、新签发新地址）。Shadowrocket 版本未记录，无脱敏截图（口头确认）。 | `devices/REAL-CLIENT-RECORD.md` §§4.3、5；`devices/RECORD.md` §5–6 | **通过**（真机） |
+| 12-E | 2026-12-17 真机（iPhone Quantumult X，版本未记录）；PH26；PH23；PH25；PH29 | QX 文件验证不能替代客户端实测；服务端分别核对两份完整配置及专属节点 URL；共享本地缓存时单独记录切换/刷新表现。 | 真机 QX：导入 2 份配置成功、无语法/模块错误；主力线路 `server_remote` 分别拉取 4 / 18 个节点，备用线路行与 BOM+CRLF 保留；第 2 轮刷新符合预期；空结果（200 空内容）刷新失败/报错、旧节点保留；删除「QX 上限 5」后服务端旧地址 404，不切换时 QX5 仍可使用旧节点，切到 QX1 正常刷新（第 1 轮 4 节点），切回 QX5 提示 404。测试前已合入四轮 QX 模板样例修正（`57cbcc7`/`c033fce`/`939fc9d`/`2d11d7c`：`server_check_url` 改 `http://www.gstatic.com/generate_204`、`[policy]` 改 `static=ProxyHub, proxy`、补齐 `[dns]` 等 12 个标准模块、`update-interval`/`opt-parser` 合法化；fixtures 校验与测试全绿）。服务端 PH26 296/296：6 份配置身份/地址独立、只含自身专属节点 URL、字节保真、QX BOM/CRLF/备用行保留、两轮互换、删除与空结果；PH23 `configs.*`、PH25 链接隔离/撤销、PH29 容器快捷地址与恢复后地址保持。客户端是否自动清除/隔离本地文件不作为通过条件；QX 版本未记录，无脱敏截图（口头确认）。 | `devices/REAL-CLIENT-RECORD.md` §§4.4、5；`devices/RECORD.md`；`e2e/RECORD.md`；`faults/RECORD.md`；`delivery/RECORD.md` | **通过**（真机 + 服务端） |
 
 ### 13 资源退化
 
@@ -217,8 +218,7 @@
 | 项 | 说明 | 复测方法 |
 | --- | --- | --- |
 | 02 真实 Gemini 反例 | 真实受限页、验证码、登录拦截、真实出口漂移未在产品验收执行（现有为模拟页面/本地页面/受控 Chromium） | 在获准环境配置真实节点与 `PROXYHUB_GEMINI_URL=https://gemini.google.com/`，按 02-E 记录节点标签、时间、判定与截图，与模拟样例分开记录 |
-| 12 真机设备全部用例（12-A–D） | Clash、Quantumult X、Shadowrocket 真机 0/3 blocked，无脱敏真机截图 | 解锁桌面 GUI + 准备 iOS 真机、可被设备信任的 HTTPS 基址；备份客户端配置后按 `apps/server/verification/devices/RECORD.md` §6–7 执行两轮互换、path 显式/省略、离线/在线、空结果/删除残留与小火箭单链接/二维码并截图 |
-| 09/13 真实第三方线路与真实负载 | 产品记录仅使用受控 Shadowsocks/HTTP 出口与模拟 Gemini、合成数据 | 获准后导入真实订阅（记录节点数/协议/时间），核对出口归属、延迟、撤销与资源峰值；真实长时间运行单独记录 |
+| 09/12/13 真实第三方线路与真实负载 | 产品记录（含第 12 组真机验证）仅使用受控 Shadowsocks/HTTP 出口、脱敏 fixtures 与模拟 Gemini、合成数据；真实第三方线路、真实负载与真实 amd64 原生硬件未验证 | 获准后导入真实订阅（记录节点数/协议/时间），核对出口归属、延迟、撤销与资源峰值；真实长时间运行单独记录；在真实 amd64 主机复跑压测与故障场景 |
 | 06 真实宿主机掉电与真实磁盘写满 | 仅有进程 `SIGKILL`、SQLite 触发器与 ENOSPC 注入 | 在测试主机验证断电/写满后的恢复与暂停分发，保留原始日志与卷快照 |
 | 13 真实 amd64 原生硬件 | amd64 为 arm64 引擎模拟，耗时/内存含模拟开销；2,000 候选/故障/早到仅在 arm64 原生指令集验证 | 在真实 amd64 主机重复 `apps/server/verification/load/run.py --platform linux/amd64` 与故障/早到场景 |
 | 08 真实屏幕阅读器与真机字体放大 | 200% 缩放以 1280×900 窗口等价 CSS 视口 640×450 核对，朗读以 ARIA 与焦点轨迹验证 | 使用 VoiceOver/TalkBack 与真机 200% 系统字号复测 390×844/320 布局与播报 |
@@ -236,6 +236,8 @@
 | O-5 | PH25 | 换链期间旧版本迟到写回被拒为 `VERSION_CONFLICT` 而非 `STATE_CONFLICT` | **已关闭（实现符合设计）**：设计未规定内部错误码；旧清单版本不可读返回 `VERSION_CONFLICT`（`storage-core.test.ts` 约定），来源停用/状态变化返回 `STATE_CONFLICT`，两类均拒收且探针未污染。已对齐场景描述与 PH25 记录。 |
 | D-01/D-02 | PH28 | D-01（全部停用/删除最后来源首页引导）、D-02（下拉菜单初始焦点）已修复并复测通过 | 无需后续动作 |
 | PH26 观察项 | PH26 | 首页统计曾把排名资格无法确认计入 `webUnknownCount` | 已由 PH27/PH23 修复（`df1ee3e` 等）；当前 `integration-flow.test.ts` 与 PH28 草图核对为 246=154+59+33、原因互斥，复测通过 |
+| 第 12 组真机观察项 | 2026-12-17 真机验证 | 显式同 `path` 共用 `shared-provider.yaml` 导致空结果后「Clash 显式上限 5」显示上限 1 的最后成功旧节点；空结果/失去资格后各客户端旧节点缓存残留；Shadowrocket 二维码导入为本地单节点副本无法远程撤回 | **正常观察项，不阻塞**：与设计口径一致，已如实记录在 `apps/server/verification/devices/REAL-CLIENT-RECORD.md` §5；客户端旧缓存残留不作为 ProxyHub 通过或失败条件 |
+| 第 12 组真机记录限制 | 2026-12-17 真机验证 | 无脱敏截图（主人口头确认，按决定不另交截图）；Quantumult X / Shadowrocket 版本号与 iOS 版本未记录；Clash 离线重启步骤未单独列出；采用 `--plain-http` 纯 HTTP 测试台（非正式 HTTPS 部署） | **已如实记录，不阻塞**：正式 HTTPS 部署由 PH23/PH29 受控环境验证；版本与截图限制详见 `REAL-CLIENT-RECORD.md` §§1、5–6 |
 
 ## 5. 证据复现命令（摘要）
 
@@ -249,8 +251,10 @@ pnpm check:public                           # 公开内容/敏感信息/第三�
 
 # 专项记录复跑（隔离临时目录；不修改仓库记录时可指定临时输出）
 node apps/server/verification/pipeline/run.ts --out /tmp/ph19-pipeline.json
-node apps/server/verification/faults/run.ts --output /tmp/ph25-faults.json
+# 第 12 组真机测试台（纯 HTTP 测试模式；地址/令牌仅保存在临时状态目录，测完删除）
+node apps/server/verification/devices/harness.ts --plain-http
 node apps/server/verification/devices/run.ts --out /tmp/ph26-devices.json
+node apps/server/verification/faults/run.ts --output /tmp/ph25-faults.json
 uv run apps/server/verification/e2e/run.py --image proxyhub/app:ph29-e2e --output /tmp/ph23-e2e.json
 uv run apps/server/verification/load/run.py --platform linux/arm64 --output /tmp/ph27-arm64.json
 uv run apps/server/verification/delivery/run.py --no-cache --output /tmp/ph29-delivery.json

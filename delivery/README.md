@@ -1,6 +1,6 @@
 # ProxyHub V1 交付核对与自托管文档（PH29）
 
-更新日期：2026-12-17 · 基线 commit `1d000c7073bfe60bfbd80c48081bdc58558f9196`（含 PH01–PH28 合并）；验收口径核对更新：分支 `Billin9/qa-clarify`（基线 `f937e68`）；项目许可 Apache-2.0 落地：分支 `Billin9/license-land`（基线 `a00bbe9`）
+更新日期：2026-12-17 · 基线 commit `1d000c7073bfe60bfbd80c48081bdc58558f9196`（含 PH01–PH28 合并）；验收口径核对更新：分支 `Billin9/qa-clarify`（基线 `f937e68`）；项目许可 Apache-2.0 落地：分支 `Billin9/license-land`（基线 `a00bbe9`）；第 12 组真机验证记录更新：分支 `Billin9/device-record`（基线 `2d11d7c`）
 
 本目录汇总首版 13 组验收对照、可公开的自托管部署与恢复说明、脱敏示例索引、持续集成与维护者发布前检查结果。本任务负责核对与整理，**不对外发布、不推送、不合并**；是否发布由维护者决策。
 
@@ -17,12 +17,14 @@
 | [`../licenses/README.md`](../licenses/README.md) | 随镜像/发布物分发的许可证全文与声明索引（镜像内 `/licenses/`） |
 | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | 持续集成：构建、筛选/模板/导入核心测试、全量测试、fixtures 校验、公开内容与第三方声明检查、浏览器 e2e |
 | [`../apps/server/verification/delivery/RECORD.md`](../apps/server/verification/delivery/RECORD.md) | PH29 干净环境 Docker 复验记录（36/36 项检查；原始记录 `record.json`，脚本 `run.py`） |
+| [`../apps/server/verification/devices/REAL-CLIENT-RECORD.md`](../apps/server/verification/devices/REAL-CLIENT-RECORD.md) | **第 12 组真机验证记录（2026-12-17）**：ClashX Meta / Quantumult X / Shadowrocket 真机导入、刷新、两轮排名、空结果、删除、撤销/失去资格/恢复/重新签发与二维码结果；受控 fixtures + `--plain-http` 纯 HTTP 测试台；无脱敏截图（口头确认）、QX/Shadowrocket 版本未记录；真实线路/真实 Gemini 仍未验证 |
 
 ## 一句话结论
 
 - **受控/模拟与自动化验证**：01、03–11、13 组核心要求通过（D-03、11-B 同名同上限与 PH25 O-1–O-5 口径已逐项关闭：O-1 已修复并补回归，其余实现符合设计并已对齐文档）；02 组模拟页面与受控 Chromium 通过但真实反例未验证。
-- **未验证/阻塞**：第 12 组真机客户端 0/3 blocked（服务端准备 296/296 通过）；真实第三方线路、真实 Gemini 反例、真实宿主机断电/写满、真实 amd64 原生硬件与真实长时间负载未验证。
-- **发布前阻塞**：项目自身许可已选定为 Apache-2.0 并完成落地（根 `LICENSE`/`NOTICE`、`package.json`、Dockerfile 与文档，见 [`license-options.md`](./license-options.md)）；Mihomo GPL-3.0 合规材料与第三方声明已随镜像 `/licenses/` 准备（见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) §4），`licenses/Mihomo-NOTICE.md` 已填入上游源码链接与项目仓库 Issue 联系渠道，仍需维护者确认该渠道并保存源码归档、与上游沟通官方镜像 `MIT` 标签冲突；真机与真实线路复测安排待定。
+- **第 12 组真机验证**：2026-12-17 已通过（ClashX Meta、Quantumult X、Shadowrocket；受控 fixtures + `--plain-http` 纯 HTTP 测试台；无脱敏截图、QX/Shadowrocket 版本未记录，详见 [`REAL-CLIENT-RECORD.md`](../apps/server/verification/devices/REAL-CLIENT-RECORD.md)）；原真机阻塞 B-01 已关闭。
+- **未验证/阻塞**：真实第三方线路、真实 Gemini 反例、真实宿主机断电/写满、真实 amd64 原生硬件与真实长时间负载未验证。
+- **发布前阻塞**：项目自身许可已选定为 Apache-2.0 并完成落地（根 `LICENSE`/`NOTICE`、`package.json`、Dockerfile 与文档，见 [`license-options.md`](./license-options.md)）；Mihomo GPL-3.0 合规材料与第三方声明已随镜像 `/licenses/` 准备（见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) §4），`licenses/Mihomo-NOTICE.md` 已填入上游源码链接与项目仓库 Issue 联系渠道，仍需维护者确认该渠道并保存源码归档、与上游沟通官方镜像 `MIT` 标签冲突；真实线路/真实 Gemini 反例等复测安排待定。
 - 建议维护者先处理 [`release-readiness.md`](./release-readiness.md) 第 4–5 节事项，再决定是否对外发布。本任务未对外发布。
 
 ## 复现入口

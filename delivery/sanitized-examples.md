@@ -9,7 +9,7 @@
 - 域名使用保留域：`*.invalid`、`example.com` / `*.example`、`*.test`（受控验证网络使用 `*.mock.test`）。
 - IP 使用文档/保留地址：RFC 5737（`192.0.2.0/24`、`198.51.100.0/24`、`203.0.113.0/24`）、RFC 3849 IPv6 文档前缀（`2001:db8::/32`）、RFC 2544 基准地址；受控实验标签地址仅出现在明确标注的隔离验证记录中。
 - 密码、令牌、UUID、分享链接凭据均为虚构占位值（如 `fixture-*`、`not-real`）。
-- 公开仓库中的验证记录/截图/日志来自隔离实例与模拟/受控网络：订阅路径令牌替换为 `[REDACTED]`，不保存管理员密码、会话 Cookie、节点凭据或真实订阅地址；应用与反向代理日志不记录令牌。
+- 公开仓库中的验证记录/截图/日志来自隔离实例、模拟/受控网络及受控测试台真机验证（脱敏 fixtures，无真实第三方线路或真实 Gemini 页面）：订阅路径令牌替换为 `[REDACTED]`，不保存管理员密码、会话 Cookie、节点凭据或真实订阅地址；应用与反向代理日志不记录令牌。
 - 应用运行数据默认写入数据卷 `/data`（不随仓库提交）；`.gitignore` 排除 `node_modules/`、`dist/`、`data/`、`*.log` 等。
 
 ## 2. 示例文件与用途
@@ -62,6 +62,7 @@
 | `apps/server/verification/e2e/RECORD.md` + `record.json` | PH23 单容器端到端；全部 `/sub/<类型>/<令牌>` 在写盘前递归替换为 `[REDACTED]` |
 | `apps/server/verification/faults/RECORD.md` + `record.json` | PH25 故障验收；令牌以短编号 + SHA-256 前 12 位指纹表示，无明文；原始记录泄露审计 0 命中 |
 | `apps/server/verification/devices/RECORD.md` + `record.json` | PH26 设备服务端准备；令牌/凭据/内部 ID 脱敏，真机 0 项 |
+| `apps/server/verification/devices/REAL-CLIENT-RECORD.md` | 第 12 组真机验证记录（2026-12-17）；订阅地址/令牌全部以 `[REDACTED]` 或占位省略，缓存路径仅写 `~` 相对路径与 MD5 示例，无本机绝对路径/真实凭据；无脱敏截图（主人口头确认），Quantumult X / Shadowrocket 版本未记录；真机测试使用受控 fixtures + 纯 HTTP 测试台 |
 | `apps/server/verification/load/RECORD.md` + `records/*.json` | PH27 压测；合成节点/模拟网络，记录中无真实管理员密码/订阅/节点 |
 | `apps/server/verification/regression/RECORD.md` + `record.json` + `screenshots/*.png` | PH28 浏览器回归与 28 张隔离实例/草图截图（无真实设备、无真实线路） |
 | `apps/server/verification/delivery/RECORD.md` + `record.json` | PH29 干净环境 Docker 生命周期复验；记录中链接为 `[REDACTED]`，可信记录文件仅保留摘要/计数不落盘敏感内容 |
