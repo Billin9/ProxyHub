@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "phase": "real-line-b02",
-  "generatedAt": "2026-12-17T09:44:49.110Z",
-  "startedAt": "2026-12-17T09:33:11.170Z",
-  "durationSeconds": 697.9,
-  "branch": "Billin9/real-line-verify",
-  "head": "498fc7908195a69526f517207214d34695cc67f3",
+  "generatedAt": "2026-12-17T11:07:54.069Z",
+  "startedAt": "2026-12-17T10:54:23.415Z",
+  "durationSeconds": 810.7,
+  "branch": "Billin9/anytls-compat",
+  "head": "861473f85ffdb56e14c24d03af008813a124d21f",
   "classification": {
     "evidenceCategories": {
-      "productChain": "隔离单容器真实 ProxyHub 代码/镜像 + 真实 Mihomo v1.19.34 + 真实 Chromium；订阅源为本地临时 HTTPS 侧车托管真实 provider YAML（只读挂载/容器内 0600 临时文件）",
-      "realThirdPartyLines": "本机只读真实 provider 文件（39 条，协议 {'anytls': 39}；脱敏为 N1–N6）",
+      "productChain": "隔离单容器真实 ProxyHub 代码/镜像 + 真实 Mihomo v1.19.34 + 真实 Chromium；订阅源为本地临时 HTTPS 侧车托管真实 provider YAML（只读读取、容器内 0600 临时文件），经产品订阅来源 API 导入并触发真实单源检测/发布链路",
+      "realThirdPartyLines": "本机只读真实 provider 文件（39 条 {'anytls': 39}；端口规范化+同源保留最后一条去重后 36 个连接身份）",
       "realGeminiUrl": "https://gemini.google.com/",
-      "directComponentBaseline": "旁路调用产品构建产物中的 MihomoProbeIsolator/probeNodeIsolated 与 Gemini 浏览器探测组件（直接向 Mihomo 绑定真实 anytls 代理对象，绕过首版协议兼容表）；不是产品任务/发布链路，不计入产品验收通过"
+      "directComponentBaseline": "补充低频持续观测：复用产品构建产物中的 MihomoProbeIsolator/probeNodeIsolated 与 Gemini 浏览器探测组件，对 N1–N6 六个真实 anytls 节点做串行与 10 分钟低频探测，提供单节点归属/漂移/耗时细节；不是产品任务/发布链路，不计入产品验收通过"
     },
     "noLoginNoPromptSubmit": true,
     "credentialsAndExitIpsRedacted": true
@@ -25,9 +25,9 @@
       "openssl": "OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)"
     },
     "image": {
-      "tag": "proxyhub/app:real-line-17590",
-      "id": "sha256:b5db66d6ef8b289e7e352d14e3451f212affe8960bccefee6fc3c3b9a78a6782",
-      "sizeBytes": 901757434,
+      "tag": "proxyhub/app:real-line-96743",
+      "id": "sha256:bb86b014ca2d87efa950fcc31b835a86e503fd39a221c6fbfbccdae22d1ce23d",
+      "sizeBytes": 901774226,
       "sizeMiB": 860.0,
       "architecture": "arm64",
       "os": "linux",
@@ -56,7 +56,7 @@
   },
   "build": {
     "built": true,
-    "buildSeconds": 0.4,
+    "buildSeconds": 20.5,
     "offlineBuildWithoutSyntaxDirective": true,
     "stdoutTail": ""
   },
@@ -68,6 +68,8 @@
     "portFieldTypes": {
       "str": 39
     },
+    "duplicateEntriesRemoved": 3,
+    "expectedNodeCountAfterNormalizationAndDedupe": 36,
     "selectedForBaseline": [
       {
         "label": "N1",
@@ -188,32 +190,14 @@
       "owner": "proxyhub",
       "deletedWithContainer": true
     },
-    "sidecarTempCopyPortOnly": {
-      "label": "port_only",
-      "containerPath": "/tmp/provider.yaml",
-      "mode": "600",
-      "sizeBytes": 9949,
-      "sizeMatches": true,
-      "owner": "proxyhub",
-      "deletedWithContainer": true
-    },
-    "sidecarTempCopyNormalized": {
-      "label": "port_deduped",
-      "containerPath": "/tmp/provider.yaml",
-      "mode": "600",
-      "sizeBytes": 9185,
-      "sizeMatches": true,
-      "owner": "proxyhub",
-      "deletedWithContainer": true
-    },
-    "normalizedInMemory": {
+    "inMemoryAnalysis": {
       "portOnly": {
         "applied": true,
         "changedNodeCount": 39,
         "entryCount": 39,
         "onlyInMemory": true,
         "change": "仅将 port 字符串转为整数，其余字段键值不变",
-        "note": "诊断副本仅在内存生成并通过本地 HTTPS 来源路径提供；原始 provider 文件未修改"
+        "note": "仅内存分析；当前产品直接接收原始 provider 文件并自行规范化端口"
       },
       "deduped": {
         "applied": true,
@@ -222,38 +206,72 @@
         "duplicateEntriesRemoved": 3,
         "entryCount": 36,
         "onlyInMemory": true,
-        "dedupeRule": "按协议/服务器/端口/密码/SNI 等连接字段（name 除外）判定连接身份重复；保留带地区旗帜的代表项",
-        "note": "诊断副本仅在内存生成并通过本地 HTTPS 来源路径提供；原始 provider 文件未修改，不写入仓库"
-      }
+        "dedupeRule": "按连接参数（name 除外）判定连接身份重复；同源保留最后一条",
+        "note": "仅内存分析；当前产品直接接收原始 provider 文件并自行去重"
+      },
+      "rawImportUsed": true
     }
   },
+  "dnsResolution": {
+    "applied": true,
+    "selectedSource": "host_gateway",
+    "verifiedInTemporaryContainer": true,
+    "totalDomainsChecked": 6,
+    "resolvedDomains": 6,
+    "allAddressesPublic": true,
+    "providerPortTcpReachable": true,
+    "hostDefaultResolverReturnedNonPublic": true,
+    "attemptsSummary": [
+      {
+        "label": "container_default",
+        "resolvedDomains": 6,
+        "allAddressesPublic": false,
+        "addressClasses": [
+          "benchmarking"
+        ],
+        "providerPortTcpReachable": true
+      },
+      {
+        "label": "host_gateway",
+        "resolvedDomains": 6,
+        "allAddressesPublic": true,
+        "addressClasses": [
+          "public"
+        ],
+        "providerPortTcpReachable": true
+      }
+    ],
+    "note": "仅在临时容器启动参数中使用 --dns 指向可用解析器；未修改宿主机系统 DNS、Clash 配置或路由设置。"
+  },
   "budget": {
-    "geminiPageProbeLimit": 60,
-    "productChainGeminiPageProbes": 0,
-    "directComponentBaselineGeminiPageProbes": 15,
-    "directComponentBaselineRequestAttempts": 60,
+    "geminiPageProbeLimitPerTask": 60,
+    "maxTotalGeminiPages": 80,
+    "productChainGeminiPageProbes": 36,
+    "directComponentBaselineGeminiPageProbes": 23,
+    "totalGeminiPageProbes": 59,
+    "directComponentBaselineRequestAttempts": 92,
     "budgetRespected": true,
-    "notes": "真实 Gemini 页面探测仅包含旁路组件基线的顶层页面探测次数；产品链路因协议不兼容为 0 次；未登录、未提交任何问题"
+    "notes": "真实 Gemini 页面加载总数 = 产品链路真实探测页面数 + 旁路基线顶层页面探测数；均不登录、不提交任何问题。"
   },
   "productChain": {
     "source": {
-      "name": "真实线路节点（脱敏）",
+      "name": "真实线路节点（原始文件）",
       "domain": "sources.real.test",
       "url": "https://sources.real.test:8443/provider.yaml",
       "nodeCount": 36,
       "listVersion": 1,
       "syncState": "ok",
-      "lastSuccessAt": "2026-12-17T09:33:13.261Z",
+      "lastSuccessAt": "2026-12-17T10:54:46.732Z",
       "enabled": true,
       "updateTask": {
-        "id": "dfa37cb6-607d-41c9-b77e-e980a3f9f803",
+        "id": "733b6776-dd0d-4fb0-85df-fe1e68666973",
         "status": "completed",
         "scope": "single",
         "outcome": "updated",
         "message": "更新完成，已保存 36 个节点并重新检测。",
-        "requestedAt": "2026-12-17T09:33:13.261Z",
-        "startedAt": "2026-12-17T09:33:13.272Z",
-        "finishedAt": "2026-12-17T09:33:13.464Z"
+        "requestedAt": "2026-12-17T10:54:46.732Z",
+        "startedAt": "2026-12-17T10:54:46.748Z",
+        "finishedAt": "2026-12-17T10:56:33.125Z"
       }
     },
     "sidecarStats": {
@@ -267,400 +285,852 @@
         }
       },
       "after": {
-        "providerFetchCount": 4,
-        "providerBytesServed": 38420,
-        "proxyRequestCount": 20,
+        "providerFetchCount": 1,
+        "providerBytesServed": 10101,
+        "proxyRequestCount": 278,
         "proxyResponses": {
-          "200": 18,
-          "202": 1,
+          "200": 277,
           "502": 1
         }
       }
     },
     "initialTask": {
-      "id": "dfa37cb6-607d-41c9-b77e-e980a3f9f803",
+      "id": "733b6776-dd0d-4fb0-85df-fe1e68666973",
       "trigger": "manual_single",
       "scope": {
         "kind": "sources",
         "sourceIds": [
-          "81b9936a-2632-4552-8163-d503b42e3a9e"
+          "4e214ec1-6df8-4e7f-a2e8-19eff827ab8e"
         ]
       },
       "status": "completed",
       "endReason": "normal",
-      "requestedAt": "2026-12-17T09:33:13.261Z",
-      "startedAt": "2026-12-17T09:33:13.272Z",
-      "finishedAt": "2026-12-17T09:33:13.464Z",
+      "requestedAt": "2026-12-17T10:54:46.732Z",
+      "startedAt": "2026-12-17T10:54:46.748Z",
+      "finishedAt": "2026-12-17T10:56:33.125Z",
       "sourceSnapshots": [
         {
-          "sourceId": "81b9936a-2632-4552-8163-d503b42e3a9e",
+          "sourceId": "4e214ec1-6df8-4e7f-a2e8-19eff827ab8e",
           "listVersion": 1,
           "enabled": true
         }
       ],
-      "submittedRequestCount": 1
-    },
-    "fullTask": {
-      "id": "086bc9ce-d137-47ab-be9e-802312938758",
-      "trigger": "manual_full",
-      "scope": {
-        "kind": "full"
-      },
-      "status": "completed",
-      "endReason": "normal",
-      "requestedAt": "2026-12-17T09:33:13.732Z",
-      "startedAt": "2026-12-17T09:33:13.769Z",
-      "finishedAt": "2026-12-17T09:33:13.865Z",
-      "sourceSnapshots": [
-        {
-          "sourceId": "81b9936a-2632-4552-8163-d503b42e3a9e",
-          "listVersion": 2,
-          "enabled": true
-        }
-      ],
-      "submittedRequestCount": 1
+      "submittedRequestCount": 1,
+      "durationMs": 106377.0
     },
     "snapshot": {
-      "state": "published_empty",
+      "state": "published",
       "limit": 5,
       "scope": {
-        "kind": "full"
+        "kind": "sources",
+        "sourceIds": [
+          "4e214ec1-6df8-4e7f-a2e8-19eff827ab8e"
+        ],
+        "sourceNames": [
+          "真实线路节点（原始文件）"
+        ]
       },
-      "publishedAt": "2026-12-17T09:33:13.867Z",
+      "publishedAt": "2026-12-17T10:56:33.128Z",
       "unpublishedReason": null,
       "carryOver": null,
       "suspension": null,
       "stats": {
         "checkedCount": 36,
-        "webAccessibleCount": 0,
+        "webAccessibleCount": 32,
         "webRestrictedCount": 0,
-        "webUnknownCount": 0,
+        "webUnknownCount": 4,
         "unlocatedCount": 0,
-        "egressUnverifiableCount": 0,
+        "egressUnverifiableCount": 1,
         "egressChangedCount": 0,
         "latencyFailedCount": 0,
         "conversionErrorCount": 0,
-        "protocolIncompatibleCount": 36,
+        "protocolIncompatibleCount": 0,
         "duplicateEgressCount": 0,
-        "rankedNodeCount": 0,
-        "regionCount": 0
+        "rankedNodeCount": 31,
+        "regionCount": 14
       },
-      "regionCount": 0,
-      "regions": []
+      "regionCount": 14,
+      "regions": [
+        {
+          "regionCode": "de",
+          "nodeCount": 1,
+          "latencyMs": {
+            "count": 1,
+            "min": 646.0,
+            "p50": 646.0,
+            "p95": 646.0,
+            "max": 646.0
+          },
+          "distinctExitCount": 1,
+          "currentRoundCount": 1,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "fr",
+          "nodeCount": 1,
+          "latencyMs": {
+            "count": 1,
+            "min": 3071.0,
+            "p50": 3071.0,
+            "p95": 3071.0,
+            "max": 3071.0
+          },
+          "distinctExitCount": 1,
+          "currentRoundCount": 1,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "gb",
+          "nodeCount": 1,
+          "latencyMs": {
+            "count": 1,
+            "min": 1027.0,
+            "p50": 1027.0,
+            "p95": 1027.0,
+            "max": 1027.0
+          },
+          "distinctExitCount": 1,
+          "currentRoundCount": 1,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "hk",
+          "nodeCount": 5,
+          "latencyMs": {
+            "count": 5,
+            "min": 119.0,
+            "p50": 140.0,
+            "p95": 336.0,
+            "max": 336.0
+          },
+          "distinctExitCount": 5,
+          "currentRoundCount": 5,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "jp",
+          "nodeCount": 4,
+          "latencyMs": {
+            "count": 4,
+            "min": 253.0,
+            "p50": 268.0,
+            "p95": 522.0,
+            "max": 522.0
+          },
+          "distinctExitCount": 4,
+          "currentRoundCount": 4,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "kr",
+          "nodeCount": 1,
+          "latencyMs": {
+            "count": 1,
+            "min": 442.0,
+            "p50": 442.0,
+            "p95": 442.0,
+            "max": 442.0
+          },
+          "distinctExitCount": 1,
+          "currentRoundCount": 1,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "my",
+          "nodeCount": 1,
+          "latencyMs": {
+            "count": 1,
+            "min": 382.0,
+            "p50": 382.0,
+            "p95": 382.0,
+            "max": 382.0
+          },
+          "distinctExitCount": 1,
+          "currentRoundCount": 1,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "nl",
+          "nodeCount": 1,
+          "latencyMs": {
+            "count": 1,
+            "min": 664.0,
+            "p50": 664.0,
+            "p95": 664.0,
+            "max": 664.0
+          },
+          "distinctExitCount": 1,
+          "currentRoundCount": 1,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "ph",
+          "nodeCount": 1,
+          "latencyMs": {
+            "count": 1,
+            "min": 383.0,
+            "p50": 383.0,
+            "p95": 383.0,
+            "max": 383.0
+          },
+          "distinctExitCount": 1,
+          "currentRoundCount": 1,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "sg",
+          "nodeCount": 4,
+          "latencyMs": {
+            "count": 4,
+            "min": 213.0,
+            "p50": 371.0,
+            "p95": 399.0,
+            "max": 399.0
+          },
+          "distinctExitCount": 4,
+          "currentRoundCount": 4,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "th",
+          "nodeCount": 1,
+          "latencyMs": {
+            "count": 1,
+            "min": 303.0,
+            "p50": 303.0,
+            "p95": 303.0,
+            "max": 303.0
+          },
+          "distinctExitCount": 1,
+          "currentRoundCount": 1,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "tr",
+          "nodeCount": 1,
+          "latencyMs": {
+            "count": 1,
+            "min": 1239.0,
+            "p50": 1239.0,
+            "p95": 1239.0,
+            "max": 1239.0
+          },
+          "distinctExitCount": 1,
+          "currentRoundCount": 1,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "tw",
+          "nodeCount": 5,
+          "latencyMs": {
+            "count": 5,
+            "min": 153.0,
+            "p50": 307.0,
+            "p95": 366.0,
+            "max": 366.0
+          },
+          "distinctExitCount": 5,
+          "currentRoundCount": 5,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        },
+        {
+          "regionCode": "us",
+          "nodeCount": 4,
+          "latencyMs": {
+            "count": 4,
+            "min": 574.0,
+            "p50": 599.0,
+            "p95": 642.0,
+            "max": 642.0
+          },
+          "distinctExitCount": 4,
+          "currentRoundCount": 4,
+          "carriedOverCount": 0,
+          "shadowrocketUnavailableCount": 0
+        }
+      ],
+      "publishedNodeCount": 31,
+      "shadowrocketUnavailableCount": 0
     },
     "probeLogs": [
       {
         "nodeCount": 36,
-        "accessible": 0,
+        "accessible": 32,
         "restricted": 0,
-        "unknown": 0,
-        "eligible": 0,
+        "unknown": 4,
+        "eligible": 31,
+        "attributionUnknown": 2,
         "candidates": 36,
         "completed": 36,
-        "maxActivePages": 0,
-        "totalPages": 0,
-        "itemTimeouts": 0,
-        "pageTimeouts": 0,
-        "reasons": "-"
-      },
-      {
-        "nodeCount": 36,
-        "accessible": 0,
-        "restricted": 0,
-        "unknown": 0,
-        "eligible": 0,
-        "candidates": 36,
-        "completed": 36,
-        "maxActivePages": 0,
-        "totalPages": 0,
-        "itemTimeouts": 0,
-        "pageTimeouts": 0,
-        "reasons": "-"
+        "maxActivePages": 2,
+        "totalPages": 36,
+        "itemTimeouts": 1,
+        "pageTimeouts": 1,
+        "reasons": "egress_after_unverified=1,item_timeout=1,request_network=1"
       }
     ],
-    "mihomoRuntime": {
-      "processCount": 1,
-      "filePresent": true,
-      "proxyCount": 0,
-      "listenerCount": 0,
-      "rules": [
-        "MATCH,REJECT"
-      ],
-      "mode": "rule"
+    "databaseSummary": {
+      "probeCount": 36,
+      "verdictCounts": {
+        "accessible": 32,
+        "unknown:unrecognized_question_ui": 2,
+        "unknown:timeout": 2
+      },
+      "eligibilityCounts": {
+        "unconfirmed:egress_unverifiable": 5,
+        "eligible": 31
+      },
+      "nonSelectedCounts": {
+        "egress_unverifiable": 1,
+        "null": 31,
+        "web_unknown": 4
+      },
+      "egressStates": {
+        "unverifiable": 2,
+        "observed": 34
+      },
+      "latencyStates": {
+        "failed": 2,
+        "measured": 34
+      },
+      "exitRegionCounts": {
+        "sg": 5,
+        "tw": 5,
+        "hk": 5,
+        "jp": 5,
+        "th": 1,
+        "ph": 1,
+        "us": 4,
+        "tr": 1,
+        "de": 1,
+        "nl": 1,
+        "ca": 1,
+        "my": 1,
+        "kr": 1,
+        "fr": 1,
+        "gb": 1
+      },
+      "egress": {
+        "observedCount": 34,
+        "sameExitCount": 34,
+        "driftCount": 0,
+        "incompleteEgressCount": 0,
+        "uniqueExitCount": 34,
+        "sharedExitCount": 0
+      },
+      "latency": {
+        "count": 34,
+        "min": 119,
+        "p50": 371,
+        "p95": 1239,
+        "max": 3071
+      },
+      "taskCandidateCount": 31,
+      "task": {
+        "trigger": "manual_single",
+        "status": "completed",
+        "endReason": "normal",
+        "startedAt": "2026-12-17T10:54:46.748Z",
+        "finishedAt": "2026-12-17T10:56:33.125Z",
+        "scopeKind": "sources"
+      },
+      "publish": {
+        "id": "68a42dce-7af6-4d10-8667-f806e078faa7",
+        "taskId": "733b6776-dd0d-4fb0-85df-fe1e68666973",
+        "decision": "published_new",
+        "scopeKind": "sources",
+        "scopeSourceCount": 1,
+        "generatedAt": "2026-12-17T10:56:33.128Z",
+        "publishedAt": "2026-12-17T10:56:33.128Z",
+        "stats": {
+          "checkedCount": 36,
+          "webAccessibleCount": 32,
+          "webRestrictedCount": 0,
+          "webUnknownCount": 4,
+          "rankedNodeCount": 31,
+          "regionCount": 14
+        },
+        "regions": [
+          {
+            "regionCode": "de",
+            "nodeCount": 1,
+            "latencyMs": {
+              "count": 1,
+              "min": 646,
+              "p50": 646,
+              "p95": 646,
+              "max": 646
+            },
+            "distinctExitCount": 1,
+            "currentRoundCount": 1,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "fr",
+            "nodeCount": 1,
+            "latencyMs": {
+              "count": 1,
+              "min": 3071,
+              "p50": 3071,
+              "p95": 3071,
+              "max": 3071
+            },
+            "distinctExitCount": 1,
+            "currentRoundCount": 1,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "gb",
+            "nodeCount": 1,
+            "latencyMs": {
+              "count": 1,
+              "min": 1027,
+              "p50": 1027,
+              "p95": 1027,
+              "max": 1027
+            },
+            "distinctExitCount": 1,
+            "currentRoundCount": 1,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "hk",
+            "nodeCount": 5,
+            "latencyMs": {
+              "count": 5,
+              "min": 119,
+              "p50": 140,
+              "p95": 336,
+              "max": 336
+            },
+            "distinctExitCount": 5,
+            "currentRoundCount": 5,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "jp",
+            "nodeCount": 4,
+            "latencyMs": {
+              "count": 4,
+              "min": 253,
+              "p50": 268,
+              "p95": 522,
+              "max": 522
+            },
+            "distinctExitCount": 4,
+            "currentRoundCount": 4,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "kr",
+            "nodeCount": 1,
+            "latencyMs": {
+              "count": 1,
+              "min": 442,
+              "p50": 442,
+              "p95": 442,
+              "max": 442
+            },
+            "distinctExitCount": 1,
+            "currentRoundCount": 1,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "my",
+            "nodeCount": 1,
+            "latencyMs": {
+              "count": 1,
+              "min": 382,
+              "p50": 382,
+              "p95": 382,
+              "max": 382
+            },
+            "distinctExitCount": 1,
+            "currentRoundCount": 1,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "nl",
+            "nodeCount": 1,
+            "latencyMs": {
+              "count": 1,
+              "min": 664,
+              "p50": 664,
+              "p95": 664,
+              "max": 664
+            },
+            "distinctExitCount": 1,
+            "currentRoundCount": 1,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "ph",
+            "nodeCount": 1,
+            "latencyMs": {
+              "count": 1,
+              "min": 383,
+              "p50": 383,
+              "p95": 383,
+              "max": 383
+            },
+            "distinctExitCount": 1,
+            "currentRoundCount": 1,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "sg",
+            "nodeCount": 4,
+            "latencyMs": {
+              "count": 4,
+              "min": 213,
+              "p50": 371,
+              "p95": 399,
+              "max": 399
+            },
+            "distinctExitCount": 4,
+            "currentRoundCount": 4,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "th",
+            "nodeCount": 1,
+            "latencyMs": {
+              "count": 1,
+              "min": 303,
+              "p50": 303,
+              "p95": 303,
+              "max": 303
+            },
+            "distinctExitCount": 1,
+            "currentRoundCount": 1,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "tr",
+            "nodeCount": 1,
+            "latencyMs": {
+              "count": 1,
+              "min": 1239,
+              "p50": 1239,
+              "p95": 1239,
+              "max": 1239
+            },
+            "distinctExitCount": 1,
+            "currentRoundCount": 1,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "tw",
+            "nodeCount": 5,
+            "latencyMs": {
+              "count": 5,
+              "min": 153,
+              "p50": 307,
+              "p95": 366,
+              "max": 366
+            },
+            "distinctExitCount": 5,
+            "currentRoundCount": 5,
+            "carriedOverCount": 0
+          },
+          {
+            "regionCode": "us",
+            "nodeCount": 4,
+            "latencyMs": {
+              "count": 4,
+              "min": 574,
+              "p50": 599,
+              "p95": 642,
+              "max": 642
+            },
+            "distinctExitCount": 4,
+            "currentRoundCount": 4,
+            "carriedOverCount": 0
+          }
+        ],
+        "carryOverCount": null
+      },
+      "distribution": {
+        "generation": 2,
+        "activeBatchMatchesTask": true,
+        "publishedAt": "2026-12-17T10:56:33.128Z",
+        "suspended": false
+      },
+      "identityMatchesExpected": true
     },
     "exports": {
       "quickClash": {
         "issueStatus": 200,
         "errorCode": null,
-        "nodeCount": 0,
+        "nodeCount": 14,
+        "expectedNodeCount": 14,
+        "readStatus": 200,
         "readHeaders": {
-          "status": 200,
           "cacheControl": "no-store",
           "pragma": "no-cache",
           "nosniff": "nosniff"
+        },
+        "allAnyTls": true,
+        "portsAreIntegers": true,
+        "namesUnique": true,
+        "namesMatchPublishedSelection": true,
+        "allFieldsMatchProvider": true,
+        "mismatchCount": 0,
+        "mismatchFields": [],
+        "fieldNames": [
+          "client-fingerprint",
+          "name",
+          "password",
+          "port",
+          "server",
+          "skip-cert-verify",
+          "sni",
+          "type",
+          "udp"
+        ],
+        "parseOk": true,
+        "optionalFieldPresence": {
+          "client-fingerprint": 14,
+          "skip-cert-verify": 14,
+          "sni": 14,
+          "udp": 14
         }
       },
       "quickQx": {
         "issueStatus": 200,
         "errorCode": null,
+        "lineCount": 14,
+        "expectedNodeCount": 14,
         "readStatus": 200,
-        "lineCount": 0
+        "readHeaders": {
+          "cacheControl": "no-store",
+          "pragma": "no-cache",
+          "nosniff": "nosniff"
+        },
+        "allAnyTls": true,
+        "pairsFieldCounts": {
+          "fast-open": 14,
+          "over-tls": 14,
+          "password": 14,
+          "tag": 14,
+          "tls-host": 14,
+          "tls-verification": 14,
+          "udp-relay": 14
+        },
+        "tagsUnique": true,
+        "tagsMatchPublishedSelection": true,
+        "allFieldsMatchProvider": true,
+        "mismatchCount": 0,
+        "mismatchFields": []
       },
       "configSubscription": {
         "createStatus": 200,
         "errorCode": null,
+        "expectedNodeCount": 14,
         "providerStatus": 200,
-        "providerNodeCount": 0,
         "subscriptionStatus": 200,
-        "subscriptionMatchesTemplateWithProviderUrl": true
+        "subscriptionMatchesTemplateWithProviderUrl": true,
+        "provider_nodeCount": 14,
+        "provider_expectedNodeCount": 14,
+        "provider_allAnyTls": true,
+        "provider_portsAreIntegers": true,
+        "provider_namesUnique": true,
+        "provider_namesMatchPublishedSelection": true,
+        "provider_allFieldsMatchProvider": true,
+        "provider_mismatchCount": 0,
+        "provider_mismatchFields": [],
+        "provider_fieldNames": [
+          "client-fingerprint",
+          "name",
+          "password",
+          "port",
+          "server",
+          "skip-cert-verify",
+          "sni",
+          "type",
+          "udp"
+        ],
+        "provider_parseOk": true,
+        "provider_optionalFieldPresence": {
+          "client-fingerprint": 14,
+          "skip-cert-verify": 14,
+          "sni": 14,
+          "udp": 14
+        }
       },
       "shadowrocket": {
-        "issueStatus": 409,
-        "errorCode": "NODE_NOT_ELIGIBLE"
+        "issueStatus": 200,
+        "errorCode": null,
+        "expectedNodeCount": 1,
+        "qrAvailable": true,
+        "linkKind": "shadowrocket_node",
+        "linkClient": "shadowrocket",
+        "subscriptionReadStatus": 200,
+        "subscriptionDecodesToQrPayload": true,
+        "uriMatchesExpected": true,
+        "structureMatchesProvider": true,
+        "queryFields": [
+          "insecure",
+          "sni"
+        ],
+        "uriScheme": "anytls"
       },
       "linkListSummary": {
         "config_provider:valid": 1,
         "config_subscription:valid": 1,
         "quick_provider:valid": 1,
-        "quick_server_remote:valid": 1
+        "quick_server_remote:valid": 1,
+        "shadowrocket_node:valid": 1
       }
     },
     "rawImport": {
       "status": 200,
-      "ok": false,
-      "sourcePersisted": true,
-      "nodeCount": null,
-      "listVersion": 0,
-      "syncState": "failed_no_cache",
-      "syncMessage": "订阅清单存在缺少必填字段的节点（字段：port） · 暂无可用缓存",
-      "errorMessage": "订阅清单存在缺少必填字段的节点（字段：port）",
-      "updateTask": null
-    },
-    "normalizedImport": {
-      "status": 200,
       "ok": true,
-      "normalization": {
-        "applied": true,
-        "portStringsChanged": 39,
-        "duplicateConnectionGroupCount": 1,
-        "duplicateEntriesRemoved": 3,
-        "entryCount": 36,
-        "onlyInMemory": true,
-        "dedupeRule": "按协议/服务器/端口/密码/SNI 等连接字段（name 除外）判定连接身份重复；保留带地区旗帜的代表项",
-        "note": "诊断副本仅在内存生成并通过本地 HTTPS 来源路径提供；原始 provider 文件未修改，不写入仓库"
+      "failure": null,
+      "sourcePersisted": true,
+      "nodeCount": 36,
+      "listVersion": 1,
+      "syncState": "ok",
+      "syncMessage": "已同步",
+      "errorMessage": null,
+      "updateTask": {
+        "id": "733b6776-dd0d-4fb0-85df-fe1e68666973",
+        "sourceId": "4e214ec1-6df8-4e7f-a2e8-19eff827ab8e",
+        "status": "completed",
+        "mergedIntoFull": false,
+        "scope": "single",
+        "message": "更新完成，已保存 36 个节点并重新检测。",
+        "outcome": "updated",
+        "requestedAt": "2026-12-17T10:54:46.732Z",
+        "startedAt": "2026-12-17T10:54:46.748Z",
+        "finishedAt": "2026-12-17T10:56:33.125Z"
       },
-      "sidecarTempCopy": {
-        "label": "port_deduped",
-        "containerPath": "/tmp/provider.yaml",
-        "mode": "600",
-        "sizeBytes": 9185,
-        "sizeMatches": true,
-        "owner": "proxyhub",
-        "deletedWithContainer": true
-      }
+      "rawEntryCount": 39,
+      "expectedNodeCountAfterNormalizationAndDedupe": 36,
+      "portFieldTypes": {
+        "str": 39
+      },
+      "duplicateEntriesRemoved": 3
     },
-    "findings": [
-      {
-        "code": "raw_provider_port_field_type_rejected",
-        "stage": "subscription_parse",
-        "summary": "原始真实 provider YAML 的节点 port 字段为带引号字符串；产品订阅解析要求 port 为数值，整源拒收（incomplete_node: port），未写入缓存、未触发检测。仅内存生成诊断副本继续观察下游；未修改产品代码或原始文件。",
-        "observed": {
-          "status": 200,
-          "ok": false,
-          "sourcePersisted": true,
-          "nodeCount": null,
-          "listVersion": 0,
-          "syncState": "failed_no_cache",
-          "syncMessage": "订阅清单存在缺少必填字段的节点（字段：port） · 暂无可用缓存",
-          "errorMessage": "订阅清单存在缺少必填字段的节点（字段：port）",
-          "updateTask": null
-        }
-      },
-      {
-        "code": "diagnostic_copy_duplicate_connection_identity_rejected",
-        "stage": "raw_node_build",
-        "summary": "端口整数化后产品仍整源拒收：真实 provider 前 4 个条目的连接字段（服务器/端口/密码/SNI 等）完全相同、仅显示名不同，产品按连接身份去重判为重复节点（duplicate_node_identity）。诊断副本再按连接身份保留带地区旗帜代表项并去除 3 条重复项后继续观察下游；未修改产品代码或原始文件。",
-        "observed": {
-          "status": 200,
-          "ok": false,
-          "sourcePersisted": true,
-          "nodeCount": null,
-          "listVersion": 0,
-          "syncState": "failed_no_cache",
-          "syncMessage": "订阅清单存在连接参数重复的节点，已整源拒收 · 暂无可用缓存",
-          "errorMessage": "订阅清单存在连接参数重复的节点，已整源拒收",
-          "normalization": {
-            "applied": true,
-            "changedNodeCount": 39,
-            "entryCount": 39,
-            "onlyInMemory": true,
-            "change": "仅将 port 字符串转为整数，其余字段键值不变",
-            "note": "诊断副本仅在内存生成并通过本地 HTTPS 来源路径提供；原始 provider 文件未修改"
-          },
-          "sidecarTempCopy": {
-            "label": "port_only",
-            "containerPath": "/tmp/provider.yaml",
-            "mode": "600",
-            "sizeBytes": 9949,
-            "sizeMatches": true,
-            "owner": "proxyhub",
-            "deletedWithContainer": true
-          }
-        }
-      },
-      {
-        "code": "real_provider_all_protocol_incompatible",
-        "stage": "node_format_evaluation",
-        "summary": "本机真实 provider 文件全部为 anytls；首版协议兼容表不含 anytls（其他协议按不兼容处理），诊断副本导入 36 个节点后全部静态判为 protocol_incompatible，未执行任何真实出口/Gemini/延迟探测，发布为空结果并仅产生空导出链接。",
-        "productNotModified": true
-      }
-    ],
+    "normalizedImport": null,
+    "findings": [],
     "operationLog": [
       {
-        "at": "2026-12-17T09:33:12.635Z",
+        "at": "2026-12-17T10:54:46.488Z",
         "step": "初始化前会话状态",
         "method": "GET",
         "path": "/api/session",
         "status": 200,
-        "durationMs": 8.0
+        "durationMs": 3.9
       },
       {
-        "at": "2026-12-17T09:33:12.807Z",
+        "at": "2026-12-17T10:54:46.618Z",
         "step": "管理员登录",
         "method": "POST",
         "path": "/api/sessions",
         "status": 200,
-        "durationMs": 22.9
+        "durationMs": 23.1
       },
       {
-        "at": "2026-12-17T09:33:12.962Z",
+        "at": "2026-12-17T10:54:46.753Z",
         "step": "添加真实线路临时订阅源（原始 provider 文件）",
         "method": "POST",
         "path": "/api/sources",
         "status": 200,
-        "durationMs": 25.6
+        "durationMs": 45.4
       },
       {
-        "at": "2026-12-17T09:33:12.973Z",
-        "step": "删除原始 provider 解析失败来源",
-        "method": "DELETE",
-        "path": "/api/sources/36cd8326-264c-4d60-8c4a-7e5097c6ec08",
+        "at": "2026-12-17T10:56:33.442Z",
+        "step": "签发快捷 Clash 地址（真实线路）",
+        "method": "POST",
+        "path": "/api/links/quick",
+        "status": 200,
+        "durationMs": 10.9
+      },
+      {
+        "at": "2026-12-17T10:56:33.447Z",
+        "step": "读取快捷 Clash（真实线路）",
+        "method": "GET",
+        "path": "/sub/clash/[REDACTED]",
+        "status": 200,
+        "durationMs": 5.1
+      },
+      {
+        "at": "2026-12-17T10:56:33.458Z",
+        "step": "签发快捷 QX 地址（真实线路）",
+        "method": "POST",
+        "path": "/api/links/quick",
         "status": 200,
         "durationMs": 7.2
       },
       {
-        "at": "2026-12-17T09:33:13.135Z",
-        "step": "添加端口类型规范化副本来源（保留全部条目）",
-        "method": "POST",
-        "path": "/api/sources",
-        "status": 200,
-        "durationMs": 18.1
-      },
-      {
-        "at": "2026-12-17T09:33:13.143Z",
-        "step": "删除连接身份重复的端口规范化来源",
-        "method": "DELETE",
-        "path": "/api/sources/438e1255-2680-414c-ae83-7e9d580d111e",
-        "status": 200,
-        "durationMs": 4.2
-      },
-      {
-        "at": "2026-12-17T09:33:13.277Z",
-        "step": "添加端口规范化且连接身份去重诊断副本来源",
-        "method": "POST",
-        "path": "/api/sources",
-        "status": 200,
-        "durationMs": 26.7
-      },
-      {
-        "at": "2026-12-17T09:33:13.742Z",
-        "step": "提交全量检测任务（真实线路）",
-        "method": "POST",
-        "path": "/api/tasks",
-        "status": 202,
-        "durationMs": 18.4
-      },
-      {
-        "at": "2026-12-17T09:33:13.891Z",
-        "step": "重开读取全量任务详情",
-        "method": "GET",
-        "path": "/api/tasks/086bc9ce-d137-47ab-be9e-802312938758",
-        "status": 200,
-        "durationMs": 6.9
-      },
-      {
-        "at": "2026-12-17T09:33:14.209Z",
-        "step": "签发快捷 Clash 地址（真实来源空结果）",
-        "method": "POST",
-        "path": "/api/links/quick",
-        "status": 200,
-        "durationMs": 8.8
-      },
-      {
-        "at": "2026-12-17T09:33:14.212Z",
-        "step": "读取快捷 Clash（空结果）",
-        "method": "GET",
-        "path": "/sub/clash/[REDACTED]",
-        "status": 200,
-        "durationMs": 3.2
-      },
-      {
-        "at": "2026-12-17T09:33:14.218Z",
-        "step": "签发快捷 QX 地址（真实来源空结果）",
-        "method": "POST",
-        "path": "/api/links/quick",
-        "status": 200,
-        "durationMs": 5.8
-      },
-      {
-        "at": "2026-12-17T09:33:14.221Z",
-        "step": "读取快捷 QX（空结果）",
+        "at": "2026-12-17T10:56:33.462Z",
+        "step": "读取快捷 QX（真实线路）",
         "method": "GET",
         "path": "/sub/qx/[REDACTED]",
         "status": 200,
-        "durationMs": 2.9
+        "durationMs": 3.7
       },
       {
-        "at": "2026-12-17T09:33:14.234Z",
-        "step": "创建命名配置订阅（真实来源空结果）",
+        "at": "2026-12-17T10:56:33.479Z",
+        "step": "创建命名配置订阅（真实线路）",
         "method": "POST",
         "path": "/api/config-subscriptions",
         "status": 200,
-        "durationMs": 12.4
+        "durationMs": 16.2
       },
       {
-        "at": "2026-12-17T09:33:14.237Z",
-        "step": "读取专属节点（真实来源空结果）",
+        "at": "2026-12-17T10:56:33.489Z",
+        "step": "读取专属节点（真实线路）",
         "method": "GET",
         "path": "/sub/provider/[REDACTED]",
         "status": 200,
-        "durationMs": 2.8
+        "durationMs": 9.9
       },
       {
-        "at": "2026-12-17T09:33:14.241Z",
-        "step": "读取完整配置（真实来源空结果）",
+        "at": "2026-12-17T10:56:33.495Z",
+        "step": "读取完整配置（真实线路）",
         "method": "GET",
         "path": "/sub/config/[REDACTED]",
         "status": 200,
-        "durationMs": 3.8
+        "durationMs": 6.1
       },
       {
-        "at": "2026-12-17T09:33:14.244Z",
-        "step": "尝试签发小火箭单节点链接（无已发布节点）",
+        "at": "2026-12-17T10:56:33.506Z",
+        "step": "签发小火箭单节点链接（真实 anytls 抽样）",
         "method": "POST",
         "path": "/api/links/shadowrocket",
-        "status": 409,
-        "durationMs": 2.9,
-        "errorCode": "NODE_NOT_ELIGIBLE",
-        "errorMessage": "节点当前不具有发布资格，不能生成单节点链接"
+        "status": 200,
+        "durationMs": 7.9
       },
       {
-        "at": "2026-12-17T09:33:14.247Z",
+        "at": "2026-12-17T10:56:33.510Z",
+        "step": "读取小火箭单节点订阅（真实 anytls 抽样）",
+        "method": "GET",
+        "path": "/sub/rocket/[REDACTED]",
+        "status": 200,
+        "durationMs": 3.6
+      },
+      {
+        "at": "2026-12-17T10:56:33.513Z",
         "step": "读取已发链接列表（摘要）",
         "method": "GET",
         "path": "/api/links",
         "status": 200,
-        "durationMs": 2.7
+        "durationMs": 2.9
       }
     ]
   },
@@ -669,9 +1139,9 @@
     "kind": "real_line_direct_component_baseline",
     "classification": {
       "productChain": false,
-      "note": "旁路组件基线：复用产品构建产物中的 MihomoProbeIsolator/probeNodeIsolated 与 Gemini 浏览器探测组件，绕过首版协议兼容表；不代表产品任务/发布链路验收通过"
+      "note": "旁路组件低频补充观测：复用产品构建产物中的 MihomoProbeIsolator/probeNodeIsolated 与 Gemini 浏览器探测组件，独立于产品任务/发布链路，不计入产品验收通过"
     },
-    "startedAt": "2026-12-17T09:33:14.450Z",
+    "startedAt": "2026-12-17T10:56:33.817Z",
     "provider": {
       "entryCount": 39,
       "protocolCounts": {
@@ -683,7 +1153,7 @@
       "portTypeNormalization": {
         "applied": true,
         "changedCount": 6,
-        "note": "原始 provider 文件未修改；仅在旁路探测绑定内存对象中把端口字符串转为整数（产品 sanitizeProbeProxy 要求数值端口）"
+        "note": "原始 provider 文件未修改；本旁路脚本仅在绑定内存对象中把端口字符串转为整数（产品链路自行规范化端口）"
       },
       "selected": [
         {
@@ -808,8 +1278,8 @@
       "reachable": true,
       "httpStatus": 200,
       "exitLabel": "D1",
-      "regionCode": "cn",
-      "durationMs": 653
+      "regionCode": "gb",
+      "durationMs": 896
     },
     "serial": {
       "enabled": true,
@@ -824,7 +1294,7 @@
             "N5",
             "N6"
           ],
-          "startedAt": "2026-12-17T09:33:15.220Z",
+          "startedAt": "2026-12-17T10:56:34.826Z",
           "probes": [
             {
               "label": "N1",
@@ -841,27 +1311,27 @@
                 "regionCode": "hk"
               },
               "web": {
-                "kind": "unknown",
-                "reason": "unrecognized_question_ui",
-                "observedAt": "2026-12-17T09:33:17.964Z"
+                "kind": "accessible",
+                "reason": null,
+                "observedAt": "2026-12-17T10:56:38.796Z"
               },
               "webHttpStatus": 200,
               "webProbeAttempts": 1,
               "latency": {
                 "state": "measured",
-                "ms": 131
+                "ms": 197
               },
               "timing": {
-                "egressBeforeMs": 327,
-                "egressAfterMs": 130,
-                "webMs": 2379,
-                "latencyWallMs": 135,
-                "mihomoLatencyMs": 131,
-                "totalMs": 3067
+                "egressBeforeMs": 307,
+                "egressAfterMs": 117,
+                "webMs": 3529,
+                "latencyWallMs": 200,
+                "mihomoLatencyMs": 197,
+                "totalMs": 4334
               },
               "binding": {
                 "proxyName": "phprobe_node_1",
-                "listenerPort": 41321,
+                "listenerPort": 40225,
                 "configVersion": 2
               },
               "release": {
@@ -876,13 +1346,13 @@
                 {
                   "kind": "egress",
                   "phase": "before",
-                  "probeId": "ph-73732d36-c592-48db-a8f2-da8509d7e63c",
+                  "probeId": "ph-e4a89d3c-596c-4ea8-b94d-9690db578ba6",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 327,
-                  "startedAt": "2026-12-17T09:33:15.248Z",
-                  "finishedAt": "2026-12-17T09:33:15.576Z",
+                  "durationMs": 307,
+                  "startedAt": "2026-12-17T10:56:34.953Z",
+                  "finishedAt": "2026-12-17T10:56:35.260Z",
                   "attempts": 1,
                   "exitLabel": "E1",
                   "measuredDelayMs": null
@@ -890,13 +1360,13 @@
                 {
                   "kind": "web",
                   "phase": null,
-                  "probeId": "ph-web-5c646010-36f8-41ff-9771-cdc6818e1d16",
+                  "probeId": "ph-web-b06808f7-4815-4d52-918f-083c58b42201",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 2379,
-                  "startedAt": "2026-12-17T09:33:15.576Z",
-                  "finishedAt": "2026-12-17T09:33:17.985Z",
+                  "durationMs": 3529,
+                  "startedAt": "2026-12-17T10:56:35.261Z",
+                  "finishedAt": "2026-12-17T10:56:38.810Z",
                   "attempts": 1,
                   "exitLabel": null,
                   "measuredDelayMs": null
@@ -904,13 +1374,13 @@
                 {
                   "kind": "egress",
                   "phase": "after",
-                  "probeId": "ph-cb2d78ff-8635-449a-b309-af21d024473d",
+                  "probeId": "ph-b01c2521-a121-4e46-af70-3754c30ee49e",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 130,
-                  "startedAt": "2026-12-17T09:33:17.985Z",
-                  "finishedAt": "2026-12-17T09:33:18.115Z",
+                  "durationMs": 117,
+                  "startedAt": "2026-12-17T10:56:38.811Z",
+                  "finishedAt": "2026-12-17T10:56:38.928Z",
                   "attempts": 1,
                   "exitLabel": "E1",
                   "measuredDelayMs": null
@@ -922,12 +1392,12 @@
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": null,
-                  "durationMs": 135,
-                  "startedAt": "2026-12-17T09:33:18.115Z",
-                  "finishedAt": "2026-12-17T09:33:18.259Z",
+                  "durationMs": 200,
+                  "startedAt": "2026-12-17T10:56:38.928Z",
+                  "finishedAt": "2026-12-17T10:56:39.137Z",
                   "attempts": 1,
                   "exitLabel": null,
-                  "measuredDelayMs": 131
+                  "measuredDelayMs": 197
                 }
               ],
               "webBudgetAllowed": true
@@ -949,24 +1419,25 @@
               "web": {
                 "kind": "accessible",
                 "reason": null,
-                "observedAt": "2026-12-17T09:33:33.553Z"
+                "observedAt": "2026-12-17T10:56:43.137Z"
               },
               "webHttpStatus": 200,
               "webProbeAttempts": 1,
               "latency": {
-                "state": "failed"
+                "state": "measured",
+                "ms": 254
               },
               "timing": {
-                "egressBeforeMs": 2058,
-                "egressAfterMs": 3288,
-                "webMs": 13187,
-                "latencyWallMs": 5053,
-                "mihomoLatencyMs": null,
-                "totalMs": 23650
+                "egressBeforeMs": 857,
+                "egressAfterMs": 277,
+                "webMs": 3079,
+                "latencyWallMs": 256,
+                "mihomoLatencyMs": 254,
+                "totalMs": 4548
               },
               "binding": {
                 "proxyName": "phprobe_node_2",
-                "listenerPort": 35285,
+                "listenerPort": 43579,
                 "configVersion": 4
               },
               "release": {
@@ -981,13 +1452,13 @@
                 {
                   "kind": "egress",
                   "phase": "before",
-                  "probeId": "ph-7e46d26c-b0e3-41a2-9e3e-fa37176b80c6",
+                  "probeId": "ph-f5c94631-ba62-450f-a142-6a98c067091a",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 2058,
-                  "startedAt": "2026-12-17T09:33:18.304Z",
-                  "finishedAt": "2026-12-17T09:33:20.362Z",
+                  "durationMs": 857,
+                  "startedAt": "2026-12-17T10:56:39.197Z",
+                  "finishedAt": "2026-12-17T10:56:40.054Z",
                   "attempts": 1,
                   "exitLabel": "E2",
                   "measuredDelayMs": null
@@ -995,13 +1466,13 @@
                 {
                   "kind": "web",
                   "phase": null,
-                  "probeId": "ph-web-d1537aa7-5470-441b-b823-a04225dab258",
+                  "probeId": "ph-web-d746bc03-bcb5-4aff-8061-e597848c11ae",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 13187,
-                  "startedAt": "2026-12-17T09:33:20.362Z",
-                  "finishedAt": "2026-12-17T09:33:33.570Z",
+                  "durationMs": 3079,
+                  "startedAt": "2026-12-17T10:56:40.054Z",
+                  "finishedAt": "2026-12-17T10:56:43.149Z",
                   "attempts": 1,
                   "exitLabel": null,
                   "measuredDelayMs": null
@@ -1009,13 +1480,13 @@
                 {
                   "kind": "egress",
                   "phase": "after",
-                  "probeId": "ph-1a80e2ce-f735-4fee-8ace-691156256a2c",
+                  "probeId": "ph-975aabd8-e07e-49bf-80e7-cc49a5e5077d",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 3288,
-                  "startedAt": "2026-12-17T09:33:33.570Z",
-                  "finishedAt": "2026-12-17T09:33:36.858Z",
+                  "durationMs": 277,
+                  "startedAt": "2026-12-17T10:56:43.149Z",
+                  "finishedAt": "2026-12-17T10:56:43.426Z",
                   "attempts": 1,
                   "exitLabel": "E2",
                   "measuredDelayMs": null
@@ -1026,13 +1497,13 @@
                   "probeId": null,
                   "attribution": "verified",
                   "unknownReasons": [],
-                  "httpStatus": 503,
-                  "durationMs": 5053,
-                  "startedAt": "2026-12-17T09:33:36.858Z",
-                  "finishedAt": "2026-12-17T09:33:41.922Z",
+                  "httpStatus": null,
+                  "durationMs": 256,
+                  "startedAt": "2026-12-17T10:56:43.426Z",
+                  "finishedAt": "2026-12-17T10:56:43.690Z",
                   "attempts": 1,
                   "exitLabel": null,
-                  "measuredDelayMs": null
+                  "measuredDelayMs": 254
                 }
               ],
               "webBudgetAllowed": true
@@ -1054,25 +1525,25 @@
               "web": {
                 "kind": "accessible",
                 "reason": null,
-                "observedAt": "2026-12-17T09:33:46.227Z"
+                "observedAt": "2026-12-17T10:56:47.290Z"
               },
               "webHttpStatus": 200,
               "webProbeAttempts": 1,
               "latency": {
                 "state": "measured",
-                "ms": 361
+                "ms": 397
               },
               "timing": {
-                "egressBeforeMs": 485,
-                "egressAfterMs": 321,
-                "webMs": 3786,
-                "latencyWallMs": 363,
-                "mihomoLatencyMs": 361,
-                "totalMs": 5015
+                "egressBeforeMs": 613,
+                "egressAfterMs": 332,
+                "webMs": 2909,
+                "latencyWallMs": 400,
+                "mihomoLatencyMs": 397,
+                "totalMs": 4357
               },
               "binding": {
                 "proxyName": "phprobe_node_3",
-                "listenerPort": 34491,
+                "listenerPort": 42979,
                 "configVersion": 6
               },
               "release": {
@@ -1087,13 +1558,13 @@
                 {
                   "kind": "egress",
                   "phase": "before",
-                  "probeId": "ph-8d358880-c633-4b7f-b6d0-00b3c02a96a9",
+                  "probeId": "ph-d55e8f05-ad46-4f13-9be9-6dc64cf63d12",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 485,
-                  "startedAt": "2026-12-17T09:33:41.951Z",
-                  "finishedAt": "2026-12-17T09:33:42.436Z",
+                  "durationMs": 613,
+                  "startedAt": "2026-12-17T10:56:43.765Z",
+                  "finishedAt": "2026-12-17T10:56:44.378Z",
                   "attempts": 1,
                   "exitLabel": "E3",
                   "measuredDelayMs": null
@@ -1101,13 +1572,13 @@
                 {
                   "kind": "web",
                   "phase": null,
-                  "probeId": "ph-web-97ec2c6e-6148-47fb-a7ae-79131e23e580",
+                  "probeId": "ph-web-5f5aa458-7381-4ce5-9412-ae53dd7696d2",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 3786,
-                  "startedAt": "2026-12-17T09:33:42.437Z",
-                  "finishedAt": "2026-12-17T09:33:46.241Z",
+                  "durationMs": 2909,
+                  "startedAt": "2026-12-17T10:56:44.378Z",
+                  "finishedAt": "2026-12-17T10:56:47.309Z",
                   "attempts": 1,
                   "exitLabel": null,
                   "measuredDelayMs": null
@@ -1115,13 +1586,13 @@
                 {
                   "kind": "egress",
                   "phase": "after",
-                  "probeId": "ph-7b2664f1-985a-4e81-9846-418aadcc492f",
+                  "probeId": "ph-0d01ba7d-12d8-446a-9699-731dcf8a93d7",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 321,
-                  "startedAt": "2026-12-17T09:33:46.241Z",
-                  "finishedAt": "2026-12-17T09:33:46.562Z",
+                  "durationMs": 332,
+                  "startedAt": "2026-12-17T10:56:47.309Z",
+                  "finishedAt": "2026-12-17T10:56:47.641Z",
                   "attempts": 1,
                   "exitLabel": "E3",
                   "measuredDelayMs": null
@@ -1133,12 +1604,12 @@
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": null,
-                  "durationMs": 363,
-                  "startedAt": "2026-12-17T09:33:46.562Z",
-                  "finishedAt": "2026-12-17T09:33:46.938Z",
+                  "durationMs": 400,
+                  "startedAt": "2026-12-17T10:56:47.641Z",
+                  "finishedAt": "2026-12-17T10:56:48.051Z",
                   "attempts": 1,
                   "exitLabel": null,
-                  "measuredDelayMs": 361
+                  "measuredDelayMs": 397
                 }
               ],
               "webBudgetAllowed": true
@@ -1160,25 +1631,25 @@
               "web": {
                 "kind": "accessible",
                 "reason": null,
-                "observedAt": "2026-12-17T09:33:49.635Z"
+                "observedAt": "2026-12-17T10:56:50.866Z"
               },
               "webHttpStatus": 200,
               "webProbeAttempts": 1,
               "latency": {
                 "state": "measured",
-                "ms": 224
+                "ms": 313
               },
               "timing": {
-                "egressBeforeMs": 351,
-                "egressAfterMs": 300,
-                "webMs": 2316,
-                "latencyWallMs": 228,
-                "mihomoLatencyMs": 224,
-                "totalMs": 3250
+                "egressBeforeMs": 454,
+                "egressAfterMs": 210,
+                "webMs": 2298,
+                "latencyWallMs": 314,
+                "mihomoLatencyMs": 313,
+                "totalMs": 3346
               },
               "binding": {
                 "proxyName": "phprobe_node_4",
-                "listenerPort": 39309,
+                "listenerPort": 38143,
                 "configVersion": 8
               },
               "release": {
@@ -1193,13 +1664,13 @@
                 {
                   "kind": "egress",
                   "phase": "before",
-                  "probeId": "ph-8dfab285-d8e4-4880-9717-f8885faa313e",
+                  "probeId": "ph-41efc042-b93c-4d60-8143-eb549c611974",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 351,
-                  "startedAt": "2026-12-17T09:33:46.967Z",
-                  "finishedAt": "2026-12-17T09:33:47.318Z",
+                  "durationMs": 454,
+                  "startedAt": "2026-12-17T10:56:48.112Z",
+                  "finishedAt": "2026-12-17T10:56:48.566Z",
                   "attempts": 1,
                   "exitLabel": "E4",
                   "measuredDelayMs": null
@@ -1207,13 +1678,13 @@
                 {
                   "kind": "web",
                   "phase": null,
-                  "probeId": "ph-web-b3747060-1edf-4be4-ac5e-c57f27d3ec2e",
+                  "probeId": "ph-web-cb89f857-ab02-45a4-8904-4e71eb0a177f",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 2316,
-                  "startedAt": "2026-12-17T09:33:47.318Z",
-                  "finishedAt": "2026-12-17T09:33:49.651Z",
+                  "durationMs": 2298,
+                  "startedAt": "2026-12-17T10:56:48.566Z",
+                  "finishedAt": "2026-12-17T10:56:50.877Z",
                   "attempts": 1,
                   "exitLabel": null,
                   "measuredDelayMs": null
@@ -1221,13 +1692,13 @@
                 {
                   "kind": "egress",
                   "phase": "after",
-                  "probeId": "ph-de563c4c-cebf-4ccb-a220-d4c673c179e6",
+                  "probeId": "ph-7fa7d65a-f458-4bf5-a778-6c05b1386fc1",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 300,
-                  "startedAt": "2026-12-17T09:33:49.651Z",
-                  "finishedAt": "2026-12-17T09:33:49.951Z",
+                  "durationMs": 210,
+                  "startedAt": "2026-12-17T10:56:50.877Z",
+                  "finishedAt": "2026-12-17T10:56:51.087Z",
                   "attempts": 1,
                   "exitLabel": "E4",
                   "measuredDelayMs": null
@@ -1239,12 +1710,12 @@
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": null,
-                  "durationMs": 228,
-                  "startedAt": "2026-12-17T09:33:49.951Z",
-                  "finishedAt": "2026-12-17T09:33:50.188Z",
+                  "durationMs": 314,
+                  "startedAt": "2026-12-17T10:56:51.087Z",
+                  "finishedAt": "2026-12-17T10:56:51.405Z",
                   "attempts": 1,
                   "exitLabel": null,
-                  "measuredDelayMs": 224
+                  "measuredDelayMs": 313
                 }
               ],
               "webBudgetAllowed": true
@@ -1266,25 +1737,25 @@
               "web": {
                 "kind": "accessible",
                 "reason": null,
-                "observedAt": "2026-12-17T09:33:54.904Z"
+                "observedAt": "2026-12-17T10:56:56.147Z"
               },
               "webHttpStatus": 200,
               "webProbeAttempts": 1,
               "latency": {
                 "state": "measured",
-                "ms": 596
+                "ms": 715
               },
               "timing": {
-                "egressBeforeMs": 785,
-                "egressAfterMs": 581,
-                "webMs": 3892,
-                "latencyWallMs": 599,
-                "mihomoLatencyMs": 596,
-                "totalMs": 5928
+                "egressBeforeMs": 794,
+                "egressAfterMs": 799,
+                "webMs": 3905,
+                "latencyWallMs": 717,
+                "mihomoLatencyMs": 715,
+                "totalMs": 6289
               },
               "binding": {
                 "proxyName": "phprobe_node_5",
-                "listenerPort": 41291,
+                "listenerPort": 42277,
                 "configVersion": 10
               },
               "release": {
@@ -1299,13 +1770,13 @@
                 {
                   "kind": "egress",
                   "phase": "before",
-                  "probeId": "ph-fca46cbe-7793-4901-acac-27f98c9e6d30",
+                  "probeId": "ph-9bfac937-3da7-4ad6-9fbe-84fcba9d20c7",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 785,
-                  "startedAt": "2026-12-17T09:33:50.223Z",
-                  "finishedAt": "2026-12-17T09:33:51.008Z",
+                  "durationMs": 794,
+                  "startedAt": "2026-12-17T10:56:51.445Z",
+                  "finishedAt": "2026-12-17T10:56:52.239Z",
                   "attempts": 1,
                   "exitLabel": "E5",
                   "measuredDelayMs": null
@@ -1313,13 +1784,13 @@
                 {
                   "kind": "web",
                   "phase": null,
-                  "probeId": "ph-web-9317a74e-89d8-45db-9fce-ed7191a08265",
+                  "probeId": "ph-web-49c2ffc1-d9b6-49c4-9618-df18c76a30cd",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 3892,
-                  "startedAt": "2026-12-17T09:33:51.008Z",
-                  "finishedAt": "2026-12-17T09:33:54.923Z",
+                  "durationMs": 3905,
+                  "startedAt": "2026-12-17T10:56:52.239Z",
+                  "finishedAt": "2026-12-17T10:56:56.158Z",
                   "attempts": 1,
                   "exitLabel": null,
                   "measuredDelayMs": null
@@ -1327,13 +1798,13 @@
                 {
                   "kind": "egress",
                   "phase": "after",
-                  "probeId": "ph-2e2b232a-e9d1-428d-8dfe-fcea61004e40",
+                  "probeId": "ph-dc51ec85-254e-48ee-bed4-9aed5a3b208e",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 581,
-                  "startedAt": "2026-12-17T09:33:54.923Z",
-                  "finishedAt": "2026-12-17T09:33:55.504Z",
+                  "durationMs": 799,
+                  "startedAt": "2026-12-17T10:56:56.158Z",
+                  "finishedAt": "2026-12-17T10:56:56.957Z",
                   "attempts": 1,
                   "exitLabel": "E6",
                   "measuredDelayMs": null
@@ -1345,12 +1816,12 @@
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": null,
-                  "durationMs": 599,
-                  "startedAt": "2026-12-17T09:33:55.504Z",
-                  "finishedAt": "2026-12-17T09:33:56.113Z",
+                  "durationMs": 717,
+                  "startedAt": "2026-12-17T10:56:56.957Z",
+                  "finishedAt": "2026-12-17T10:56:57.683Z",
                   "attempts": 1,
                   "exitLabel": null,
-                  "measuredDelayMs": 596
+                  "measuredDelayMs": 715
                 }
               ],
               "webBudgetAllowed": true
@@ -1370,27 +1841,27 @@
                 "regionCode": "gb"
               },
               "web": {
-                "kind": "accessible",
-                "reason": null,
-                "observedAt": "2026-12-17T09:34:03.100Z"
+                "kind": "unknown",
+                "reason": "unrecognized_question_ui",
+                "observedAt": "2026-12-17T10:57:03.747Z"
               },
               "webHttpStatus": 200,
               "webProbeAttempts": 1,
               "latency": {
                 "state": "measured",
-                "ms": 766
+                "ms": 771
               },
               "timing": {
-                "egressBeforeMs": 972,
-                "egressAfterMs": 809,
-                "webMs": 5970,
-                "latencyWallMs": 768,
-                "mihomoLatencyMs": 766,
-                "totalMs": 8584
+                "egressBeforeMs": 936,
+                "egressAfterMs": 820,
+                "webMs": 5069,
+                "latencyWallMs": 773,
+                "mihomoLatencyMs": 771,
+                "totalMs": 7682
               },
               "binding": {
                 "proxyName": "phprobe_node_6",
-                "listenerPort": 43427,
+                "listenerPort": 44205,
                 "configVersion": 12
               },
               "release": {
@@ -1405,13 +1876,13 @@
                 {
                   "kind": "egress",
                   "phase": "before",
-                  "probeId": "ph-6a13be70-ce8b-49f4-9a91-39bd02f7401a",
+                  "probeId": "ph-2afbfa59-c33e-4d7e-9995-a79344c9b1f2",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 972,
-                  "startedAt": "2026-12-17T09:33:56.153Z",
-                  "finishedAt": "2026-12-17T09:33:57.125Z",
+                  "durationMs": 936,
+                  "startedAt": "2026-12-17T10:56:57.738Z",
+                  "finishedAt": "2026-12-17T10:56:58.674Z",
                   "attempts": 1,
                   "exitLabel": "E7",
                   "measuredDelayMs": null
@@ -1419,13 +1890,13 @@
                 {
                   "kind": "web",
                   "phase": null,
-                  "probeId": "ph-web-2daa5ef3-ff6c-4909-a8c4-56d86554a065",
+                  "probeId": "ph-web-3c29d3a5-ddfe-4ea3-8ec9-b1eb0c195e23",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 5970,
-                  "startedAt": "2026-12-17T09:33:57.125Z",
-                  "finishedAt": "2026-12-17T09:34:03.112Z",
+                  "durationMs": 5069,
+                  "startedAt": "2026-12-17T10:56:58.675Z",
+                  "finishedAt": "2026-12-17T10:57:03.768Z",
                   "attempts": 1,
                   "exitLabel": null,
                   "measuredDelayMs": null
@@ -1433,13 +1904,13 @@
                 {
                   "kind": "egress",
                   "phase": "after",
-                  "probeId": "ph-b3fa90d0-6714-46be-a9c8-304a405023c2",
+                  "probeId": "ph-aa987773-c73f-4404-90df-b363b002e8fa",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 809,
-                  "startedAt": "2026-12-17T09:34:03.112Z",
-                  "finishedAt": "2026-12-17T09:34:03.921Z",
+                  "durationMs": 820,
+                  "startedAt": "2026-12-17T10:57:03.768Z",
+                  "finishedAt": "2026-12-17T10:57:04.588Z",
                   "attempts": 1,
                   "exitLabel": "E7",
                   "measuredDelayMs": null
@@ -1451,18 +1922,18 @@
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": null,
-                  "durationMs": 768,
-                  "startedAt": "2026-12-17T09:34:03.921Z",
-                  "finishedAt": "2026-12-17T09:34:04.697Z",
+                  "durationMs": 773,
+                  "startedAt": "2026-12-17T10:57:04.588Z",
+                  "finishedAt": "2026-12-17T10:57:05.368Z",
                   "attempts": 1,
                   "exitLabel": null,
-                  "measuredDelayMs": 766
+                  "measuredDelayMs": 771
                 }
               ],
               "webBudgetAllowed": true
             }
           ],
-          "finishedAt": "2026-12-17T09:34:04.721Z"
+          "finishedAt": "2026-12-17T10:57:05.390Z"
         },
         {
           "round": 2,
@@ -1474,7 +1945,7 @@
             "N2",
             "N1"
           ],
-          "startedAt": "2026-12-17T09:34:04.721Z",
+          "startedAt": "2026-12-17T10:57:05.390Z",
           "probes": [
             {
               "label": "N6",
@@ -1493,25 +1964,25 @@
               "web": {
                 "kind": "accessible",
                 "reason": null,
-                "observedAt": "2026-12-17T09:34:11.841Z"
+                "observedAt": "2026-12-17T10:57:11.166Z"
               },
               "webHttpStatus": 200,
               "webProbeAttempts": 1,
               "latency": {
                 "state": "measured",
-                "ms": 858
+                "ms": 1079
               },
               "timing": {
-                "egressBeforeMs": 959,
-                "egressAfterMs": 812,
-                "webMs": 6141,
-                "latencyWallMs": 861,
-                "mihomoLatencyMs": 858,
-                "totalMs": 8831
+                "egressBeforeMs": 973,
+                "egressAfterMs": 788,
+                "webMs": 4767,
+                "latencyWallMs": 1083,
+                "mihomoLatencyMs": 1079,
+                "totalMs": 7689
               },
               "binding": {
                 "proxyName": "phprobe_node_7",
-                "listenerPort": 44423,
+                "listenerPort": 39279,
                 "configVersion": 14
               },
               "release": {
@@ -1526,13 +1997,13 @@
                 {
                   "kind": "egress",
                   "phase": "before",
-                  "probeId": "ph-be46acef-d450-4d05-81d4-98acac46dba1",
+                  "probeId": "ph-dbc01a45-53bc-450e-b334-044775dafe21",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 959,
-                  "startedAt": "2026-12-17T09:34:04.738Z",
-                  "finishedAt": "2026-12-17T09:34:05.697Z",
+                  "durationMs": 973,
+                  "startedAt": "2026-12-17T10:57:05.423Z",
+                  "finishedAt": "2026-12-17T10:57:06.396Z",
                   "attempts": 1,
                   "exitLabel": "E7",
                   "measuredDelayMs": null
@@ -1540,13 +2011,13 @@
                 {
                   "kind": "web",
                   "phase": null,
-                  "probeId": "ph-web-a984c822-9eec-4232-bcbb-c2647f9a182f",
+                  "probeId": "ph-web-f4af339d-6077-43a2-9420-bf5e9731f0da",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 6141,
-                  "startedAt": "2026-12-17T09:34:05.697Z",
-                  "finishedAt": "2026-12-17T09:34:11.852Z",
+                  "durationMs": 4767,
+                  "startedAt": "2026-12-17T10:57:06.396Z",
+                  "finishedAt": "2026-12-17T10:57:11.178Z",
                   "attempts": 1,
                   "exitLabel": null,
                   "measuredDelayMs": null
@@ -1554,13 +2025,13 @@
                 {
                   "kind": "egress",
                   "phase": "after",
-                  "probeId": "ph-ab99584d-a062-4d7a-b75f-d28236d956bf",
+                  "probeId": "ph-94b0c133-85db-4520-9fef-c62f64168a07",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 812,
-                  "startedAt": "2026-12-17T09:34:11.852Z",
-                  "finishedAt": "2026-12-17T09:34:12.664Z",
+                  "durationMs": 788,
+                  "startedAt": "2026-12-17T10:57:11.178Z",
+                  "finishedAt": "2026-12-17T10:57:11.966Z",
                   "attempts": 1,
                   "exitLabel": "E7",
                   "measuredDelayMs": null
@@ -1572,12 +2043,12 @@
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": null,
-                  "durationMs": 861,
-                  "startedAt": "2026-12-17T09:34:12.664Z",
-                  "finishedAt": "2026-12-17T09:34:13.535Z",
+                  "durationMs": 1083,
+                  "startedAt": "2026-12-17T10:57:11.966Z",
+                  "finishedAt": "2026-12-17T10:57:13.056Z",
                   "attempts": 1,
                   "exitLabel": null,
-                  "measuredDelayMs": 858
+                  "measuredDelayMs": 1079
                 }
               ],
               "webBudgetAllowed": true
@@ -1591,33 +2062,33 @@
               "egress": {
                 "state": "observed",
                 "beforeLabel": "E5",
-                "afterLabel": "E6",
-                "sameExit": false,
-                "driftWithinProbe": true,
+                "afterLabel": "E5",
+                "sameExit": true,
+                "driftWithinProbe": false,
                 "regionCode": "us"
               },
               "web": {
                 "kind": "accessible",
                 "reason": null,
-                "observedAt": "2026-12-17T09:34:18.455Z"
+                "observedAt": "2026-12-17T10:57:21.909Z"
               },
               "webHttpStatus": 200,
               "webProbeAttempts": 1,
               "latency": {
                 "state": "measured",
-                "ms": 572
+                "ms": 564
               },
               "timing": {
-                "egressBeforeMs": 868,
-                "egressAfterMs": 585,
-                "webMs": 4015,
-                "latencyWallMs": 574,
-                "mihomoLatencyMs": 572,
-                "totalMs": 6110
+                "egressBeforeMs": 832,
+                "egressAfterMs": 561,
+                "webMs": 7950,
+                "latencyWallMs": 566,
+                "mihomoLatencyMs": 564,
+                "totalMs": 9994
               },
               "binding": {
                 "proxyName": "phprobe_node_8",
-                "listenerPort": 34137,
+                "listenerPort": 43863,
                 "configVersion": 16
               },
               "release": {
@@ -1632,13 +2103,13 @@
                 {
                   "kind": "egress",
                   "phase": "before",
-                  "probeId": "ph-e00592bc-7512-460e-969c-72db9d0d282c",
+                  "probeId": "ph-0b97227d-3b1a-4890-bd0b-2880e081ae11",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 868,
-                  "startedAt": "2026-12-17T09:34:13.570Z",
-                  "finishedAt": "2026-12-17T09:34:14.438Z",
+                  "durationMs": 832,
+                  "startedAt": "2026-12-17T10:57:13.124Z",
+                  "finishedAt": "2026-12-17T10:57:13.956Z",
                   "attempts": 1,
                   "exitLabel": "E5",
                   "measuredDelayMs": null
@@ -1646,13 +2117,13 @@
                 {
                   "kind": "web",
                   "phase": null,
-                  "probeId": "ph-web-4681e90d-7065-4fff-a00a-e0e4194d62c6",
+                  "probeId": "ph-web-b9658521-7028-4be4-868e-931e77c3cc1d",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 4015,
-                  "startedAt": "2026-12-17T09:34:14.438Z",
-                  "finishedAt": "2026-12-17T09:34:18.469Z",
+                  "durationMs": 7950,
+                  "startedAt": "2026-12-17T10:57:13.956Z",
+                  "finishedAt": "2026-12-17T10:57:21.920Z",
                   "attempts": 1,
                   "exitLabel": null,
                   "measuredDelayMs": null
@@ -1660,15 +2131,15 @@
                 {
                   "kind": "egress",
                   "phase": "after",
-                  "probeId": "ph-78883d9a-ec43-438e-a7fc-66557c8fb8e0",
+                  "probeId": "ph-6ac937b8-fd8c-4a99-97af-82c1cdb08c55",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 585,
-                  "startedAt": "2026-12-17T09:34:18.469Z",
-                  "finishedAt": "2026-12-17T09:34:19.054Z",
+                  "durationMs": 561,
+                  "startedAt": "2026-12-17T10:57:21.920Z",
+                  "finishedAt": "2026-12-17T10:57:22.481Z",
                   "attempts": 1,
-                  "exitLabel": "E6",
+                  "exitLabel": "E5",
                   "measuredDelayMs": null
                 },
                 {
@@ -1678,12 +2149,12 @@
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": null,
-                  "durationMs": 574,
-                  "startedAt": "2026-12-17T09:34:19.054Z",
-                  "finishedAt": "2026-12-17T09:34:19.645Z",
+                  "durationMs": 566,
+                  "startedAt": "2026-12-17T10:57:22.481Z",
+                  "finishedAt": "2026-12-17T10:57:23.054Z",
                   "attempts": 1,
                   "exitLabel": null,
-                  "measuredDelayMs": 572
+                  "measuredDelayMs": 564
                 }
               ],
               "webBudgetAllowed": true
@@ -1703,27 +2174,27 @@
                 "regionCode": "sg"
               },
               "web": {
-                "kind": "accessible",
-                "reason": null,
-                "observedAt": "2026-12-17T09:34:22.638Z"
+                "kind": "unknown",
+                "reason": "unrecognized_question_ui",
+                "observedAt": "2026-12-17T10:57:25.538Z"
               },
               "webHttpStatus": 200,
               "webProbeAttempts": 1,
               "latency": {
                 "state": "measured",
-                "ms": 211
+                "ms": 302
               },
               "timing": {
-                "egressBeforeMs": 426,
-                "egressAfterMs": 212,
-                "webMs": 2526,
-                "latencyWallMs": 214,
-                "mihomoLatencyMs": 211,
-                "totalMs": 3435
+                "egressBeforeMs": 403,
+                "egressAfterMs": 7360,
+                "webMs": 1931,
+                "latencyWallMs": 304,
+                "mihomoLatencyMs": 302,
+                "totalMs": 10165
               },
               "binding": {
                 "proxyName": "phprobe_node_9",
-                "listenerPort": 43319,
+                "listenerPort": 44943,
                 "configVersion": 18
               },
               "release": {
@@ -1738,13 +2209,13 @@
                 {
                   "kind": "egress",
                   "phase": "before",
-                  "probeId": "ph-6905d930-bca2-44d2-b3c7-a8dc171c84b8",
+                  "probeId": "ph-3bc6c512-7b36-4e23-8054-04a6866f7a0f",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 426,
-                  "startedAt": "2026-12-17T09:34:19.682Z",
-                  "finishedAt": "2026-12-17T09:34:20.108Z",
+                  "durationMs": 403,
+                  "startedAt": "2026-12-17T10:57:23.198Z",
+                  "finishedAt": "2026-12-17T10:57:23.601Z",
                   "attempts": 1,
                   "exitLabel": "E4",
                   "measuredDelayMs": null
@@ -1752,13 +2223,13 @@
                 {
                   "kind": "web",
                   "phase": null,
-                  "probeId": "ph-web-c71c1aaf-f65e-4c9a-835b-725364e61377",
+                  "probeId": "ph-web-a59e57b9-0186-421a-a66d-f7e1413368b9",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 2526,
-                  "startedAt": "2026-12-17T09:34:20.108Z",
-                  "finishedAt": "2026-12-17T09:34:22.653Z",
+                  "durationMs": 1931,
+                  "startedAt": "2026-12-17T10:57:23.601Z",
+                  "finishedAt": "2026-12-17T10:57:25.549Z",
                   "attempts": 1,
                   "exitLabel": null,
                   "measuredDelayMs": null
@@ -1766,13 +2237,13 @@
                 {
                   "kind": "egress",
                   "phase": "after",
-                  "probeId": "ph-e00baacc-7efb-49e1-9e3d-426fe0c77fce",
+                  "probeId": "ph-29d27803-b1d6-412d-95ac-be81ecd65846",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 212,
-                  "startedAt": "2026-12-17T09:34:22.653Z",
-                  "finishedAt": "2026-12-17T09:34:22.865Z",
+                  "durationMs": 7360,
+                  "startedAt": "2026-12-17T10:57:25.550Z",
+                  "finishedAt": "2026-12-17T10:57:32.910Z",
                   "attempts": 1,
                   "exitLabel": "E4",
                   "measuredDelayMs": null
@@ -1784,12 +2255,12 @@
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": null,
-                  "durationMs": 214,
-                  "startedAt": "2026-12-17T09:34:22.865Z",
-                  "finishedAt": "2026-12-17T09:34:23.086Z",
+                  "durationMs": 304,
+                  "startedAt": "2026-12-17T10:57:32.910Z",
+                  "finishedAt": "2026-12-17T10:57:33.222Z",
                   "attempts": 1,
                   "exitLabel": null,
-                  "measuredDelayMs": 211
+                  "measuredDelayMs": 302
                 }
               ],
               "webBudgetAllowed": true
@@ -1802,34 +2273,34 @@
               "unknownReasons": [],
               "egress": {
                 "state": "observed",
-                "beforeLabel": "E3",
+                "beforeLabel": "E8",
                 "afterLabel": "E3",
-                "sameExit": true,
-                "driftWithinProbe": false,
+                "sameExit": false,
+                "driftWithinProbe": true,
                 "regionCode": "kr"
               },
               "web": {
                 "kind": "accessible",
                 "reason": null,
-                "observedAt": "2026-12-17T09:34:26.399Z"
+                "observedAt": "2026-12-17T10:57:36.557Z"
               },
               "webHttpStatus": 200,
               "webProbeAttempts": 1,
               "latency": {
                 "state": "measured",
-                "ms": 401
+                "ms": 373
               },
               "timing": {
-                "egressBeforeMs": 503,
-                "egressAfterMs": 347,
-                "webMs": 2770,
-                "latencyWallMs": 404,
-                "mihomoLatencyMs": 401,
-                "totalMs": 4090
+                "egressBeforeMs": 508,
+                "egressAfterMs": 379,
+                "webMs": 2768,
+                "latencyWallMs": 376,
+                "mihomoLatencyMs": 373,
+                "totalMs": 4102
               },
               "binding": {
                 "proxyName": "phprobe_node_10",
-                "listenerPort": 40925,
+                "listenerPort": 46617,
                 "configVersion": 20
               },
               "release": {
@@ -1844,27 +2315,27 @@
                 {
                   "kind": "egress",
                   "phase": "before",
-                  "probeId": "ph-eed4ac3c-de06-4044-aefd-7d4b83260737",
+                  "probeId": "ph-9905bc99-1e3f-41ed-968a-2a1c88d0a589",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 503,
-                  "startedAt": "2026-12-17T09:34:23.122Z",
-                  "finishedAt": "2026-12-17T09:34:23.625Z",
+                  "durationMs": 508,
+                  "startedAt": "2026-12-17T10:57:33.278Z",
+                  "finishedAt": "2026-12-17T10:57:33.786Z",
                   "attempts": 1,
-                  "exitLabel": "E3",
+                  "exitLabel": "E8",
                   "measuredDelayMs": null
                 },
                 {
                   "kind": "web",
                   "phase": null,
-                  "probeId": "ph-web-9f6e246a-3e11-48cd-9784-df50b8090e94",
+                  "probeId": "ph-web-b08793ec-c6d4-4d4d-aa7c-168726438ffa",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 2770,
-                  "startedAt": "2026-12-17T09:34:23.625Z",
-                  "finishedAt": "2026-12-17T09:34:26.410Z",
+                  "durationMs": 2768,
+                  "startedAt": "2026-12-17T10:57:33.786Z",
+                  "finishedAt": "2026-12-17T10:57:36.567Z",
                   "attempts": 1,
                   "exitLabel": null,
                   "measuredDelayMs": null
@@ -1872,13 +2343,13 @@
                 {
                   "kind": "egress",
                   "phase": "after",
-                  "probeId": "ph-960a808d-a1a9-4088-a928-4a0caa35292c",
+                  "probeId": "ph-029d01fc-f3b4-4bf3-a12c-da1600bedb95",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 347,
-                  "startedAt": "2026-12-17T09:34:26.410Z",
-                  "finishedAt": "2026-12-17T09:34:26.757Z",
+                  "durationMs": 379,
+                  "startedAt": "2026-12-17T10:57:36.567Z",
+                  "finishedAt": "2026-12-17T10:57:36.946Z",
                   "attempts": 1,
                   "exitLabel": "E3",
                   "measuredDelayMs": null
@@ -1890,12 +2361,12 @@
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": null,
-                  "durationMs": 404,
-                  "startedAt": "2026-12-17T09:34:26.757Z",
-                  "finishedAt": "2026-12-17T09:34:27.174Z",
+                  "durationMs": 376,
+                  "startedAt": "2026-12-17T10:57:36.946Z",
+                  "finishedAt": "2026-12-17T10:57:37.328Z",
                   "attempts": 1,
                   "exitLabel": null,
-                  "measuredDelayMs": 401
+                  "measuredDelayMs": 373
                 }
               ],
               "webBudgetAllowed": true
@@ -1917,25 +2388,25 @@
               "web": {
                 "kind": "accessible",
                 "reason": null,
-                "observedAt": "2026-12-17T09:34:41.452Z"
+                "observedAt": "2026-12-17T10:57:41.562Z"
               },
               "webHttpStatus": 200,
               "webProbeAttempts": 1,
               "latency": {
                 "state": "measured",
-                "ms": 368
+                "ms": 344
               },
               "timing": {
-                "egressBeforeMs": 476,
-                "egressAfterMs": 2241,
-                "webMs": 13754,
-                "latencyWallMs": 371,
-                "mihomoLatencyMs": 368,
-                "totalMs": 16912
+                "egressBeforeMs": 488,
+                "egressAfterMs": 266,
+                "webMs": 3695,
+                "latencyWallMs": 347,
+                "mihomoLatencyMs": 344,
+                "totalMs": 4870
               },
               "binding": {
                 "proxyName": "phprobe_node_11",
-                "listenerPort": 39459,
+                "listenerPort": 41789,
                 "configVersion": 22
               },
               "release": {
@@ -1950,13 +2421,13 @@
                 {
                   "kind": "egress",
                   "phase": "before",
-                  "probeId": "ph-b8ecc34f-9871-4c31-aa53-7dc95909d98d",
+                  "probeId": "ph-24adc5bb-54f0-4740-a9e9-e2b5f5624c00",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 476,
-                  "startedAt": "2026-12-17T09:34:27.218Z",
-                  "finishedAt": "2026-12-17T09:34:27.694Z",
+                  "durationMs": 488,
+                  "startedAt": "2026-12-17T10:57:37.376Z",
+                  "finishedAt": "2026-12-17T10:57:37.864Z",
                   "attempts": 1,
                   "exitLabel": "E2",
                   "measuredDelayMs": null
@@ -1964,13 +2435,13 @@
                 {
                   "kind": "web",
                   "phase": null,
-                  "probeId": "ph-web-997376b0-3d6e-4515-8f84-03e5c8d2ed7f",
+                  "probeId": "ph-web-dafb9908-fba2-4000-b77f-6cb4479acc77",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 13754,
-                  "startedAt": "2026-12-17T09:34:27.694Z",
-                  "finishedAt": "2026-12-17T09:34:41.464Z",
+                  "durationMs": 3695,
+                  "startedAt": "2026-12-17T10:57:37.864Z",
+                  "finishedAt": "2026-12-17T10:57:41.577Z",
                   "attempts": 1,
                   "exitLabel": null,
                   "measuredDelayMs": null
@@ -1978,13 +2449,13 @@
                 {
                   "kind": "egress",
                   "phase": "after",
-                  "probeId": "ph-43d312d7-5288-4264-af88-52eb5ee88c9d",
+                  "probeId": "ph-42f69ddd-abec-4099-aac5-487f1d1c9348",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 2241,
-                  "startedAt": "2026-12-17T09:34:41.464Z",
-                  "finishedAt": "2026-12-17T09:34:43.705Z",
+                  "durationMs": 266,
+                  "startedAt": "2026-12-17T10:57:41.577Z",
+                  "finishedAt": "2026-12-17T10:57:41.843Z",
                   "attempts": 1,
                   "exitLabel": "E2",
                   "measuredDelayMs": null
@@ -1996,12 +2467,12 @@
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": null,
-                  "durationMs": 371,
-                  "startedAt": "2026-12-17T09:34:43.705Z",
-                  "finishedAt": "2026-12-17T09:34:44.083Z",
+                  "durationMs": 347,
+                  "startedAt": "2026-12-17T10:57:41.843Z",
+                  "finishedAt": "2026-12-17T10:57:42.199Z",
                   "attempts": 1,
                   "exitLabel": null,
-                  "measuredDelayMs": 368
+                  "measuredDelayMs": 344
                 }
               ],
               "webBudgetAllowed": true
@@ -2023,25 +2494,25 @@
               "web": {
                 "kind": "accessible",
                 "reason": null,
-                "observedAt": "2026-12-17T09:34:46.808Z"
+                "observedAt": "2026-12-17T10:57:45.783Z"
               },
               "webHttpStatus": 200,
               "webProbeAttempts": 1,
               "latency": {
                 "state": "measured",
-                "ms": 208
+                "ms": 159
               },
               "timing": {
-                "egressBeforeMs": 253,
-                "egressAfterMs": 121,
-                "webMs": 2426,
-                "latencyWallMs": 210,
-                "mihomoLatencyMs": 208,
-                "totalMs": 3057
+                "egressBeforeMs": 356,
+                "egressAfterMs": 120,
+                "webMs": 3136,
+                "latencyWallMs": 160,
+                "mihomoLatencyMs": 159,
+                "totalMs": 3884
               },
               "binding": {
                 "proxyName": "phprobe_node_12",
-                "listenerPort": 43865,
+                "listenerPort": 38235,
                 "configVersion": 24
               },
               "release": {
@@ -2056,13 +2527,13 @@
                 {
                   "kind": "egress",
                   "phase": "before",
-                  "probeId": "ph-16973948-df03-4e07-9628-d6d544024bce",
+                  "probeId": "ph-4f6a2eb6-2f01-45f5-b443-e730785036e1",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 253,
-                  "startedAt": "2026-12-17T09:34:44.124Z",
-                  "finishedAt": "2026-12-17T09:34:44.377Z",
+                  "durationMs": 356,
+                  "startedAt": "2026-12-17T10:57:42.288Z",
+                  "finishedAt": "2026-12-17T10:57:42.644Z",
                   "attempts": 1,
                   "exitLabel": "E1",
                   "measuredDelayMs": null
@@ -2070,13 +2541,13 @@
                 {
                   "kind": "web",
                   "phase": null,
-                  "probeId": "ph-web-d8051227-11c0-45e7-8a76-f23a876121ab",
+                  "probeId": "ph-web-20becdca-f1a5-4567-bab7-8eac6e6ba262",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 2426,
-                  "startedAt": "2026-12-17T09:34:44.377Z",
-                  "finishedAt": "2026-12-17T09:34:46.819Z",
+                  "durationMs": 3136,
+                  "startedAt": "2026-12-17T10:57:42.644Z",
+                  "finishedAt": "2026-12-17T10:57:45.794Z",
                   "attempts": 1,
                   "exitLabel": null,
                   "measuredDelayMs": null
@@ -2084,13 +2555,13 @@
                 {
                   "kind": "egress",
                   "phase": "after",
-                  "probeId": "ph-95cd1aa7-cf75-498a-9881-8d2b84702dc5",
+                  "probeId": "ph-6196d8fa-c451-43e8-8880-3794fa2867eb",
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": 200,
-                  "durationMs": 121,
-                  "startedAt": "2026-12-17T09:34:46.819Z",
-                  "finishedAt": "2026-12-17T09:34:46.940Z",
+                  "durationMs": 120,
+                  "startedAt": "2026-12-17T10:57:45.794Z",
+                  "finishedAt": "2026-12-17T10:57:45.914Z",
                   "attempts": 1,
                   "exitLabel": "E1",
                   "measuredDelayMs": null
@@ -2102,18 +2573,18 @@
                   "attribution": "verified",
                   "unknownReasons": [],
                   "httpStatus": null,
-                  "durationMs": 210,
-                  "startedAt": "2026-12-17T09:34:46.940Z",
-                  "finishedAt": "2026-12-17T09:34:47.152Z",
+                  "durationMs": 160,
+                  "startedAt": "2026-12-17T10:57:45.914Z",
+                  "finishedAt": "2026-12-17T10:57:46.081Z",
                   "attempts": 1,
                   "exitLabel": null,
-                  "measuredDelayMs": 208
+                  "measuredDelayMs": 159
                 }
               ],
               "webBudgetAllowed": true
             }
           ],
-          "finishedAt": "2026-12-17T09:34:47.166Z"
+          "finishedAt": "2026-12-17T10:57:46.104Z"
         }
       ],
       "summary": {
@@ -2123,8 +2594,8 @@
           "unknown": 0
         },
         "verdictCounts": {
-          "unknown:unrecognized_question_ui": 1,
-          "accessible": 11
+          "accessible": 10,
+          "unknown:unrecognized_question_ui": 2
         },
         "unknownReasonCounts": {},
         "nodeLabelCounts": {
@@ -2135,14 +2606,15 @@
             "E2": 2
           },
           "N3": {
-            "E3": 2
+            "E3": 2,
+            "E8": 1
           },
           "N4": {
             "E4": 2
           },
           "N5": {
             "E5": 2,
-            "E6": 2
+            "E6": 1
           },
           "N6": {
             "E7": 2
@@ -2156,7 +2628,8 @@
             "E2"
           ],
           "N3": [
-            "E3"
+            "E3",
+            "E8"
           ],
           "N4": [
             "E4"
@@ -2170,6 +2643,10 @@
           ]
         },
         "driftObservedPerNode": {
+          "N3": [
+            "E3",
+            "E8"
+          ],
           "N5": [
             "E5",
             "E6"
@@ -2177,52 +2654,52 @@
         },
         "sharedExits": [],
         "beforeAfterMismatchCount": 2,
-        "anyNodeExitMatchesDirect": false,
+        "anyNodeExitMatchesDirect": true,
         "releaseFailureCount": 0,
         "webStepAttempts": 12,
         "requestAttempts": 48,
         "timing": {
           "egressBeforeMs": {
             "count": 12,
-            "min": 253,
-            "p50": 485,
-            "p95": 2058,
-            "max": 2058
+            "min": 307,
+            "p50": 508,
+            "p95": 973,
+            "max": 973
           },
           "webMs": {
             "count": 12,
-            "min": 2316,
-            "p50": 3786,
-            "p95": 13754,
-            "max": 13754
+            "min": 1931,
+            "p50": 3136,
+            "p95": 7950,
+            "max": 7950
           },
           "egressAfterMs": {
             "count": 12,
-            "min": 121,
-            "p50": 347,
-            "p95": 3288,
-            "max": 3288
+            "min": 117,
+            "p50": 332,
+            "p95": 7360,
+            "max": 7360
           },
           "latencyWallMs": {
             "count": 12,
-            "min": 135,
-            "p50": 371,
-            "p95": 5053,
-            "max": 5053
+            "min": 160,
+            "p50": 347,
+            "p95": 1083,
+            "max": 1083
           },
           "mihomoLatencyMs": {
-            "count": 11,
-            "min": 131,
-            "p50": 368,
-            "p95": 858,
-            "max": 858
+            "count": 12,
+            "min": 159,
+            "p50": 344,
+            "p95": 1079,
+            "max": 1079
           },
           "totalMs": {
             "count": 12,
-            "min": 3057,
-            "p50": 5015,
-            "p95": 23650,
-            "max": 23650
+            "min": 3346,
+            "p50": 4548,
+            "p95": 10165,
+            "max": 10165
           }
         }
       }
@@ -2235,7 +2712,7 @@
         {
           "iteration": 1,
           "node": "N1",
-          "startedAt": "2026-12-17T09:34:47.166Z",
+          "startedAt": "2026-12-17T10:57:46.104Z",
           "probe": {
             "label": "N1",
             "expectedRegion": "HK",
@@ -2253,25 +2730,25 @@
             "web": {
               "kind": "accessible",
               "reason": null,
-              "observedAt": "2026-12-17T09:34:49.923Z"
+              "observedAt": "2026-12-17T10:57:49.887Z"
             },
             "webHttpStatus": 200,
             "webProbeAttempts": 1,
             "latency": {
               "state": "measured",
-              "ms": 214
+              "ms": 148
             },
             "timing": {
-              "egressBeforeMs": 254,
-              "egressAfterMs": 121,
-              "webMs": 2487,
-              "latencyWallMs": 216,
-              "mihomoLatencyMs": 214,
-              "totalMs": 3137
+              "egressBeforeMs": 357,
+              "egressAfterMs": 144,
+              "webMs": 3382,
+              "latencyWallMs": 149,
+              "mihomoLatencyMs": 148,
+              "totalMs": 4115
             },
             "binding": {
               "proxyName": "phprobe_node_13",
-              "listenerPort": 43851,
+              "listenerPort": 44223,
               "configVersion": 26
             },
             "release": {
@@ -2286,13 +2763,13 @@
               {
                 "kind": "egress",
                 "phase": "before",
-                "probeId": "ph-d62f572d-2cf3-4155-b8ae-00d7a1ebe718",
+                "probeId": "ph-32309fe7-78c7-40dc-8729-7e5a6210e7a6",
                 "attribution": "verified",
                 "unknownReasons": [],
                 "httpStatus": 200,
-                "durationMs": 254,
-                "startedAt": "2026-12-17T09:34:47.182Z",
-                "finishedAt": "2026-12-17T09:34:47.436Z",
+                "durationMs": 357,
+                "startedAt": "2026-12-17T10:57:46.144Z",
+                "finishedAt": "2026-12-17T10:57:46.501Z",
                 "attempts": 1,
                 "exitLabel": "E1",
                 "measuredDelayMs": null
@@ -2300,13 +2777,13 @@
               {
                 "kind": "web",
                 "phase": null,
-                "probeId": "ph-web-f2b19bd0-2cc5-4d32-a851-e4a552297467",
+                "probeId": "ph-web-0b512fc2-2c5b-4ceb-bb23-9953112549c3",
                 "attribution": "verified",
                 "unknownReasons": [],
                 "httpStatus": 200,
-                "durationMs": 2487,
-                "startedAt": "2026-12-17T09:34:47.436Z",
-                "finishedAt": "2026-12-17T09:34:49.937Z",
+                "durationMs": 3382,
+                "startedAt": "2026-12-17T10:57:46.501Z",
+                "finishedAt": "2026-12-17T10:57:49.906Z",
                 "attempts": 1,
                 "exitLabel": null,
                 "measuredDelayMs": null
@@ -2314,13 +2791,13 @@
               {
                 "kind": "egress",
                 "phase": "after",
-                "probeId": "ph-6d8841be-105f-4f84-98c2-a8347c7dcc9f",
+                "probeId": "ph-5b4cc127-2c6a-45c8-ab9a-e36302c7f4f9",
                 "attribution": "verified",
                 "unknownReasons": [],
                 "httpStatus": 200,
-                "durationMs": 121,
-                "startedAt": "2026-12-17T09:34:49.937Z",
-                "finishedAt": "2026-12-17T09:34:50.058Z",
+                "durationMs": 144,
+                "startedAt": "2026-12-17T10:57:49.906Z",
+                "finishedAt": "2026-12-17T10:57:50.050Z",
                 "attempts": 1,
                 "exitLabel": "E1",
                 "measuredDelayMs": null
@@ -2332,12 +2809,12 @@
                 "attribution": "verified",
                 "unknownReasons": [],
                 "httpStatus": null,
-                "durationMs": 216,
-                "startedAt": "2026-12-17T09:34:50.058Z",
-                "finishedAt": "2026-12-17T09:34:50.279Z",
+                "durationMs": 149,
+                "startedAt": "2026-12-17T10:57:50.050Z",
+                "finishedAt": "2026-12-17T10:57:50.204Z",
                 "attempts": 1,
                 "exitLabel": null,
-                "measuredDelayMs": 214
+                "measuredDelayMs": 148
               }
             ],
             "webBudgetAllowed": true
@@ -2346,7 +2823,7 @@
         {
           "iteration": 2,
           "node": "N2",
-          "startedAt": "2026-12-17T09:35:47.215Z",
+          "startedAt": "2026-12-17T10:58:46.151Z",
           "probe": {
             "label": "N2",
             "expectedRegion": "JP",
@@ -2362,27 +2839,27 @@
               "regionCode": "jp"
             },
             "web": {
-              "kind": "accessible",
-              "reason": null,
-              "observedAt": "2026-12-17T09:36:01.588Z"
+              "kind": "unknown",
+              "reason": "unrecognized_question_ui",
+              "observedAt": "2026-12-17T10:58:50.363Z"
             },
             "webHttpStatus": 200,
             "webProbeAttempts": 1,
             "latency": {
               "state": "measured",
-              "ms": 388
+              "ms": 268
             },
             "timing": {
-              "egressBeforeMs": 525,
-              "egressAfterMs": 1757,
-              "webMs": 13796,
-              "latencyWallMs": 390,
-              "mihomoLatencyMs": 388,
-              "totalMs": 16556
+              "egressBeforeMs": 438,
+              "egressAfterMs": 340,
+              "webMs": 3716,
+              "latencyWallMs": 271,
+              "mihomoLatencyMs": 268,
+              "totalMs": 4877
             },
             "binding": {
               "proxyName": "phprobe_node_14",
-              "listenerPort": 38027,
+              "listenerPort": 41431,
               "configVersion": 28
             },
             "release": {
@@ -2397,13 +2874,13 @@
               {
                 "kind": "egress",
                 "phase": "before",
-                "probeId": "ph-e9ec98d2-37d3-4603-be9d-836b81201361",
+                "probeId": "ph-2b5a5923-4f8e-4c0b-8740-6c013791d5f6",
                 "attribution": "verified",
                 "unknownReasons": [],
                 "httpStatus": 200,
-                "durationMs": 525,
-                "startedAt": "2026-12-17T09:35:47.263Z",
-                "finishedAt": "2026-12-17T09:35:47.788Z",
+                "durationMs": 438,
+                "startedAt": "2026-12-17T10:58:46.204Z",
+                "finishedAt": "2026-12-17T10:58:46.642Z",
                 "attempts": 1,
                 "exitLabel": "E2",
                 "measuredDelayMs": null
@@ -2411,13 +2888,13 @@
               {
                 "kind": "web",
                 "phase": null,
-                "probeId": "ph-web-c6c96f83-4cde-444a-bb8d-b12edbb57d9a",
+                "probeId": "ph-web-a510eb37-bbdc-4bb1-974c-089dd33da8cb",
                 "attribution": "verified",
                 "unknownReasons": [],
                 "httpStatus": 200,
-                "durationMs": 13796,
-                "startedAt": "2026-12-17T09:35:47.788Z",
-                "finishedAt": "2026-12-17T09:36:01.602Z",
+                "durationMs": 3716,
+                "startedAt": "2026-12-17T10:58:46.642Z",
+                "finishedAt": "2026-12-17T10:58:50.384Z",
                 "attempts": 1,
                 "exitLabel": null,
                 "measuredDelayMs": null
@@ -2425,13 +2902,13 @@
               {
                 "kind": "egress",
                 "phase": "after",
-                "probeId": "ph-404a3fb0-0f7b-42ed-909f-c18ff580d285",
+                "probeId": "ph-7d6157f9-e695-4bea-9a3e-f123b87c8c43",
                 "attribution": "verified",
                 "unknownReasons": [],
                 "httpStatus": 200,
-                "durationMs": 1757,
-                "startedAt": "2026-12-17T09:36:01.602Z",
-                "finishedAt": "2026-12-17T09:36:03.359Z",
+                "durationMs": 340,
+                "startedAt": "2026-12-17T10:58:50.384Z",
+                "finishedAt": "2026-12-17T10:58:50.724Z",
                 "attempts": 1,
                 "exitLabel": "E2",
                 "measuredDelayMs": null
@@ -2443,12 +2920,12 @@
                 "attribution": "verified",
                 "unknownReasons": [],
                 "httpStatus": null,
-                "durationMs": 390,
-                "startedAt": "2026-12-17T09:36:03.359Z",
-                "finishedAt": "2026-12-17T09:36:03.756Z",
+                "durationMs": 271,
+                "startedAt": "2026-12-17T10:58:50.724Z",
+                "finishedAt": "2026-12-17T10:58:51.005Z",
                 "attempts": 1,
                 "exitLabel": null,
-                "measuredDelayMs": 388
+                "measuredDelayMs": 268
               }
             ],
             "webBudgetAllowed": true
@@ -2457,7 +2934,7 @@
         {
           "iteration": 3,
           "node": "N3",
-          "startedAt": "2026-12-17T09:36:47.251Z",
+          "startedAt": "2026-12-17T10:59:46.195Z",
           "probe": {
             "label": "N3",
             "expectedRegion": "KR",
@@ -2466,8 +2943,8 @@
             "unknownReasons": [],
             "egress": {
               "state": "observed",
-              "beforeLabel": "E8",
-              "afterLabel": "E3",
+              "beforeLabel": "E3",
+              "afterLabel": "E8",
               "sameExit": false,
               "driftWithinProbe": true,
               "regionCode": "kr"
@@ -2475,25 +2952,25 @@
             "web": {
               "kind": "accessible",
               "reason": null,
-              "observedAt": "2026-12-17T09:36:50.920Z"
+              "observedAt": "2026-12-17T10:59:49.693Z"
             },
             "webHttpStatus": 200,
             "webProbeAttempts": 1,
             "latency": {
               "state": "measured",
-              "ms": 366
+              "ms": 396
             },
             "timing": {
-              "egressBeforeMs": 498,
-              "egressAfterMs": 294,
-              "webMs": 3133,
-              "latencyWallMs": 369,
-              "mihomoLatencyMs": 366,
-              "totalMs": 4383
+              "egressBeforeMs": 472,
+              "egressAfterMs": 385,
+              "webMs": 2863,
+              "latencyWallMs": 398,
+              "mihomoLatencyMs": 396,
+              "totalMs": 4317
             },
             "binding": {
               "proxyName": "phprobe_node_15",
-              "listenerPort": 39921,
+              "listenerPort": 41693,
               "configVersion": 30
             },
             "release": {
@@ -2508,27 +2985,27 @@
               {
                 "kind": "egress",
                 "phase": "before",
-                "probeId": "ph-a71d2eeb-9a55-458b-b970-720911950989",
+                "probeId": "ph-5b66e8ac-2e57-4088-bbf6-8920f5b5ab71",
                 "attribution": "verified",
                 "unknownReasons": [],
                 "httpStatus": 200,
-                "durationMs": 498,
-                "startedAt": "2026-12-17T09:36:47.288Z",
-                "finishedAt": "2026-12-17T09:36:47.786Z",
+                "durationMs": 472,
+                "startedAt": "2026-12-17T10:59:46.351Z",
+                "finishedAt": "2026-12-17T10:59:46.823Z",
                 "attempts": 1,
-                "exitLabel": "E8",
+                "exitLabel": "E3",
                 "measuredDelayMs": null
               },
               {
                 "kind": "web",
                 "phase": null,
-                "probeId": "ph-web-c7bc12f2-d245-43ea-967b-55a602dd7f03",
+                "probeId": "ph-web-23d356db-94ba-4500-a00c-50ce5b75b1dc",
                 "attribution": "verified",
                 "unknownReasons": [],
                 "httpStatus": 200,
-                "durationMs": 3133,
-                "startedAt": "2026-12-17T09:36:47.786Z",
-                "finishedAt": "2026-12-17T09:36:50.933Z",
+                "durationMs": 2863,
+                "startedAt": "2026-12-17T10:59:46.823Z",
+                "finishedAt": "2026-12-17T10:59:49.705Z",
                 "attempts": 1,
                 "exitLabel": null,
                 "measuredDelayMs": null
@@ -2536,13 +3013,679 @@
               {
                 "kind": "egress",
                 "phase": "after",
-                "probeId": "ph-603825e5-6407-4a06-9b25-6ebf52424fc9",
+                "probeId": "ph-c55d1473-ba2f-4ae5-b979-ca1aaf4d9b08",
                 "attribution": "verified",
                 "unknownReasons": [],
                 "httpStatus": 200,
-                "durationMs": 294,
-                "startedAt": "2026-12-17T09:36:50.933Z",
-                "finishedAt": "2026-12-17T09:36:51.227Z",
+                "durationMs": 385,
+                "startedAt": "2026-12-17T10:59:49.705Z",
+                "finishedAt": "2026-12-17T10:59:50.090Z",
+                "attempts": 1,
+                "exitLabel": "E8",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "latency",
+                "phase": null,
+                "probeId": null,
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": null,
+                "durationMs": 398,
+                "startedAt": "2026-12-17T10:59:50.090Z",
+                "finishedAt": "2026-12-17T10:59:50.497Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": 396
+              }
+            ],
+            "webBudgetAllowed": true
+          }
+        },
+        {
+          "iteration": 4,
+          "node": "N4",
+          "startedAt": "2026-12-17T11:00:46.244Z",
+          "probe": {
+            "label": "N4",
+            "expectedRegion": "SG",
+            "phase": "long_run_4",
+            "attribution": "verified",
+            "unknownReasons": [],
+            "egress": {
+              "state": "observed",
+              "beforeLabel": "E4",
+              "afterLabel": "E4",
+              "sameExit": true,
+              "driftWithinProbe": false,
+              "regionCode": "sg"
+            },
+            "web": {
+              "kind": "accessible",
+              "reason": null,
+              "observedAt": "2026-12-17T11:00:49.540Z"
+            },
+            "webHttpStatus": 200,
+            "webProbeAttempts": 1,
+            "latency": {
+              "state": "measured",
+              "ms": 217
+            },
+            "timing": {
+              "egressBeforeMs": 396,
+              "egressAfterMs": 282,
+              "webMs": 2840,
+              "latencyWallMs": 220,
+              "mihomoLatencyMs": 217,
+              "totalMs": 3851
+            },
+            "binding": {
+              "proxyName": "phprobe_node_16",
+              "listenerPort": 44969,
+              "configVersion": 32
+            },
+            "release": {
+              "released": true,
+              "closedConnections": 0,
+              "staleConnections": 0,
+              "portQuarantined": false
+            },
+            "releaseError": null,
+            "errorCode": null,
+            "records": [
+              {
+                "kind": "egress",
+                "phase": "before",
+                "probeId": "ph-973502c7-6f80-40ed-b9f7-2596c8a603a6",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 396,
+                "startedAt": "2026-12-17T11:00:46.300Z",
+                "finishedAt": "2026-12-17T11:00:46.696Z",
+                "attempts": 1,
+                "exitLabel": "E4",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "web",
+                "phase": null,
+                "probeId": "ph-web-4adb1fb3-badd-433d-99ab-a690466536d4",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 2840,
+                "startedAt": "2026-12-17T11:00:46.696Z",
+                "finishedAt": "2026-12-17T11:00:49.555Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "egress",
+                "phase": "after",
+                "probeId": "ph-77950d1a-f228-48ad-a28c-74a2fe6a2fee",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 282,
+                "startedAt": "2026-12-17T11:00:49.555Z",
+                "finishedAt": "2026-12-17T11:00:49.837Z",
+                "attempts": 1,
+                "exitLabel": "E4",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "latency",
+                "phase": null,
+                "probeId": null,
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": null,
+                "durationMs": 220,
+                "startedAt": "2026-12-17T11:00:49.837Z",
+                "finishedAt": "2026-12-17T11:00:50.070Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": 217
+              }
+            ],
+            "webBudgetAllowed": true
+          }
+        },
+        {
+          "iteration": 5,
+          "node": "N5",
+          "startedAt": "2026-12-17T11:01:46.292Z",
+          "probe": {
+            "label": "N5",
+            "expectedRegion": "US",
+            "phase": "long_run_5",
+            "attribution": "verified",
+            "unknownReasons": [],
+            "egress": {
+              "state": "observed",
+              "beforeLabel": "E6",
+              "afterLabel": "E5",
+              "sameExit": false,
+              "driftWithinProbe": true,
+              "regionCode": "us"
+            },
+            "web": {
+              "kind": "accessible",
+              "reason": null,
+              "observedAt": "2026-12-17T11:01:50.902Z"
+            },
+            "webHttpStatus": 200,
+            "webProbeAttempts": 1,
+            "latency": {
+              "state": "measured",
+              "ms": 614
+            },
+            "timing": {
+              "egressBeforeMs": 708,
+              "egressAfterMs": 1320,
+              "webMs": 3778,
+              "latencyWallMs": 617,
+              "mihomoLatencyMs": 614,
+              "totalMs": 6586
+            },
+            "binding": {
+              "proxyName": "phprobe_node_17",
+              "listenerPort": 46109,
+              "configVersion": 34
+            },
+            "release": {
+              "released": true,
+              "closedConnections": 0,
+              "staleConnections": 0,
+              "portQuarantined": false
+            },
+            "releaseError": null,
+            "errorCode": null,
+            "records": [
+              {
+                "kind": "egress",
+                "phase": "before",
+                "probeId": "ph-3e0c09f1-1f3c-4477-8d87-3b78327b034e",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 708,
+                "startedAt": "2026-12-17T11:01:46.414Z",
+                "finishedAt": "2026-12-17T11:01:47.122Z",
+                "attempts": 1,
+                "exitLabel": "E6",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "web",
+                "phase": null,
+                "probeId": "ph-web-760963ee-1f30-488d-9431-205a48c6c37a",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 3778,
+                "startedAt": "2026-12-17T11:01:47.122Z",
+                "finishedAt": "2026-12-17T11:01:50.915Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "egress",
+                "phase": "after",
+                "probeId": "ph-d78b5948-15da-4497-84e4-bf258742c46c",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 1320,
+                "startedAt": "2026-12-17T11:01:50.915Z",
+                "finishedAt": "2026-12-17T11:01:52.235Z",
+                "attempts": 1,
+                "exitLabel": "E5",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "latency",
+                "phase": null,
+                "probeId": null,
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": null,
+                "durationMs": 617,
+                "startedAt": "2026-12-17T11:01:52.235Z",
+                "finishedAt": "2026-12-17T11:01:52.858Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": 614
+              }
+            ],
+            "webBudgetAllowed": true
+          }
+        },
+        {
+          "iteration": 6,
+          "node": "N6",
+          "startedAt": "2026-12-17T11:02:46.341Z",
+          "probe": {
+            "label": "N6",
+            "expectedRegion": "GB",
+            "phase": "long_run_6",
+            "attribution": "verified",
+            "unknownReasons": [],
+            "egress": {
+              "state": "observed",
+              "beforeLabel": "E7",
+              "afterLabel": "E7",
+              "sameExit": true,
+              "driftWithinProbe": false,
+              "regionCode": "gb"
+            },
+            "web": {
+              "kind": "accessible",
+              "reason": null,
+              "observedAt": "2026-12-17T11:02:52.809Z"
+            },
+            "webHttpStatus": 200,
+            "webProbeAttempts": 1,
+            "latency": {
+              "state": "measured",
+              "ms": 783
+            },
+            "timing": {
+              "egressBeforeMs": 1050,
+              "egressAfterMs": 794,
+              "webMs": 5349,
+              "latencyWallMs": 784,
+              "mihomoLatencyMs": 783,
+              "totalMs": 8089
+            },
+            "binding": {
+              "proxyName": "phprobe_node_18",
+              "listenerPort": 39529,
+              "configVersion": 36
+            },
+            "release": {
+              "released": true,
+              "closedConnections": 0,
+              "staleConnections": 0,
+              "portQuarantined": false
+            },
+            "releaseError": null,
+            "errorCode": null,
+            "records": [
+              {
+                "kind": "egress",
+                "phase": "before",
+                "probeId": "ph-e59328cc-2b6e-4439-934e-8b0db70ccdcf",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 1050,
+                "startedAt": "2026-12-17T11:02:46.406Z",
+                "finishedAt": "2026-12-17T11:02:47.456Z",
+                "attempts": 1,
+                "exitLabel": "E7",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "web",
+                "phase": null,
+                "probeId": "ph-web-41456f77-c12f-4433-8080-d23919a84068",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 5349,
+                "startedAt": "2026-12-17T11:02:47.456Z",
+                "finishedAt": "2026-12-17T11:02:52.820Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "egress",
+                "phase": "after",
+                "probeId": "ph-e828b67e-32ce-49a0-bfe1-4e8e379f8b6d",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 794,
+                "startedAt": "2026-12-17T11:02:52.820Z",
+                "finishedAt": "2026-12-17T11:02:53.614Z",
+                "attempts": 1,
+                "exitLabel": "E7",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "latency",
+                "phase": null,
+                "probeId": null,
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": null,
+                "durationMs": 784,
+                "startedAt": "2026-12-17T11:02:53.614Z",
+                "finishedAt": "2026-12-17T11:02:54.410Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": 783
+              }
+            ],
+            "webBudgetAllowed": true
+          }
+        },
+        {
+          "iteration": 7,
+          "node": "N1",
+          "startedAt": "2026-12-17T11:03:46.383Z",
+          "probe": {
+            "label": "N1",
+            "expectedRegion": "HK",
+            "phase": "long_run_7",
+            "attribution": "verified",
+            "unknownReasons": [],
+            "egress": {
+              "state": "observed",
+              "beforeLabel": "E1",
+              "afterLabel": "E1",
+              "sameExit": true,
+              "driftWithinProbe": false,
+              "regionCode": "hk"
+            },
+            "web": {
+              "kind": "accessible",
+              "reason": null,
+              "observedAt": "2026-12-17T11:03:49.168Z"
+            },
+            "webHttpStatus": 200,
+            "webProbeAttempts": 1,
+            "latency": {
+              "state": "measured",
+              "ms": 149
+            },
+            "timing": {
+              "egressBeforeMs": 291,
+              "egressAfterMs": 120,
+              "webMs": 2422,
+              "latencyWallMs": 152,
+              "mihomoLatencyMs": 149,
+              "totalMs": 3096
+            },
+            "binding": {
+              "proxyName": "phprobe_node_19",
+              "listenerPort": 44305,
+              "configVersion": 38
+            },
+            "release": {
+              "released": true,
+              "closedConnections": 0,
+              "staleConnections": 0,
+              "portQuarantined": false
+            },
+            "releaseError": null,
+            "errorCode": null,
+            "records": [
+              {
+                "kind": "egress",
+                "phase": "before",
+                "probeId": "ph-e03625f0-f102-4a3e-8cac-55f3b6e2df50",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 291,
+                "startedAt": "2026-12-17T11:03:46.447Z",
+                "finishedAt": "2026-12-17T11:03:46.738Z",
+                "attempts": 1,
+                "exitLabel": "E1",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "web",
+                "phase": null,
+                "probeId": "ph-web-f6710546-6d2c-401d-9355-8655627ba46f",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 2422,
+                "startedAt": "2026-12-17T11:03:46.738Z",
+                "finishedAt": "2026-12-17T11:03:49.179Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "egress",
+                "phase": "after",
+                "probeId": "ph-b8c93718-3599-456d-9c57-0de9cb46f7ab",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 120,
+                "startedAt": "2026-12-17T11:03:49.179Z",
+                "finishedAt": "2026-12-17T11:03:49.299Z",
+                "attempts": 1,
+                "exitLabel": "E1",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "latency",
+                "phase": null,
+                "probeId": null,
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": null,
+                "durationMs": 152,
+                "startedAt": "2026-12-17T11:03:49.299Z",
+                "finishedAt": "2026-12-17T11:03:49.458Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": 149
+              }
+            ],
+            "webBudgetAllowed": true
+          }
+        },
+        {
+          "iteration": 8,
+          "node": "N2",
+          "startedAt": "2026-12-17T11:04:46.433Z",
+          "probe": {
+            "label": "N2",
+            "expectedRegion": "JP",
+            "phase": "long_run_8",
+            "attribution": "verified",
+            "unknownReasons": [],
+            "egress": {
+              "state": "observed",
+              "beforeLabel": "E2",
+              "afterLabel": "E2",
+              "sameExit": true,
+              "driftWithinProbe": false,
+              "regionCode": "jp"
+            },
+            "web": {
+              "kind": "accessible",
+              "reason": null,
+              "observedAt": "2026-12-17T11:04:50.016Z"
+            },
+            "webHttpStatus": 200,
+            "webProbeAttempts": 1,
+            "latency": {
+              "state": "measured",
+              "ms": 271
+            },
+            "timing": {
+              "egressBeforeMs": 481,
+              "egressAfterMs": 354,
+              "webMs": 3043,
+              "latencyWallMs": 274,
+              "mihomoLatencyMs": 271,
+              "totalMs": 4252
+            },
+            "binding": {
+              "proxyName": "phprobe_node_20",
+              "listenerPort": 35783,
+              "configVersion": 40
+            },
+            "release": {
+              "released": true,
+              "closedConnections": 0,
+              "staleConnections": 0,
+              "portQuarantined": false
+            },
+            "releaseError": null,
+            "errorCode": null,
+            "records": [
+              {
+                "kind": "egress",
+                "phase": "before",
+                "probeId": "ph-631cb563-4f26-411b-b54c-e4d36c711466",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 481,
+                "startedAt": "2026-12-17T11:04:46.489Z",
+                "finishedAt": "2026-12-17T11:04:46.970Z",
+                "attempts": 1,
+                "exitLabel": "E2",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "web",
+                "phase": null,
+                "probeId": "ph-web-456e8a5d-37f9-4bf3-a5db-a4aa8adcc118",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 3043,
+                "startedAt": "2026-12-17T11:04:46.970Z",
+                "finishedAt": "2026-12-17T11:04:50.029Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "egress",
+                "phase": "after",
+                "probeId": "ph-29a2ece4-213b-4135-8a58-7a1e3cfcb0a7",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 354,
+                "startedAt": "2026-12-17T11:04:50.029Z",
+                "finishedAt": "2026-12-17T11:04:50.383Z",
+                "attempts": 1,
+                "exitLabel": "E2",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "latency",
+                "phase": null,
+                "probeId": null,
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": null,
+                "durationMs": 274,
+                "startedAt": "2026-12-17T11:04:50.383Z",
+                "finishedAt": "2026-12-17T11:04:50.664Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": 271
+              }
+            ],
+            "webBudgetAllowed": true
+          }
+        },
+        {
+          "iteration": 9,
+          "node": "N3",
+          "startedAt": "2026-12-17T11:05:46.482Z",
+          "probe": {
+            "label": "N3",
+            "expectedRegion": "KR",
+            "phase": "long_run_9",
+            "attribution": "verified",
+            "unknownReasons": [],
+            "egress": {
+              "state": "observed",
+              "beforeLabel": "E8",
+              "afterLabel": "E3",
+              "sameExit": false,
+              "driftWithinProbe": true,
+              "regionCode": "kr"
+            },
+            "web": {
+              "kind": "accessible",
+              "reason": null,
+              "observedAt": "2026-12-17T11:05:49.796Z"
+            },
+            "webHttpStatus": 200,
+            "webProbeAttempts": 1,
+            "latency": {
+              "state": "measured",
+              "ms": 359
+            },
+            "timing": {
+              "egressBeforeMs": 469,
+              "egressAfterMs": 347,
+              "webMs": 2787,
+              "latencyWallMs": 361,
+              "mihomoLatencyMs": 359,
+              "totalMs": 4064
+            },
+            "binding": {
+              "proxyName": "phprobe_node_21",
+              "listenerPort": 37527,
+              "configVersion": 42
+            },
+            "release": {
+              "released": true,
+              "closedConnections": 0,
+              "staleConnections": 0,
+              "portQuarantined": false
+            },
+            "releaseError": null,
+            "errorCode": null,
+            "records": [
+              {
+                "kind": "egress",
+                "phase": "before",
+                "probeId": "ph-c89f6ade-eebb-4b41-9eb0-1018366b1168",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 469,
+                "startedAt": "2026-12-17T11:05:46.537Z",
+                "finishedAt": "2026-12-17T11:05:47.006Z",
+                "attempts": 1,
+                "exitLabel": "E8",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "web",
+                "phase": null,
+                "probeId": "ph-web-2252a9ed-ddd8-4b4b-a094-302a19ad07e2",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 2787,
+                "startedAt": "2026-12-17T11:05:47.006Z",
+                "finishedAt": "2026-12-17T11:05:49.808Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "egress",
+                "phase": "after",
+                "probeId": "ph-4ed45910-b8f6-4862-87bd-0f3e3d1ba572",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 347,
+                "startedAt": "2026-12-17T11:05:49.808Z",
+                "finishedAt": "2026-12-17T11:05:50.155Z",
                 "attempts": 1,
                 "exitLabel": "E3",
                 "measuredDelayMs": null
@@ -2554,378 +3697,277 @@
                 "attribution": "verified",
                 "unknownReasons": [],
                 "httpStatus": null,
-                "durationMs": 369,
-                "startedAt": "2026-12-17T09:36:51.227Z",
-                "finishedAt": "2026-12-17T09:36:51.610Z",
+                "durationMs": 361,
+                "startedAt": "2026-12-17T11:05:50.155Z",
+                "finishedAt": "2026-12-17T11:05:50.524Z",
                 "attempts": 1,
                 "exitLabel": null,
-                "measuredDelayMs": 366
+                "measuredDelayMs": 359
               }
             ],
             "webBudgetAllowed": true
           }
         },
         {
-          "iteration": 4,
-          "node": "N4",
-          "startedAt": "2026-12-17T09:37:47.291Z",
-          "probe": {
-            "label": "N4",
-            "expectedRegion": "SG",
-            "phase": "long_run_4",
-            "attribution": "unknown",
-            "unknownReasons": [
-              "acquire:target_blocked"
-            ],
-            "egress": {
-              "state": "unverifiable"
-            },
-            "web": {
-              "kind": "unknown",
-              "reason": "load_failed",
-              "observedAt": "2026-12-17T09:37:47.301Z"
-            },
-            "webHttpStatus": null,
-            "webProbeAttempts": 0,
-            "latency": {
-              "state": "failed"
-            },
-            "timing": {
-              "egressBeforeMs": null,
-              "egressAfterMs": null,
-              "webMs": null,
-              "latencyWallMs": null,
-              "mihomoLatencyMs": null,
-              "totalMs": 10
-            },
-            "binding": null,
-            "release": null,
-            "releaseError": null,
-            "errorCode": "target_blocked",
-            "records": [],
-            "webBudgetAllowed": true
-          }
-        },
-        {
-          "iteration": 5,
-          "node": "N5",
-          "startedAt": "2026-12-17T09:38:47.346Z",
-          "probe": {
-            "label": "N5",
-            "expectedRegion": "US",
-            "phase": "long_run_5",
-            "attribution": "unknown",
-            "unknownReasons": [
-              "acquire:target_blocked"
-            ],
-            "egress": {
-              "state": "unverifiable"
-            },
-            "web": {
-              "kind": "unknown",
-              "reason": "load_failed",
-              "observedAt": "2026-12-17T09:38:47.353Z"
-            },
-            "webHttpStatus": null,
-            "webProbeAttempts": 0,
-            "latency": {
-              "state": "failed"
-            },
-            "timing": {
-              "egressBeforeMs": null,
-              "egressAfterMs": null,
-              "webMs": null,
-              "latencyWallMs": null,
-              "mihomoLatencyMs": null,
-              "totalMs": 8
-            },
-            "binding": null,
-            "release": null,
-            "releaseError": null,
-            "errorCode": "target_blocked",
-            "records": [],
-            "webBudgetAllowed": true
-          }
-        },
-        {
-          "iteration": 6,
-          "node": "N6",
-          "startedAt": "2026-12-17T09:39:47.412Z",
-          "probe": {
-            "label": "N6",
-            "expectedRegion": "GB",
-            "phase": "long_run_6",
-            "attribution": "unknown",
-            "unknownReasons": [
-              "acquire:target_blocked"
-            ],
-            "egress": {
-              "state": "unverifiable"
-            },
-            "web": {
-              "kind": "unknown",
-              "reason": "load_failed",
-              "observedAt": "2026-12-17T09:39:47.428Z"
-            },
-            "webHttpStatus": null,
-            "webProbeAttempts": 0,
-            "latency": {
-              "state": "failed"
-            },
-            "timing": {
-              "egressBeforeMs": null,
-              "egressAfterMs": null,
-              "webMs": null,
-              "latencyWallMs": null,
-              "mihomoLatencyMs": null,
-              "totalMs": 17
-            },
-            "binding": null,
-            "release": null,
-            "releaseError": null,
-            "errorCode": "target_blocked",
-            "records": [],
-            "webBudgetAllowed": true
-          }
-        },
-        {
-          "iteration": 7,
-          "node": "N1",
-          "startedAt": "2026-12-17T09:40:47.476Z",
-          "probe": {
-            "label": "N1",
-            "expectedRegion": "HK",
-            "phase": "long_run_7",
-            "attribution": "unknown",
-            "unknownReasons": [
-              "acquire:target_blocked"
-            ],
-            "egress": {
-              "state": "unverifiable"
-            },
-            "web": {
-              "kind": "unknown",
-              "reason": "load_failed",
-              "observedAt": "2026-12-17T09:40:47.500Z"
-            },
-            "webHttpStatus": null,
-            "webProbeAttempts": 0,
-            "latency": {
-              "state": "failed"
-            },
-            "timing": {
-              "egressBeforeMs": null,
-              "egressAfterMs": null,
-              "webMs": null,
-              "latencyWallMs": null,
-              "mihomoLatencyMs": null,
-              "totalMs": 24
-            },
-            "binding": null,
-            "release": null,
-            "releaseError": null,
-            "errorCode": "target_blocked",
-            "records": [],
-            "webBudgetAllowed": true
-          }
-        },
-        {
-          "iteration": 8,
-          "node": "N2",
-          "startedAt": "2026-12-17T09:41:47.537Z",
-          "probe": {
-            "label": "N2",
-            "expectedRegion": "JP",
-            "phase": "long_run_8",
-            "attribution": "unknown",
-            "unknownReasons": [
-              "acquire:target_blocked"
-            ],
-            "egress": {
-              "state": "unverifiable"
-            },
-            "web": {
-              "kind": "unknown",
-              "reason": "load_failed",
-              "observedAt": "2026-12-17T09:41:47.545Z"
-            },
-            "webHttpStatus": null,
-            "webProbeAttempts": 0,
-            "latency": {
-              "state": "failed"
-            },
-            "timing": {
-              "egressBeforeMs": null,
-              "egressAfterMs": null,
-              "webMs": null,
-              "latencyWallMs": null,
-              "mihomoLatencyMs": null,
-              "totalMs": 8
-            },
-            "binding": null,
-            "release": null,
-            "releaseError": null,
-            "errorCode": "target_blocked",
-            "records": [],
-            "webBudgetAllowed": true
-          }
-        },
-        {
-          "iteration": 9,
-          "node": "N3",
-          "startedAt": "2026-12-17T09:42:47.598Z",
-          "probe": {
-            "label": "N3",
-            "expectedRegion": "KR",
-            "phase": "long_run_9",
-            "attribution": "unknown",
-            "unknownReasons": [
-              "acquire:target_blocked"
-            ],
-            "egress": {
-              "state": "unverifiable"
-            },
-            "web": {
-              "kind": "unknown",
-              "reason": "load_failed",
-              "observedAt": "2026-12-17T09:42:47.606Z"
-            },
-            "webHttpStatus": null,
-            "webProbeAttempts": 0,
-            "latency": {
-              "state": "failed"
-            },
-            "timing": {
-              "egressBeforeMs": null,
-              "egressAfterMs": null,
-              "webMs": null,
-              "latencyWallMs": null,
-              "mihomoLatencyMs": null,
-              "totalMs": 8
-            },
-            "binding": null,
-            "release": null,
-            "releaseError": null,
-            "errorCode": "target_blocked",
-            "records": [],
-            "webBudgetAllowed": true
-          }
-        },
-        {
           "iteration": 10,
           "node": "N4",
-          "startedAt": "2026-12-17T09:43:47.660Z",
+          "startedAt": "2026-12-17T11:06:46.524Z",
           "probe": {
             "label": "N4",
             "expectedRegion": "SG",
             "phase": "long_run_10",
-            "attribution": "unknown",
-            "unknownReasons": [
-              "acquire:target_blocked"
-            ],
+            "attribution": "verified",
+            "unknownReasons": [],
             "egress": {
-              "state": "unverifiable"
+              "state": "observed",
+              "beforeLabel": "E4",
+              "afterLabel": "E4",
+              "sameExit": true,
+              "driftWithinProbe": false,
+              "regionCode": "sg"
             },
             "web": {
-              "kind": "unknown",
-              "reason": "load_failed",
-              "observedAt": "2026-12-17T09:43:47.668Z"
+              "kind": "accessible",
+              "reason": null,
+              "observedAt": "2026-12-17T11:06:49.240Z"
             },
-            "webHttpStatus": null,
-            "webProbeAttempts": 0,
+            "webHttpStatus": 200,
+            "webProbeAttempts": 1,
             "latency": {
-              "state": "failed"
+              "state": "measured",
+              "ms": 221
             },
             "timing": {
-              "egressBeforeMs": null,
-              "egressAfterMs": null,
-              "webMs": null,
-              "latencyWallMs": null,
-              "mihomoLatencyMs": null,
-              "totalMs": 8
+              "egressBeforeMs": 420,
+              "egressAfterMs": 239,
+              "webMs": 2245,
+              "latencyWallMs": 224,
+              "mihomoLatencyMs": 221,
+              "totalMs": 3226
             },
-            "binding": null,
-            "release": null,
+            "binding": {
+              "proxyName": "phprobe_node_22",
+              "listenerPort": 33107,
+              "configVersion": 44
+            },
+            "release": {
+              "released": true,
+              "closedConnections": 0,
+              "staleConnections": 0,
+              "portQuarantined": false
+            },
             "releaseError": null,
-            "errorCode": "target_blocked",
-            "records": [],
+            "errorCode": null,
+            "records": [
+              {
+                "kind": "egress",
+                "phase": "before",
+                "probeId": "ph-f0b133b0-3303-4ecc-81bb-0484290a0b89",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 420,
+                "startedAt": "2026-12-17T11:06:46.572Z",
+                "finishedAt": "2026-12-17T11:06:46.992Z",
+                "attempts": 1,
+                "exitLabel": "E4",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "web",
+                "phase": null,
+                "probeId": "ph-web-ba083235-0d7c-478d-b785-b29e944ea8cf",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 2245,
+                "startedAt": "2026-12-17T11:06:46.992Z",
+                "finishedAt": "2026-12-17T11:06:49.256Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "egress",
+                "phase": "after",
+                "probeId": "ph-0c12a422-c16c-4f5f-a24c-ffd26ce7e4a2",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 239,
+                "startedAt": "2026-12-17T11:06:49.256Z",
+                "finishedAt": "2026-12-17T11:06:49.495Z",
+                "attempts": 1,
+                "exitLabel": "E4",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "latency",
+                "phase": null,
+                "probeId": null,
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": null,
+                "durationMs": 224,
+                "startedAt": "2026-12-17T11:06:49.495Z",
+                "finishedAt": "2026-12-17T11:06:49.730Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": 221
+              }
+            ],
             "webBudgetAllowed": true
           }
         },
         {
           "iteration": 11,
           "node": "N5",
-          "startedAt": "2026-12-17T09:44:47.724Z",
+          "startedAt": "2026-12-17T11:07:46.568Z",
           "probe": {
             "label": "N5",
             "expectedRegion": "US",
             "phase": "long_run_11",
-            "attribution": "unknown",
-            "unknownReasons": [
-              "acquire:target_blocked"
-            ],
+            "attribution": "verified",
+            "unknownReasons": [],
             "egress": {
-              "state": "unverifiable"
+              "state": "observed",
+              "beforeLabel": "E5",
+              "afterLabel": "E6",
+              "sameExit": false,
+              "driftWithinProbe": true,
+              "regionCode": "us"
             },
             "web": {
-              "kind": "unknown",
-              "reason": "load_failed",
-              "observedAt": "2026-12-17T09:44:47.732Z"
+              "kind": "accessible",
+              "reason": null,
+              "observedAt": "2026-12-17T11:07:51.580Z"
             },
-            "webHttpStatus": null,
-            "webProbeAttempts": 0,
+            "webHttpStatus": 200,
+            "webProbeAttempts": 1,
             "latency": {
-              "state": "failed"
+              "state": "measured",
+              "ms": 550
             },
             "timing": {
-              "egressBeforeMs": null,
-              "egressAfterMs": null,
-              "webMs": null,
-              "latencyWallMs": null,
-              "mihomoLatencyMs": null,
-              "totalMs": 8
+              "egressBeforeMs": 1018,
+              "egressAfterMs": 581,
+              "webMs": 3923,
+              "latencyWallMs": 552,
+              "mihomoLatencyMs": 550,
+              "totalMs": 6189
             },
-            "binding": null,
-            "release": null,
+            "binding": {
+              "proxyName": "phprobe_node_23",
+              "listenerPort": 46363,
+              "configVersion": 46
+            },
+            "release": {
+              "released": true,
+              "closedConnections": 0,
+              "staleConnections": 0,
+              "portQuarantined": false
+            },
             "releaseError": null,
-            "errorCode": "target_blocked",
-            "records": [],
+            "errorCode": null,
+            "records": [
+              {
+                "kind": "egress",
+                "phase": "before",
+                "probeId": "ph-b90b96da-41f0-457c-a54e-1b26203bdddb",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 1018,
+                "startedAt": "2026-12-17T11:07:46.635Z",
+                "finishedAt": "2026-12-17T11:07:47.653Z",
+                "attempts": 1,
+                "exitLabel": "E5",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "web",
+                "phase": null,
+                "probeId": "ph-web-94fba439-fbbd-4838-8ba9-7b641349c397",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 3923,
+                "startedAt": "2026-12-17T11:07:47.653Z",
+                "finishedAt": "2026-12-17T11:07:51.593Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "egress",
+                "phase": "after",
+                "probeId": "ph-7d2468dd-e2ac-49d9-846d-05289428c152",
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": 200,
+                "durationMs": 581,
+                "startedAt": "2026-12-17T11:07:51.593Z",
+                "finishedAt": "2026-12-17T11:07:52.174Z",
+                "attempts": 1,
+                "exitLabel": "E6",
+                "measuredDelayMs": null
+              },
+              {
+                "kind": "latency",
+                "phase": null,
+                "probeId": null,
+                "attribution": "verified",
+                "unknownReasons": [],
+                "httpStatus": null,
+                "durationMs": 552,
+                "startedAt": "2026-12-17T11:07:52.174Z",
+                "finishedAt": "2026-12-17T11:07:52.734Z",
+                "attempts": 1,
+                "exitLabel": null,
+                "measuredDelayMs": 550
+              }
+            ],
             "webBudgetAllowed": true
           }
         }
       ],
-      "startedAt": "2026-12-17T09:34:47.166Z",
-      "finishedAt": "2026-12-17T09:44:47.736Z",
+      "startedAt": "2026-12-17T10:57:46.104Z",
+      "finishedAt": "2026-12-17T11:07:52.759Z",
       "summary": {
         "iterations": 11,
         "plannedSeconds": 600,
         "intervalSeconds": 60,
         "probeCount": 11,
         "attributionCounts": {
-          "verified": 3,
-          "unknown": 8
+          "verified": 11,
+          "unknown": 0
         },
         "verdictCounts": {
-          "accessible": 3,
-          "unknown:load_failed": 8
+          "accessible": 10,
+          "unknown:unrecognized_question_ui": 1
         },
-        "unknownReasonCounts": {
-          "acquire:target_blocked": 8
-        },
+        "unknownReasonCounts": {},
         "nodeLabelCounts": {
           "N1": {
-            "E1": 1
+            "E1": 2
           },
           "N2": {
-            "E2": 1
+            "E2": 2
           },
           "N3": {
-            "E8": 1,
-            "E3": 1
+            "E3": 2,
+            "E8": 2
           },
-          "N4": {},
-          "N5": {},
-          "N6": {}
+          "N4": {
+            "E4": 2
+          },
+          "N5": {
+            "E6": 2,
+            "E5": 2
+          },
+          "N6": {
+            "E7": 1
+          }
         },
         "distinctLabelsByNode": {
           "N1": [
@@ -2938,106 +3980,114 @@
             "E3",
             "E8"
           ],
-          "N4": [],
-          "N5": [],
-          "N6": []
+          "N4": [
+            "E4"
+          ],
+          "N5": [
+            "E5",
+            "E6"
+          ],
+          "N6": [
+            "E7"
+          ]
         },
         "driftObservedPerNode": {
           "N3": [
             "E3",
             "E8"
+          ],
+          "N5": [
+            "E5",
+            "E6"
           ]
         },
         "sharedExits": [],
-        "beforeAfterMismatchCount": 1,
-        "anyNodeExitMatchesDirect": false,
+        "beforeAfterMismatchCount": 4,
+        "anyNodeExitMatchesDirect": true,
         "releaseFailureCount": 0,
-        "webStepAttempts": 3,
-        "requestAttempts": 12,
+        "webStepAttempts": 11,
+        "requestAttempts": 44,
         "timing": {
           "egressBeforeMs": {
-            "count": 3,
-            "min": 254,
-            "p50": 498,
-            "p95": 525,
-            "max": 525
+            "count": 11,
+            "min": 291,
+            "p50": 469,
+            "p95": 1050,
+            "max": 1050
           },
           "webMs": {
-            "count": 3,
-            "min": 2487,
-            "p50": 3133,
-            "p95": 13796,
-            "max": 13796
+            "count": 11,
+            "min": 2245,
+            "p50": 3043,
+            "p95": 5349,
+            "max": 5349
           },
           "egressAfterMs": {
-            "count": 3,
-            "min": 121,
-            "p50": 294,
-            "p95": 1757,
-            "max": 1757
+            "count": 11,
+            "min": 120,
+            "p50": 347,
+            "p95": 1320,
+            "max": 1320
           },
           "latencyWallMs": {
-            "count": 3,
-            "min": 216,
-            "p50": 369,
-            "p95": 390,
-            "max": 390
+            "count": 11,
+            "min": 149,
+            "p50": 274,
+            "p95": 784,
+            "max": 784
           },
           "mihomoLatencyMs": {
-            "count": 3,
-            "min": 214,
-            "p50": 366,
-            "p95": 388,
-            "max": 388
+            "count": 11,
+            "min": 148,
+            "p50": 271,
+            "p95": 783,
+            "max": 783
           },
           "totalMs": {
             "count": 11,
-            "min": 8,
-            "p50": 10,
-            "p95": 16556,
-            "max": 16556
+            "min": 3096,
+            "p50": 4252,
+            "p95": 8089,
+            "max": 8089
           }
         }
       }
     },
     "summary": {
       "productChainProbes": 0,
-      "geminiPageProbesUsed": 15,
+      "geminiPageProbesUsed": 23,
       "maxGeminiPages": 60,
       "budgetRespected": true,
       "probeCount": 23,
       "attributionCounts": {
-        "verified": 15,
-        "unknown": 8
+        "verified": 23,
+        "unknown": 0
       },
       "verdictCounts": {
-        "unknown:unrecognized_question_ui": 1,
-        "accessible": 14,
-        "unknown:load_failed": 8
+        "accessible": 20,
+        "unknown:unrecognized_question_ui": 3
       },
-      "unknownReasonCounts": {
-        "acquire:target_blocked": 8
-      },
+      "unknownReasonCounts": {},
       "nodeLabelCounts": {
         "N1": {
-          "E1": 3
+          "E1": 4
         },
         "N2": {
-          "E2": 3
+          "E2": 4
         },
         "N3": {
-          "E3": 3,
-          "E8": 1
+          "E3": 4,
+          "E8": 3
         },
         "N4": {
-          "E4": 2
+          "E4": 4
         },
         "N5": {
-          "E5": 2,
-          "E6": 2
+          "E5": 4,
+          "E6": 3
         },
         "N6": {
-          "E7": 2
+          "E7": 3
         }
       },
       "distinctLabelsByNode": {
@@ -3073,67 +4123,67 @@
         ]
       },
       "sharedExits": [],
-      "beforeAfterMismatchCount": 3,
-      "anyNodeExitMatchesDirect": false,
+      "beforeAfterMismatchCount": 6,
+      "anyNodeExitMatchesDirect": true,
       "releaseFailureCount": 0,
-      "webStepAttempts": 15,
-      "requestAttempts": 60,
+      "webStepAttempts": 23,
+      "requestAttempts": 92,
       "timing": {
         "egressBeforeMs": {
-          "count": 15,
-          "min": 253,
-          "p50": 498,
-          "p95": 2058,
-          "max": 2058
+          "count": 23,
+          "min": 291,
+          "p50": 481,
+          "p95": 1018,
+          "max": 1050
         },
         "webMs": {
-          "count": 15,
-          "min": 2316,
-          "p50": 3786,
-          "p95": 13796,
-          "max": 13796
+          "count": 23,
+          "min": 1931,
+          "p50": 3136,
+          "p95": 5349,
+          "max": 7950
         },
         "egressAfterMs": {
-          "count": 15,
-          "min": 121,
+          "count": 23,
+          "min": 117,
           "p50": 347,
-          "p95": 3288,
-          "max": 3288
+          "p95": 1320,
+          "max": 7360
         },
         "latencyWallMs": {
-          "count": 15,
-          "min": 135,
-          "p50": 371,
-          "p95": 5053,
-          "max": 5053
+          "count": 23,
+          "min": 149,
+          "p50": 347,
+          "p95": 784,
+          "max": 1083
         },
         "mihomoLatencyMs": {
-          "count": 14,
-          "min": 131,
-          "p50": 366,
-          "p95": 858,
-          "max": 858
+          "count": 23,
+          "min": 148,
+          "p50": 344,
+          "p95": 783,
+          "max": 1079
         },
         "totalMs": {
           "count": 23,
-          "min": 8,
-          "p50": 3250,
-          "p95": 16912,
-          "max": 23650
+          "min": 3096,
+          "p50": 4357,
+          "p95": 9994,
+          "max": 10165
         }
       }
     },
     "error": null,
-    "finishedAt": "2026-12-17T09:44:47.763Z",
+    "finishedAt": "2026-12-17T11:07:52.769Z",
     "pageBudget": {
       "maxGeminiPages": 60,
-      "geminiPageProbesUsed": 15,
+      "geminiPageProbesUsed": 23,
       "budgetRespected": true
     },
     "leakAudit": {
       "rawExitIpLeaks": 0,
       "providerSecretLeaks": 0,
-      "observedRawExitCount": 9
+      "observedRawExitCount": 8
     },
     "harnessExitCode": 0
   },
@@ -3149,6 +4199,21 @@
     "absoluteUserPathsInRecord": 0
   },
   "checks": [
+    {
+      "id": "dns.public_resolution",
+      "name": "临时容器 DNS 将真实节点与真实验证目标解析到公网地址且节点端口 TCP 可达",
+      "passed": true,
+      "expected": {
+        "verifiedInTemporaryContainer": true,
+        "allAddressesPublic": true,
+        "providerPortTcpReachable": true
+      },
+      "actual": {
+        "verifiedInTemporaryContainer": true,
+        "allAddressesPublic": true,
+        "providerPortTcpReachable": true
+      }
+    },
     {
       "id": "admin.uninitialized",
       "name": "空数据卷初始状态为未初始化",
@@ -3196,47 +4261,23 @@
       }
     },
     {
-      "id": "product.raw_provider_import_observed",
-      "name": "原始 provider 文件直接导入结果已记录（用于核对产品订阅解析兼容性）",
+      "id": "product.raw_provider_import_accepted",
+      "name": "原始真实 provider 文件（字符串端口+重复连接身份）被产品直接接收并触发检测",
       "passed": true,
       "expected": {
         "status": 200,
-        "sourcePersisted": true
+        "ok": true,
+        "hasSource": true
       },
       "actual": {
         "status": 200,
-        "sourcePersisted": true
-      }
-    },
-    {
-      "id": "product.raw_failed_source_deleted",
-      "name": "删除原始解析失败来源后可继续诊断导入",
-      "passed": true,
-      "expected": {
-        "status": 200,
-        "ok": true
-      },
-      "actual": {
-        "status": 200,
-        "ok": true
-      }
-    },
-    {
-      "id": "product.duplicate_source_deleted",
-      "name": "删除连接身份重复诊断来源后可继续导入",
-      "passed": true,
-      "expected": {
-        "status": 200,
-        "ok": true
-      },
-      "actual": {
-        "status": 200,
-        "ok": true
+        "ok": true,
+        "hasSource": true
       }
     },
     {
       "id": "product.source_import",
-      "name": "真实 provider 内容经产品订阅解析并写入来源缓存（端口规范化且连接身份去重诊断副本）",
+      "name": "真实 provider 经产品订阅解析、端口规范化并同源去重后写入来源缓存",
       "passed": true,
       "expected": {
         "nodeCount": 36,
@@ -3254,114 +4295,191 @@
       }
     },
     {
-      "id": "product.full_task_submit",
-      "name": "全量检测任务提交成功（202）",
-      "passed": true,
-      "expected": {
-        "status": 202
-      },
-      "actual": {
-        "status": 202,
-        "errorCode": null
-      }
-    },
-    {
-      "id": "product.full_task_completed",
-      "name": "全量任务正常结束并可重开读取同一任务",
+      "id": "product.detection_task_completed",
+      "name": "添加来源触发的真实检测任务正常完成且覆盖单个真实来源",
       "passed": true,
       "expected": {
         "status": "completed",
         "endReason": "normal",
-        "reopenSame": true
+        "trigger": "manual_single",
+        "scopeKind": "sources"
       },
       "actual": {
         "status": "completed",
         "endReason": "normal",
-        "reopenSame": true
+        "trigger": "manual_single",
+        "scopeKind": "sources"
       }
     },
     {
-      "id": "product.static_protocol_rejection",
-      "name": "真实 anytls 节点被首版协议兼容表静态判为 protocol_incompatible，不进入探测/排名",
+      "id": "product.real_probe_coverage",
+      "name": "真实 anytls 节点全部进入产品真实探测（protocolIncompatibleCount=0、无转换异常）",
       "passed": true,
       "expected": {
         "checkedCount": 36,
-        "webAccessibleCount": 0,
-        "webRestrictedCount": 0,
-        "webUnknownCount": 0,
-        "protocolIncompatibleCount": 36,
-        "rankedNodeCount": 0,
-        "regionCount": 0
+        "protocolIncompatibleCount": 0,
+        "conversionErrorCount": 0,
+        "verdictSum": 36
       },
       "actual": {
         "checkedCount": 36,
-        "webAccessibleCount": 0,
-        "webRestrictedCount": 0,
-        "webUnknownCount": 0,
-        "protocolIncompatibleCount": 36,
-        "rankedNodeCount": 0,
-        "regionCount": 0
+        "protocolIncompatibleCount": 0,
+        "conversionErrorCount": 0,
+        "verdictSum": 36
+      }
+    },
+    {
+      "id": "product.publish_snapshot",
+      "name": "探测完成后形成一致的发布快照（排名节点数与地区分组一致）",
+      "passed": true,
+      "expected": {
+        "stateConsistent": true,
+        "regionNodeTotal": 31,
+        "publishedAtPresent": true
+      },
+      "actual": {
+        "stateConsistent": true,
+        "regionNodeTotal": 31,
+        "publishedAtPresent": true
+      }
+    },
+    {
+      "id": "product.probe_log",
+      "name": "产品真实探测日志覆盖全部真实节点并记录真实 Gemini 页面加载",
+      "passed": true,
+      "expected": {
+        "nodeCount": 36,
+        "totalPagesAtLeastOne": true,
+        "totalPagesAtMostNodes": true
+      },
+      "actual": {
+        "nodeCount": 36,
+        "totalPagesAtLeastOne": true,
+        "totalPagesAtMostNodes": true
+      }
+    },
+    {
+      "id": "product.identity_normalization",
+      "name": "原始 provider 字符串端口规范化与同源保留最后一条去重后的 nodeKey 与产品完全一致",
+      "passed": true,
+      "expected": {
+        "probeNodeCount": 36,
+        "uniqueExpectedKeys": 36,
+        "matches": true
+      },
+      "actual": {
+        "probeNodeCount": 36,
+        "uniqueExpectedKeys": 36,
+        "matches": true
+      }
+    },
+    {
+      "id": "product.export_quick_clash",
+      "name": "快捷 Clash Provider 导出真实 anytls 节点逐字段与 provider 一致",
+      "passed": true,
+      "expected": {
+        "issueStatus": 200,
+        "readStatus": 200,
+        "nodeCount": 14,
+        "allAnyTls": true,
+        "portsAreIntegers": true,
+        "namesUnique": true,
+        "namesMatchPublishedSelection": true,
+        "allFieldsMatchProvider": true
+      },
+      "actual": {
+        "issueStatus": 200,
+        "readStatus": 200,
+        "nodeCount": 14,
+        "allAnyTls": true,
+        "portsAreIntegers": true,
+        "namesUnique": true,
+        "namesMatchPublishedSelection": true,
+        "allFieldsMatchProvider": true
+      }
+    },
+    {
+      "id": "product.export_quick_qx",
+      "name": "快捷 QX Server Remote 导出真实 anytls 行逐字段与 provider 一致",
+      "passed": true,
+      "expected": {
+        "issueStatus": 200,
+        "readStatus": 200,
+        "lineCount": 14,
+        "allAnyTls": true,
+        "tagsUnique": true,
+        "tagsMatchPublishedSelection": true,
+        "allFieldsMatchProvider": true
+      },
+      "actual": {
+        "issueStatus": 200,
+        "readStatus": 200,
+        "lineCount": 14,
+        "allAnyTls": true,
+        "tagsUnique": true,
+        "tagsMatchPublishedSelection": true,
+        "allFieldsMatchProvider": true
+      }
+    },
+    {
+      "id": "product.export_config_subscription",
+      "name": "命名配置专属节点导出真实 anytls 且完整配置仅替换专属节点 URL（字节保真）",
+      "passed": true,
+      "expected": {
+        "createStatus": 200,
+        "providerStatus": 200,
+        "subscriptionStatus": 200,
+        "subscriptionMatchesTemplateWithProviderUrl": true,
+        "providerNodeCount": 14,
+        "provider_allFieldsMatchProvider": true
+      },
+      "actual": {
+        "createStatus": 200,
+        "providerStatus": 200,
+        "subscriptionStatus": 200,
+        "subscriptionMatchesTemplateWithProviderUrl": true,
+        "providerNodeCount": 14,
+        "provider_allFieldsMatchProvider": true
+      }
+    },
+    {
+      "id": "product.export_shadowrocket",
+      "name": "小火箭单节点导出真实 anytls 链接与订阅内容（percent-encoding、sni、insecure、name）",
+      "passed": true,
+      "expected": {
+        "issueStatus": 200,
+        "qrAvailable": true,
+        "linkKind": "shadowrocket_node",
+        "linkClient": "shadowrocket",
+        "subscriptionReadStatus": 200,
+        "subscriptionDecodesToQrPayload": true,
+        "uriMatchesExpected": true,
+        "structureMatchesProvider": true,
+        "uriScheme": "anytls"
+      },
+      "actual": {
+        "issueStatus": 200,
+        "qrAvailable": true,
+        "linkKind": "shadowrocket_node",
+        "linkClient": "shadowrocket",
+        "subscriptionReadStatus": 200,
+        "subscriptionDecodesToQrPayload": true,
+        "uriMatchesExpected": true,
+        "structureMatchesProvider": true,
+        "uriScheme": "anytls"
       }
     },
     {
       "id": "product.source_fetch_count",
-      "name": "本地 HTTPS 来源拉取次数与响应字节数与导入路径一致（每次提交/刷新各一次）",
+      "name": "本地 HTTPS 来源拉取次数与响应字节数与单次导入路径一致",
       "passed": true,
       "expected": {
-        "providerFetchCount": 4,
-        "providerBytesServed": 38420
+        "providerFetchCount": 1,
+        "providerBytesServed": 10101
       },
       "actual": {
-        "providerFetchCount": 4,
-        "providerBytesServed": 38420
-      }
-    },
-    {
-      "id": "product.no_real_probes",
-      "name": "真实 anytls 节点静态跳过后未绑定 Mihomo 监听器、未加载 Gemini 页面、未发起真实探测",
-      "passed": true,
-      "expected": {
-        "probeLogNodeCount": 36,
-        "probeLogEligible": 0,
-        "probeLogTotalPages": 0,
-        "mihomoProxyCount": 0,
-        "mihomoListenerCount": 0
-      },
-      "actual": {
-        "probeLogNodeCount": 36,
-        "probeLogEligible": 0,
-        "probeLogTotalPages": 0,
-        "mihomoProxyCount": 0,
-        "mihomoListenerCount": 0
-      }
-    },
-    {
-      "id": "product.empty_result_exports",
-      "name": "真实来源全静态不兼容时发布空结果，快捷/配置导出返回 0 节点且模板字节保真，小火箭不可签发",
-      "passed": true,
-      "expected": {
-        "quickClashIssueStatus": 200,
-        "quickClashNodes": 0,
-        "quickQxIssueStatus": 200,
-        "quickQxLines": 0,
-        "configProviderStatus": 200,
-        "configProviderNodes": 0,
-        "configSubscriptionStatus": 200,
-        "configSubscriptionMatches": true,
-        "shadowrocketStatus": 409,
-        "shadowrocketErrorCode": "NODE_NOT_ELIGIBLE"
-      },
-      "actual": {
-        "quickClashIssueStatus": 200,
-        "quickClashNodes": 0,
-        "quickQxIssueStatus": 200,
-        "quickQxLines": 0,
-        "configProviderStatus": 200,
-        "configProviderNodes": 0,
-        "configSubscriptionStatus": 200,
-        "configSubscriptionMatches": true,
-        "shadowrocketStatus": 409,
-        "shadowrocketErrorCode": "NODE_NOT_ELIGIBLE"
+        "providerFetchCount": 1,
+        "providerBytesServed": 10101
       }
     },
     {
@@ -3464,18 +4582,20 @@
     },
     {
       "id": "direct.gemini_budget",
-      "name": "真实 Gemini 页面探测总次数有界且产品链路 0 次页面探测",
+      "name": "真实 Gemini 页面探测总次数有界（产品链路 + 旁路基线）",
       "passed": true,
       "expected": {
-        "productChainPageProbes": 0,
-        "budgetRespected": true,
-        "maxGeminiPages": 60
-      },
-      "actual": {
-        "productChainPageProbes": 0,
+        "productChainPageProbes": 36,
         "budgetRespected": true,
         "maxGeminiPages": 60,
-        "geminiPageProbesUsed": 15
+        "totalPagesWithinLimit": true
+      },
+      "actual": {
+        "productChainPageProbes": 36,
+        "budgetRespected": true,
+        "maxGeminiPages": 60,
+        "geminiPageProbesUsed": 23,
+        "totalPages": 59
       }
     },
     {
@@ -3488,15 +4608,14 @@
       "actual": {
         "probeCount": 23,
         "attributionCounts": {
-          "verified": 15,
-          "unknown": 8
+          "verified": 23,
+          "unknown": 0
         },
         "verdictCounts": {
-          "unknown:unrecognized_question_ui": 1,
-          "accessible": 14,
-          "unknown:load_failed": 8
+          "accessible": 20,
+          "unknown:unrecognized_question_ui": 3
         },
-        "budgetUsed": 15
+        "budgetUsed": 23
       }
     },
     {
@@ -3535,20 +4654,19 @@
     }
   ],
   "summary": {
-    "passed": 20,
-    "total": 20,
+    "passed": 23,
+    "total": 23,
     "allPassed": true,
     "error": null
   },
   "limitations": [
-    "原始 provider YAML 的 port 字段为字符串，产品订阅解析要求数值而整源拒收；端口整数化后因前 4 条连接身份重复被产品整源拒收；后续产品链路观察使用仅内存端口规范化+连接身份去重诊断副本（36 条），原始文件未修改",
-    "真实第三方线路仅覆盖单个 provider 文件中 6 个 anytls 节点（脱敏 N1–N6）；其余节点与其他协议未覆盖",
-    "产品任务链路因首版协议兼容表不含 anytls，未执行任何真实出口/Gemini/延迟探测；真实 Gemini 判定与真实线路排名/发布在产品链路内未获验证",
-    "旁路组件基线使用产品探测组件但绕过首版协议兼容表，不能替代产品链路真实验收",
-    "真实 Gemini 反例（受限页/验证码/登录拦截）如未遇到则注明未遇到/未验证；页面改版/限流可能影响结果",
-    "真实长时间负载（高并发/多小时持续运行）未验证；本次仅做有界低频持续探测",
-    "真实 amd64 原生硬件（R-01）、真实宿主机断电/磁盘写满（第 06 组）不在当前 macOS arm64/OrbStack 环境能力内，未验证",
-    "真实第三方订阅服务端过期/403 行为未验证：本次为本地临时 HTTPS 侧车托管真实 YAML，仅返回 200"
+    "真实第三方线路仅覆盖单个只读真实 provider 文件（39 条 anytls，端口规范化并同源去重后 36 个连接身份）；其他 provider、协议与节点未覆盖；旁路基线仅选 N1–N6 六个节点做串行与低频观测",
+    "真实 Gemini 反例（地区受限页/验证码/登录拦截）：若本次未观察到则记为未遇到/未验证，不得将可访问页面视为反例已验证；页面改版/限流可能影响结果",
+    "10 分钟低频持续探测由补充组件基线（复用产品探测隔离与 Gemini 探测组件）执行，非产品任务/发布链路；真实长时间高并发/数小时持续负载未验证",
+    "真实第三方订阅服务端过期/403/限流行为未验证：本次订阅源为本地临时 HTTPS 侧车托管真实 YAML，仅返回 200",
+    "真实宿主机断电/磁盘写满（第 06 组）与真实 amd64 原生硬件（R-01）不在当前 macOS arm64/OrbStack 环境能力内，未验证；未用模拟冒充",
+    "QX 与 Shadowrocket 无 client-fingerprint 对应字段，导出时使用客户端默认 TLS 指纹；真实客户端在手机/桌面的最终拨号与真实节点缓存（第 12 组真实线路部分）未在本次验证",
+    "宿主机默认 DNS 受本机代理 fake-IP 影响返回 198.18.0.0/15；本次仅在临时容器通过 --dns 使用可用解析器并验证解析到公网，未修改宿主机系统 DNS、Clash 配置或路由设置"
   ],
   "cleanup": {
     "appContainerRemoved": true,

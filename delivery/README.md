@@ -1,6 +1,6 @@
 # ProxyHub V1 交付核对与自托管文档（PH29）
 
-更新日期：2026-12-17 · 基线 commit `1d000c7073bfe60bfbd80c48081bdc58558f9196`（含 PH01–PH28 合并）；验收口径核对更新：分支 `Billin9/qa-clarify`（基线 `f937e68`）；项目许可 Apache-2.0 落地：分支 `Billin9/license-land`（基线 `a00bbe9`）；第 12 组真机验证记录更新：分支 `Billin9/device-record`（基线 `2d11d7c`）；B-02 真实线路有界验证更新：分支 `Billin9/real-line-verify`（基线 `498fc79`）
+更新日期：2026-12-17 · 基线 commit `1d000c7073bfe60bfbd80c48081bdc58558f9196`（含 PH01–PH28 合并）；验收口径核对更新：分支 `Billin9/qa-clarify`（基线 `f937e68`）；项目许可 Apache-2.0 落地：分支 `Billin9/license-land`（基线 `a00bbe9`）；第 12 组真机验证记录更新：分支 `Billin9/device-record`（基线 `2d11d7c`）；B-02 真实线路首次验证更新：分支 `Billin9/real-line-verify`（基线 `498fc79`）；AnyTLS/字符串端口/重复身份修复与 B-02 真实复测 Round 2：分支 `Billin9/anytls-compat`（基线 `861473f`）
 
 本目录汇总首版 13 组验收对照、可公开的自托管部署与恢复说明、脱敏示例索引、持续集成与维护者发布前检查结果。本任务负责核对与整理，**不对外发布、不推送、不合并**；是否发布由维护者决策。
 
@@ -18,22 +18,22 @@
 | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | 持续集成：构建、筛选/模板/导入核心测试、全量测试、fixtures 校验、公开内容与第三方声明检查、浏览器 e2e |
 | [`../apps/server/verification/delivery/RECORD.md`](../apps/server/verification/delivery/RECORD.md) | PH29 干净环境 Docker 复验记录（36/36 项检查；原始记录 `record.json`，脚本 `run.py`） |
 | [`../apps/server/verification/devices/REAL-CLIENT-RECORD.md`](../apps/server/verification/devices/REAL-CLIENT-RECORD.md) | **第 12 组真机验证记录（2026-12-17）**：ClashX Meta / Quantumult X / Shadowrocket 真机导入、刷新、两轮排名、空结果、删除、撤销/失去资格/恢复/重新签发与二维码结果；受控 fixtures + `--plain-http` 纯 HTTP 测试台；无脱敏截图（口头确认）、QX/Shadowrocket 版本未记录；真实线路/真实 Gemini 仍未验证 |
-| [`../apps/server/verification/real-line/RECORD.md`](../apps/server/verification/real-line/RECORD.md) | **B-02 真实线路有界验证记录（2026-12-17）**：隔离实例中使用本机只读真实 provider（39 条 anytls）与真实 `https://gemini.google.com/`；产品链路发现 3 项真实输入/协议兼容阻塞（port 字符串、重复连接身份、anytls 不支持）→ 0 探测/空发布/空导出；旁路组件基线 15 次真实页面探测（14 accessible、1 未知），未遇真实反例，观测到 N5/N3 出口漂移；低频后 8 次因宿主 DNS `target_blocked` fail-closed；B-02 未关闭 |
+| [`../apps/server/verification/real-line/RECORD.md`](../apps/server/verification/real-line/RECORD.md) | **B-02 真实线路有界验证记录（2026-12-17；§0 为修复后复测 Round 2，§1–§11 为首次阻塞历史）**：修复 AnyTLS/字符串端口/同源重复去重后，产品链路直传原始只读真实 provider（39 条 anytls → 36 条）完成 36 次真实 Gemini 探测（32 accessible、0 restricted、4 unknown）、31 节点/14 地区 `published_new` 发布与 Clash/QX/小火箭/完整配置导出逐字段校验；**真实反例未遇到/未验证**；旁路组件在临时容器 DNS 修复后完成串行 2 轮 + 10 分钟低频 11 轮；产品+旁路共 59 次真实 Gemini 页面加载 ≤80；23/23 检查通过、审计 0 命中、清理完成 |
 
 ## 一句话结论
 
 - **受控/模拟与自动化验证**：01、03–11、13 组核心要求通过（D-03、11-B 同名同上限与 PH25 O-1–O-5 口径已逐项关闭：O-1 已修复并补回归，其余实现符合设计并已对齐文档）；02 组模拟页面与受控 Chromium 通过但真实反例未验证。
 - **第 12 组真机验证**：2026-12-17 已通过（ClashX Meta、Quantumult X、Shadowrocket；受控 fixtures + `--plain-http` 纯 HTTP 测试台；无脱敏截图、QX/Shadowrocket 版本未记录，详见 [`REAL-CLIENT-RECORD.md`](../apps/server/verification/devices/REAL-CLIENT-RECORD.md)）；原真机阻塞 B-01 已关闭。
-- **B-02 真实线路有界验证（2026-12-17，部分完成未关闭）**：产品链路因真实 provider 的 `port` 字符串、前 4 条连接身份重复与 `anytls` 协议不在首版兼容表，被整源拒收/静态跳过（0 探测、`published_empty`、空导出链接），**产品链路真实 Gemini 判定与真实节点排名/发布未验证**；旁路组件基线（复用产品探测组件、绕过协议兼容表，不计入产品验收）完成 15 次真实 Gemini 页面探测（14 accessible、1 unknown），**真实反例未遇到/未验证**，观测到 N5/N3 真实出口漂移，低频后 8 次因宿主 DNS 返回 benchmarking 保留段被产品 `target_blocked` fail-closed。详见 [`real-line/RECORD.md`](../apps/server/verification/real-line/RECORD.md)。
-- **未验证/阻塞**：产品链路真实第三方线路与真实 Gemini 反例、真实第三方订阅服务端过期/403、真实宿主机断电/写满、真实 amd64 原生硬件（R-01）与真实长时间负载未验证；B-02 仍未关闭。
-- **发布前阻塞**：项目自身许可已选定为 Apache-2.0 并完成落地（根 `LICENSE`/`NOTICE`、`package.json`、Dockerfile 与文档，见 [`license-options.md`](./license-options.md)）；Mihomo GPL-3.0 合规材料与第三方声明已随镜像 `/licenses/` 准备（见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) §4），`licenses/Mihomo-NOTICE.md` 已填入上游源码链接与项目仓库 Issue 联系渠道，仍需维护者确认该渠道并保存源码归档、与上游沟通官方镜像 `MIT` 标签冲突；真实线路/真实 Gemini 反例等复测安排待定。
+- **B-02 真实线路有界验证复测（2026-12-17，分支 `Billin9/anytls-compat`，产品链路阻塞已关闭并保留未验证项）**：产品已支持 Clash/QX/Shadowrocket 的 AnyTLS、字符串端口规范化与同源重复连接身份保留最后一条去重；产品链路直传原始只读真实 provider（39 条 anytls → 36 条）并完成 36 次真实 Gemini 探测（**32 accessible、0 restricted、4 unknown** = 2 `unrecognized_question_ui` + 2 `timeout`）、31 合格节点/14 地区 `published_new` 发布与快捷 Clash/QX、命名配置（专属节点+完整配置字节保真）、小火箭 anytls 单节点/订阅逐字段校验；**真实反例未遇到/未验证**。旁路低频补充（不计产品验收）在临时容器 `--dns` 修复 DNS 后完成 N1–N6 串行 2 轮 + 10 分钟低频 11 轮（23/23 `verified`，N5/N3 真实出口漂移，`anyNodeExitMatchesDirect=true` 环境相关），产品+旁路共 59 次真实 Gemini 页面加载（≤80）。首次 Round 1 的 3 项阻塞保留在 `real-line/RECORD.md` §1–§11。详见 [`real-line/RECORD.md`](../apps/server/verification/real-line/RECORD.md) §0。
+- **未验证/剩余项**：真实 Gemini 受限/验证码/登录拦截反例、真实长时间高负载、真实设备真实线路缓存、真实第三方订阅服务端过期/403、真实宿主机断电/写满、真实 amd64 原生硬件（R-01）未验证；B-02 产品链路阻塞已关闭但保留上述未验证项，R-01 仍开。
+- **发布前阻塞**：项目自身许可已选定为 Apache-2.0 并完成落地（根 `LICENSE`/`NOTICE`、`package.json`、Dockerfile 与文档，见 [`license-options.md`](./license-options.md)）；Mihomo GPL-3.0 合规材料与第三方声明已随镜像 `/licenses/` 准备（见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) §4），`licenses/Mihomo-NOTICE.md` 已填入上游源码链接与项目仓库 Issue 联系渠道，仍需维护者确认该渠道并保存源码归档、与上游沟通官方镜像 `MIT` 标签冲突；B-02 真实反例/真实长时间负载等剩余未验证项复测安排待定。
 - 建议维护者先处理 [`release-readiness.md`](./release-readiness.md) 第 4–5 节事项，再决定是否对外发布。本任务未对外发布。
 
 ## 复现入口
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm check                                  # 类型检查 + 全量测试（274 pass + 1 skipped / web 70 pass）
+pnpm check                                  # 类型检查 + 全量测试（280 项：279 pass + 1 skipped / web 70 pass）
 pnpm test:core                              # 筛选、模板与导入专项（80 项）
 pnpm --filter @proxyhub/web run test:e2e    # 浏览器 e2e（18/18）
 uv run fixtures/tools/validate_fixtures.py  # 脱敏 fixtures 校验（7290 项）

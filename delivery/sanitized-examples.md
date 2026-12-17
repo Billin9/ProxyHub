@@ -66,7 +66,7 @@
 | `apps/server/verification/load/RECORD.md` + `records/*.json` | PH27 压测；合成节点/模拟网络，记录中无真实管理员密码/订阅/节点 |
 | `apps/server/verification/regression/RECORD.md` + `record.json` + `screenshots/*.png` | PH28 浏览器回归与 28 张隔离实例/草图截图（无真实设备、无真实线路） |
 | `apps/server/verification/delivery/RECORD.md` + `record.json` | PH29 干净环境 Docker 生命周期复验；记录中链接为 `[REDACTED]`，可信记录文件仅保留摘要/计数不落盘敏感内容 |
-| `apps/server/verification/real-line/RECORD.md` + `record.json` | B-02 真实线路有界验证（2026-12-17）；仅脱敏 `N1–N6`/出口标签 `E1–E8`/`D1`、地区码、判定、耗时与请求 ID/计数；无节点名称/服务器/端口/密码/SNI/真实出口 IP/真实订阅 URL/本机绝对路径；临时容器内 provider 副本 `0600` 随容器删除；泄漏审计 0 命中 |
+| `apps/server/verification/real-line/RECORD.md` + `record.json` | B-02 真实线路有界验证（2026-12-17，首次阻塞记录见 git 历史与 `RECORD.md` 历史章节；`record.json` 为 AnyTLS/字符串端口/重复身份修复后的复测记录）；产品链路仅保留脱敏聚合（节点数、判定分布/原因、地区计数与延迟统计、导出校验布尔值与字段名、泄漏审计），旁路低频补充观测仅使用 `N1–N6`/出口标签 `E1–E8`/`D1`、地区码、判定、耗时与请求 ID/计数；无节点名称/服务器/端口/密码/SNI/真实出口 IP/DNS 地址/真实订阅 URL/本机绝对路径；临时容器内 provider 副本 `0600` 随容器删除；泄漏审计 0 命中 |
 | `docker/RECORDS.md` + `docker/records/*.json` | PH03 容器运行环境自检；仅本地测试页/占位节点，无真实凭据 |
 
 ## 3. 检查与验证结果

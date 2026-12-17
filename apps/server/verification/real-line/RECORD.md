@@ -1,5 +1,110 @@
 # B-02 真实第三方线路与真实 Gemini 有界验证记录（2026-12-17）
 
+
+> **记录说明**：本文件包含两次 B-02 验证。**§0 为修复 AnyTLS / 字符串端口 / 重复连接身份后的复测（Round 2，2026-12-17）**，对应当前 `record.json`，是本次验收依据；**§1–§11 保留首次验证（Round 1，2026-12-17，修复前被阻塞）历史记录**。Round 1 发现的 3 项产品兼容问题已在分支 `Billin9/anytls-compat` 修复并补充测试。
+
+## 0. 修复后复测（Round 2，2026-12-17）
+
+- 验证入口：`PROXYHUB_REAL_PROVIDER_FILE=<只读 provider 文件> uv run --offline apps/server/verification/real-line/run.py --offline-build`（真实 provider 文件经环境变量只读传入，路径不写入仓库）
+- 原始记录：`apps/server/verification/real-line/record.json`（Round 2 脱敏记录；仅聚合统计、脱敏编号 `N1–N6`、出口标签 `E1–E8`/`D1`、地区码、判定、耗时与请求计数）
+- 基线/工作树：分支 `Billin9/anytls-compat`，运行基线 HEAD `861473f85ffdb56e14c24d03af008813a124d21f`（工作树含本次 AnyTLS 协议支持、字符串端口规范化、同源重复连接身份保留最后一条去重与验证脚本小修；最终提交见分支 HEAD）
+- 运行时间：2026-12-17T10:54:23Z–11:07:54Z（耗时 810.7 秒）；临时镜像 `proxyhub/app:real-line-96743`（`sha256:bb86b014ca2d87efa950fcc31b835a86e503fd39a221c6fbfbccdae22d1ce23d`，860.0 MiB，linux/arm64，已删除）
+- 结论：**脚本检查 23/23 通过、脱敏审计 0 命中、清理完成；产品链路不再阻塞**：原始真实 provider 直接导入成功（39 条 AnyTLS 经端口规范化 + 同源保留最后一条去重为 36 条），36 条全部进入真实探测（`protocolIncompatibleCount=0`）并完成真实 Gemini 判定/排名/发布与 Clash/QX/小火箭/完整配置导出校验；**真实受限/验证码/登录拦截反例仍未遇到/未验证**；补充旁路 10 分钟低频 11 轮完整完成（产品链路 + 旁路共 59 次真实 Gemini 页面加载，≤80 预算）。
+
+### 0.1 环境、输入与 DNS 处理
+
+| 项 | Round 2 结果 |
+| --- | --- |
+| 宿主机/镜像 | macOS 27.0.1 arm64 + Docker 29.8.2（OrbStack linux/arm64）；镜像内 Node `v24.24.0`、Mihomo Meta `v1.19.34`、Playwright `1.66.0`、Chrome for Testing `160.0.8195.19`；临时镜像构建 20.5s（`--offline-build` 复用固定 digest 基础镜像）；未改仓库 Dockerfile |
+| 真实 provider（只读） | `proxies` 39 条全部 `anytls`；`port` 39/39 为字符串（`str`）；连接参数（除 name 外）有 1 组 4 条完全相同（前 3 条占位 + `示例节点`）；字段集 `name/type/server/port/password/udp/client-fingerprint/sni/skip-cert-verify`；期望规范化+保留最后一条去重后 **36** 条（丢弃 3 条） |
+| 临时副本与清理 | 原始 provider 仅在内存解析；侧车容器内 `/tmp/provider.yaml`（`0600`，10,101 字节，owner `proxyhub`）随容器删除；宿主机未写节点临时文件；原始文件未修改 |
+| DNS 处理（关键） | 临时容器默认解析将 6 个目标域名全部解析到 `198.18.0.0/15`（benchmarking，`resolvedDomains=6, allAddressesPublic=false`）；脚本自动检测宿主机物理网络默认网关，经临时容器 `--dns <宿主机网关>` 后 6/6 目标域名全部解析到公网（provider 服务器域名 + `gemini.google.com`/`www.google.com`/`api.ipify.org`/`ipinfo.io`/`cloudflare.com`），节点端口 TCP 可达；**未修改宿主机系统 DNS、Clash 配置或路由设置**；记录只保存解析摘要（不含 DNS 地址、域名或解析 IP） |
+| 请求预算（`record.json.budget`） | 真实 Gemini 页面加载 **59 次** = 产品链路 36 + 旁路补充 23（总预算上限 80，`budgetRespected=true`；旁路单独上限 60）；旁路探测步骤请求尝试 92 次；均未登录、未提交问题、未使用账号凭据 |
+
+### 0.2 产品链路真实结果（`record.json.productChain`）
+
+**来源导入与身份**：
+
+| 项 | 实际结果 |
+| --- | --- |
+| 原始 provider 直传 `POST /api/sources` | HTTP 200、`ok=true`，来源持久化并触发单源检测；`nodeCount=36`、`listVersion=1`、`syncState=ok`、任务 `completed/updated`；侧车拉取 1 次、10,101 字节与原始文件一致 |
+| 端口规范化 + 同源去重 | 原始 39 条 → 产品规范化字符串端口并按连接身份（名称不参与）保留最后一条 → 36 条；丢弃 3 条占位重复项；36/36 nodeKey 与按产品规则独立计算（`computeNodeKey`）完全一致 |
+| 单源真实任务 | `manual_single`（scope=sources 仅此来源），`completed`、`endReason=normal`，2026-12-17T10:54:46.748Z–10:56:33.125Z，耗时 **106.4s**；候选/完成 36/36；页面并发峰值 2、页面总计 36 |
+
+**真实 Gemini 判定与发布**（`snapshot.state=published`，`publishedAt=2026-12-17T10:56:33.128Z`，发布决定 `published_new`，活动批次与任务一致）：
+
+| 指标 | 数量 |
+| --- | --- |
+| 检查节点 `checkedCount` | 36 |
+| 可访问 `webAccessibleCount` | **32** |
+| 受限 `webRestrictedCount` | **0**（真实受限反例未遇到） |
+| 无法确认 `webUnknownCount` | **4**：`unrecognized_question_ui` 2 + `timeout` 2 |
+| 协议不兼容 `protocolIncompatibleCount` | **0** |
+| 转换异常 `conversionErrorCount` | 0 |
+| 排名合格 `rankedNodeCount` | **31** |
+| 发布地区 `regionCount` | **14** |
+| 出口无法核实 / 前后漂移 / 延迟失败 / 重复出口 | 1 / 0 / 0 / 0（统计字段） |
+| 探测日志原因 | `egress_after_unverified=1, item_timeout=1, request_network=1`；归属未知 2；单项超时 1；页面超时 1 |
+
+- 真实出口观测（数据库脱敏聚合）：`observed=34`、`unverifiable=2`（与 2 个超时项对应）；34 次前后出口一致、漂移 0、**34 个唯一出口**、跨节点共用出口 0；Mihomo 延迟 34 个有效值：min 119 / p50 371 / p95 1239 / max 3071 ms；延迟失败 2。
+- 真实地区分组/排名（`published_new`，全部 `current_round`；按延迟升序；仅列地区码与数量/延迟）：
+
+| 地区 | 节点数 | 延迟 min/p50/max (ms) | 唯一出口数 |
+| --- | --- | --- | --- |
+| hk | 5 | 119 / 140 / 336 | 5 |
+| tw | 5 | 153 / 307 / 366 | 5 |
+| jp | 4 | 253 / 268 / 522 | 4 |
+| sg | 4 | 213 / 371 / 399 | 4 |
+| us | 4 | 574 / 599 / 642 | 4 |
+| de | 1 | 646 | 1 |
+| fr | 1 | 3071 | 1 |
+| gb | 1 | 1027 | 1 |
+| kr | 1 | 442 | 1 |
+| my | 1 | 382 | 1 |
+| nl | 1 | 664 | 1 |
+| ph | 1 | 383 | 1 |
+| th | 1 | 303 | 1 |
+| tr | 1 | 1239 | 1 |
+
+### 0.3 AnyTLS 三格式与完整配置导出抽样校验
+
+- 快捷 Clash Provider（每地区上限 1 → 14 节点）：HTTP 200/200；`allAnyTls=true`、端口均为整数、名称唯一且与已发布选择一致、14/14 节点字段与 provider 逐字段一致（`password/sni/skip-cert-verify/udp/client-fingerprint` 均存在并相等；`mismatchCount=0`）；响应头 `Cache-Control: no-store`、`Pragma: no-cache`、`X-Content-Type-Options: nosniff`。
+- 快捷 QX Server Remote（14 行）：HTTP 200/200；全部 `anytls=` 行，`over-tls=true`、`tls-host`、`tls-verification`、`fast-open=false`、`udp-relay`、`password`、`tag` 14/14 齐全；逐字段与 provider 一致（`mismatchCount=0`）；tag 唯一且与已发布选择一致；`client-fingerprint` 按设计使用 QX 默认 TLS 指纹（不输出）。
+- 命名配置订阅：创建 200；专属节点订阅 200（14 节点，anytls 字段与 provider 全部一致）；完整配置订阅 200，正文与模板仅替换专属节点 URL 后逐字节一致（`subscriptionMatchesTemplateWithProviderUrl=true`）。
+- 小火箭单节点（抽样 1 个已发布节点）：签发 200、`qrAvailable=true`、链接 `shadowrocket_node`；单节点订阅 200 解码为 `qrPayload + "\n"`；`qrPayload` 为 `anytls://...`，与期望 URI 完全一致（密码 percent-encoding、`sni`、`insecure=1|0`、`/` 与 `?`、URL 编码显示名）；查询参数为 `["insecure","sni"]`，解码后 auth/host/port/name 与 provider 节点一致。
+- 已发链接摘要：`config_provider:valid=1`、`config_subscription:valid=1`、`quick_provider:valid=1`、`quick_server_remote:valid=1`、`shadowrocket_node:valid=1`。
+- 格式依据：Clash/Mihomo `type: anytls`（`password` 必填，透传 `sni`/`skip-cert-verify`/`udp`/`client-fingerprint`）；Quantumult X 1.5.6+ 官方 sample 的 `anytls=host:port, password=..., over-tls=true, tls-host=..., tls-verification=..., udp-relay=..., tag=...`；Shadowrocket 遵循 anytls-go `docs/uri_scheme.md` 的 `anytls://[auth@]hostname[:port]/?[sni=...&]insecure=0|1#name`（auth 为验证密码并 percent-encoding；`insecure` 取 `1`/`0`；名称 URL 编码；sni 仅在配置时输出，缺省由客户端按 hostname 处理）。
+
+### 0.4 旁路组件 10 分钟低频补充观测（`record.json.directComponentBaseline`，不计入产品验收）
+
+> 复用产品探测隔离/Gemini 浏览器探测组件对 `N1–N6` 六个真实节点做独立观测，提供单节点归属/漂移/耗时细节；**不是产品任务/发布链路**。与 Round 1 相比，DNS 通过临时容器 `--dns` 修复后 11 个低频计划点全部成功执行。
+
+- 直连基线出口：D1 可达（HTTP 200，地区 `gb`，896ms）；**`anyNodeExitMatchesDirect=true`**（本次 6 个选点节点中有 1 个出口与容器直连出口相同；具体节点/IP 脱敏不记录；可能与本机宿主网络/直连出口路径重叠有关；跨节点共用出口仍为 `[]`）。上一轮该值为 `false`，说明直连出口随宿主网络环境变化，记录如实保留。
+- 串行基线（2 轮 × 6 节点，正/反序，12 探测）：归属 12/12 `verified`；页面判定 10 `accessible` + 2 `unknown:unrecognized_question_ui`（HTTP 200）；无受限/验证码/登录拦截；N5 与 N3 观测到真实出口漂移（before/after 不一致 2 次：N5 `E5→E6`、N3 `E8→E3`）；释放失败 0；页面耗时 min 1931 / p50 3136 / p95 7950 / max 7950 ms；单次总耗时 min 3346 / p50 4548 / p95 10165 / max 10165 ms；Mihomo 延迟 min 159 / p50 344 / p95 1079 / max 1079 ms。
+- 10 分钟低频（600s，60s 间隔，11 个计划点全部完成）：归属 11/11 `verified`；页面判定 10 `accessible` + 1 `unknown:unrecognized_question_ui`（第 2 次 N2，HTTP 200）；无受限/验证码/登录拦截；N3（第 3、9 次）与 N5（第 5、11 次）观测到出口漂移，before/after 不一致 4 次；释放失败 0；页面耗时 min 2245 / p50 3043 / p95 5349 / max 5349 ms；单次总耗时 min 3096 / p50 4252 / p95 8089 / max 8089 ms；Mihomo 延迟 min 148 / p50 271 / p95 783 / max 783 ms。
+- 旁路合计 23 次探测、23 次真实 Gemini 页面加载、92 次请求尝试；无共用出口（`sharedExits=[]`）；23/23 归属 `verified`。
+
+### 0.5 真实反例与剩余未验证项
+
+- **真实反例：未遇到 / 未验证。** 产品链路 36 次真实探测中 `webRestrictedCount=0`，未出现地区受限页、验证码或登录拦截（2 次 `unrecognized_question_ui` 与 2 次 `timeout` 属无法确认，不是受限）；旁路低频补充 23 次中 0 受限、3 次 `unrecognized_question_ui`（HTTP 200）。不得将可访问页面视为真实反例已验证。
+- 仍**未验证**：
+  1. 真实 Gemini 受限页/验证码/登录拦截交互反例（本次未遇到）；
+  2. 真实长时间高负载（>10 分钟、高并发/数小时压力）；本次仅完成产品链路单轮 36 节点（106.4s）与旁路 10 分钟 60s 低频；
+  3. 真实第三方订阅服务端过期/403/限流行为（本次订阅源为本地临时 HTTPS 侧车，仅返回 200）；
+  4. 真实宿主机断电/磁盘写满（第 06 组）；
+  5. 真实 `linux/amd64` 原生硬件（R-01）；当前为 macOS arm64 / OrbStack linux/arm64，未用模拟冒充；
+  6. 真实手机/桌面客户端在真实第三方线路上的缓存与二维码重扫（第 12 组真实线路部分；真机结论仍基于受控 fixtures）；
+  7. 单个只读真实 provider 文件、单一 `anytls` 协议；其他协议/来源未覆盖；QX 与 Shadowrocket 无 `client-fingerprint` 字段，导出使用客户端默认 TLS 指纹。
+
+### 0.6 脱敏审计与清理确认（`record.json.leakAudit` / `.cleanup`）
+
+- 敏感值审计：检查 44 个 provider 敏感值（节点名、服务器、密码、SNI 等）与管理员密码；记录、应用日志、侧车日志、旁路输出均 0 命中；旁路输出原始出口 IP 泄漏 0、provider 凭据泄漏 0；记录中本机绝对路径 0 命中；订阅令牌在记录与操作日志中替换为 `[REDACTED]`。
+- 清理核对：应用容器、侧车容器、命名卷、隔离网络、临时镜像（`imageRemoved=true`）、测试证书临时目录均已删除；宿主机未写节点临时文件；未修改真实 provider 文件、真实订阅、Clash 配置、系统 DNS/代理或既有数据卷；DNS 仅使用临时容器 `--dns` 参数。
+- 脚本检查：`record.json.checks` **23/23 通过**（DNS 1、管理员/登录 2、产品导入与真实探测/发布/导出 14、旁路 4、泄漏审计与清理 2）。
+
+---
+
+
 - 验证入口：`uv run apps/server/verification/real-line/run.py --offline-build`（真实 provider 文件经环境变量 `PROXYHUB_REAL_PROVIDER_FILE` 只读传入，路径不记录）
 - 原始记录：`apps/server/verification/real-line/record.json`（脱敏；仅 `N1–N6`、`E1–E8`/`D1`、地区码、协议、判定、耗时与请求 ID/计数）
 - 运行时间：2026-12-17T09:33:11Z–09:44:49Z（Asia/Shanghai 17:33:11–17:44:49），耗时 697.9 秒
