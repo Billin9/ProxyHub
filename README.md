@@ -93,7 +93,7 @@ uv run apps/server/verification/delivery/run.py
 - Docker 部署、重启与旧备份恢复（可公开自托管说明及能力边界）：[`delivery/deployment-and-recovery.md`](delivery/deployment-and-recovery.md)
 - 脱敏示例索引：[`delivery/sanitized-examples.md`](delivery/sanitized-examples.md)
 - 维护者发布前检查结果与待解决问题：[`delivery/release-readiness.md`](delivery/release-readiness.md)
-- 第三方组件与分发许可核对：[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。项目自身 `LICENSE` 尚未选定；Mihomo 为 GPL-3.0（官方镜像标签写 MIT 且未附带许可证文本，发布镜像前需维护者完成合规处理）。
+- 第三方组件与分发许可核对：[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)；随镜像分发的许可证全文与声明见 [`licenses/README.md`](licenses/README.md)（镜像内 `/licenses/`）。项目自身 `LICENSE` 尚未选定（选项与建议见 [`delivery/license-options.md`](delivery/license-options.md)）；镜像包含 GPL-3.0-only 的 Mihomo，已随镜像分发 GPL 全文、源码获取说明与第三方声明（官方镜像标签写 MIT 且未附带许可证文本，仍需与上游沟通）。
 - PH29 干净环境复验记录：[`apps/server/verification/delivery/RECORD.md`](apps/server/verification/delivery/RECORD.md)
 
 手工冒烟（服务已启动时）：
@@ -157,4 +157,4 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 - PH25 故障验收脚本、发布版本与令牌对照表、脱敏日志与复现矩阵位于 `apps/server/verification/faults/`（入口 `run.ts`，报告 `RECORD.md`，原始记录 `record.json`），覆盖缓存回退、发布一致性、断电与旧卷恢复、撤销与分发权限及 13-B 早到通过/中断；运行前需 `pnpm build`。
 - PH27 受控环境下的单容器压测（200/2,000 候选、1/10/100 份订阅、浏览器并发 1/2/4、慢源/超限/异常压缩、10,000 行渲染、早到通过与整轮中断）已完成，脚本与 arm64/amd64 记录见 [`apps/server/verification/load/`](apps/server/verification/load/RECORD.md)。
 - 真实第三方线路、真实 Gemini 页面反例、真实设备客户端（Clash / Quantumult X / Shadowrocket）与长时间真实负载仍待后续任务在获准环境验证（第 12 组真机 0/3 blocked；详见 [`delivery/acceptance-matrix.md`](delivery/acceptance-matrix.md) 与 [`delivery/release-readiness.md`](delivery/release-readiness.md)）。
-- 项目自身许可证（`LICENSE`）尚未选定；Mihomo GPL-3.0 分发合规与第三方声明打包见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+- 项目自身许可证（`LICENSE`）尚未选定（选项与建议见 [`delivery/license-options.md`](delivery/license-options.md)）；Mihomo GPL-3.0 分发合规材料与第三方声明已随镜像 `/licenses/` 准备，发布前仍需维护者选定项目许可、填写源码要约渠道并与上游沟通元数据冲突，详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
