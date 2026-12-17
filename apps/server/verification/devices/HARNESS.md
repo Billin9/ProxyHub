@@ -20,7 +20,7 @@
 | 真实线路 | **未使用** | 不访问任何真实第三方节点或真实凭据 |
 | 真机客户端（Clash / QX / 小火箭） | 由协调者/主人按本文操作 | **真机结果只以设备上可见内容与脱敏截图为准**；不得用服务端响应、自测脚本或文件解析结果冒充真机通过 |
 
-现有服务端核对记录见 `apps/server/verification/devices/RECORD.md`（PH26）与 `apps/server/verification/devices/record.json`；本测试台启动后的服务端自测只作为测试台自身可用性证据，不改变「真机未验证」的结论。
+现有服务端核对记录见 `apps/server/verification/devices/RECORD.md`（PH26）与 `apps/server/verification/devices/record.json`；2026-12-17 真机执行结果见同目录 `REAL-CLIENT-RECORD.md`。本测试台启动后的服务端自测只作为测试台自身可用性证据，不能代替真机上可见结果与记录。
 
 ## 2. 前置条件
 
