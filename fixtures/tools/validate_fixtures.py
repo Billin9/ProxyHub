@@ -335,6 +335,18 @@ def validate_templates() -> None:
                 "server_check_url = http://www.gstatic.com/generate_204" in text,
                 f"03: {entry['file']} 缺少合法的 QX server_check_url",
             )
+            in_policy = False
+            for line in text.splitlines():
+                stripped = line.strip()
+                if stripped.startswith("[") and stripped.endswith("]"):
+                    in_policy = stripped.lower() == "[policy]"
+                    continue
+                if not in_policy or not stripped or stripped.startswith((";", "#")):
+                    continue
+                check(
+                    re.match(r"^[^\s=]+=\S", stripped) is not None,
+                    f"03: {entry['file']} [policy] 行等号两侧不能有空格",
+                )
         for url in re.findall(r"https?://[^\s,\"'`]+", text):
             host = urlsplit(url).hostname or ""
             check(
