@@ -1,0 +1,3 @@
+# 上游许可证全文按原始字节保存（Playwright LICENSE 上游为 CRLF），避免行尾转换导致 SHA-256 核对不一致。
+licenses/*-LICENSE.txt -text
+licenses/*-COPYING.txt -text

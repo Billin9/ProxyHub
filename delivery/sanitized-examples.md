@@ -72,7 +72,7 @@
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
 | Fixture 结构/预期/字节范围/页面/虚构凭据 | `uv run fixtures/tools/validate_fixtures.py` | **7290 项检查全部通过** |
-| 仓库公开内容与敏感信息扫描 | `pnpm check:public`（`scripts/check-public-content.mjs`） | 扫描全部已跟踪文本文件：未发现本机绝对路径、非保留域邮箱、私钥标记、疑似云平台令牌、凭据文件或未脱敏订阅令牌；第三方声明版本与 `docker/Dockerfile` 一致 |
+| 仓库公开内容与敏感信息扫描 | `pnpm check:public`（`scripts/check-public-content.mjs`） | 扫描全部已跟踪文本文件：未发现本机绝对路径、非保留域邮箱、私钥标记、疑似云平台令牌、凭据文件或未脱敏订阅令牌；第三方声明版本与 `docker/Dockerfile` 一致，`licenses/` 许可证文件摘要/标记及镜像许可标签校验通过（逐字保留的上游许可证全文仅跳过邮箱规则） |
 | PH25 故障记录泄露审计 | `node apps/server/verification/faults/run.ts` | `rawRecordLeakCount=0`、`passed=true`；收集日志中密码/会话/令牌 0 泄露，`[REDACTED]` 脱敏 |
 | PH23 容器端到端日志审计 | `uv run apps/server/verification/e2e/run.py` | 代理与应用日志均不含签发令牌/查询令牌，存在 `[REDACTED]`，敏感响应禁缓存 |
 | PH29 干净环境容器复验 | `uv run apps/server/verification/delivery/run.py` | 日志不含密码/令牌；恢复路径新旧凭据与地址状态符合预期；记录已脱敏（36/36 通过） |

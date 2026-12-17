@@ -13,7 +13,7 @@
 - 由部署者的 HTTPS 反向代理终止 TLS，并把 `PROXYHUB_PUBLIC_BASE_URL` 设为客户端实际访问的可信 HTTPS 基址（例如 `https://proxyhub.example.com`，可带路径前缀）。未配置可信 HTTPS 基址时，管理登录来源校验回退同源规则，但**不能签发/复制订阅链接**（返回 `503 BASE_URL_REQUIRED`）。
 - 持久化数据放在 `/data` 命名卷或绑定目录；容器以非 root 用户 `proxyhub`（uid/gid `10001`）运行，挂载目录需对该用户可写。
 - 部署前准备：Docker（含 buildx）或已构建镜像、可被客户端信任的 HTTPS 证书、反向代理（参考 [`docker/nginx-proxy.conf.example`](../docker/nginx-proxy.conf.example)）；没有默认管理密码。
-- 本仓库当前**未对外发布镜像**；发布前需完成 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) 中的许可与项目许可证事项。
+- 本仓库当前**未对外发布镜像**；镜像已随 `/licenses/` 分发第三方许可证、第三方声明与 Mihomo 源码获取说明（详见第 8 节与 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)），但项目自身 `LICENSE` 仍待维护者选定（选项建议见 [`delivery/license-options.md`](./license-options.md)），正式发布前还需完成源码要约联系信息等剩余事项。
 
 ## 2. 构建镜像
 
@@ -25,7 +25,7 @@ docker buildx build --load --platform linux/arm64 \
   -f docker/Dockerfile -t proxyhub/app:local .
 ```
 
-需要无缓存复建时追加 `--no-cache`。已验证构建结果：`linux/arm64` 859.6 MiB（PH23/PH27/PH29 记录），`linux/amd64` 为 arm64 引擎模拟验证（842.1–859.6 MiB，非原生 amd64 硬件性能）。
+需要无缓存复建时追加 `--no-cache`。已验证构建结果：`linux/arm64` 859.6 MiB（PH23/PH27/PH29 记录），`linux/amd64` 为 arm64 引擎模拟验证（842.1–859.6 MiB，非原生 amd64 硬件性能）。2026-12-17 加入 `/licenses/` 许可证材料后的本地校验镜像（`proxyhub/app:license-check`，linux/arm64）为 901,716,235 字节（约 859.9 MiB）。
 
 ## 3. 启动容器、数据卷与可信 HTTPS 基址
 
@@ -225,10 +225,43 @@ PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover
 - 当前验收证据中，访问判定与反例主要来自仓库脱敏模拟页面、受控出口与本地测试页；**真实 Gemini 受限页/验证码/登录拦截反例尚未在产品验收中实测**（见验收对照表第 02 组）。
 - 探测并发、超时等参数由服务端统一管理，管理页面不暴露引擎/并发设置；整套地址与目标限制（仅 HTTPS、禁止跳转、仅公网地址、DNS/双栈校验、失败关闭）在部署后按获准网络环境复测。
 
-## 8. 常见问题排查
+## 8. 许可证与第三方声明
+
+镜像内固定位置：
+
+- `/licenses/`：随镜像分发的第三方许可证全文、声明与索引，来源于仓库根目录 [`licenses/`](../licenses/README.md)。内容包括：
+  - `Mihomo-COPYING.txt`：GNU GPL v3 全文；`Mihomo-NOTICE.md`：Mihomo `v1.19.34`（上游 commit `0455d0d28c4526937380505153e65a843d8612e8`）的版权、对应源码获取方式、书面要约模板与发布前检查清单；
+  - `Node.js-LICENSE.txt`（Node.js `24.24.0`，MIT，含内置第三方声明）；
+  - `Playwright-LICENSE.txt`（Playwright `1.66.0`，Apache-2.0）；
+  - `Python-LICENSE.txt`（Python `3.12.16`，PSF-2.0）与 `Python-and-Debian-NOTICE.md`（Python 相关包、Debian 运行库版权位置）；
+  - `Chromium-Headless-Shell-NOTICE.md`（Chromium Headless Shell `160.0.8195.19` / 构建 `chromium_headless_shell-1259`）；
+  - `JavaScript-Dependencies-NOTICE.md`（服务端 72 个生产第三方包与前端打包的 `react`/`react-dom`/`scheduler` 的许可清单及文本）。
+- `/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux-<arch>/LICENSE.headless_shell` 与 `ABOUT`：Chromium Headless Shell 自带完整许可与第三方组件声明，容器构建时已校验存在，请勿删除。
+- `/usr/local/lib/python3.12/LICENSE.txt`、`/usr/local/lib/python3.12/site-packages/*.dist-info/` 与 `/usr/share/doc/<包名>/copyright`：Python 及 Debian 运行库的原始许可与版权声明。
+- 镜像标签如实标注：`org.opencontainers.image.licenses` 为组合 SPDX 表达式（包含 `GPL-3.0-only` 的 Mihomo 组件、`MIT`、`Apache-2.0`、`PSF-2.0`、`BSD-3-Clause` 及待定的项目许可占位 `LicenseRef-ProxyHub-Project-License-Pending`）；`proxyhub.mihomo.license="GPL-3.0-only"`、`proxyhub.mihomo.version`、`proxyhub.mihomo.commit`、`proxyhub.project.license`、`proxyhub.licenses.path="/licenses"`、`proxyhub.third-party-notices="/licenses/README.md"`。**整体镜像不是单一 MIT 许可**；项目自身许可证尚未选定，不能把镜像标签当作 ProxyHub 项目许可。
+
+查看镜像内许可材料与标签：
+
+```sh
+docker image inspect proxyhub/app:local --format '{{json .Config.Labels}}'
+docker run --rm --entrypoint ls proxyhub/app:local -la /licenses
+docker run --rm --entrypoint cat proxyhub/app:local /licenses/Mihomo-NOTICE.md
+docker run --rm --entrypoint sh proxyhub/app:local -c \
+  'find /ms-playwright -name LICENSE.headless_shell -ls'
+```
+
+再分发与源码提供注意事项：
+
+- 自托管部署者仅在自有环境运行镜像不构成对外分发；**若将镜像、发布物或修改后的版本提供给第三方**，须保留 `/licenses/` 与 Chromium `LICENSE.headless_shell`，遵守 GPL-3.0（提供对应源码或有效书面要约，不添加额外限制），并继续避免在项目/镜像名称中包含 `mihomo`。
+- 当前分发的 Mihomo 是上游未修改二进制；`licenses/Mihomo-NOTICE.md` 第 4 节的中英文书面要约模板中源码归档链接与维护者联系渠道为待填占位符，正式对外发布前由维护者填写并保证对应源码在分发后至少三年可得。
+- 上游官方 Mihomo 镜像的 `org.opencontainers.image.licenses=MIT` 标签与源码 LICENSE/README 的 GPL-3.0 不一致；ProxyHub 以 GPL-3.0 处理并修正自身标签，需要在发布前与上游沟通并保存记录。
+- 项目自身许可证选择（MIT / Apache-2.0 / GPL-3.0 等）的比较与建议见 [`delivery/license-options.md`](./license-options.md)。
+
+## 9. 常见问题排查
 
 | 现象 | 检查 |
 | --- | --- |
+| 镜像内许可证、第三方声明与 Mihomo 源码获取说明在哪里 | 见 `/licenses/README.md`、`/licenses/Mihomo-NOTICE.md` 与 `/licenses/` 下其他声明文件（第 8 节）；Chromium 自带 `LICENSE.headless_shell` 在 `/ms-playwright/` 下。 |
 | 打开页面只看到未初始化引导 | 尚未初始化管理员：执行 `docker/admin-password.sh init`。 |
 | 无法复制/签发订阅地址（`503 BASE_URL_REQUIRED`） | 未设置合规的 `PROXYHUB_PUBLIC_BASE_URL`（必须是可信 HTTPS，不能仅回环 HTTP）。 |
 | 管理写请求 403 `CSRF_REJECTED` | 浏览器地址与 `PROXYHUB_PUBLIC_BASE_URL` 的 origin 不一致，或反向代理未传 `Host`/协议；核对反向代理与基址完全一致。 |

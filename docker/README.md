@@ -8,7 +8,7 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `Dockerfile` | 固定版本的多阶段应用镜像构建文件（构建上下文为仓库根目录） |
+| `Dockerfile` | 固定版本的多阶段应用镜像构建文件（构建上下文为仓库根目录；`COPY` 根目录 `licenses/` 到镜像 `/licenses/`，并校验 Chromium `LICENSE.headless_shell`） |
 | `entrypoint.sh` | 容器入口：默认 `app` 启动真实应用；`selfcheck` 运行 PH03 自检；其他命令透传 |
 | `admin-password.sh` | 宿主机 Docker 交互入口：初始化/重置管理员密码（见 PH13 章节） |
 | `recovery.sh` | 宿主机 Docker 交互入口：旧备份隔离、可信状态记录导出与确认换发（PH24） |
@@ -27,7 +27,8 @@
 | 项目 | 固定值 |
 | --- | --- |
 | 基础镜像 | `python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64`（Python 3.12.16，Debian 12 bookworm） |
-| Mihomo | `metacubex/mihomo:v1.19.34@sha256:4c2495d705f152897a58eac410350f243835fd01ce2fe44949a571faa824d532`，仅从多阶段复制静态二进制 `/mihomo` 到 `/usr/local/bin/mihomo` |
+| Mihomo | `metacubex/mihomo:v1.19.34@sha256:4c2495d705f152897a58eac410350f243835fd01ce2fe44949a571faa824d532`（上游 commit `0455d0d28c4526937380505153e65a843d8612e8`，GPL-3.0-only），仅从多阶段复制静态二进制 `/mihomo` 到 `/usr/local/bin/mihomo` |
+| Node.js | `24.24.0`（从 `node:24-bookworm-slim` 构建阶段复制 `/usr/local/bin/node`，MIT） |
 | Playwright 驱动 | `playwright==1.66.0`（Python wheel，含 bundled Node driver） |
 | 无头浏览器 | 仅 `chromium_headless_shell-1259`（Chrome Headless Shell `160.0.8195.19`）；删除 Playwright 附带的 ffmpeg，不包含完整 Chromium、Firefox、WebKit |
 | 运行库 | 仅 `libatomic1`、GLib/GTK 基础、NSS/NSPR、X11 常用库、`libgbm1`、`libxkbcommon0`、`libasound2`、`libatspi2.0-0`、`fontconfig`、`fonts-liberation` 等最小集合 |
@@ -62,7 +63,22 @@ docker exec proxyhub node -e "fetch('http://127.0.0.1:8080/api/health').then(r=>
 docker run --rm --platform linux/arm64 -p 127.0.0.1::8080 proxyhub/app:local-arm64 selfcheck
 ```
 
-镜像布局：应用位于 `/app`（`/app/apps/server/dist/index.js`、`/app/apps/server/dist/admin-cli.js`、`/app/apps/server/dist/recovery-cli.js`、`/app/apps/web/dist` 与生产依赖 `/app/node_modules`），数据卷 `/data`，Mihomo 在 `/usr/local/bin/mihomo`，Playwright 无头 Chromium 在 `/ms-playwright`，以非 root 用户 `proxyhub`（uid/gid 10001）运行。镜像内不设置 `PROXYHUB_PUBLIC_BASE_URL`，由部署者通过环境变量指定可信 HTTPS 基址；恢复隔离可由 `PROXYHUB_RECOVERY_ISOLATED=1` 或宿主机 `docker/recovery.sh isolate` 触发。
+镜像布局：应用位于 `/app`（`/app/apps/server/dist/index.js`、`/app/apps/server/dist/admin-cli.js`、`/app/apps/server/dist/recovery-cli.js`、`/app/apps/web/dist` 与生产依赖 `/app/node_modules`），数据卷 `/data`，Mihomo 在 `/usr/local/bin/mihomo`，Playwright 无头 Chromium 在 `/ms-playwright`，第三方许可证与声明在 `/licenses/`，以非 root 用户 `proxyhub`（uid/gid 10001）运行。镜像内不设置 `PROXYHUB_PUBLIC_BASE_URL`，由部署者通过环境变量指定可信 HTTPS 基址；恢复隔离可由 `PROXYHUB_RECOVERY_ISOLATED=1` 或宿主机 `docker/recovery.sh isolate` 触发。
+
+### 许可证与第三方声明
+
+- 仓库根目录 [`licenses/`](../licenses/README.md) 由 Dockerfile 复制到镜像 `/licenses/`，包含 Mihomo GPL-3.0 全文与源码获取说明（`Mihomo-COPYING.txt`、`Mihomo-NOTICE.md`）、Node.js MIT 全文、Playwright Apache-2.0 全文、Python PSF-2.0 全文、Chromium Headless Shell 许可说明、Python/Debian 运行库说明与生产 JS 依赖逐包许可文本。Chromium 自带的 `LICENSE.headless_shell` 保留在 `/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux-<arch>/`。
+- 镜像标签如实标注组件许可与项目许可状态：`org.opencontainers.image.licenses` 为组合表达式（当前含待定项目许可占位 `LicenseRef-ProxyHub-Project-License-Pending`、`GPL-3.0-only`、`MIT`、`Apache-2.0`、`PSF-2.0`、`BSD-3-Clause`），`proxyhub.mihomo.license="GPL-3.0-only"`、`proxyhub.mihomo.commit` 固定上游 commit，`proxyhub.project.license` 标注项目许可状态，`proxyhub.third-party-notices="/licenses/README.md"`。**不得把整体镜像标为单一 MIT**；项目自身许可证尚未选定，选项与建议见 [`delivery/license-options.md`](../delivery/license-options.md)。
+- 构建后可在宿主机核对：
+
+```sh
+docker image inspect proxyhub/app:local-arm64 --format '{{json .Config.Labels}}'
+docker run --rm --entrypoint ls proxyhub/app:local-arm64 -la /licenses
+docker run --rm --entrypoint sh proxyhub/app:local-arm64 -c \
+  'find /ms-playwright -name LICENSE.headless_shell -ls; sha256sum /licenses/Mihomo-COPYING.txt'
+```
+
+- 正式对外分发前，维护者需填写 `licenses/Mihomo-NOTICE.md` 的源码要约联系渠道并保持对应源码可得；上游官方 Mihomo 镜像的 `org.opencontainers.image.licenses` 误标为 `MIT` 且未附许可证文本，ProxyHub 已按上游源码 LICENSE/README 的 GPL-3.0 处理并记录，仍需与上游沟通修正。`pnpm check:public` 会持续核对许可证文件、版本/摘要与 Dockerfile 一致性。
 
 ### 真实探测运行时环境变量
 
@@ -160,5 +176,5 @@ PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover [--trusted-record /secure
 - PH23 已将前端、管理接口、调度、Mihomo、无头 Chromium 与分发服务接入同一镜像，并用受控网络完成端到端验证（见 `apps/server/verification/e2e/RECORD.md`）。
 - PH27 已在受控网络与合成数据下完成单容器压测与资源上限验证（200/2,000 候选、1/10/100 份订阅、浏览器并发 1/2/4、慢源/超限/异常压缩、10,000 行渲染、早到通过与整轮中断），脚本与 arm64/amd64 记录见 [`apps/server/verification/load/RECORD.md`](../apps/server/verification/load/RECORD.md)。真实第三方代理线路、真实 Gemini 页面（含受限/验证码/登录拦截反例）、真实设备客户端（Clash / Quantumult X / Shadowrocket）与长时间真实负载仍待获准环境验证。
 - 浏览器自检仍只验证本地测试页；自检配置不含任何真实节点或凭据。
-- 镜像未发布；Mihomo 为 GPL-3.0 许可（已核对上游 LICENSE），官方 Mihomo 镜像标签却写为 MIT 且未附带许可证文本，发布镜像前需由维护者完成许可与分发合规核对，详见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)。
+- 镜像未发布；Mihomo 为 GPL-3.0-only 许可（已核对上游 LICENSE），官方 Mihomo 镜像标签却写为 MIT 且未附带许可证文本；ProxyHub 已在镜像内 `/licenses/` 分发 GPL-3.0 全文、源码获取说明与第三方声明并修正自身镜像标签，项目自身 `LICENSE` 仍待维护者选定，剩余发布前事项详见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) 与 [`delivery/license-options.md`](../delivery/license-options.md)。
 - 干净环境 Docker 启动、可信 HTTPS 基址、数据卷、管理员初始化、订阅导入、重启/重建与旧备份恢复的复验记录见 [`apps/server/verification/delivery/RECORD.md`](../apps/server/verification/delivery/RECORD.md)；面向自托管部署者的可公开说明（含能力边界）见 [`delivery/deployment-and-recovery.md`](../delivery/deployment-and-recovery.md)。
