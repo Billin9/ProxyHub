@@ -113,10 +113,10 @@ describe('配置订阅 · 新建表单与模板预览', () => {
     expect(qxRadios).toHaveLength(4);
     expect(qxRadios.every((radio) => !radio.checked)).toBe(true);
     for (const label of [
-      '主力线路 · 第 5 行',
-      '（无标签） · 第 6 行',
-      '主力线路 · 第 7 行',
-      '备用线路 · 第 8 行',
+      '主力线路 · 第 11 行',
+      '（无标签） · 第 12 行',
+      '主力线路 · 第 13 行',
+      '备用线路 · 第 14 行',
     ]) {
       expect(within(qxGroup).getByText(label)).toBeInTheDocument();
     }
@@ -126,14 +126,14 @@ describe('配置订阅 · 新建表单与模板预览', () => {
 
     // 只能单选一项
     await user.click(within(qxGroup).getByRole('radio', { name: /无标签/ }));
-    await user.click(within(qxGroup).getByRole('radio', { name: /第 7 行/ }));
-    expect(within(qxGroup).getByRole('radio', { name: /第 7 行/ })).toBeChecked();
+    await user.click(within(qxGroup).getByRole('radio', { name: /第 13 行/ }));
+    expect(within(qxGroup).getByRole('radio', { name: /第 13 行/ })).toBeChecked();
     expect(within(qxGroup).getByRole('radio', { name: /无标签/ })).not.toBeChecked();
-    expect(within(dialog).getByText(/仅替换「/)).toHaveTextContent('主力线路 · 第 7 行');
+    expect(within(dialog).getByText(/仅替换「/)).toHaveTextContent('主力线路 · 第 13 行');
 
     // QX 单目标模板自动选中
     await user.selectOptions(within(dialog).getByLabelText('选择模板文件'), 'tpl-qx-travel');
-    expect(within(dialog).getByRole('radio', { name: /出差线路 · 第 5 行/ })).toBeChecked();
+    expect(within(dialog).getByRole('radio', { name: /出差线路 · 第 11 行/ })).toBeChecked();
     expect(within(dialog).getByText(/仅有一个可替换来源，已自动选中/)).toBeInTheDocument();
     expect(within(dialog).getAllByText('travel.example.com/***').length).toBeGreaterThan(0);
 
@@ -442,7 +442,7 @@ proxy-providers:
     await user.click(within(reopened).getByRole('radio', { name: 'Quantumult X' }));
     await user.selectOptions(within(reopened).getByLabelText('选择模板文件'), 'tpl-qx-daily');
     const qxGroup = await within(reopened).findByRole('radiogroup', { name: '替换项' });
-    await user.click(within(qxGroup).getByRole('radio', { name: /第 7 行/ }));
+    await user.click(within(qxGroup).getByRole('radio', { name: /第 13 行/ }));
     await user.type(within(reopened).getByLabelText('订阅名称'), '手机专用');
     await user.click(within(reopened).getByRole('button', { name: '每个地区最多 5 个' }));
     await user.click(
@@ -459,7 +459,7 @@ proxy-providers:
     expect(within(reopened).getByRole('radio', { name: /出差线路/ })).toBeChecked();
     await user.click(within(reopened).getByRole('radio', { name: 'Quantumult X' }));
     expect(within(reopened).getByText('日常使用.conf', { selector: 'strong' })).toBeInTheDocument();
-    expect(within(reopened).getByRole('radio', { name: /第 7 行/ })).toBeChecked();
+    expect(within(reopened).getByRole('radio', { name: /第 13 行/ })).toBeChecked();
 
     // 首页上限变化只影响新建表单带入值，不改已有订阅
     await user.click(within(reopened).getByRole('button', { name: '关闭' }));

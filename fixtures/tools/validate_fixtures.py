@@ -269,6 +269,22 @@ def validate_long_ipv6_and_protocol() -> None:
         check(exit_info["fake_public_ip"].startswith("203.0.113."), "09: 可控出口 IP 非文档保留地址")
 
 
+QX_REQUIRED_SECTIONS = (
+    "general",
+    "dns",
+    "policy",
+    "server_remote",
+    "filter_remote",
+    "rewrite_remote",
+    "server_local",
+    "filter_local",
+    "rewrite_local",
+    "task_local",
+    "http_backend",
+    "mitm",
+)
+
+
 def validate_templates() -> None:
     index = load_json("templates/index.json")
     by_file = {t["file"]: t for t in index["templates"]}
@@ -316,7 +332,7 @@ def validate_templates() -> None:
     check("path:" not in (FIXTURES / "templates/clash/path-omitted.yaml").read_text(encoding="utf-8").replace("# 期望：只替换 main.url 的字节范围；生成内容不得新增 path 字段，也不显示路径冲突提示。", ""), "03: 省略 path 模板正文不应含 path:")
     qx_multi = by_file["templates/qx/multi-remote-same-domain.conf"]
     check(qx_multi["target_count"] == 4, "03: QX 多行模板应有 4 个目标")
-    check([t["line"] for t in qx_multi["targets"]] == [9, 10, 11, 12], "03: QX 多行模板行号不符")
+    check([t["line"] for t in qx_multi["targets"]] == [15, 16, 17, 18], "03: QX 多行模板行号不符")
     check(all(t["url_host"] == "subs.proxyhub-fixture.invalid" for t in qx_multi["targets"]), "03: QX 多行模板应同域名")
     tags = [t["tag"] for t in qx_multi["targets"]]
     check(tags.count(None) == 1 and tags.count("主力线路") == 2, "03: QX 多行模板应含无标签与重复标签")
@@ -334,6 +350,25 @@ def validate_templates() -> None:
             check(
                 "server_check_url = http://www.gstatic.com/generate_204" in text,
                 f"03: {entry['file']} 缺少合法的 QX server_check_url",
+            )
+            sections = re.findall(r"(?m)^\[([^\]]+)\]$", text)
+            for section in QX_REQUIRED_SECTIONS:
+                check(section in sections, f"03: {entry['file']} 缺少 QX 模块 [{section}]")
+            dns_match = re.search(r"(?ms)^\[dns\]\n(.*?)(?=^\[|\Z)", text)
+            dns_lines = [
+                line.strip()
+                for line in (dns_match.group(1).splitlines() if dns_match else [])
+                if line.strip() and not line.strip().startswith((";", "#"))
+            ]
+            check("no-ipv6" in dns_lines, f"03: {entry['file']} [dns] 缺少 no-ipv6")
+            check("no-system" in dns_lines, f"03: {entry['file']} [dns] 缺少 no-system")
+            check(
+                any(line.startswith("server=") for line in dns_lines),
+                f"03: {entry['file']} [dns] 缺少 server=",
+            )
+            check(
+                re.search(r"(?m)^final,\s*ProxyHub$", text) is not None,
+                f"03: {entry['file']} [filter_local] 缺少 final, ProxyHub",
             )
             in_policy = False
             for line in text.splitlines():

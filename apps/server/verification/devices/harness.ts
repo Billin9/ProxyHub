@@ -238,7 +238,7 @@ const TEMPLATE_SPECS: TemplateSpec[] = (() => {
   return [
     build('clashExplicit', 'templates/clash/path-explicit.yaml', 'main'),
     build('clashOmitted', 'templates/clash/path-omitted.yaml', 'main'),
-    build('qxFidelity', 'templates/qx/fidelity-bom-crlf.conf', 'line:7'),
+    build('qxFidelity', 'templates/qx/fidelity-bom-crlf.conf', 'line:13'),
   ];
 })();
 

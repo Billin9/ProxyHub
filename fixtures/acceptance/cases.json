@@ -230,7 +230,7 @@
           "input": "Clash single-provider.yaml（1 个 HTTP 集合）与 multi-provider.yaml（daily、backup 两个 HTTP 集合 + local-file 非目标）；QX single-remote.conf（1 行）与 multi-remote-same-domain.conf（4 行）。",
           "expected": [
             "Clash 单项：自动选中 main；多项：可选目标仅 daily、backup，local-file 不作为目标。",
-            "QX 单项：自动选中第 9 行；多项：4 行均可单选，按原文件行号 9/10/11/12 区分，同域名、无标签、重复标签均可区分。",
+            "QX 单项：自动选中第 15 行；多项：4 行均可单选，按原文件行号 15/16/17/18 区分，同域名、无标签、重复标签均可区分。",
             "预览显示集合名或标签与行号；备用源提示存在，保留项未被修改。"
           ],
           "evidence": ["表单/API 目标列表与自动选中状态", "选择每一项后的预览截图", "保留行逐字比较结果"]
@@ -249,12 +249,12 @@
         {
           "id": "03-C",
           "name": "QX 同域名/无标签/重复标签按原文件行号单选，核对保留项未变",
-          "input": "templates/qx/multi-remote-same-domain.conf，选择第 11 行（重复标签 主力线路）。",
+          "input": "templates/qx/multi-remote-same-domain.conf，选择第 17 行（重复标签 主力线路）。",
           "expected": [
-            "只替换第 11 行 URL 字节；第 9、10、12 行与注释、[policy]/[filter_remote] 完全不变。",
+            "只替换第 17 行 URL 字节；第 15、16、18 行与注释、[policy]/[filter_remote] 完全不变。",
             "选择依据为原文件行号，不能按标签名或域名合并/覆盖。"
           ],
-          "evidence": ["行号与字节范围对照", "生成配置 diff（仅第 11 行 URL 变化）", "保留行哈希对比"]
+          "evidence": ["行号与字节范围对照", "生成配置 diff（仅第 17 行 URL 变化）", "保留行哈希对比"]
         },
         {
           "id": "03-D",
