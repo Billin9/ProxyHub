@@ -20,13 +20,21 @@ import { resolveSubscriptionLimits, type SubscriptionLimits } from './limits.ts'
  * 两种全量订阅（Clash / Mihomo 与 Quantumult X）都能可靠表达的协议。
  * 其余协议只记为单项不兼容（protocol_incompatible），不影响整份清单的解析。
  */
-export const DEFAULT_COMPATIBLE_PROTOCOLS = ['ss', 'vmess', 'trojan', 'socks5', 'http'] as const;
+export const DEFAULT_COMPATIBLE_PROTOCOLS = [
+  'ss',
+  'vmess',
+  'trojan',
+  'socks5',
+  'http',
+  'anytls',
+] as const;
 
 const PROTOCOL_REQUIRED_FIELDS: Readonly<Record<string, readonly string[]>> = {
   ss: ['cipher', 'password'],
   vmess: ['uuid'],
   vless: ['uuid'],
   trojan: ['password'],
+  anytls: ['password'],
   ssr: ['cipher', 'password', 'protocol', 'obfs'],
   socks5: [],
   http: [],
@@ -377,12 +385,13 @@ export function parseSubscriptionText(
       return failure(subscriptionError('incomplete_node', { index, field: 'server' }));
     }
     const rawPort = entry.port;
-    if (
-      typeof rawPort !== 'number' ||
-      !Number.isSafeInteger(rawPort) ||
-      rawPort < 1 ||
-      rawPort > 65535
-    ) {
+    let port: number | null = null;
+    if (typeof rawPort === 'number') {
+      port = rawPort;
+    } else if (typeof rawPort === 'string' && /^\d+$/.test(rawPort.trim())) {
+      port = Number(rawPort.trim());
+    }
+    if (port === null || !Number.isSafeInteger(port) || port < 1 || port > 65535) {
       return failure(subscriptionError('incomplete_node', { index, field: 'port' }));
     }
 
@@ -421,13 +430,15 @@ export function parseSubscriptionText(
       return failure(subscriptionError('invalid_structure', { index, reason: 'invalid_value' }));
     }
     params.type = type;
+    // port 已在此处规范化为 1-65535 的整数（兼容带引号纯数字字符串）。
+    params.port = port;
 
     const node: ParsedSubscriptionNode = {
       index,
       name: rawName,
       type,
       server: rawServer,
-      port: rawPort,
+      port,
       compatibility: compatible ? 'compatible' : 'incompatible',
       incompatibilityReason: compatible ? null : 'protocol_incompatible',
       params,

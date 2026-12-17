@@ -7,14 +7,14 @@
 
 设计目标：
 1. 产品链路：在隔离的临时容器/网络/数据卷中启动真实应用镜像（Node 服务 + Mihomo
-   + 无头 Chromium），把本机只读真实 provider 节点 YAML 通过本地临时 HTTPS 订阅源
-   导入产品，配置 `PROXYHUB_GEMINI_URL=https://gemini.google.com/`，观察真实导入/解析、
-   检测任务、发布、排名与导出链接，以及是否发起真实探测。
-2. 旁路组件基线：首版产品协议兼容表不含 anytls，产品任务流水线会将真实 provider
-   全部节点静态判为 protocol_incompatible。为在不修改产品逻辑的前提下观测真实线路与
-   真实 Gemini，本脚本另在验证容器内调用产品构建产物中的探测隔离（Mihomo 独立监听
-   器、DNS 守卫、MATCH,REJECT）与 Gemini 浏览器探测组件，直接绑定真实 anytls 代理
-   对象，完成有界串行探测与 10 分钟低频持续探测。该基线明确不属于产品验收链路。
+   + 无头 Chromium），把本机只读真实 provider 节点 YAML（经临时容器 DNS 验证解析到
+   公网）通过本地临时 HTTPS 订阅源直接导入产品，配置
+   `PROXYHUB_GEMINI_URL=https://gemini.google.com/`，观察真实端口规范化与同源去重、
+   真实探测/排名/发布与 Clash/QX/小火箭/完整配置导出逐字段校验。
+2. 旁路组件低频补充观测：在验证容器内调用复用产品构建产物中的探测隔离（Mihomo 独立
+   监听器、DNS 守卫、MATCH,REJECT）与 Gemini 浏览器探测组件，对 N1–N6 六个真实 anytls
+   节点完成有界串行探测与 10 分钟低频持续探测，提供单节点归属/漂移/耗时细节。该基线
+   独立于产品任务/发布链路，不计入产品验收通过。
 
 安全约束：
 - 只读使用 provider 文件；节点内容仅经内存/容器内 0600 临时文件传递，不写入仓库、
@@ -29,6 +29,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import importlib.util
 import json
@@ -40,6 +41,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import uuid
 from collections import Counter
 from pathlib import Path
@@ -65,6 +67,14 @@ SOURCE_NAME = "真实线路节点（脱敏）"
 SOURCE_URL = f"https://sources.real.test:{INTERNAL_HTTPS_PORT}/provider.yaml"
 GEMINI_URL = "https://gemini.google.com/"
 SELECT_REGIONS = ["HK", "JP", "KR", "SG", "US", "GB"]
+PRODUCT_TARGET_DOMAINS = [
+    "gemini.google.com",
+    "www.google.com",
+    "api.ipify.org",
+    "ipinfo.io",
+    "cloudflare.com",
+]
+BASE_NODE_FIELDS = {"name", "type", "server", "port"}
 
 
 def _load_e2e() -> Any:
@@ -259,9 +269,16 @@ def parse_provider(provider_bytes: bytes) -> dict[str, Any]:
             }
         )
     sensitive_values: set[str] = set()
+    servers: set[str] = set()
     for item in proxies:
         if not isinstance(item, dict):
             continue
+        server_raw = item.get("server")
+        if isinstance(server_raw, str) and server_raw.strip():
+            server_norm = server_raw.strip()
+            if server_norm.startswith("[") and server_norm.endswith("]"):
+                server_norm = server_norm[1:-1]
+            servers.add(server_norm.lower())
         for key in ("name", "server", "password", "sni", "uuid", "private-key", "public-key"):
             value = item.get(key)
             if isinstance(value, str) and len(value) >= 4:
@@ -271,16 +288,17 @@ def parse_provider(provider_bytes: bytes) -> dict[str, Any]:
         "protocolCounts": dict(sorted(protocol_counts.items())),
         "portFieldTypes": dict(sorted(port_types.items())),
         "selected": selected,
+        "servers": sorted(servers),
         "sensitiveValues": sorted(sensitive_values),
         "text": text,
     }
 
 
 def build_diagnostic_copies(provider_bytes: bytes) -> dict[str, Any]:
-    """仅在内存生成两级诊断副本（不改原始文件、不写入仓库）：
-    1. 端口字符串 → 整数（保留全部条目）；
-    2. 在端口整数化基础上按连接身份去重（同名连接参数不同显示名视为重复，保留带地区旗帜的代表项）。
-    同时返回原始 provider 的端口类型/重复连接身份统计，便于与产品解析失败原因对照。
+    """仅在内存分析原始 provider 结构（不改原始文件、不写入仓库）：
+    - 统计字符串端口数量与规范化后的整数端口；
+    - 按产品同源去重规则统计重复连接身份组（名称不参与身份，保留最后一条）。
+    历史字段名 PortOnly/Deduped 保留用于记录结构兼容；当前产品直接接收原始文件，不再上传诊断副本。
     """
     document = yaml.safe_load(provider_bytes.decode("utf-8"))
     proxies = document["proxies"]
@@ -288,70 +306,377 @@ def build_diagnostic_copies(provider_bytes: bytes) -> dict[str, Any]:
     for item in proxies:
         raw_port = item.get("port")
         if isinstance(raw_port, str) and raw_port.strip().isdigit():
-            item["port"] = int(raw_port.strip())
             port_changed += 1
-    port_only_bytes = yaml.safe_dump(
-        {"proxies": proxies}, allow_unicode=True, sort_keys=False, default_flow_style=False
-    ).encode("utf-8")
-
-    groups: dict[tuple[Any, ...], list[tuple[int, dict[str, Any]]]] = {}
-    for index, item in enumerate(proxies):
-        identity = []
-        for key in sorted(item.keys()):
-            if key == "name":
-                continue
-            value = item[key]
-            if key == "server" and isinstance(value, str):
-                value = value.strip().lower()
-            identity.append((key, json.dumps(value, ensure_ascii=False, sort_keys=True)))
-        groups.setdefault(tuple(identity), []).append((index, item))
+    expected = build_expected_provider_nodes(provider_bytes)
+    prepared = expected["proxies"]
+    groups: dict[tuple[Any, ...], list[int]] = {}
+    for index, item in enumerate(prepared):
+        groups.setdefault(node_identity_tuple(item), []).append(index)
     duplicate_groups = [group for group in groups.values() if len(group) > 1]
-    kept: list[tuple[int, dict[str, Any]]] = []
-    removed = 0
-    for group in groups.values():
-        if len(group) == 1:
-            kept.append(group[0])
-            continue
-        representative = next(
-            ((idx, item) for idx, item in group if flag_country(str(item.get("name", "")))),
-            group[0],
-        )
-        kept.append(representative)
-        removed += len(group) - 1
-    kept.sort(key=lambda pair: pair[0])
-    deduped_proxies = [item for _idx, item in kept]
-    deduped_bytes = yaml.safe_dump(
-        {"proxies": deduped_proxies},
-        allow_unicode=True,
-        sort_keys=False,
-        default_flow_style=False,
-    ).encode("utf-8")
+    removed = expected["duplicateEntriesRemoved"]
     return {
-        "portOnlyBytes": port_only_bytes,
         "portOnlyMeta": {
             "applied": port_changed > 0,
             "changedNodeCount": port_changed,
             "entryCount": len(proxies),
             "onlyInMemory": True,
             "change": "仅将 port 字符串转为整数，其余字段键值不变",
-            "note": "诊断副本仅在内存生成并通过本地 HTTPS 来源路径提供；原始 provider 文件未修改",
+            "note": "仅内存分析；当前产品直接接收原始 provider 文件并自行规范化端口",
         },
-        "dedupedBytes": deduped_bytes,
         "dedupedMeta": {
             "applied": removed > 0 or port_changed > 0,
             "portStringsChanged": port_changed,
             "duplicateConnectionGroupCount": len(duplicate_groups),
             "duplicateEntriesRemoved": removed,
-            "entryCount": len(deduped_proxies),
+            "entryCount": len(expected["kept"]),
             "onlyInMemory": True,
-            "dedupeRule": "按协议/服务器/端口/密码/SNI 等连接字段（name 除外）判定连接身份重复；保留带地区旗帜的代表项",
-            "note": "诊断副本仅在内存生成并通过本地 HTTPS 来源路径提供；原始 provider 文件未修改，不写入仓库",
+            "dedupeRule": "按连接参数（name 除外）判定连接身份重复；同源保留最后一条",
+            "note": "仅内存分析；当前产品直接接收原始 provider 文件并自行去重",
         },
     }
 
 
 def scan_value_leaks(text: str, values: set[str]) -> int:
     return sum(1 for value in values if value and value in text)
+
+
+def percentile_of(values: list[float], p: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, max(0, int(-(-p * len(ordered) // 100)) - 1))
+    return round(ordered[index], 1)
+
+
+def numeric_stats(values: list[float]) -> dict[str, Any]:
+    finite = [float(value) for value in values if isinstance(value, (int, float))]
+    if not finite:
+        return {"count": 0, "min": None, "p50": None, "p95": None, "max": None}
+    return {
+        "count": len(finite),
+        "min": round(min(finite), 1),
+        "p50": percentile_of(finite, 50),
+        "p95": percentile_of(finite, 95),
+        "max": round(max(finite), 1),
+    }
+
+
+def normalize_server(value: Any) -> str:
+    server = str(value or "").strip()
+    if server.startswith("[") and server.endswith("]"):
+        server = server[1:-1]
+    return server.lower()
+
+
+def normalize_port(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if 1 <= value <= 65535 else None
+    if isinstance(value, str) and re.fullmatch(r"\d+", value.strip()):
+        parsed = int(value.strip())
+        return parsed if 1 <= parsed <= 65535 else None
+    return None
+
+
+def _canonicalize(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _canonicalize(value[key]) for key in sorted(value.keys())}
+    if isinstance(value, list):
+        return [_canonicalize(item) for item in value]
+    return value
+
+
+def compute_node_key(source_id: str, proxy: dict[str, Any]) -> str:
+    """与产品 apps/server/src/nodes/identity.ts 的 computeNodeKey 保持一致的脱敏审计计算。"""
+    protocol = str(proxy.get("type", "")).strip().lower()
+    server = normalize_server(proxy.get("server"))
+    port = normalize_port(proxy.get("port"))
+    if port is None:
+        raise ValueError("节点端口无效")
+    params = {key: value for key, value in proxy.items() if key not in BASE_NODE_FIELDS}
+    payload_obj = {
+        "version": 1,
+        "sourceId": source_id,
+        "protocol": protocol,
+        "server": server,
+        "port": port,
+        "params": params,
+    }
+    payload = json.dumps(
+        _canonicalize(payload_obj), ensure_ascii=False, separators=(",", ":"), sort_keys=True
+    )
+    return hashlib.sha256(("proxyhub:node-key:v1\n" + payload).encode("utf-8")).hexdigest()
+
+
+def node_identity_tuple(proxy: dict[str, Any]) -> tuple[Any, ...]:
+    items: list[tuple[str, str]] = []
+    for key in sorted(proxy.keys()):
+        if key == "name":
+            continue
+        value = proxy[key]
+        if key == "type":
+            value = str(value).strip().lower()
+        elif key == "server":
+            value = normalize_server(value)
+        items.append((key, json.dumps(value, ensure_ascii=False, sort_keys=True)))
+    return tuple(items)
+
+
+def build_expected_provider_nodes(provider_bytes: bytes) -> dict[str, Any]:
+    """在内存中按产品规则得到端口规范化+保留最后一条去重后的节点与身份（仅用于核对）。"""
+    document = yaml.safe_load(provider_bytes.decode("utf-8"))
+    proxies = document["proxies"]
+    prepared: list[dict[str, Any]] = []
+    for item in proxies:
+        proxy = dict(item)
+        port = normalize_port(proxy.get("port"))
+        if port is None:
+            raise ValueError("provider 节点端口无效")
+        proxy["port"] = port
+        prepared.append(proxy)
+    last_index: dict[tuple[Any, ...], int] = {}
+    for index, proxy in enumerate(prepared):
+        last_index[node_identity_tuple(proxy)] = index
+    kept = [
+        proxy
+        for index, proxy in enumerate(prepared)
+        if last_index[node_identity_tuple(proxy)] == index
+    ]
+    return {
+        "proxies": prepared,
+        "kept": kept,
+        "duplicateEntriesRemoved": len(prepared) - len(kept),
+    }
+
+
+def encode_js_uri_component(value: str) -> str:
+    return urllib.parse.quote(value, safe="-_.!~*'()")
+
+
+def parse_qx_line(line: str) -> dict[str, Any]:
+    parts = line.split(", ")
+    first = parts[0] if parts else ""
+    name, sep, address = first.partition("=")
+    pairs: dict[str, str] = {}
+    for part in parts[1:]:
+        key, eq, value = part.partition("=")
+        if not eq:
+            raise ValueError("QX 行参数缺少等号")
+        if key in pairs:
+            raise ValueError("QX 行参数重复")
+        pairs[key] = value
+    return {"kind": name if sep else "", "address": address, "pairs": pairs}
+
+
+def expected_shadowrocket_anytls_uri(proxy: dict[str, Any], display_name: str) -> str:
+    password = str(proxy.get("password", ""))
+    server = normalize_server(proxy.get("server"))
+    port = normalize_port(proxy.get("port"))
+    query: list[tuple[str, str]] = []
+    sni = proxy.get("sni")
+    if isinstance(sni, str) and sni:
+        query.append(("sni", sni))
+    insecure = "1" if proxy.get("skip-cert-verify") is True else "0"
+    query.append(("insecure", insecure))
+    query_text = "&".join(
+        f"{encode_js_uri_component(key)}={encode_js_uri_component(value)}" for key, value in query
+    )
+    authority_host = f"[{server}]" if ":" in server else server
+    return (
+        f"anytls://{encode_js_uri_component(password)}@{authority_host}:{port}/?{query_text}"
+        f"#{encode_js_uri_component(display_name)}"
+    )
+
+
+def detect_public_container_dns(
+    image: str,
+    explicit_dns: str,
+    domains: list[str],
+    probe_host: str,
+    probe_port: int,
+) -> dict[str, Any]:
+    """在临时容器中验证 DNS：默认解析可能返回 198.18/15；依次尝试可用解析器并确认解析到公网。
+    不在记录中写入 DNS 服务器地址、域名或解析结果原始 IP。"""
+    candidates: list[tuple[str, str | None]] = []
+    seen: set[str] = set()
+
+    def add_candidate(label: str, value: str | None) -> None:
+        if value is not None:
+            cleaned = value.strip()
+            if not re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", cleaned):
+                return
+            if cleaned.startswith(("127.", "0.")):
+                return
+            if cleaned in seen:
+                return
+            seen.add(cleaned)
+        candidates.append((label, value))
+
+    if explicit_dns.strip():
+        add_candidate("explicit", explicit_dns)
+    env_dns = os.environ.get("PROXYHUB_REAL_LINE_DOCKER_DNS", "").strip()
+    if env_dns:
+        add_candidate("environment", env_dns)
+    # 宿主机物理网络默认网关（排除 utun/tun 等隧道接口）；仅作为临时容器 --dns 参数，不改宿主机配置。
+    try:
+        netstat = e2e.run_cmd(
+            ["netstat", "-rn", "-f", "inet"] if platform.system() == "Darwin" else ["netstat", "-rn"],
+            check=False,
+        ).stdout
+        for line in netstat.splitlines():
+            parts = line.split()
+            if len(parts) < 4:
+                continue
+            destination, gateway, iface = parts[0], parts[1], parts[-1]
+            if destination not in ("default", "0.0.0.0"):
+                continue
+            if iface.startswith(("utun", "tun", "lo", "bridge")):
+                continue
+            add_candidate("host_gateway", gateway)
+    except Exception:  # noqa: BLE001
+        pass
+    for name in ("1.1.1.1", "8.8.8.8"):
+        add_candidate("public_fallback", name)
+
+    script = r"""
+const dns = require('node:dns').promises;
+const net = require('node:net');
+function readStdin() {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    process.stdin.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+    process.stdin.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    process.stdin.on('error', reject);
+  });
+}
+function classify(ip) {
+  if (typeof ip !== 'string') return 'invalid';
+  if (ip.includes(':')) {
+    const lower = ip.toLowerCase();
+    if (lower === '::1' || lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80') || lower.startsWith('2001:db8')) return 'non_public';
+    return 'public';
+  }
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return 'invalid';
+  const [a, b] = parts;
+  if (a === 198 && (b === 18 || b === 19)) return 'benchmarking';
+  if (a === 10 || a === 127 || a === 0 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 100 && b >= 64 && b <= 127)) return 'private';
+  return 'public';
+}
+(async () => {
+  const input = JSON.parse(await readStdin());
+  const classes = new Set();
+  let resolvedDomains = 0;
+  let allAddressesPublic = true;
+  for (const domain of input.domains) {
+    try {
+      const records = await dns.lookup(domain, { all: true, verbatim: true });
+      if (records.length > 0) resolvedDomains += 1;
+      for (const record of records) {
+        const cls = classify(record.address);
+        classes.add(cls);
+        if (cls !== 'public') allAddressesPublic = false;
+      }
+    } catch (error) {
+      classes.add('resolve_error');
+      allAddressesPublic = false;
+    }
+  }
+  const tcpOk = await new Promise((resolve) => {
+    const socket = net.connect({ host: input.probeHost, port: input.probePort, timeout: 6000 }, () => {
+      resolve(true);
+      socket.destroy();
+    });
+    socket.on('timeout', () => { resolve(false); socket.destroy(); });
+    socket.on('error', () => resolve(false));
+  });
+  process.stdout.write(JSON.stringify({
+    totalDomains: input.domains.length,
+    resolvedDomains,
+    allAddressesPublic,
+    addressClasses: [...classes].sort(),
+    providerPortTcpReachable: tcpOk,
+  }));
+})();
+"""
+    observations: list[dict[str, Any]] = []
+    attempts_without_dns = False
+    for label, dns_value in [("container_default", None), *candidates]:
+        if dns_value is None and attempts_without_dns:
+            continue
+        if dns_value is None:
+            attempts_without_dns = True
+        command = ["docker", "run", "--rm", "-i", "--network", "bridge"]
+        if dns_value is not None:
+            command.extend(["--dns", dns_value])
+        command.extend(
+            [
+                "--entrypoint",
+                "node",
+                image,
+                "-e",
+                script,
+            ]
+        )
+        payload = json.dumps(
+            {"domains": domains, "probeHost": probe_host, "probePort": probe_port}
+        )
+        proc = subprocess.run(
+            command, input=payload, capture_output=True, text=True, timeout=120, check=False
+        )
+        try:
+            parsed = json.loads(proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else "{}")
+        except Exception:  # noqa: BLE001
+            parsed = {"error": "validation_container_failed"}
+        observation = {
+            "label": label,
+            "ok": proc.returncode == 0,
+            "resolvedDomains": parsed.get("resolvedDomains"),
+            "totalDomains": parsed.get("totalDomains", len(domains)),
+            "allAddressesPublic": bool(parsed.get("allAddressesPublic")) and proc.returncode == 0,
+            "addressClasses": parsed.get("addressClasses"),
+            "providerPortTcpReachable": bool(parsed.get("providerPortTcpReachable")),
+        }
+        observations.append(observation)
+        if observation["ok"] and observation["allAddressesPublic"] and observation["providerPortTcpReachable"]:
+            return {
+                "applied": dns_value is not None,
+                "selectedSource": label,
+                "dnsAddress": dns_value,
+                "verifiedInTemporaryContainer": True,
+                "totalDomainsChecked": len(domains),
+                "resolvedDomains": observation["resolvedDomains"],
+                "allAddressesPublic": True,
+                "providerPortTcpReachable": True,
+                "hostDefaultResolverReturnedNonPublic": any(
+                    item["label"] == "container_default"
+                    and item.get("resolvedDomains") is not None
+                    and not item.get("allAddressesPublic")
+                    for item in observations
+                ),
+                "attemptsSummary": [
+                    {key: item.get(key) for key in ("label", "resolvedDomains", "allAddressesPublic", "addressClasses", "providerPortTcpReachable")}
+                    for item in observations
+                ],
+                "note": "仅在临时容器启动参数中使用 --dns 指向可用解析器；未修改宿主机系统 DNS、Clash 配置或路由设置。",
+            }
+    return {
+        "applied": False,
+        "selectedSource": None,
+        "dnsAddress": None,
+        "verifiedInTemporaryContainer": False,
+        "totalDomainsChecked": len(domains),
+        "resolvedDomains": 0,
+        "allAddressesPublic": False,
+        "providerPortTcpReachable": False,
+        "hostDefaultResolverReturnedNonPublic": True,
+        "attemptsSummary": [
+            {key: item.get(key) for key in ("label", "resolvedDomains", "allAddressesPublic", "addressClasses", "providerPortTcpReachable")}
+            for item in observations
+        ],
+        "note": "未找到可用的容器 DNS 解析器；保持默认解析并如实记录，未修改宿主机设置。",
+    }
 
 
 class RealLineRunner:
@@ -366,11 +691,10 @@ class RealLineRunner:
         self.provider = provider
         self.provider_bytes = provider_bytes
         self.diagnostics = diagnostics
-        self.port_only_bytes = diagnostics["portOnlyBytes"]
         self.port_only_meta = diagnostics["portOnlyMeta"]
-        self.final_normalized_bytes = diagnostics["dedupedBytes"]
         self.final_normalized_meta = diagnostics["dedupedMeta"]
-        self.final_entry_count = provider["entryCount"]
+        self.expected_provider = build_expected_provider_nodes(provider_bytes)
+        self.final_entry_count = len(self.expected_provider["kept"])
         self.recorder = e2e.CheckRecorder()
         self.root = Path(tempfile.mkdtemp(prefix="proxyhub-real-line-"))
         self.cert_dir = self.root / "certs"
@@ -399,6 +723,9 @@ class RealLineRunner:
         self.direct_raw_text = ""
         self.record: dict[str, Any] = {}
         self.error: str | None = None
+        self.dns_result: dict[str, Any] = {}
+        self.dns_ip: str | None = None
+        self.product_pages = 0
 
     def check(self, check_id: str, name: str, expected: Any, actual: Any) -> None:
         self.recorder.add(check_id, name, actual == expected, expected, actual)
@@ -597,8 +924,6 @@ class RealLineRunner:
 
         # 将真实 provider 内容经 stdin 写入侧车容器内 0600 临时文件（不落宿主机/仓库）。
         self.sidecar_provider_file = self.upload_sidecar_provider(self.provider_bytes, "raw")
-        self.sidecar_provider_port_only_file = None
-        self.sidecar_provider_normalized_file = None
 
     def upload_sidecar_provider(self, content: bytes, label: str) -> dict[str, Any]:
         upload = subprocess.run(
@@ -652,10 +977,23 @@ class RealLineRunner:
             "-e",
             "PROXYHUB_PAGE_TIMEOUT_MS=30000",
             "-e",
-            "PROXYHUB_ROUND_TIMEOUT_MS=300000",
+            "PROXYHUB_ROUND_TIMEOUT_MS=1800000",
             "-e",
             "PROXYHUB_ITEM_TIMEOUT_MS=60000",
         ]
+        dns_args: list[str] = []
+        if self.dns_ip:
+            # 仅临时容器解析器；不修改宿主机系统/Clash/DNS 设置。
+            dns_args.extend(["--dns", self.dns_ip])
+        # 显式保证应用容器能解析本地测试侧车别名（避免自定义 --dns 影响内嵌 DNS 别名）。
+        dns_args.extend(
+            [
+                "--add-host",
+                f"sources.real.test:{self.sidecar_ip}",
+                "--add-host",
+                f"hub.real.test:{self.sidecar_ip}",
+            ]
+        )
         app_cmd = [
             "docker",
             "run",
@@ -668,6 +1006,7 @@ class RealLineRunner:
             self.network,
             "--network-alias",
             "proxyhub-app",
+            *dns_args,
             "--mount",
             f"source={self.volume},target=/data",
             "-v",
@@ -785,12 +1124,392 @@ class RealLineRunner:
             "submittedRequestCount": len(view.get("requests") or []),
         }
 
+    def collect_product_db_stats(self, task_id: str) -> dict[str, Any]:
+        """通过临时容器内只读查询输出脱敏聚合统计（不包含节点名称/服务器/凭据/原始出口 IP）。"""
+        script = r"""
+const { DatabaseSync } = require('node:sqlite');
+let db;
+try { db = new DatabaseSync('/data/proxyhub.sqlite', { readOnly: true }); }
+catch { db = new DatabaseSync('/data/proxyhub.sqlite'); }
+const taskId = process.env.TASK_ID;
+const task = db.prepare('SELECT id, scope_json, trigger, status, requested_at, started_at, finished_at, end_reason FROM detection_tasks WHERE id = ?').get(taskId);
+const probes = db.prepare(`SELECT node_key, web_kind, web_reason, web_observed_at, egress_state, egress_before_ip, egress_after_ip, egress_region_code, latency_state, latency_ms, eligibility_state, eligibility_reason, non_selected_reason, observed_at, created_at FROM probe_records WHERE task_id = ?`).all(taskId) || [];
+const verdictCounts = {};
+const eligibilityCounts = {};
+const nonSelectedCounts = {};
+const egressStates = {};
+const latencyStates = {};
+const exitRegionCounts = {};
+const exitNodes = new Map();
+const measuredLatencies = [];
+let observedEgress = 0;
+let sameExitCount = 0;
+let driftCount = 0;
+let incompleteEgressCount = 0;
+for (const probe of probes) {
+  const verdictKey = probe.web_kind ? (probe.web_reason ? `${probe.web_kind}:${probe.web_reason}` : probe.web_kind) : 'null';
+  verdictCounts[verdictKey] = (verdictCounts[verdictKey] || 0) + 1;
+  const eligibilityKey = probe.eligibility_state + (probe.eligibility_reason ? `:${probe.eligibility_reason}` : '');
+  eligibilityCounts[eligibilityKey] = (eligibilityCounts[eligibilityKey] || 0) + 1;
+  const nonSelectedKey = probe.non_selected_reason || 'null';
+  nonSelectedCounts[nonSelectedKey] = (nonSelectedCounts[nonSelectedKey] || 0) + 1;
+  egressStates[probe.egress_state] = (egressStates[probe.egress_state] || 0) + 1;
+  latencyStates[probe.latency_state] = (latencyStates[probe.latency_state] || 0) + 1;
+  if (probe.egress_region_code) {
+    exitRegionCounts[probe.egress_region_code] = (exitRegionCounts[probe.egress_region_code] || 0) + 1;
+  }
+  if (probe.egress_state === 'observed') {
+    observedEgress += 1;
+    const before = probe.egress_before_ip;
+    const after = probe.egress_after_ip;
+    if (before && after) {
+      if (before === after) sameExitCount += 1; else driftCount += 1;
+    } else {
+      incompleteEgressCount += 1;
+    }
+    for (const ip of new Set([before, after].filter(Boolean))) {
+      if (!exitNodes.has(ip)) exitNodes.set(ip, new Set());
+      exitNodes.get(ip).add(probe.node_key);
+    }
+  }
+  if (probe.latency_state === 'measured' && typeof probe.latency_ms === 'number' && Number.isFinite(probe.latency_ms)) {
+    measuredLatencies.push(probe.latency_ms);
+  }
+}
+function stats(values) {
+  const finite = values.filter((value) => typeof value === 'number' && Number.isFinite(value)).sort((a, b) => a - b);
+  if (!finite.length) return { count: 0, min: null, p50: null, p95: null, max: null };
+  const pick = (p) => Math.min(finite.length - 1, Math.max(0, Math.ceil((p / 100) * finite.length) - 1));
+  const round = (value) => Number(value.toFixed(1));
+  return { count: finite.length, min: round(finite[0]), p50: round(finite[pick(50)]), p95: round(finite[pick(95)]), max: round(finite[finite.length - 1]) };
+}
+let sharedExitCount = 0;
+for (const owners of exitNodes.values()) if (owners.size > 1) sharedExitCount += 1;
+const batch = db.prepare('SELECT id, task_id, scope_json, decision, generated_at, published_at, stats_json, regions_json, carry_over_json FROM publish_batches WHERE task_id = ? ORDER BY seq DESC LIMIT 1').get(taskId);
+let publish = null;
+if (batch) {
+  let regions = [];
+  try { regions = JSON.parse(batch.regions_json || '[]'); } catch { regions = []; }
+  const regionSummaries = regions.map((region) => {
+    const nodes = Array.isArray(region.nodes) ? region.nodes : [];
+    const exits = new Set(nodes.map((node) => node.egressIp).filter(Boolean));
+    return {
+      regionCode: region.regionCode,
+      nodeCount: nodes.length,
+      latencyMs: stats(nodes.map((node) => node.latencyMs)),
+      distinctExitCount: exits.size,
+      currentRoundCount: nodes.filter((node) => node.origin === 'current_round').length,
+      carriedOverCount: nodes.filter((node) => node.origin === 'carried_over').length,
+    };
+  });
+  let scope = null;
+  let statsObj = null;
+  let carryOver = null;
+  try { scope = JSON.parse(batch.scope_json); } catch { scope = null; }
+  try { statsObj = JSON.parse(batch.stats_json); } catch { statsObj = null; }
+  try { carryOver = batch.carry_over_json ? JSON.parse(batch.carry_over_json) : null; } catch { carryOver = null; }
+  publish = {
+    id: batch.id,
+    taskId: batch.task_id,
+    decision: batch.decision,
+    scopeKind: scope && scope.kind ? scope.kind : null,
+    scopeSourceCount: scope && Array.isArray(scope.sourceIds) ? scope.sourceIds.length : null,
+    generatedAt: batch.generated_at,
+    publishedAt: batch.published_at,
+    stats: statsObj,
+    regions: regionSummaries,
+    carryOverCount: carryOver && typeof carryOver.count === 'number' ? carryOver.count : null,
+  };
+}
+const distribution = db.prepare('SELECT generation, active_batch_id, published_at, suspension_json FROM distribution_state WHERE id = 1').get();
+const candidateRow = db.prepare('SELECT COUNT(*) AS count FROM task_candidates WHERE task_id = ?').get(taskId);
+let taskScope = null;
+if (task && task.scope_json) { try { taskScope = JSON.parse(task.scope_json); } catch { taskScope = null; } }
+let suspension = null;
+try { suspension = distribution && distribution.suspension_json ? JSON.parse(distribution.suspension_json) : null; } catch { suspension = null; }
+process.stdout.write(JSON.stringify({
+  probeCount: probes.length,
+  nodeKeys: probes.map((probe) => probe.node_key),
+  verdictCounts,
+  eligibilityCounts,
+  nonSelectedCounts,
+  egressStates,
+  latencyStates,
+  exitRegionCounts,
+  egress: {
+    observedCount: observedEgress,
+    sameExitCount,
+    driftCount,
+    incompleteEgressCount,
+    uniqueExitCount: exitNodes.size,
+    sharedExitCount,
+  },
+  latency: stats(measuredLatencies),
+  taskCandidateCount: candidateRow && typeof candidateRow.count === 'number' ? candidateRow.count : 0,
+  task: task ? {
+    trigger: task.trigger,
+    status: task.status,
+    endReason: task.end_reason,
+    startedAt: task.started_at,
+    finishedAt: task.finished_at,
+    scopeKind: taskScope && taskScope.kind ? taskScope.kind : null,
+  } : null,
+  publish,
+  distribution: distribution ? {
+    generation: distribution.generation,
+    activeBatchMatchesTask: Boolean(batch && distribution.active_batch_id === batch.id),
+    publishedAt: distribution.published_at,
+    suspended: suspension !== null,
+  } : null,
+}));
+"""
+        proc = subprocess.run(
+            ["docker", "exec", "-e", f"TASK_ID={task_id}", self.app, "node", "-e", script],
+            capture_output=True,
+            text=True,
+            timeout=90,
+            check=False,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(f"读取任务脱敏统计失败：exit={proc.returncode}")
+        lines = [line for line in proc.stdout.splitlines() if line.strip()]
+        if not lines:
+            raise RuntimeError("读取任务脱敏统计无输出")
+        return json.loads(lines[-1])
+
+    def validate_clash_provider_export(
+        self,
+        text: str,
+        expected_nodes: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        expected_by_name = {item["name"]: item for item in expected_nodes}
+        names = [item["name"] for item in expected_nodes]
+        summary: dict[str, Any] = {
+            "nodeCount": 0,
+            "expectedNodeCount": len(expected_nodes),
+            "allAnyTls": False,
+            "portsAreIntegers": False,
+            "namesUnique": False,
+            "namesMatchPublishedSelection": False,
+            "allFieldsMatchProvider": False,
+            "mismatchCount": 0,
+            "mismatchFields": [],
+            "fieldNames": [],
+        }
+        try:
+            document = yaml.safe_load(text) or {}
+            proxies = document.get("proxies") if isinstance(document, dict) else None
+        except Exception:  # noqa: BLE001
+            summary["parseOk"] = False
+            return summary
+        if not isinstance(proxies, list):
+            summary["parseOk"] = False
+            return summary
+        summary["parseOk"] = True
+        summary["nodeCount"] = len(proxies)
+        allowed_optional = ("sni", "skip-cert-verify", "udp", "client-fingerprint")
+        all_anytls = True
+        ports_int = True
+        names: list[str] = []
+        field_names: set[str] = set()
+        optional_presence: Counter[str] = Counter()
+        mismatch_count = 0
+        mismatch_fields: set[str] = set()
+        for proxy in proxies:
+            if not isinstance(proxy, dict):
+                all_anytls = False
+                mismatch_count += 1
+                continue
+            field_names.update(str(key) for key in proxy.keys())
+            name = proxy.get("name")
+            if isinstance(name, str):
+                names.append(name)
+            if proxy.get("type") != "anytls":
+                all_anytls = False
+            if not isinstance(proxy.get("port"), int):
+                ports_int = False
+            for field in allowed_optional:
+                if field in proxy:
+                    optional_presence[field] += 1
+            expected = expected_by_name.get(name) if isinstance(name, str) else None
+            if expected is None:
+                mismatch_count += 1
+                mismatch_fields.add("name")
+                continue
+            expected_proxy = expected["proxy"]
+            expected_port = normalize_port(expected_proxy.get("port"))
+            expected_optional = {field for field in allowed_optional if field in expected_proxy}
+            actual_optional = {field for field in allowed_optional if field in proxy}
+            if expected_optional != actual_optional:
+                mismatch_count += 1
+                mismatch_fields.update(expected_optional ^ actual_optional)
+            if proxy.get("type") != "anytls":
+                mismatch_fields.add("type")
+            if normalize_server(proxy.get("server")) != normalize_server(expected_proxy.get("server")):
+                mismatch_fields.add("server")
+            if proxy.get("port") != expected_port or not isinstance(proxy.get("port"), int):
+                mismatch_fields.add("port")
+            if proxy.get("password") != expected_proxy.get("password"):
+                mismatch_fields.add("password")
+            for field in allowed_optional:
+                if field in expected_proxy:
+                    if field not in proxy or proxy.get(field) != expected_proxy.get(field):
+                        mismatch_fields.add(field)
+                elif field in proxy:
+                    mismatch_fields.add(field)
+            unexpected_keys = set(proxy.keys()) - {"name", "type", "server", "port", "password", *allowed_optional}
+            if unexpected_keys:
+                mismatch_fields.update(str(key) for key in unexpected_keys)
+        if mismatch_fields:
+            mismatch_count += 1
+        summary.update(
+            {
+                "allAnyTls": all_anytls and len(proxies) > 0,
+                "portsAreIntegers": ports_int,
+                "namesUnique": len(names) == len(set(names)),
+                "namesMatchPublishedSelection": set(names) == set(expected_by_name.keys())
+                and len(names) == len(expected_nodes),
+                "allFieldsMatchProvider": mismatch_count == 0 and len(proxies) == len(expected_nodes),
+                "mismatchCount": mismatch_count,
+                "mismatchFields": sorted(mismatch_fields),
+                "fieldNames": sorted(field_names),
+                "optionalFieldPresence": dict(sorted(optional_presence.items())),
+            }
+        )
+        return summary
+
+    def validate_qx_export(
+        self,
+        text: str,
+        expected_nodes: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        expected_by_tag = {item["name"].replace(",", "，"): item for item in expected_nodes}
+        lines = [line for line in text.splitlines() if line.strip()]
+        summary: dict[str, Any] = {
+            "lineCount": len(lines),
+            "expectedNodeCount": len(expected_nodes),
+            "allAnyTls": False,
+            "pairsFieldCounts": {},
+            "tagsUnique": False,
+            "tagsMatchPublishedSelection": False,
+            "allFieldsMatchProvider": False,
+            "mismatchCount": 0,
+            "mismatchFields": [],
+        }
+        all_anytls = True
+        tags: list[str] = []
+        field_counts: Counter[str] = Counter()
+        mismatch_count = 0
+        mismatch_fields: set[str] = set()
+        for line in lines:
+            try:
+                parsed = parse_qx_line(line)
+            except Exception:  # noqa: BLE001
+                all_anytls = False
+                mismatch_count += 1
+                mismatch_fields.add("line_format")
+                continue
+            pairs = parsed["pairs"]
+            field_counts.update(pairs.keys())
+            kind = parsed["kind"]
+            tag = pairs.get("tag", "")
+            tags.append(tag)
+            if kind != "anytls":
+                all_anytls = False
+            expected = expected_by_tag.get(tag)
+            if expected is None:
+                mismatch_count += 1
+                mismatch_fields.add("tag")
+                continue
+            proxy = expected["proxy"]
+            server = normalize_server(proxy.get("server"))
+            authority_host = f"[{server}]" if ":" in server else server
+            expected_address = f"{authority_host}:{normalize_port(proxy.get('port'))}"
+            if parsed["address"] != expected_address:
+                mismatch_fields.add("address")
+            allowed_keys = {"password", "over-tls", "tls-host", "tls-verification", "fast-open", "udp-relay", "tag"}
+            unexpected = set(pairs.keys()) - allowed_keys
+            if unexpected:
+                mismatch_fields.update(unexpected)
+            if pairs.get("password") != proxy.get("password"):
+                mismatch_fields.add("password")
+            if pairs.get("over-tls") != "true":
+                mismatch_fields.add("over-tls")
+            if pairs.get("fast-open") != "false":
+                mismatch_fields.add("fast-open")
+            expected_verification = "false" if proxy.get("skip-cert-verify") is True else "true"
+            if pairs.get("tls-verification") != expected_verification:
+                mismatch_fields.add("tls-verification")
+            expected_udp = "true" if proxy.get("udp") is True else "false"
+            if pairs.get("udp-relay") != expected_udp:
+                mismatch_fields.add("udp-relay")
+            sni = proxy.get("sni")
+            if isinstance(sni, str) and sni:
+                if pairs.get("tls-host") != sni:
+                    mismatch_fields.add("tls-host")
+            elif "tls-host" in pairs:
+                mismatch_fields.add("tls-host")
+        if mismatch_fields:
+            mismatch_count += 1
+        summary.update(
+            {
+                "allAnyTls": all_anytls and len(lines) > 0,
+                "pairsFieldCounts": dict(sorted(field_counts.items())),
+                "tagsUnique": len(tags) == len(set(tags)),
+                "tagsMatchPublishedSelection": set(tags) == set(expected_by_tag.keys())
+                and len(tags) == len(expected_nodes),
+                "allFieldsMatchProvider": mismatch_count == 0 and len(lines) == len(expected_nodes),
+                "mismatchCount": mismatch_count,
+                "mismatchFields": sorted(mismatch_fields),
+            }
+        )
+        return summary
+
+    def parse_anytls_uri(self, uri: str) -> dict[str, Any]:
+        if not uri.startswith("anytls://"):
+            raise ValueError("不是 anytls URI")
+        rest = uri[len("anytls://") :]
+        fragment = ""
+        if "#" in rest:
+            rest, fragment = rest.split("#", 1)
+        query: dict[str, str] = {}
+        if "?" in rest:
+            rest, query_text = rest.split("?", 1)
+            for part in query_text.split("&"):
+                if not part:
+                    continue
+                key, _sep, value = part.partition("=")
+                query[urllib.parse.unquote(key)] = urllib.parse.unquote(value)
+        if rest.endswith("/"):
+            rest = rest[:-1]
+        auth, sep, authority = rest.rpartition("@")
+        if not sep:
+            raise ValueError("anytls URI 缺少 auth")
+        if authority.startswith("["):
+            closing = authority.find("]")
+            host = authority[1:closing]
+            port_text = authority[closing + 2 :] if authority[closing + 1 : closing + 2] == ":" else ""
+        elif ":" in authority:
+            host, _sep, port_text = authority.rpartition(":")
+        else:
+            host, port_text = authority, ""
+        port = int(port_text) if port_text.isdigit() else None
+        return {
+            "auth": urllib.parse.unquote(auth),
+            "host": host.lower(),
+            "port": port,
+            "query": query,
+            "name": urllib.parse.unquote(fragment),
+        }
+
     def product_flow(self) -> dict[str, Any]:
         assert self.client is not None
         client = self.client
-        baseline_stats = self.get_sidecar_stats()
         findings: list[dict[str, Any]] = []
+        expected_node_count = self.final_entry_count
+        baseline_stats = self.get_sidecar_stats()
 
+        # 1) 原始 provider 文件直传导入：期望产品自行规范化字符串端口并同源去重（保留最后一条）。
         raw_add = client.request(
             "POST",
             "/api/sources",
@@ -799,21 +1518,23 @@ class RealLineRunner:
         )
         raw_data = raw_add.get("data") or {}
         raw_source = raw_data.get("source") or {}
-        raw_source_id = raw_source.get("id")
+        source_id = raw_source.get("id")
         self.recorder.add(
             "product.source_add",
             "通过产品订阅来源路径提交本地 HTTPS 真实 provider 源",
-            raw_add["status"] == 200 and bool(raw_source_id),
+            raw_add["status"] == 200 and bool(source_id),
             {"status": 200, "hasSource": True},
-            {"status": raw_add["status"], "hasSource": bool(raw_source_id)},
+            {"status": raw_add["status"], "hasSource": bool(source_id)},
         )
-        if not raw_source_id:
+        if not source_id:
             raise AssertionError(f"添加来源失败：HTTP {raw_add['status']} {raw_add.get('bodyText', '')[:200]}")
+
         raw_items = self.get_sources()
-        raw_item = next((item for item in raw_items if item.get("id") == raw_source_id), {})
+        raw_item = next((item for item in raw_items if item.get("id") == source_id), {})
         raw_import = {
             "status": raw_add["status"],
             "ok": raw_data.get("ok"),
+            "failure": raw_data.get("failure"),
             "sourcePersisted": True,
             "nodeCount": raw_item.get("nodeCount"),
             "listVersion": raw_item.get("listVersion"),
@@ -821,155 +1542,40 @@ class RealLineRunner:
             "syncMessage": raw_item.get("syncMessage"),
             "errorMessage": raw_item.get("errorMessage"),
             "updateTask": raw_item.get("updateTask"),
+            "rawEntryCount": self.provider["entryCount"],
+            "expectedNodeCountAfterNormalizationAndDedupe": expected_node_count,
+            "portFieldTypes": self.provider["portFieldTypes"],
+            "duplicateEntriesRemoved": self.expected_provider["duplicateEntriesRemoved"],
         }
-        self.recorder.add(
-            "product.raw_provider_import_observed",
-            "原始 provider 文件直接导入结果已记录（用于核对产品订阅解析兼容性）",
-            raw_import["status"] == 200 and raw_import["sourcePersisted"] is True,
-            {"status": 200, "sourcePersisted": True},
-            {"status": raw_import["status"], "sourcePersisted": raw_import["sourcePersisted"]},
+        self.check(
+            "product.raw_provider_import_accepted",
+            "原始真实 provider 文件（字符串端口+重复连接身份）被产品直接接收并触发检测",
+            {"status": 200, "ok": True, "hasSource": True},
+            {"status": raw_add["status"], "ok": raw_data.get("ok"), "hasSource": True},
         )
-
-        normalized_used = False
-        normalized_import: dict[str, Any] | None = None
-        import_fetches = 1
-        import_bytes_served = len(self.provider_bytes)
-        final_bytes = self.provider_bytes
-        final_entry_count = self.provider["entryCount"]
-        if raw_data.get("ok") is True:
-            source_id = raw_source_id
-            source_item = raw_item
-        else:
-            normalized_used = True
-            findings.append(
-                {
-                    "code": "raw_provider_port_field_type_rejected",
-                    "stage": "subscription_parse",
-                    "summary": "原始真实 provider YAML 的节点 port 字段为带引号字符串；产品订阅解析要求 port 为数值，整源拒收（incomplete_node: port），未写入缓存、未触发检测。仅内存生成诊断副本继续观察下游；未修改产品代码或原始文件。",
-                    "observed": raw_import,
-                }
-            )
-            delete_raw = client.request(
-                "DELETE",
-                f"/api/sources/{raw_source_id}",
-                body={},
-                log_step="删除原始 provider 解析失败来源",
-            )
-            self.check(
-                "product.raw_failed_source_deleted",
-                "删除原始解析失败来源后可继续诊断导入",
-                {"status": 200, "ok": True},
-                {"status": delete_raw["status"], "ok": (delete_raw.get("data") or {}).get("ok")},
-            )
-
-            # 诊断副本 A：仅端口字符串 → 整数（保留全部条目）。
-            self.sidecar_provider_port_only_file = self.upload_sidecar_provider(
-                self.port_only_bytes, "port_only"
-            )
-            add_a = client.request(
-                "POST",
-                "/api/sources",
-                body={"name": "真实线路节点（端口类型规范化诊断副本）", "url": SOURCE_URL},
-                log_step="添加端口类型规范化副本来源（保留全部条目）",
-            )
-            import_fetches += 1
-            import_bytes_served += len(self.port_only_bytes)
-            data_a = add_a.get("data") or {}
-            source_a = data_a.get("source") or {}
-            source_a_id = source_a.get("id")
-            items_a = self.get_sources()
-            item_a = next((item for item in items_a if item.get("id") == source_a_id), {})
-            attempt_a = {
-                "status": add_a["status"],
-                "ok": data_a.get("ok"),
-                "sourcePersisted": bool(source_a_id),
-                "nodeCount": item_a.get("nodeCount"),
-                "listVersion": item_a.get("listVersion"),
-                "syncState": item_a.get("syncState"),
-                "syncMessage": item_a.get("syncMessage"),
-                "errorMessage": item_a.get("errorMessage"),
-                "normalization": self.port_only_meta,
-                "sidecarTempCopy": self.sidecar_provider_port_only_file,
-            }
-            if data_a.get("ok") is True and source_a_id:
-                source_id = source_a_id
-                final_bytes = self.port_only_bytes
-                final_entry_count = self.port_only_meta["entryCount"]
-                normalized_import = attempt_a
-            else:
-                findings.append(
-                    {
-                        "code": "diagnostic_copy_duplicate_connection_identity_rejected",
-                        "stage": "raw_node_build",
-                        "summary": "端口整数化后产品仍整源拒收：真实 provider 前 4 个条目的连接字段（服务器/端口/密码/SNI 等）完全相同、仅显示名不同，产品按连接身份去重判为重复节点（duplicate_node_identity）。诊断副本再按连接身份保留带地区旗帜代表项并去除 3 条重复项后继续观察下游；未修改产品代码或原始文件。",
-                        "observed": attempt_a,
-                    }
-                )
-                if source_a_id:
-                    delete_a = client.request(
-                        "DELETE",
-                        f"/api/sources/{source_a_id}",
-                        body={},
-                        log_step="删除连接身份重复的端口规范化来源",
-                    )
-                    self.check(
-                        "product.duplicate_source_deleted",
-                        "删除连接身份重复诊断来源后可继续导入",
-                        {"status": 200, "ok": True},
-                        {"status": delete_a["status"], "ok": (delete_a.get("data") or {}).get("ok")},
-                    )
-                self.sidecar_provider_normalized_file = self.upload_sidecar_provider(
-                    self.final_normalized_bytes, "port_deduped"
-                )
-                add_b = client.request(
-                    "POST",
-                    "/api/sources",
-                    body={"name": SOURCE_NAME, "url": SOURCE_URL},
-                    log_step="添加端口规范化且连接身份去重诊断副本来源",
-                )
-                import_fetches += 1
-                import_bytes_served += len(self.final_normalized_bytes)
-                data_b = add_b.get("data") or {}
-                source_b = data_b.get("source") or {}
-                source_b_id = source_b.get("id")
-                if add_b["status"] != 200 or not source_b_id or data_b.get("ok") is not True:
-                    items_b = self.get_sources()
-                    item_b = next((item for item in items_b if item.get("id") == source_b_id), None)
-                    raise AssertionError(
-                        f"去重诊断副本仍无法导入：HTTP {add_b['status']} ok={data_b.get('ok')} "
-                        f"syncState={(item_b or {}).get('syncState')} "
-                        f"errorMessage={(item_b or {}).get('errorMessage')}"
-                    )
-                source_id = source_b_id
-                final_bytes = self.final_normalized_bytes
-                final_entry_count = self.final_normalized_meta["entryCount"]
-                normalized_import = {
-                    "status": add_b["status"],
-                    "ok": data_b.get("ok"),
-                    "normalization": self.final_normalized_meta,
-                    "sidecarTempCopy": self.sidecar_provider_normalized_file,
-                }
-        self.final_entry_count = final_entry_count
 
         wait_until(
             lambda: any(
                 item.get("id") == source_id
                 and item.get("syncState") == "ok"
-                and item.get("nodeCount") == final_entry_count
+                and item.get("nodeCount") == expected_node_count
                 and (item.get("updateTask") or {}).get("status") == "completed"
                 for item in self.get_sources()
             ),
-            120,
-            label="真实来源首次拉取与首轮检测完成",
+            1800,
+            label="真实来源首次拉取与真实节点检测完成",
         )
         sources = self.get_sources()
         source_item = next(item for item in sources if item.get("id") == source_id)
+        raw_import["nodeCount"] = source_item.get("nodeCount")
+        raw_import["listVersion"] = source_item.get("listVersion")
+        raw_import["syncState"] = source_item.get("syncState")
+        raw_import["updateTask"] = source_item.get("updateTask")
         self.check(
             "product.source_import",
-            "真实 provider 内容经产品订阅解析并写入来源缓存"
-            + ("（端口规范化且连接身份去重诊断副本）" if normalized_used else "（原始文件）"),
+            "真实 provider 经产品订阅解析、端口规范化并同源去重后写入来源缓存",
             {
-                "nodeCount": final_entry_count,
+                "nodeCount": expected_node_count,
                 "listVersion": 1,
                 "syncState": "ok",
                 "updateTaskStatus": "completed",
@@ -984,85 +1590,73 @@ class RealLineRunner:
             },
         )
 
-        first_tasks = self.list_tasks()
-        first_task_summary = None
-        if first_tasks:
-            first_task_summary = self.summarize_task(first_tasks[0])
-
-        full_key = str(uuid.uuid4())
-        submit = client.request(
-            "POST",
-            "/api/tasks",
-            body={"scope": {"kind": "full"}},
-            headers={"Idempotency-Key": full_key},
-            log_step="提交全量检测任务（真实线路）",
-        )
-        submit_ok = submit["status"] == 202
-        self.recorder.add(
-            "product.full_task_submit",
-            "全量检测任务提交成功（202）",
-            submit_ok,
-            {"status": 202},
-            {"status": submit["status"], "errorCode": error_code(submit)},
-        )
-        if not submit_ok:
-            raise AssertionError(f"提交全量任务失败：HTTP {submit['status']}")
-
-        wait_until(
-            lambda: any(
-                item["task"]["trigger"] == "manual_full"
-                and item["task"]["status"] == "completed"
-                and item["task"]["scope"].get("kind") == "full"
-                for item in self.list_tasks()
-            ),
-            180,
-            label="全量检测任务完成",
-        )
         tasks = self.list_tasks()
-        full_view = next(
-            item
-            for item in tasks
-            if item["task"]["trigger"] == "manual_full"
-            and item["task"]["scope"].get("kind") == "full"
-        )
-        full_task = self.summarize_task(full_view)
-        task_detail_res = client.request(
-            "GET", f"/api/tasks/{full_task['id']}", log_step="重开读取全量任务详情"
-        )
-        reopen_ok = (
-            task_detail_res["status"] == 200
-            and task_detail_res["data"]["task"]["id"] == full_task["id"]
-            and task_detail_res["data"]["task"]["status"] == "completed"
+        update_task_id = (source_item.get("updateTask") or {}).get("id")
+        task_view = next((item for item in tasks if item["task"]["id"] == update_task_id), tasks[0] if tasks else None)
+        if task_view is None:
+            raise AssertionError("未找到添加来源触发的检测任务")
+        initial_task = self.summarize_task(task_view)
+        initial_task["durationMs"] = self._duration_between_ms(
+            initial_task.get("startedAt"), initial_task.get("finishedAt")
         )
         self.check(
-            "product.full_task_completed",
-            "全量任务正常结束并可重开读取同一任务",
-            {"status": "completed", "endReason": "normal", "reopenSame": True},
+            "product.detection_task_completed",
+            "添加来源触发的真实检测任务正常完成且覆盖单个真实来源",
+            {"status": "completed", "endReason": "normal", "trigger": "manual_single", "scopeKind": "sources"},
             {
-                "status": full_task["status"],
-                "endReason": full_task["endReason"],
-                "reopenSame": reopen_ok,
+                "status": initial_task.get("status"),
+                "endReason": initial_task.get("endReason"),
+                "trigger": initial_task.get("trigger"),
+                "scopeKind": (initial_task.get("scope") or {}).get("kind"),
             },
         )
 
-        # 等待发布快照落定（正常完成或空结果）。
+        # 2) 发布结果快照与统计。
         snapshot: dict[str, Any] = {}
-        for _ in range(60):
+        for _ in range(120):
             snap_res = client.request("GET", "/api/home/snapshot", record_operation=False)
             if snap_res["status"] == 200:
                 snapshot = snap_res["data"]
-                if snapshot.get("state") != "unpublished" or snapshot.get("publishedAt"):
+                if snapshot.get("state") in ("published", "published_empty") and snapshot.get("publishedAt"):
                     break
             time.sleep(0.5)
         stats = snapshot.get("stats") or {}
-        region_summaries = [
-            {
-                "regionCode": region.get("regionCode"),
-                "nodeCount": len(region.get("nodes") or []),
-                "rejected": region.get("rejected"),
-            }
-            for region in (snapshot.get("regions") or [])
-        ]
+        region_summaries: list[dict[str, Any]] = []
+        published_nodes: list[dict[str, Any]] = []
+        shadowrocket_available_false = 0
+        for region in snapshot.get("regions") or []:
+            raw_nodes = region.get("nodes") or []
+            latencies = [node.get("latencyMs") for node in raw_nodes if isinstance(node.get("latencyMs"), (int, float))]
+            exits = {node.get("egressIp") for node in raw_nodes if node.get("egressIp")}
+            region_summaries.append(
+                {
+                    "regionCode": region.get("regionCode"),
+                    "nodeCount": len(raw_nodes),
+                    "latencyMs": numeric_stats([float(value) for value in latencies]),
+                    "distinctExitCount": len(exits),
+                    "currentRoundCount": sum(1 for node in raw_nodes if node.get("origin") == "current_round"),
+                    "carriedOverCount": sum(1 for node in raw_nodes if node.get("origin") == "carried_over"),
+                    "shadowrocketUnavailableCount": sum(1 for node in raw_nodes if node.get("shadowrocketAvailable") is not True),
+                }
+            )
+            for node in raw_nodes:
+                if node.get("shadowrocketAvailable") is not True:
+                    shadowrocket_available_false += 1
+                node_id = str(node.get("id", ""))
+                node_source_id, sep, node_key = node_id.partition(":")
+                if not sep:
+                    node_source_id = str(node.get("sourceId", ""))
+                    node_key = ""
+                published_nodes.append(
+                    {
+                        "name": node.get("name"),
+                        "sourceId": node_source_id,
+                        "nodeKey": node_key,
+                        "regionCode": region.get("regionCode"),
+                        "latencyMs": node.get("latencyMs"),
+                        "origin": node.get("origin"),
+                    }
+                )
         snapshot_summary = {
             "state": snapshot.get("state"),
             "limit": snapshot.get("limit"),
@@ -1074,48 +1668,39 @@ class RealLineRunner:
             "stats": stats,
             "regionCount": len(region_summaries),
             "regions": region_summaries,
+            "publishedNodeCount": len(published_nodes),
+            "shadowrocketUnavailableCount": shadowrocket_available_false,
         }
-        expected_stats = {
-            "checkedCount": final_entry_count,
-            "webAccessibleCount": 0,
-            "webRestrictedCount": 0,
-            "webUnknownCount": 0,
-            "protocolIncompatibleCount": final_entry_count,
-            "rankedNodeCount": 0,
-            "regionCount": 0,
-        }
+        verdict_sum = int(stats.get("webAccessibleCount") or 0) + int(stats.get("webRestrictedCount") or 0) + int(stats.get("webUnknownCount") or 0)
         self.check(
-            "product.static_protocol_rejection",
-            "真实 anytls 节点被首版协议兼容表静态判为 protocol_incompatible，不进入探测/排名",
-            expected_stats,
+            "product.real_probe_coverage",
+            "真实 anytls 节点全部进入产品真实探测（protocolIncompatibleCount=0、无转换异常）",
+            {"checkedCount": expected_node_count, "protocolIncompatibleCount": 0, "conversionErrorCount": 0, "verdictSum": expected_node_count},
             {
                 "checkedCount": stats.get("checkedCount"),
-                "webAccessibleCount": stats.get("webAccessibleCount"),
-                "webRestrictedCount": stats.get("webRestrictedCount"),
-                "webUnknownCount": stats.get("webUnknownCount"),
                 "protocolIncompatibleCount": stats.get("protocolIncompatibleCount"),
-                "rankedNodeCount": stats.get("rankedNodeCount"),
-                "regionCount": stats.get("regionCount"),
+                "conversionErrorCount": stats.get("conversionErrorCount"),
+                "verdictSum": verdict_sum,
             },
         )
-
-        sidecar_stats = self.get_sidecar_stats()
-        expected_fetches = import_fetches + 1
-        expected_bytes_served = import_bytes_served + len(final_bytes)
+        ranked_count = int(stats.get("rankedNodeCount") or 0)
+        region_node_total = sum(item["nodeCount"] for item in region_summaries)
+        state_consistent = (
+            (snapshot.get("state") == "published" and ranked_count > 0)
+            or (snapshot.get("state") == "published_empty" and ranked_count == 0)
+        )
         self.check(
-            "product.source_fetch_count",
-            "本地 HTTPS 来源拉取次数与响应字节数与导入路径一致（每次提交/刷新各一次）",
+            "product.publish_snapshot",
+            "探测完成后形成一致的发布快照（排名节点数与地区分组一致）",
+            {"stateConsistent": True, "regionNodeTotal": ranked_count, "publishedAtPresent": True},
             {
-                "providerFetchCount": expected_fetches,
-                "providerBytesServed": expected_bytes_served,
-            },
-            {
-                "providerFetchCount": sidecar_stats.get("providerFetchCount"),
-                "providerBytesServed": sidecar_stats.get("providerBytesServed"),
+                "stateConsistent": state_consistent,
+                "regionNodeTotal": region_node_total,
+                "publishedAtPresent": bool(snapshot.get("publishedAt")),
             },
         )
 
-        # 应用日志与 Mihomo 探测配置核对：静态跳过应无任何节点绑定或页面探测。
+        # 3) 解析应用探测日志（脱敏汇总）与数据库脱敏聚合。
         logs_proc = e2e.run_cmd(["docker", "logs", self.app], timeout=30, check=False)
         self.app_logs_text = logs_proc.stdout + logs_proc.stderr
         probe_logs = []
@@ -1135,6 +1720,7 @@ class RealLineRunner:
                     "restricted": num(r"受限 (\d+)"),
                     "unknown": num(r"无法确认 (\d+)"),
                     "eligible": num(r"合格 (\d+)"),
+                    "attributionUnknown": num(r"归属未知 (\d+)"),
                     "candidates": num(r"候选 (\d+)"),
                     "completed": num(r"完成 (\d+)"),
                     "maxActivePages": num(r"页面并发峰值 (\d+)"),
@@ -1144,84 +1730,158 @@ class RealLineRunner:
                     "reasons": reason_match.group(1).strip() if reason_match else None,
                 }
             )
-
-        runtime_config_path = e2e.docker_exec(
-            ["sh", "-c", "ls -1 /data/mihomo/runtime/probe-config-*.yaml 2>/dev/null | tail -1"],
-            self.app,
-            timeout=30,
-        )
-        runtime_config_summary: dict[str, Any] = {"filePresent": bool(runtime_config_path)}
-        if runtime_config_path:
-            config_text = e2e.docker_exec(["cat", runtime_config_path], self.app, timeout=30)
-            try:
-                runtime_config = yaml.safe_load(config_text) or {}
-                runtime_config_summary.update(
-                    {
-                        "proxyCount": len(runtime_config.get("proxies") or []),
-                        "listenerCount": len(runtime_config.get("listeners") or []),
-                        "rules": runtime_config.get("rules"),
-                        "mode": runtime_config.get("mode"),
-                    }
-                )
-            except Exception:  # noqa: BLE001
-                runtime_config_summary.update({"parseOk": False})
-        mihomo_processes = e2e.docker_exec(
-            ["sh", "-c", "cat /proc/[0-9]*/comm 2>/dev/null | grep -cx mihomo || true"],
-            self.app,
-            timeout=30,
-        ).strip()
         last_probe_log = probe_logs[-1] if probe_logs else {}
+        self.product_pages = int(last_probe_log.get("totalPages") or 0)
         self.check(
-            "product.no_real_probes",
-            "真实 anytls 节点静态跳过后未绑定 Mihomo 监听器、未加载 Gemini 页面、未发起真实探测",
+            "product.probe_log",
+            "产品真实探测日志覆盖全部真实节点并记录真实 Gemini 页面加载",
+            {"nodeCount": expected_node_count, "totalPagesAtLeastOne": True, "totalPagesAtMostNodes": True},
             {
-                "probeLogNodeCount": final_entry_count,
-                "probeLogEligible": 0,
-                "probeLogTotalPages": 0,
-                "mihomoProxyCount": 0,
-                "mihomoListenerCount": 0,
-            },
-            {
-                "probeLogNodeCount": last_probe_log.get("nodeCount"),
-                "probeLogEligible": last_probe_log.get("eligible"),
-                "probeLogTotalPages": last_probe_log.get("totalPages"),
-                "mihomoProxyCount": runtime_config_summary.get("proxyCount"),
-                "mihomoListenerCount": runtime_config_summary.get("listenerCount"),
+                "nodeCount": last_probe_log.get("nodeCount"),
+                "totalPagesAtLeastOne": self.product_pages >= 1,
+                "totalPagesAtMostNodes": self.product_pages <= expected_node_count,
             },
         )
 
-        # 导出链接：无已发布节点时应按空结果分发，配置模板字节保真。
+        task_id = initial_task["id"]
+        db_stats = self.collect_product_db_stats(task_id)
+        probe_node_keys = db_stats.pop("nodeKeys", [])
+        expected_proxy_by_key = {
+            compute_node_key(source_id, proxy): proxy for proxy in self.expected_provider["kept"]
+        }
+        identity_match = (
+            len(probe_node_keys) == len(expected_proxy_by_key)
+            and len(set(probe_node_keys)) == len(expected_proxy_by_key)
+            and set(probe_node_keys) == set(expected_proxy_by_key.keys())
+        )
+        self.check(
+            "product.identity_normalization",
+            "原始 provider 字符串端口规范化与同源保留最后一条去重后的 nodeKey 与产品完全一致",
+            {"probeNodeCount": expected_node_count, "uniqueExpectedKeys": expected_node_count, "matches": True},
+            {
+                "probeNodeCount": len(probe_node_keys),
+                "uniqueExpectedKeys": len(expected_proxy_by_key),
+                "matches": identity_match,
+            },
+        )
+        db_stats["identityMatchesExpected"] = identity_match
+
+        # 4) 导出样例校验：快捷 Clash/QX、命名配置（专属节点+完整配置）、小火箭单节点。
+        def expected_selection(limit: int) -> list[dict[str, Any]]:
+            selected: list[dict[str, Any]] = []
+            seen_by_region: Counter[str] = Counter()
+            for node in published_nodes:
+                region = str(node["regionCode"])
+                if seen_by_region[region] >= limit:
+                    continue
+                proxy = expected_proxy_by_key.get(node["nodeKey"])
+                if proxy is None:
+                    continue
+                selected.append({**node, "proxy": proxy})
+                seen_by_region[region] += 1
+            return selected
+
+        quick_limit = 1
+        quick_expected = expected_selection(quick_limit)
         quick_clash = client.request(
             "POST",
             "/api/links/quick",
-            body={"client": "clash", "regionLimit": 1},
-            log_step="签发快捷 Clash 地址（真实来源空结果）",
+            body={"client": "clash", "regionLimit": quick_limit},
+            log_step="签发快捷 Clash 地址（真实线路）",
         )
-        quick_clash_nodes = 0
-        quick_clash_headers: dict[str, Any] = {}
+        quick_clash_summary: dict[str, Any] = {
+            "issueStatus": quick_clash["status"],
+            "errorCode": error_code(quick_clash),
+            "nodeCount": 0,
+            "expectedNodeCount": len(quick_expected),
+        }
         if quick_clash["status"] == 200:
             path = quick_clash["data"]["url"].split(self.base_url, 1)[1]
-            body = client.request("GET", path, expect_json=False, log_step="读取快捷 Clash（空结果）")
-            quick_clash_nodes = e2e.count_proxy_names(body["bodyText"])
-            quick_clash_headers = {
-                "status": body["status"],
-                "cacheControl": body["headers"].get("cache-control"),
-                "pragma": body["headers"].get("pragma"),
-                "nosniff": body["headers"].get("x-content-type-options"),
-            }
+            body = client.request("GET", path, expect_json=False, log_step="读取快捷 Clash（真实线路）")
+            quick_clash_summary.update(
+                {
+                    "readStatus": body["status"],
+                    "readHeaders": {
+                        "cacheControl": body["headers"].get("cache-control"),
+                        "pragma": body["headers"].get("pragma"),
+                        "nosniff": body["headers"].get("x-content-type-options"),
+                    },
+                    **self.validate_clash_provider_export(body["bodyText"], quick_expected),
+                }
+            )
+        self.check(
+            "product.export_quick_clash",
+            "快捷 Clash Provider 导出真实 anytls 节点逐字段与 provider 一致",
+            {
+                "issueStatus": 200,
+                "readStatus": 200,
+                "nodeCount": len(quick_expected),
+                "allAnyTls": True,
+                "portsAreIntegers": True,
+                "namesUnique": True,
+                "namesMatchPublishedSelection": True,
+                "allFieldsMatchProvider": True,
+            },
+            {
+                "issueStatus": quick_clash_summary.get("issueStatus"),
+                "readStatus": quick_clash_summary.get("readStatus"),
+                "nodeCount": quick_clash_summary.get("nodeCount"),
+                "allAnyTls": quick_clash_summary.get("allAnyTls"),
+                "portsAreIntegers": quick_clash_summary.get("portsAreIntegers"),
+                "namesUnique": quick_clash_summary.get("namesUnique"),
+                "namesMatchPublishedSelection": quick_clash_summary.get("namesMatchPublishedSelection"),
+                "allFieldsMatchProvider": quick_clash_summary.get("allFieldsMatchProvider"),
+            },
+        )
+
         quick_qx = client.request(
             "POST",
             "/api/links/quick",
-            body={"client": "qx", "regionLimit": 1},
-            log_step="签发快捷 QX 地址（真实来源空结果）",
+            body={"client": "qx", "regionLimit": quick_limit},
+            log_step="签发快捷 QX 地址（真实线路）",
         )
-        quick_qx_lines = 0
-        quick_qx_status = None
+        quick_qx_summary: dict[str, Any] = {
+            "issueStatus": quick_qx["status"],
+            "errorCode": error_code(quick_qx),
+            "lineCount": 0,
+            "expectedNodeCount": len(quick_expected),
+        }
         if quick_qx["status"] == 200:
             path = quick_qx["data"]["url"].split(self.base_url, 1)[1]
-            body = client.request("GET", path, expect_json=False, log_step="读取快捷 QX（空结果）")
-            quick_qx_status = body["status"]
-            quick_qx_lines = len([line for line in body["bodyText"].splitlines() if line.strip()])
+            body = client.request("GET", path, expect_json=False, log_step="读取快捷 QX（真实线路）")
+            quick_qx_summary.update(
+                {
+                    "readStatus": body["status"],
+                    "readHeaders": {
+                        "cacheControl": body["headers"].get("cache-control"),
+                        "pragma": body["headers"].get("pragma"),
+                        "nosniff": body["headers"].get("x-content-type-options"),
+                    },
+                    **self.validate_qx_export(body["bodyText"], quick_expected),
+                }
+            )
+        self.check(
+            "product.export_quick_qx",
+            "快捷 QX Server Remote 导出真实 anytls 行逐字段与 provider 一致",
+            {
+                "issueStatus": 200,
+                "readStatus": 200,
+                "lineCount": len(quick_expected),
+                "allAnyTls": True,
+                "tagsUnique": True,
+                "tagsMatchPublishedSelection": True,
+                "allFieldsMatchProvider": True,
+            },
+            {
+                "issueStatus": quick_qx_summary.get("issueStatus"),
+                "readStatus": quick_qx_summary.get("readStatus"),
+                "lineCount": quick_qx_summary.get("lineCount"),
+                "allAnyTls": quick_qx_summary.get("allAnyTls"),
+                "tagsUnique": quick_qx_summary.get("tagsUnique"),
+                "tagsMatchPublishedSelection": quick_qx_summary.get("tagsMatchPublishedSelection"),
+                "allFieldsMatchProvider": quick_qx_summary.get("allFieldsMatchProvider"),
+            },
+        )
 
         template_text = TEMPLATE_PATH.read_text(encoding="utf-8")
         old_url = "https://subs.proxyhub-fixture.invalid/clash/main.yaml?token=fixture-single-token-001"
@@ -1229,7 +1889,7 @@ class RealLineRunner:
             "POST",
             "/api/config-subscriptions",
             body={
-                "name": "真实线路空结果配置",
+                "name": "真实线路配置（脱敏）",
                 "client": "clash",
                 "template": {
                     "kind": "upload",
@@ -1237,100 +1897,171 @@ class RealLineRunner:
                     "content": template_text,
                 },
                 "targetId": "main",
-                "regionLimit": 1,
+                "regionLimit": quick_limit,
             },
             headers={"Idempotency-Key": str(uuid.uuid4())},
-            log_step="创建命名配置订阅（真实来源空结果）",
+            log_step="创建命名配置订阅（真实线路）",
         )
-        config_provider_nodes = 0
-        config_provider_status = None
-        config_subscription_status = None
-        config_subscription_matches = False
+        config_summary: dict[str, Any] = {
+            "createStatus": config_res["status"],
+            "errorCode": error_code(config_res),
+            "expectedNodeCount": len(quick_expected),
+        }
         if config_res["status"] == 200:
             config = config_res["data"]["config"]
             provider_path = config["providerUrl"].split(self.base_url, 1)[1]
-            provider_body = client.request(
-                "GET", provider_path, expect_json=False, log_step="读取专属节点（真实来源空结果）"
-            )
-            config_provider_status = provider_body["status"]
-            config_provider_nodes = e2e.count_proxy_names(provider_body["bodyText"])
+            provider_body = client.request("GET", provider_path, expect_json=False, log_step="读取专属节点（真实线路）")
             subscription_path = config["subscriptionUrl"].split(self.base_url, 1)[1]
-            subscription_body = client.request(
-                "GET", subscription_path, expect_json=False, log_step="读取完整配置（真实来源空结果）"
+            subscription_body = client.request("GET", subscription_path, expect_json=False, log_step="读取完整配置（真实线路）")
+            config_summary.update(
+                {
+                    "providerStatus": provider_body["status"],
+                    "subscriptionStatus": subscription_body["status"],
+                    "subscriptionMatchesTemplateWithProviderUrl": subscription_body["bodyText"]
+                    == template_text.replace(old_url, config["providerUrl"]),
+                    **{f"provider_{key}": value for key, value in self.validate_clash_provider_export(provider_body["bodyText"], quick_expected).items()},
+                }
             )
-            config_subscription_status = subscription_body["status"]
-            config_subscription_matches = (
-                subscription_body["bodyText"]
-                == template_text.replace(old_url, config["providerUrl"])
-            )
-        shadowrocket_res = client.request(
-            "POST",
-            "/api/links/shadowrocket",
-            body={"sourceId": source_id, "nodeKey": "0" * 64},
-            log_step="尝试签发小火箭单节点链接（无已发布节点）",
+        self.check(
+            "product.export_config_subscription",
+            "命名配置专属节点导出真实 anytls 且完整配置仅替换专属节点 URL（字节保真）",
+            {
+                "createStatus": 200,
+                "providerStatus": 200,
+                "subscriptionStatus": 200,
+                "subscriptionMatchesTemplateWithProviderUrl": True,
+                "providerNodeCount": len(quick_expected),
+                "provider_allFieldsMatchProvider": True,
+            },
+            {
+                "createStatus": config_summary.get("createStatus"),
+                "providerStatus": config_summary.get("providerStatus"),
+                "subscriptionStatus": config_summary.get("subscriptionStatus"),
+                "subscriptionMatchesTemplateWithProviderUrl": config_summary.get("subscriptionMatchesTemplateWithProviderUrl"),
+                "providerNodeCount": config_summary.get("provider_nodeCount"),
+                "provider_allFieldsMatchProvider": config_summary.get("provider_allFieldsMatchProvider"),
+            },
         )
+
+        shadowrocket_summary: dict[str, Any] = {}
+        sample_node = published_nodes[0] if published_nodes else None
+        sample_proxy = expected_proxy_by_key.get(sample_node["nodeKey"]) if sample_node else None
+        if sample_node is not None and sample_proxy is not None:
+            sr_res = client.request(
+                "POST",
+                "/api/links/shadowrocket",
+                body={"sourceId": sample_node["sourceId"], "nodeKey": sample_node["nodeKey"]},
+                log_step="签发小火箭单节点链接（真实 anytls 抽样）",
+            )
+            shadowrocket_summary = {
+                "issueStatus": sr_res["status"],
+                "errorCode": error_code(sr_res),
+                "expectedNodeCount": 1,
+            }
+            if sr_res["status"] == 200:
+                sr_data = sr_res["data"] or {}
+                qr_payload = sr_data.get("qrPayload")
+                sub_url = sr_data.get("url")
+                shadowrocket_summary.update(
+                    {
+                        "qrAvailable": sr_data.get("qrAvailable") is True,
+                        "linkKind": (sr_data.get("link") or {}).get("kind"),
+                        "linkClient": (sr_data.get("link") or {}).get("client"),
+                        "subscriptionReadStatus": None,
+                        "subscriptionDecodesToQrPayload": False,
+                        "uriMatchesExpected": False,
+                        "structureMatchesProvider": False,
+                        "queryFields": [],
+                        "uriScheme": None,
+                    }
+                )
+                if isinstance(qr_payload, str) and isinstance(sub_url, str) and sub_url.startswith(self.base_url):
+                    try:
+                        sub_path = sub_url.split(self.base_url, 1)[1]
+                        sub_body = client.request("GET", sub_path, expect_json=False, log_step="读取小火箭单节点订阅（真实 anytls 抽样）")
+                        shadowrocket_summary["subscriptionReadStatus"] = sub_body["status"]
+                        decoded = base64.b64decode(sub_body["bodyText"], validate=False).decode("utf-8")
+                        shadowrocket_summary["subscriptionDecodesToQrPayload"] = decoded == f"{qr_payload}\n"
+                    except Exception:  # noqa: BLE001
+                        shadowrocket_summary["subscriptionDecodesToQrPayload"] = False
+                    expected_uri = expected_shadowrocket_anytls_uri(sample_proxy, str(sample_node["name"]))
+                    shadowrocket_summary["uriMatchesExpected"] = qr_payload == expected_uri
+                    try:
+                        parsed_uri = self.parse_anytls_uri(qr_payload)
+                        shadowrocket_summary["uriScheme"] = "anytls"
+                        shadowrocket_summary["queryFields"] = sorted(parsed_uri["query"].keys())
+                        expected_sni = sample_proxy.get("sni") if isinstance(sample_proxy.get("sni"), str) and sample_proxy.get("sni") else None
+                        expected_insecure = "1" if sample_proxy.get("skip-cert-verify") is True else "0"
+                        query_ok = (
+                            parsed_uri["query"].get("insecure") == expected_insecure
+                            and (
+                                (expected_sni is None and "sni" not in parsed_uri["query"])
+                                or (expected_sni is not None and parsed_uri["query"].get("sni") == expected_sni)
+                            )
+                            and set(parsed_uri["query"].keys()) == ({"sni", "insecure"} if expected_sni is not None else {"insecure"})
+                        )
+                        shadowrocket_summary["structureMatchesProvider"] = (
+                            parsed_uri["auth"] == sample_proxy.get("password")
+                            and parsed_uri["host"] == normalize_server(sample_proxy.get("server"))
+                            and parsed_uri["port"] == normalize_port(sample_proxy.get("port"))
+                            and parsed_uri["name"] == str(sample_node["name"])
+                            and query_ok
+                        )
+                    except Exception:  # noqa: BLE001
+                        shadowrocket_summary["structureMatchesProvider"] = False
+        self.check(
+            "product.export_shadowrocket",
+            "小火箭单节点导出真实 anytls 链接与订阅内容（percent-encoding、sni、insecure、name）",
+            {
+                "issueStatus": 200,
+                "qrAvailable": True,
+                "linkKind": "shadowrocket_node",
+                "linkClient": "shadowrocket",
+                "subscriptionReadStatus": 200,
+                "subscriptionDecodesToQrPayload": True,
+                "uriMatchesExpected": True,
+                "structureMatchesProvider": True,
+                "uriScheme": "anytls",
+            },
+            {
+                "issueStatus": shadowrocket_summary.get("issueStatus"),
+                "qrAvailable": shadowrocket_summary.get("qrAvailable"),
+                "linkKind": shadowrocket_summary.get("linkKind"),
+                "linkClient": shadowrocket_summary.get("linkClient"),
+                "subscriptionReadStatus": shadowrocket_summary.get("subscriptionReadStatus"),
+                "subscriptionDecodesToQrPayload": shadowrocket_summary.get("subscriptionDecodesToQrPayload"),
+                "uriMatchesExpected": shadowrocket_summary.get("uriMatchesExpected"),
+                "structureMatchesProvider": shadowrocket_summary.get("structureMatchesProvider"),
+                "uriScheme": shadowrocket_summary.get("uriScheme"),
+            },
+        )
+
         links_list_res = client.request("GET", "/api/links", log_step="读取已发链接列表（摘要）")
         link_kind_counts: Counter[str] = Counter()
         if links_list_res["status"] == 200 and isinstance(links_list_res["data"], list):
             for item in links_list_res["data"]:
                 link_kind_counts[f"{item.get('kind')}:{item.get('status')}"] += 1
 
-        exports = {
-            "quickClash": {
-                "issueStatus": quick_clash["status"],
-                "errorCode": error_code(quick_clash),
-                "nodeCount": quick_clash_nodes,
-                "readHeaders": quick_clash_headers,
-            },
-            "quickQx": {
-                "issueStatus": quick_qx["status"],
-                "errorCode": error_code(quick_qx),
-                "readStatus": quick_qx_status,
-                "lineCount": quick_qx_lines,
-            },
-            "configSubscription": {
-                "createStatus": config_res["status"],
-                "errorCode": error_code(config_res),
-                "providerStatus": config_provider_status,
-                "providerNodeCount": config_provider_nodes,
-                "subscriptionStatus": config_subscription_status,
-                "subscriptionMatchesTemplateWithProviderUrl": config_subscription_matches,
-            },
-            "shadowrocket": {
-                "issueStatus": shadowrocket_res["status"],
-                "errorCode": error_code(shadowrocket_res),
-            },
-            "linkListSummary": dict(sorted(link_kind_counts.items())),
-        }
+        sidecar_stats = self.get_sidecar_stats()
+        expected_fetches = 1
+        expected_bytes_served = len(self.provider_bytes)
         self.check(
-            "product.empty_result_exports",
-            "真实来源全静态不兼容时发布空结果，快捷/配置导出返回 0 节点且模板字节保真，小火箭不可签发",
+            "product.source_fetch_count",
+            "本地 HTTPS 来源拉取次数与响应字节数与单次导入路径一致",
+            {"providerFetchCount": expected_fetches, "providerBytesServed": expected_bytes_served},
             {
-                "quickClashIssueStatus": 200,
-                "quickClashNodes": 0,
-                "quickQxIssueStatus": 200,
-                "quickQxLines": 0,
-                "configProviderStatus": 200,
-                "configProviderNodes": 0,
-                "configSubscriptionStatus": 200,
-                "configSubscriptionMatches": True,
-                "shadowrocketStatus": 409,
-                "shadowrocketErrorCode": "NODE_NOT_ELIGIBLE",
-            },
-            {
-                "quickClashIssueStatus": quick_clash["status"],
-                "quickClashNodes": quick_clash_nodes,
-                "quickQxIssueStatus": quick_qx["status"],
-                "quickQxLines": quick_qx_lines,
-                "configProviderStatus": config_provider_status,
-                "configProviderNodes": config_provider_nodes,
-                "configSubscriptionStatus": config_subscription_status,
-                "configSubscriptionMatches": config_subscription_matches,
-                "shadowrocketStatus": shadowrocket_res["status"],
-                "shadowrocketErrorCode": error_code(shadowrocket_res),
+                "providerFetchCount": sidecar_stats.get("providerFetchCount"),
+                "providerBytesServed": sidecar_stats.get("providerBytesServed"),
             },
         )
 
+        exports = {
+            "quickClash": quick_clash_summary,
+            "quickQx": quick_qx_summary,
+            "configSubscription": config_summary,
+            "shadowrocket": shadowrocket_summary,
+            "linkListSummary": dict(sorted(link_kind_counts.items())),
+        }
         return {
             "source": {
                 "name": source_item.get("name"),
@@ -1357,27 +2088,27 @@ class RealLineRunner:
             },
             "sidecarStatsBefore": baseline_stats,
             "sidecarStatsAfter": sidecar_stats,
-            "initialTask": first_task_summary,
-            "fullTask": full_task,
+            "initialTask": initial_task,
             "snapshot": snapshot_summary,
             "probeLogs": probe_logs,
-            "mihomoRuntime": {
-                "processCount": int(mihomo_processes) if mihomo_processes.isdigit() else None,
-                **runtime_config_summary,
-            },
+            "databaseSummary": db_stats,
             "exports": exports,
             "rawImport": raw_import,
-            "normalizedImport": normalized_import,
-            "findings": findings
-            + [
-                {
-                    "code": "real_provider_all_protocol_incompatible",
-                    "stage": "node_format_evaluation",
-                    "summary": f"本机真实 provider 文件全部为 anytls；首版协议兼容表不含 anytls（其他协议按不兼容处理），诊断副本导入 {final_entry_count} 个节点后全部静态判为 protocol_incompatible，未执行任何真实出口/Gemini/延迟探测，发布为空结果并仅产生空导出链接。",
-                    "productNotModified": True,
-                }
-            ],
+            "normalizedImport": None,
+            "findings": findings,
         }
+
+    def _duration_between_ms(self, started: str | None, finished: str | None) -> float | None:
+        if not started or not finished:
+            return None
+        try:
+            from datetime import datetime
+
+            start_dt = datetime.fromisoformat(started.replace("Z", "+00:00"))
+            end_dt = datetime.fromisoformat(finished.replace("Z", "+00:00"))
+            return round((end_dt - start_dt).total_seconds() * 1000, 1)
+        except Exception:  # noqa: BLE001
+            return None
 
     # ------------------------------------------------------------------ direct baseline
     def run_direct_baseline(self) -> dict[str, Any]:
@@ -1468,23 +2199,28 @@ class RealLineRunner:
         )
         summary = output.get("summary") or {}
         budget = output.get("pageBudget") or {}
+        direct_pages = int(budget.get("geminiPageProbesUsed") or 0)
+        total_pages = self.product_pages + direct_pages
         expected_budget = {
-            "productChainPageProbes": 0,
+            "productChainPageProbes": self.product_pages,
             "budgetRespected": True,
             "maxGeminiPages": self.args.max_gemini_pages,
+            "totalPagesWithinLimit": True,
         }
         actual_budget = {
-            "productChainPageProbes": 0,
+            "productChainPageProbes": self.product_pages,
             "budgetRespected": bool(budget.get("budgetRespected")),
             "maxGeminiPages": budget.get("maxGeminiPages"),
             "geminiPageProbesUsed": budget.get("geminiPageProbesUsed"),
+            "totalPages": total_pages,
         }
         self.recorder.add(
             "direct.gemini_budget",
-            "真实 Gemini 页面探测总次数有界且产品链路 0 次页面探测",
+            "真实 Gemini 页面探测总次数有界（产品链路 + 旁路基线）",
             bool(budget.get("budgetRespected"))
             and budget.get("maxGeminiPages") == self.args.max_gemini_pages
-            and (budget.get("geminiPageProbesUsed") or 0) <= self.args.max_gemini_pages,
+            and direct_pages <= self.args.max_gemini_pages
+            and total_pages <= self.args.max_total_gemini_pages,
             expected_budget,
             actual_budget,
         )
@@ -1562,6 +2298,11 @@ class RealLineRunner:
         product_chain = self.record.get("productChain") or {}
         direct_baseline = self.record.get("directComponentBaseline") or {}
         direct_summary = direct_baseline.get("summary") or {}
+        direct_pages = int((direct_baseline.get("pageBudget") or {}).get("geminiPageProbesUsed") or 0)
+        total_pages = self.product_pages + direct_pages
+        dns_summary = {
+            key: value for key, value in (self.dns_result or {}).items() if key != "dnsAddress"
+        }
         return {
             "schemaVersion": 1,
             "phase": "real-line-b02",
@@ -1574,10 +2315,10 @@ class RealLineRunner:
             "head": e2e.run_cmd(["git", "rev-parse", "HEAD"], check=False).stdout.strip(),
             "classification": {
                 "evidenceCategories": {
-                    "productChain": "隔离单容器真实 ProxyHub 代码/镜像 + 真实 Mihomo v1.19.34 + 真实 Chromium；订阅源为本地临时 HTTPS 侧车托管真实 provider YAML（只读挂载/容器内 0600 临时文件）",
-                    "realThirdPartyLines": f"本机只读真实 provider 文件（{self.provider['entryCount']} 条，协议 {self.provider['protocolCounts']}；脱敏为 N1–N6）",
+                    "productChain": "隔离单容器真实 ProxyHub 代码/镜像 + 真实 Mihomo v1.19.34 + 真实 Chromium；订阅源为本地临时 HTTPS 侧车托管真实 provider YAML（只读读取、容器内 0600 临时文件），经产品订阅来源 API 导入并触发真实单源检测/发布链路",
+                    "realThirdPartyLines": f"本机只读真实 provider 文件（{self.provider['entryCount']} 条 {self.provider['protocolCounts']}；端口规范化+同源保留最后一条去重后 {self.final_entry_count} 个连接身份）",
                     "realGeminiUrl": GEMINI_URL,
-                    "directComponentBaseline": "旁路调用产品构建产物中的 MihomoProbeIsolator/probeNodeIsolated 与 Gemini 浏览器探测组件（直接向 Mihomo 绑定真实 anytls 代理对象，绕过首版协议兼容表）；不是产品任务/发布链路，不计入产品验收通过",
+                    "directComponentBaseline": "补充低频持续观测：复用产品构建产物中的 MihomoProbeIsolator/probeNodeIsolated 与 Gemini 浏览器探测组件，对 N1–N6 六个真实 anytls 节点做串行与 10 分钟低频探测，提供单节点归属/漂移/耗时细节；不是产品任务/发布链路，不计入产品验收通过",
                 },
                 "noLoginNoPromptSubmit": True,
                 "credentialsAndExitIpsRedacted": True,
@@ -1588,27 +2329,31 @@ class RealLineRunner:
                 "entryCount": self.provider["entryCount"],
                 "protocolCounts": self.provider["protocolCounts"],
                 "portFieldTypes": self.provider["portFieldTypes"],
+                "duplicateEntriesRemoved": self.expected_provider["duplicateEntriesRemoved"],
+                "expectedNodeCountAfterNormalizationAndDedupe": self.final_entry_count,
                 "selectedForBaseline": self.provider["selected"],
                 "readOnlySource": True,
                 "locatorsRecorded": False,
                 "sensitiveLeakAudit": self.record.get("leakAudit"),
                 "sidecarTempCopy": getattr(self, "sidecar_provider_file", {}),
-                "sidecarTempCopyPortOnly": getattr(self, "sidecar_provider_port_only_file", None),
-                "sidecarTempCopyNormalized": getattr(self, "sidecar_provider_normalized_file", None),
-                "normalizedInMemory": {
+                "inMemoryAnalysis": {
                     "portOnly": self.port_only_meta,
                     "deduped": self.final_normalized_meta,
+                    "rawImportUsed": True,
                 },
             },
+            "dnsResolution": dns_summary,
             "budget": {
-                "geminiPageProbeLimit": self.args.max_gemini_pages,
-                "productChainGeminiPageProbes": 0,
-                "directComponentBaselineGeminiPageProbes": (direct_baseline.get("pageBudget") or {}).get(
-                    "geminiPageProbesUsed"
-                ),
+                "geminiPageProbeLimitPerTask": self.args.max_gemini_pages,
+                "maxTotalGeminiPages": self.args.max_total_gemini_pages,
+                "productChainGeminiPageProbes": self.product_pages,
+                "directComponentBaselineGeminiPageProbes": direct_pages,
+                "totalGeminiPageProbes": total_pages,
                 "directComponentBaselineRequestAttempts": direct_summary.get("requestAttempts"),
-                "budgetRespected": (direct_baseline.get("pageBudget") or {}).get("budgetRespected"),
-                "notes": "真实 Gemini 页面探测仅包含旁路组件基线的顶层页面探测次数；产品链路因协议不兼容为 0 次；未登录、未提交任何问题",
+                "budgetRespected": bool((direct_baseline.get("pageBudget") or {}).get("budgetRespected"))
+                and direct_pages <= self.args.max_gemini_pages
+                and total_pages <= self.args.max_total_gemini_pages,
+                "notes": "真实 Gemini 页面加载总数 = 产品链路真实探测页面数 + 旁路基线顶层页面探测数；均不登录、不提交任何问题。",
             },
             "productChain": {
                 "source": product_chain.get("source"),
@@ -1617,10 +2362,9 @@ class RealLineRunner:
                     "after": product_chain.get("sidecarStatsAfter"),
                 },
                 "initialTask": product_chain.get("initialTask"),
-                "fullTask": product_chain.get("fullTask"),
                 "snapshot": product_chain.get("snapshot"),
                 "probeLogs": product_chain.get("probeLogs"),
-                "mihomoRuntime": product_chain.get("mihomoRuntime"),
+                "databaseSummary": product_chain.get("databaseSummary"),
                 "exports": product_chain.get("exports"),
                 "rawImport": product_chain.get("rawImport"),
                 "normalizedImport": product_chain.get("normalizedImport"),
@@ -1637,14 +2381,13 @@ class RealLineRunner:
                 "error": self.error,
             },
             "limitations": [
-                "原始 provider YAML 的 port 字段为字符串，产品订阅解析要求数值而整源拒收；端口整数化后因前 4 条连接身份重复被产品整源拒收；后续产品链路观察使用仅内存端口规范化+连接身份去重诊断副本（36 条），原始文件未修改",
-                "真实第三方线路仅覆盖单个 provider 文件中 6 个 anytls 节点（脱敏 N1–N6）；其余节点与其他协议未覆盖",
-                "产品任务链路因首版协议兼容表不含 anytls，未执行任何真实出口/Gemini/延迟探测；真实 Gemini 判定与真实线路排名/发布在产品链路内未获验证",
-                "旁路组件基线使用产品探测组件但绕过首版协议兼容表，不能替代产品链路真实验收",
-                "真实 Gemini 反例（受限页/验证码/登录拦截）如未遇到则注明未遇到/未验证；页面改版/限流可能影响结果",
-                "真实长时间负载（高并发/多小时持续运行）未验证；本次仅做有界低频持续探测",
-                "真实 amd64 原生硬件（R-01）、真实宿主机断电/磁盘写满（第 06 组）不在当前 macOS arm64/OrbStack 环境能力内，未验证",
-                "真实第三方订阅服务端过期/403 行为未验证：本次为本地临时 HTTPS 侧车托管真实 YAML，仅返回 200",
+                "真实第三方线路仅覆盖单个只读真实 provider 文件（39 条 anytls，端口规范化并同源去重后 36 个连接身份）；其他 provider、协议与节点未覆盖；旁路基线仅选 N1–N6 六个节点做串行与低频观测",
+                "真实 Gemini 反例（地区受限页/验证码/登录拦截）：若本次未观察到则记为未遇到/未验证，不得将可访问页面视为反例已验证；页面改版/限流可能影响结果",
+                "10 分钟低频持续探测由补充组件基线（复用产品探测隔离与 Gemini 探测组件）执行，非产品任务/发布链路；真实长时间高并发/数小时持续负载未验证",
+                "真实第三方订阅服务端过期/403/限流行为未验证：本次订阅源为本地临时 HTTPS 侧车托管真实 YAML，仅返回 200",
+                "真实宿主机断电/磁盘写满（第 06 组）与真实 amd64 原生硬件（R-01）不在当前 macOS arm64/OrbStack 环境能力内，未验证；未用模拟冒充",
+                "QX 与 Shadowrocket 无 client-fingerprint 对应字段，导出时使用客户端默认 TLS 指纹；真实客户端在手机/桌面的最终拨号与真实节点缓存（第 12 组真实线路部分）未在本次验证",
+                "宿主机默认 DNS 受本机代理 fake-IP 影响返回 198.18.0.0/15；本次仅在临时容器通过 --dns 使用可用解析器并验证解析到公网，未修改宿主机系统 DNS、Clash 配置或路由设置",
             ],
             "cleanup": self.cleanup_summary,
         }
@@ -1666,6 +2409,37 @@ class RealLineRunner:
         try:
             self.build_image()
             self.inspect_image()
+            domains = sorted(set(self.provider.get("servers") or []) | set(PRODUCT_TARGET_DOMAINS))
+            first_proxy = self.expected_provider["proxies"][0]
+            probe_port = normalize_port(first_proxy.get("port")) or 443
+            print("[real-line] 在临时容器中验证 DNS 解析到公网（不改宿主机 DNS/Clash 设置）…")
+            self.dns_result = detect_public_container_dns(
+                self.image,
+                self.args.dns,
+                domains,
+                normalize_server(first_proxy.get("server")),
+                probe_port,
+            )
+            self.dns_ip = self.dns_result.get("dnsAddress")
+            self.recorder.add(
+                "dns.public_resolution",
+                "临时容器 DNS 将真实节点与真实验证目标解析到公网地址且节点端口 TCP 可达",
+                bool(
+                    self.dns_result.get("verifiedInTemporaryContainer")
+                    and self.dns_result.get("allAddressesPublic")
+                    and self.dns_result.get("providerPortTcpReachable")
+                ),
+                {
+                    "verifiedInTemporaryContainer": True,
+                    "allAddressesPublic": True,
+                    "providerPortTcpReachable": True,
+                },
+                {
+                    "verifiedInTemporaryContainer": self.dns_result.get("verifiedInTemporaryContainer"),
+                    "allAddressesPublic": self.dns_result.get("allAddressesPublic"),
+                    "providerPortTcpReachable": self.dns_result.get("providerPortTcpReachable"),
+                },
+            )
             print("[real-line] 启动隔离网络、本地 HTTPS 侧车与应用容器…")
             self.start_sidecar()
             self.start_app()
@@ -1770,7 +2544,18 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--serial-rounds", type=int, default=2, help="旁路串行基线轮数（默认 2）")
     parser.add_argument("--long-run-seconds", type=int, default=600, help="旁路低频持续运行秒数（默认 600；0 跳过）")
     parser.add_argument("--long-run-interval", type=int, default=60, help="低频持续运行轮转间隔秒数（默认 60）")
-    parser.add_argument("--max-gemini-pages", type=int, default=60, help="真实 Gemini 页面探测总预算上限（默认 60）")
+    parser.add_argument("--max-gemini-pages", type=int, default=60, help="旁路基线真实 Gemini 页面探测预算上限（默认 60）")
+    parser.add_argument(
+        "--max-total-gemini-pages",
+        type=int,
+        default=80,
+        help="产品链路与旁路基线合计真实 Gemini 页面加载上限（默认 80）",
+    )
+    parser.add_argument(
+        "--dns",
+        default=os.environ.get("PROXYHUB_REAL_LINE_DNS", ""),
+        help="临时容器 --dns 解析器地址（默认自动探测宿主机物理网络默认网关，不改宿主机设置）",
+    )
     parser.add_argument("--skip-direct", action="store_true", help="只执行产品链路，跳过旁路组件基线")
     parser.add_argument("--keep-image", action="store_true", help="结束后保留本次构建的临时镜像")
     parser.add_argument(

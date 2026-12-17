@@ -7,6 +7,7 @@ import {
   readOptionalBoolean,
   readOptionalNonNegativeInteger,
   readRequiredString,
+  readAnyTlsFields,
   readTlsFields,
   readTransport,
   readTrojanTls,
@@ -121,6 +122,26 @@ function buildVlessUri(node: CandidateNode, displayName: string): string {
 }
 
 /**
+ * AnyTLS 分享链接（遵循 anytls-go docs/uri_scheme.md）：
+ * `anytls://[auth@]hostname[:port]/?[sni=...&]insecure=0|1#name`。
+ * - auth 为验证密码，按 URI username 组件做 percent-encoding（@ : / # % 等必须编码）；
+ * - sni 仅在节点配置了 sni 时输出（缺省由客户端按 hostname 处理；IP 字面量不应作为 SNI）；
+ * - insecure 取 1（跳过证书校验）或 0（校验），总是显式输出；
+ * - 保留规范示例中的 `/?` 分隔；name 在 fragment 中 URL 编码；
+ * - udp 与 client-fingerprint 不属于 anytls URI 规范，使用客户端默认行为。
+ */
+function buildAnyTlsUri(node: CandidateNode, displayName: string): string {
+  assertAllowedParams('shadowrocket', node, allParametersForProtocol('anytls'));
+  const fields = readAnyTlsFields('shadowrocket', node);
+  const password = readRequiredString('shadowrocket', node, 'password');
+  const query: Array<readonly [string, string]> = [];
+  if (fields.sni !== undefined) query.push(['sni', fields.sni]);
+  query.push(['insecure', fields.skipCertVerify ? '1' : '0']);
+  const path = query.length === 0 ? '/' : `/?${encodeQuery(query)}`;
+  return `anytls://${encodeURIComponent(password)}@${formatHostForAuthority(node.server)}:${node.port}${path}#${encodeURIComponent(displayName)}`;
+}
+
+/**
  * 生成 Shadowrocket 单节点分享链接（同时用作二维码导入数据）。
  * 已知不兼容时抛出 NodeCompatibilityError；调用方可用 buildShadowrocketSingleNodeExport 取得禁用原因。
  */
@@ -139,6 +160,8 @@ export function toShadowrocketUri(
       return buildTrojanUri(node, displayName);
     case 'vless':
       return buildVlessUri(node, displayName);
+    case 'anytls':
+      return buildAnyTlsUri(node, displayName);
     case 'hysteria2':
     case 'wireguard':
       throw incompatibility(

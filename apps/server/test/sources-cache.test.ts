@@ -5,6 +5,7 @@ import path from 'node:path';
 import { StorageError, createNodeStorageFs } from '../src/storage/index.ts';
 import {
   failure,
+  parseSubscriptionText,
   subscriptionError,
   type ParsedSubscription,
   type SubscriptionResult,
@@ -612,7 +613,7 @@ test('旧任务不能写回：拉取期间来源被停用或清单版本已变�
   }
 });
 
-test('连接参数重复的清单整源拒收：已有缓存保留并复测，首次添加无缓存明确提示', async () => {
+test('连接参数重复的清单按同源确定性去重：保留最后一条，导入成功且缓存/版本语义不变', async () => {
   const url = 'https://sources.proxyhub-fixture.invalid/sub/8c7e.yaml';
   const urlDuplicate = 'https://sources.proxyhub-fixture.invalid/sub/duplicate.yaml';
   const base = fixtureSubscription('normal-8c7e.yaml');
@@ -621,12 +622,11 @@ test('连接参数重复的清单整源拒收：已有缓存保留并复测，�
     value: {
       ...base,
       nodes: [
-        base.nodes[0]!,
-        {
-          ...base.nodes[0]!,
-          index: 1,
-          name: '同一连接参数的重复节点',
-        },
+        // 模拟真实 provider：前部为流量/到期占位项，最后一条才是实际节点（连接参数相同、名称不同）。
+        { ...base.nodes[0]!, index: 0, name: '流量信息占位' },
+        { ...base.nodes[0]!, index: 1, name: '到期信息占位' },
+        { ...base.nodes[0]!, index: 2, name: base.nodes[0]!.name },
+        ...base.nodes.slice(1).map((node, offset) => ({ ...node, index: offset + 3 })),
       ],
     },
   };
@@ -646,33 +646,149 @@ test('连接参数重复的清单整源拒收：已有缓存保留并复测，�
       name: '首次重复清单',
       url: urlDuplicate,
     });
-    assert.equal(addedDuplicate.fetched, false);
-    assert.equal(addedDuplicate.failure?.code, 'duplicate_node_identity');
-    assert.equal(addedDuplicate.failure?.message.includes('连接参数重复'), true);
-    assert.equal(addedDuplicate.source?.fetchStatus.state, 'failed_no_cache');
-    assert.equal(addedDuplicate.cachedNodeCount, 0);
-    assert.equal(addedDuplicate.message.includes('暂无可用缓存'), true);
-    assert.equal(addedDuplicate.detection, null);
+    assert.equal(addedDuplicate.fetched, true);
+    assert.equal(addedDuplicate.failure, null);
+    assert.equal(addedDuplicate.source?.fetchStatus.state, 'ok');
+    assert.equal(addedDuplicate.cachedNodeCount, 8);
+    assert.equal(addedDuplicate.detection?.nodeCount, 8);
+    assert.equal(addedDuplicate.message.includes('保存 8 个节点'), true);
+    const addedMeta = ctx.service.getSourceListMetadata('src-dup-new')!;
+    assert.equal(addedMeta.nodeCount, 8);
+    const addedNodes = ctx.service.getCachedList('src-dup-new')!.nodes;
+    assert.equal(addedNodes.length, 8);
+    assert.equal(addedNodes[0]?.name, base.nodes[0]!.name, '重复连接身份保留最后一条（实际节点名）');
+    const expectedBaseNodes = buildRawNodes('src-dup-new', fixtureSubscription('normal-8c7e.yaml'));
+    assert.equal(addedNodes[0]?.nodeKey, expectedBaseNodes[0]!.nodeKey, '去重不改变单节点身份摘要');
+    assert.equal(addedNodes.some((node) => node.name.includes('占位')), false);
 
-    const triggersBefore = ctx.triggers.length;
     routes[url] = duplicate;
     ctx.setClock(T2);
     const refreshed = await ctx.service.refreshSource('src-dup');
-    assert.equal(refreshed.fetched, false);
-    assert.equal(refreshed.failure?.code, 'duplicate_node_identity');
+    assert.equal(refreshed.fetched, true);
+    assert.equal(refreshed.failure, null);
     assert.equal(refreshed.cacheAvailable, true);
     assert.equal(refreshed.cachedNodeCount, 8);
-    assert.equal(refreshed.usingCache, true);
-    assert.equal(refreshed.versionChange.changed, false);
-    assert.equal(refreshed.versionChange.nextListVersion, 1);
+    assert.equal(refreshed.usingCache, false);
+    assert.equal(refreshed.versionChange.changed, true);
+    assert.equal(refreshed.versionChange.nextListVersion, 2);
+    assert.equal(refreshed.versionChange.removedNodeKeys.length, 0);
+    assert.equal(refreshed.versionChange.addedNodeKeys.length, 0);
     assert.equal(refreshed.detection?.nodeCount, 8);
-    assert.equal(refreshed.detection?.useCachedListAsIs, true);
-    assert.equal(refreshed.message.includes('正在使用缓存复测'), true);
-    assert.equal(ctx.triggers.length, triggersBefore + 1);
-    assert.equal(ctx.service.getSourceListMetadata('src-dup')?.sha256, metaBefore.sha256);
+    assert.equal(refreshed.message.includes('8 个节点'), true);
+    assert.equal(ctx.service.getSourceListMetadata('src-dup')?.nodeCount, 8);
     assert.equal(ctx.service.getCachedList('src-dup')?.nodes.length, 8);
-    assert.equal(ctx.service.getSource('src-dup')?.fetchStatus.lastSuccessAt, T1);
+    assert.equal(ctx.service.getCachedList('src-dup')?.nodes[0]?.name, base.nodes[0]!.name);
+    assert.equal(ctx.service.getSource('src-dup')?.fetchStatus.lastSuccessAt, T2);
   } finally {
     ctx.dispose();
+  }
+});
+
+test('AnyTLS 来源构建：字符串端口规范化、连接参数参与身份且改名不变', () => {
+  const build = (proxyLines: string[]) => {
+    const parsed = parseSubscriptionText(
+      ['proxies:', ...proxyLines.map((line) => `  - ${line}`)].join('\n'),
+    );
+    assert.equal(parsed.ok, true, parsed.ok ? '' : JSON.stringify(parsed.error));
+    if (!parsed.ok) throw new Error('unreachable');
+    return buildRawNodes('src-anytls-source', parsed.value);
+  };
+  const baseLines = [
+    'name: 香港 AnyTLS 01',
+    'type: anytls',
+    'server: edge-anytls.proxyhub-fixture.invalid',
+    'port: "443"',
+    'password: fixture-anytls-password-not-real',
+    'sni: edge-anytls.proxyhub-fixture.invalid',
+    'skip-cert-verify: true',
+    'udp: true',
+    'client-fingerprint: chrome',
+  ];
+  const nodes = build([baseLines.join('\n    ')]);
+  assert.equal(nodes.length, 1);
+  const node = nodes[0]!;
+  assert.equal(node.port, 443);
+  assert.equal(node.connection['port'], 443);
+  assert.equal(node.connection['password'], 'fixture-anytls-password-not-real');
+  assert.equal(node.connection['sni'], 'edge-anytls.proxyhub-fixture.invalid');
+  assert.equal(node.connection['skip-cert-verify'], true);
+  assert.equal(node.connection['udp'], true);
+  assert.equal(node.connection['client-fingerprint'], 'chrome');
+
+  const renamedWithNumericPort = build([
+    baseLines
+      .map((line) =>
+        line.startsWith('name:')
+          ? 'name: 改过的显示名'
+          : line === 'port: "443"'
+            ? 'port: 443'
+            : line,
+      )
+      .join('\n    '),
+  ]);
+  assert.equal(renamedWithNumericPort[0]?.nodeKey, node.nodeKey, '改名与端口字符串形式保持身份');
+
+  const changedPassword = build([
+    baseLines
+      .map((line) =>
+        line.startsWith('password:') ? 'password: fixture-other-password-not-real' : line,
+      )
+      .join('\n    '),
+  ]);
+  assert.notEqual(changedPassword[0]?.nodeKey, node.nodeKey, 'AnyTLS password 变化形成新身份');
+  const changedSni = build([
+    baseLines
+      .map((line) =>
+        line.startsWith('sni:') ? 'sni: edge-anytls-2.proxyhub-fixture.invalid' : line,
+      )
+      .join('\n    '),
+  ]);
+  assert.notEqual(changedSni[0]?.nodeKey, node.nodeKey, 'AnyTLS sni 变化形成新身份');
+});
+
+test('同源重复连接保留最后一条并按末次出现排序，跨源相同连接保持独立', () => {
+  const base = fixtureSubscription('normal-8c7e.yaml');
+  const connA = base.nodes[0]!;
+  const connB = base.nodes[1]!;
+  const connC = base.nodes[2]!;
+  const subscription: ParsedSubscription = {
+    ...base,
+    nodes: [
+      { ...connA, index: 0, name: 'A 占位' },
+      { ...connB, index: 1, name: 'B' },
+      { ...connA, index: 2, name: 'A 实际节点' },
+      { ...connC, index: 3, name: 'C' },
+      { ...connB, index: 4, name: 'B 实际节点' },
+    ],
+  };
+  const sameSource = buildRawNodes('src-dedupe', subscription);
+  assert.deepEqual(
+    sameSource.map((node) => node.name),
+    ['A 实际节点', 'C', 'B 实际节点'],
+    '重复连接身份保留最后一条，结果顺序按最后出现位置',
+  );
+  assert.equal(sameSource.length, 3);
+  assert.equal(new Set(sameSource.map((node) => node.nodeKey)).size, 3);
+  assert.deepEqual(
+    buildRawNodes('src-dedupe', subscription).map((node) => node.nodeKey),
+    sameSource.map((node) => node.nodeKey),
+    '同源去重与身份摘要必须确定性',
+  );
+
+  const otherSource = buildRawNodes('src-other-dedupe', subscription);
+  assert.equal(otherSource.length, 3, '跨源同名连接不互相去重');
+  assert.deepEqual(
+    otherSource.map((node) => node.name),
+    sameSource.map((node) => node.name),
+  );
+  const keysBySource = new Map<string, Set<string>>();
+  for (const sourceId of ['src-dedupe', 'src-other-dedupe']) {
+    keysBySource.set(
+      sourceId,
+      new Set(buildRawNodes(sourceId, subscription).map((node) => node.nodeKey)),
+    );
+  }
+  for (const key of keysBySource.get('src-dedupe')!) {
+    assert.equal(keysBySource.get('src-other-dedupe')!.has(key), false, 'nodeKey 含来源 ID，跨源保持独立');
   }
 });

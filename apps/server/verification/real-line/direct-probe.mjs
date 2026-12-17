@@ -1,14 +1,15 @@
-// ProxyHub 真实线路验证 · 旁路组件基线（仅验证脚本，不修改产品代码）。
+// ProxyHub 真实线路验证 · 旁路组件低频补充观测（仅验证脚本，不修改产品代码）。
 //
-// 背景：首版产品协议兼容表不含 anytls，产品任务流水线会把本 provider 的全部节点静态判为
-// protocol_incompatible，不进入探测。本脚本在验证容器内直接调用产品构建产物中的探测隔离
-// 组件（MihomoProbeIsolator / probeNodeIsolated）与 Gemini 浏览器探测组件，绕过协议兼容表，
-// 将真实节点原始代理对象交给 Mihomo 独立监听器，用于观测：
-// - 真实出口归属/前后一致性与节点间出口是否互不串用；
-// - 真实 Gemini 页面判定（未登录、不提交问题）与耗时；
+// 背景：产品链路现已支持 anytls（Clash/QX/Shadowrocket）、字符串端口规范化与同源重复连接
+// 去重，并由产品任务流水线完成真实节点探测/排名/发布。本脚本作为补充观测，在验证容器内
+// 直接调用产品构建产物中的探测隔离组件（MihomoProbeIsolator / probeNodeIsolated）与
+// Gemini 浏览器探测组件，对按地区选出的 N1–N6 六个真实节点执行串行与 10 分钟低频持续探测，
+// 用于观测：
+// - 单节点真实出口归属/前后一致性与节点间出口是否互不串用；
+// - 真实 Gemini 页面判定（未登录、不提交问题）与耗时分布；
 // - 真实出口漂移与有界低频持续运行。
 //
-// 本脚本不是产品任务流水线验收：结果必须与产品链路分开记录，不得用于勾选产品验收通过。
+// 本脚本独立于产品任务/发布链路：结果与产品链路分开记录，不得用于替代产品链路验收。
 //
 // 输入：stdin 传入真实 provider YAML（仅内存）；输出：仅脱敏 JSON（N1–N6、E1–En、耗时、
 // 判定、请求 ID 与计数），绝不输出节点名称/服务器/端口/密码/SNI 或原始出口 IP。
@@ -196,7 +197,7 @@ const providerMeta = {
   portTypeNormalization: {
     applied: portStringsNormalized > 0,
     changedCount: portStringsNormalized,
-    note: '原始 provider 文件未修改；仅在旁路探测绑定内存对象中把端口字符串转为整数（产品 sanitizeProbeProxy 要求数值端口）',
+    note: '原始 provider 文件未修改；本旁路脚本仅在绑定内存对象中把端口字符串转为整数（产品链路自行规范化端口）',
   },
   selected: selected.map((item) => item.info),
   selectionRule: '按 provider 顺序在地区 HK/JP/KR/SG/US/GB 各取首个带地区旗帜的节点并依次脱敏为 N1–N6',
@@ -224,7 +225,7 @@ const output = {
   kind: 'real_line_direct_component_baseline',
   classification: {
     productChain: false,
-    note: '旁路组件基线：复用产品构建产物中的 MihomoProbeIsolator/probeNodeIsolated 与 Gemini 浏览器探测组件，绕过首版协议兼容表；不代表产品任务/发布链路验收通过',
+    note: '旁路组件低频补充观测：复用产品构建产物中的 MihomoProbeIsolator/probeNodeIsolated 与 Gemini 浏览器探测组件，独立于产品任务/发布链路，不计入产品验收通过',
   },
   startedAt: new Date().toISOString(),
   provider: providerMeta,

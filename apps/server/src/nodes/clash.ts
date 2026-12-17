@@ -8,6 +8,7 @@ import {
   readOptionalNonNegativeInteger,
   readOptionalString,
   readRequiredString,
+  readAnyTlsFields,
   readSsPlugin,
   readTlsFields,
   readTransport,
@@ -203,6 +204,25 @@ function buildWireguardProxy(name: string, node: CandidateNode): ClashProxy {
   return proxy;
 }
 
+function buildAnyTlsProxy(name: string, node: CandidateNode): ClashProxy {
+  assertAllowedParams('clash', node, allParametersForProtocol('anytls'));
+  const fields = readAnyTlsFields('clash', node);
+  const proxy: ClashProxy = {
+    name,
+    type: 'anytls',
+    server: node.server,
+    port: node.port,
+    password: readRequiredString('clash', node, 'password'),
+  };
+  if (fields.sni !== undefined) proxy['sni'] = fields.sni;
+  if (hasParam(node, 'skip-cert-verify')) proxy['skip-cert-verify'] = fields.skipCertVerify;
+  if (hasParam(node, 'udp')) proxy['udp'] = fields.udp;
+  if (fields.clientFingerprint !== undefined) {
+    proxy['client-fingerprint'] = fields.clientFingerprint;
+  }
+  return proxy;
+}
+
 /** 将候选节点转换为 Clash Provider 中的单条 proxy 对象；无法无损表达时抛出 NodeCompatibilityError。 */
 export function toClashProxy(
   node: CandidateNode,
@@ -223,6 +243,8 @@ export function toClashProxy(
       return buildHysteria2Proxy(name, node);
     case 'wireguard':
       return buildWireguardProxy(name, node);
+    case 'anytls':
+      return buildAnyTlsProxy(name, node);
   }
 }
 

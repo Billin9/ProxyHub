@@ -155,7 +155,14 @@ test('仅按协议区分不兼容项，不导致整源拒收', () => {
   );
   assert.equal(byName.get('转换异常 VMess 01')?.compatibility, 'compatible');
   assert.equal(byName.get('转换异常 VMess 01')?.incompatibilityReason, null);
-  assert.deepEqual([...DEFAULT_COMPATIBLE_PROTOCOLS], ['ss', 'vmess', 'trojan', 'socks5', 'http']);
+  assert.deepEqual([...DEFAULT_COMPATIBLE_PROTOCOLS], [
+    'ss',
+    'vmess',
+    'trojan',
+    'socks5',
+    'http',
+    'anytls',
+  ]);
 
   const allIncompatible = parseOk(
     [
@@ -232,9 +239,17 @@ test('空列表、结构损坏与不完整节点整源拒收', () => {
     ['proxies:\n  - name: "  "\n    type: ss\n    server: s\n    port: 1\n    cipher: c\n    password: p\n', 'incomplete_node', { index: 0, field: 'name' }],
     ['proxies:\n  - name: x\n    type: ss\n    server: s\n    port: 0\n    cipher: c\n    password: p\n', 'incomplete_node', { index: 0, field: 'port' }],
     ['proxies:\n  - name: x\n    type: ss\n    server: s\n    port: 70000\n    cipher: c\n    password: p\n', 'incomplete_node', { index: 0, field: 'port' }],
-    ['proxies:\n  - name: x\n    type: ss\n    server: s\n    port: "443"\n    cipher: c\n    password: p\n', 'incomplete_node', { index: 0, field: 'port' }],
+    ['proxies:\n  - name: x\n    type: ss\n    server: s\n    port: "abc"\n    cipher: c\n    password: p\n', 'incomplete_node', { index: 0, field: 'port' }],
+    ['proxies:\n  - name: x\n    type: ss\n    server: s\n    port: "44x"\n    cipher: c\n    password: p\n', 'incomplete_node', { index: 0, field: 'port' }],
+    ['proxies:\n  - name: x\n    type: ss\n    server: s\n    port: ""\n    cipher: c\n    password: p\n', 'incomplete_node', { index: 0, field: 'port' }],
+    ['proxies:\n  - name: x\n    type: ss\n    server: s\n    port: "  "\n    cipher: c\n    password: p\n', 'incomplete_node', { index: 0, field: 'port' }],
+    ['proxies:\n  - name: x\n    type: ss\n    server: s\n    port: "-1"\n    cipher: c\n    password: p\n', 'incomplete_node', { index: 0, field: 'port' }],
+    ['proxies:\n  - name: x\n    type: ss\n    server: s\n    port: "0"\n    cipher: c\n    password: p\n', 'incomplete_node', { index: 0, field: 'port' }],
+    ['proxies:\n  - name: x\n    type: ss\n    server: s\n    port: "65536"\n    cipher: c\n    password: p\n', 'incomplete_node', { index: 0, field: 'port' }],
+    ['proxies:\n  - name: x\n    type: ss\n    server: s\n    port: "443.0"\n    cipher: c\n    password: p\n', 'incomplete_node', { index: 0, field: 'port' }],
     ['proxies:\n  - name: x\n    type: ss\n    server: s\n    port: 1\n    cipher: c\n', 'incomplete_node', { index: 0, field: 'password' }],
     ['proxies:\n  - name: x\n    type: vmess\n    server: s\n    port: 1\n', 'incomplete_node', { index: 0, field: 'uuid' }],
+    ['proxies:\n  - name: x\n    type: anytls\n    server: s\n    port: 443\n', 'incomplete_node', { index: 0, field: 'password' }],
     ['proxies:\n  - just-a-string\n', 'invalid_structure', { index: 0, reason: 'node_not_mapping' }],
     ['proxies:\n  - null\n', 'invalid_structure', { index: 0, reason: 'node_not_mapping' }],
     ['proxies:\n  - name: a\n    name: b\n', 'invalid_yaml', undefined],
@@ -253,6 +268,55 @@ test('空列表、结构损坏与不完整节点整源拒收', () => {
     assert.equal(result.error.code, code, JSON.stringify(text));
     assert.deepEqual(result.error.details, details, JSON.stringify(text));
   }
+});
+
+test('AnyTLS 节点解析兼容并将字符串端口规范化为整数', () => {
+  const yaml = [
+    'proxies:',
+    '  - name: 香港 AnyTLS 01',
+    '    type: anytls',
+    '    server: edge-anytls.proxyhub-fixture.invalid',
+    '    port: "443"',
+    '    password: fixture-anytls-password-not-real',
+    '    sni: edge-anytls.proxyhub-fixture.invalid',
+    '    skip-cert-verify: false',
+    '    udp: true',
+    '    client-fingerprint: chrome',
+    '  - name: 香港 AnyTLS 02',
+    '    type: ANYTLS',
+    '    server: edge-anytls-2.proxyhub-fixture.invalid',
+    '    port: " 8443 "',
+    '    password: fixture-anytls-password-2-not-real',
+  ].join('\n');
+
+  const parsed = parseOk(yaml);
+  assert.equal(parsed.nodes.length, 2);
+  assert.equal(parsed.compatibleCount, 2);
+  assert.equal(parsed.incompatibleCount, 0);
+
+  const first = parsed.nodes[0]!;
+  assert.equal(first.type, 'anytls');
+  assert.equal(first.port, 443);
+  assert.equal(typeof first.port, 'number');
+  assert.equal(first.compatibility, 'compatible');
+  assert.equal(first.incompatibilityReason, null);
+  assert.deepEqual(first.params, {
+    name: '香港 AnyTLS 01',
+    type: 'anytls',
+    server: 'edge-anytls.proxyhub-fixture.invalid',
+    port: 443,
+    password: 'fixture-anytls-password-not-real',
+    sni: 'edge-anytls.proxyhub-fixture.invalid',
+    'skip-cert-verify': false,
+    udp: true,
+    'client-fingerprint': 'chrome',
+  });
+
+  const second = parsed.nodes[1]!;
+  assert.equal(second.type, 'anytls');
+  assert.equal(second.port, 8443);
+  assert.equal(second.params.port, 8443);
+  assert.equal(second.compatibility, 'compatible');
 });
 
 test('条目数与解析深度上限整源拒收', () => {

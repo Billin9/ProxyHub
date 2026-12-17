@@ -113,6 +113,23 @@ export const PROTOCOL_COMPATIBILITY: Readonly<Record<KnownProtocol, ProtocolComp
       'dns',
     ],
   },
+  anytls: {
+    protocol: 'anytls',
+    clash: {
+      supported: true,
+      note: '原生输出；透传 password、sni、skip-cert-verify、udp 与 client-fingerprint。',
+    },
+    qx: {
+      supported: true,
+      note: '转换为 anytls= 行；over-tls=true、tls-host、tls-verification、udp-relay；client-fingerprint 使用 QX 客户端默认 TLS 指纹。',
+    },
+    shadowrocket: {
+      supported: true,
+      note: '输出 anytls:// 分享链接（password 百分号编码，sni 与 insecure 查询参数）；udp/client-fingerprint 使用客户端默认。',
+    },
+    requiredParameters: ['password'],
+    optionalParameters: ['sni', 'skip-cert-verify', 'udp', 'client-fingerprint'],
+  },
 };
 
 export interface ParameterCompatibilityRow {
@@ -511,6 +528,52 @@ export const PARAMETER_COMPATIBILITY: readonly ParameterCompatibilityRow[] = [
     shadowrocket: false,
     mapping: '仅 Clash Provider 透传；QX 不支持 WireGuard。',
   },
+  // AnyTLS
+  {
+    protocol: 'anytls',
+    parameter: 'password',
+    required: true,
+    clash: true,
+    qx: true,
+    shadowrocket: true,
+    mapping: 'Clash password → QX password → anytls:// auth（百分号编码）。',
+  },
+  {
+    protocol: 'anytls',
+    parameter: 'sni',
+    required: false,
+    clash: true,
+    qx: true,
+    shadowrocket: true,
+    mapping: 'Clash 原样透传 → QX tls-host → anytls:// 查询参数 sni（缺省时客户端按 hostname 处理）。',
+  },
+  {
+    protocol: 'anytls',
+    parameter: 'skip-cert-verify',
+    required: false,
+    clash: true,
+    qx: true,
+    shadowrocket: true,
+    mapping: 'Clash 原样透传 → QX tls-verification=true|false（总是显式输出）→ anytls:// insecure=1|0。',
+  },
+  {
+    protocol: 'anytls',
+    parameter: 'udp',
+    required: false,
+    clash: true,
+    qx: true,
+    shadowrocket: true,
+    mapping: 'Clash 原样透传 → QX udp-relay=true|false；Shadowrocket 使用客户端默认 UDP 转发。',
+  },
+  {
+    protocol: 'anytls',
+    parameter: 'client-fingerprint',
+    required: false,
+    clash: true,
+    qx: true,
+    shadowrocket: true,
+    mapping: 'Clash 原样透传；QX 与 Shadowrocket 无对应字段，接受该参数并使用客户端默认 TLS 指纹（不输出、不视为不兼容）。',
+  },
 ];
 
 const KNOWN_PROTOCOL_SET = new Set<string>(KNOWN_PROTOCOLS);
@@ -903,6 +966,40 @@ export function readTrojanTls(client: NodeClient, node: CandidateNode): TrojanTl
   }
   const skipCertVerify = readOptionalBoolean(client, node, 'skip-cert-verify', false);
   return { sni, skipCertVerify };
+}
+
+export interface AnyTlsFields {
+  readonly sni?: string;
+  readonly skipCertVerify: boolean;
+  readonly udp: boolean;
+  readonly clientFingerprint?: string;
+}
+
+/** AnyTLS 连接字段：Clash/Mihomo 原生字段，三种客户端共用校验。 */
+export function readAnyTlsFields(client: NodeClient, node: CandidateNode): AnyTlsFields {
+  const sni = readOptionalString(client, node, 'sni');
+  if (sni !== undefined && sni.length === 0) {
+    throw incompatibility(
+      client,
+      node,
+      'parameter_value_unsupported',
+      `${CLIENT_LABELS[client]} 无法表达空的 sni`,
+      'sni',
+    );
+  }
+  const skipCertVerify = readOptionalBoolean(client, node, 'skip-cert-verify', false);
+  const udp = readOptionalBoolean(client, node, 'udp', false);
+  const clientFingerprint = readOptionalString(client, node, 'client-fingerprint');
+  if (clientFingerprint !== undefined && clientFingerprint.length === 0) {
+    throw incompatibility(
+      client,
+      node,
+      'parameter_value_unsupported',
+      `${CLIENT_LABELS[client]} 无法表达空的 client-fingerprint`,
+      'client-fingerprint',
+    );
+  }
+  return { sni, skipCertVerify, udp, clientFingerprint };
 }
 
 export type SsPlugin =
