@@ -9,7 +9,7 @@
 - 域名使用保留域：`*.invalid`、`example.com` / `*.example`、`*.test`（受控验证网络使用 `*.mock.test`）。
 - IP 使用文档/保留地址：RFC 5737（`192.0.2.0/24`、`198.51.100.0/24`、`203.0.113.0/24`）、RFC 3849 IPv6 文档前缀（`2001:db8::/32`）、RFC 2544 基准地址；受控实验标签地址仅出现在明确标注的隔离验证记录中。
 - 密码、令牌、UUID、分享链接凭据均为虚构占位值（如 `fixture-*`、`not-real`）。
-- 公开仓库中的验证记录/截图/日志来自隔离实例、模拟/受控网络及受控测试台真机验证（脱敏 fixtures，无真实第三方线路或真实 Gemini 页面）：订阅路径令牌替换为 `[REDACTED]`，不保存管理员密码、会话 Cookie、节点凭据或真实订阅地址；应用与反向代理日志不记录令牌。
+- 公开仓库中的验证记录/截图/日志来自隔离实例、模拟/受控网络及受控测试台真机验证（脱敏 fixtures）：订阅路径令牌替换为 `[REDACTED]`，不保存管理员密码、会话 Cookie、节点凭据或真实订阅地址；应用与反向代理日志不记录令牌。B-02 真实线路记录（`apps/server/verification/real-line/record.json`）仅使用脱敏编号 `N1–N6` 与内存出口标签 `E1–E8`/`D1`，不包含节点名称、服务器、端口、密码、SNI、真实出口 IP、真实订阅 URL 或本机绝对路径；脚本结束前对记录/日志/输出做了敏感值泄漏审计（0 命中）。
 - 应用运行数据默认写入数据卷 `/data`（不随仓库提交）；`.gitignore` 排除 `node_modules/`、`dist/`、`data/`、`*.log` 等。
 
 ## 2. 示例文件与用途
@@ -66,6 +66,7 @@
 | `apps/server/verification/load/RECORD.md` + `records/*.json` | PH27 压测；合成节点/模拟网络，记录中无真实管理员密码/订阅/节点 |
 | `apps/server/verification/regression/RECORD.md` + `record.json` + `screenshots/*.png` | PH28 浏览器回归与 28 张隔离实例/草图截图（无真实设备、无真实线路） |
 | `apps/server/verification/delivery/RECORD.md` + `record.json` | PH29 干净环境 Docker 生命周期复验；记录中链接为 `[REDACTED]`，可信记录文件仅保留摘要/计数不落盘敏感内容 |
+| `apps/server/verification/real-line/RECORD.md` + `record.json` | B-02 真实线路有界验证（2026-12-17）；仅脱敏 `N1–N6`/出口标签 `E1–E8`/`D1`、地区码、判定、耗时与请求 ID/计数；无节点名称/服务器/端口/密码/SNI/真实出口 IP/真实订阅 URL/本机绝对路径；临时容器内 provider 副本 `0600` 随容器删除；泄漏审计 0 命中 |
 | `docker/RECORDS.md` + `docker/records/*.json` | PH03 容器运行环境自检；仅本地测试页/占位节点，无真实凭据 |
 
 ## 3. 检查与验证结果
@@ -77,6 +78,7 @@
 | PH25 故障记录泄露审计 | `node apps/server/verification/faults/run.ts` | `rawRecordLeakCount=0`、`passed=true`；收集日志中密码/会话/令牌 0 泄露，`[REDACTED]` 脱敏 |
 | PH23 容器端到端日志审计 | `uv run apps/server/verification/e2e/run.py` | 代理与应用日志均不含签发令牌/查询令牌，存在 `[REDACTED]`，敏感响应禁缓存 |
 | PH29 干净环境容器复验 | `uv run apps/server/verification/delivery/run.py` | 日志不含密码/令牌；恢复路径新旧凭据与地址状态符合预期；记录已脱敏（36/36 通过） |
+| B-02 真实线路泄漏审计 | `PROXYHUB_REAL_PROVIDER_FILE=<只读文件> uv run apps/server/verification/real-line/run.py --offline-build` | 检查 44 个 provider 敏感值与管理密码：记录/应用日志/侧车日志/旁路输出 0 命中；原始出口 IP 泄漏 0；绝对路径 0；订阅令牌均为 `[REDACTED]` |
 
 ## 4. 校验与重建
 
