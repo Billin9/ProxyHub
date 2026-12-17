@@ -293,8 +293,8 @@
       "reject_reason": null,
       "bom": false,
       "line_endings": "lf",
-      "size_bytes": 949,
-      "sha256": "c8ef08593fd36d0fabc123de1dc11181a855ee02b25da9493b5baba9f5420ac3",
+      "size_bytes": 1009,
+      "sha256": "2cde0c3bc01f11892286c938a03496a463229927bdfbe84937f0b40c57a13e29",
       "target_count": 1,
       "targets": [
         {
@@ -326,8 +326,8 @@
       "reject_reason": null,
       "bom": false,
       "line_endings": "lf",
-      "size_bytes": 1159,
-      "sha256": "05ae5dc3798ed9dd3e812852153aaf34bbc78088a4351be8bcbaffaa75accfa6",
+      "size_bytes": 1181,
+      "sha256": "6ec60c752d1689a67f3e038562a2efa970c641c529f546878bc0640a246ff1a8",
       "target_count": 4,
       "targets": [
         {
@@ -397,7 +397,7 @@
           "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
           "params": {
             "tag": "备用线路",
-            "update-interval": "-1",
+            "update-interval": "86400",
             "enabled": "true"
           },
           "duplicate_keys": [],
@@ -417,8 +417,8 @@
       "reject_reason": null,
       "bom": true,
       "line_endings": "crlf",
-      "size_bytes": 888,
-      "sha256": "71f8d8ae51145c85e3a545b78c4804f3cbef355c73f8ebd1983f52a468800117",
+      "size_bytes": 951,
+      "sha256": "6438620eb5aaf3ca1d2d392cfb613c00fef3914ec3e22edf0b56531d487bf674",
       "target_count": 2,
       "targets": [
         {
@@ -451,7 +451,7 @@
           "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
           "params": {
             "tag": "备用线路",
-            "update-interval": "-1",
+            "update-interval": "86400",
             "enabled": "true"
           },
           "duplicate_keys": [],
@@ -470,8 +470,8 @@
       "reject_reason": "no_target",
       "bom": false,
       "line_endings": "lf",
-      "size_bytes": 568,
-      "sha256": "90c26330c523449676e50f93a491297921d3bc4720d54a16e87c83cf6813c205",
+      "size_bytes": 620,
+      "sha256": "bd96541be90ddd438af7a4768bd6411fac4d611dc73a98e64be9d534f2896927",
       "target_count": 0,
       "targets": []
     },
@@ -482,8 +482,8 @@
       "reject_reason": "duplicate_key",
       "bom": false,
       "line_endings": "lf",
-      "size_bytes": 695,
-      "sha256": "566bbe42f3c0b36c853d6c342cb71dcda6b4be51a608215404d16b632366e247",
+      "size_bytes": 714,
+      "sha256": "505c20bbb242fe52f066b93e14074c0f73b1169be66944d38557bb7cd2701648",
       "target_count": 0,
       "targets": [],
       "duplicate_key_lines": [

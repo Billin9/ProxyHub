@@ -799,7 +799,7 @@ test('完整配置渲染优先按 PH08 模板 targetId 替换，未知目标拒�
     }
 
     const qxTemplate =
-      '[server_remote]\nhttps://old.example.invalid/qx/single?token=old, tag=主力线路, update-interval=86400, enabled=true\n[policy]\nstatic=PROXY\n';
+      '[server_remote]\nhttps://old.example.invalid/qx/single?token=old, tag=主力线路, update-interval=86400, enabled=true\n[policy]\nstatic=ProxyHub, proxy\n';
     storage.templates.createTemplateVersion({
       id: 'tpl-qx-target',
       client: 'qx',
