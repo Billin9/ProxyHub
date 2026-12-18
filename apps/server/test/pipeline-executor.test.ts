@@ -908,13 +908,16 @@ test('单页 30 秒试运行超时：归暂时无法确认 timeout，迟到结�
       assert.equal(samples[0]?.retryCount, 0, '页面清理超过宽限，不能并行开启复测');
       assert.equal(record.diagnostics?.unknownReason, 'page_timeout');
 
-      assert.equal(buildHomeSnapshot(temp.storage).stats.checkedCount, 0, '发布处理前不可展示部分结果');
+      const beforePublish = buildHomeSnapshot(temp.storage);
+      assert.equal(beforePublish.stats.checkedCount, 0, '发布处理前不可展示部分结果');
+      assert.equal(beforePublish.resultTaskId, null);
       const published = new PublishingService({ storage: temp.storage }).publishTaskResult(run.taskId);
       assert.equal(published.decision, 'all_unknown');
       assert.equal(published.committed, false);
       const snapshot = buildHomeSnapshot(temp.storage);
       assert.equal(snapshot.state, 'unpublished');
       assert.equal(snapshot.publishedAt, null);
+      assert.equal(snapshot.resultTaskId, run.taskId);
       assert.equal(snapshot.stats.checkedCount, 1);
       assert.equal(snapshot.stats.rankedNodeCount, 0);
       assert.equal(snapshot.stats.webUnknownCount, 1);

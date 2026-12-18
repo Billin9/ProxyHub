@@ -18,7 +18,7 @@ interface ToastItem {
 }
 
 export interface FeedbackApi {
-  notify: (kind: FeedbackKind, message: string) => number;
+  notify: (kind: FeedbackKind, message: string, durationMs?: number) => number;
   dismiss: (id: number) => void;
 }
 
@@ -56,14 +56,14 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const notify = useCallback(
-    (kind: FeedbackKind, message: string) => {
+    (kind: FeedbackKind, message: string, durationMs = TIMEOUTS[kind]) => {
       const id = nextId.current;
       nextId.current += 1;
       setToasts((current) => [...current.slice(-2), { id, kind, message }]);
       const timer = setTimeout(() => {
         timers.current.delete(id);
         setToasts((current) => current.filter((toast) => toast.id !== id));
-      }, TIMEOUTS[kind]);
+      }, durationMs);
       timers.current.set(id, timer);
       return id;
     },

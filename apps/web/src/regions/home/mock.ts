@@ -345,6 +345,7 @@ export function createMockHomeApi(options: MockHomeOptions = {}): MockHomeApi {
     const publishedAt = new Date(nowMs - 60 * 1000).toISOString();
     const base = {
       limit,
+      resultTaskId: `mock-${scenario}`,
       carryOver: null as HomeCarryOver | null,
       suspension: null as HomeSuspension | null,
       cacheRetest: null as HomeSnapshot['cacheRetest'],
@@ -393,6 +394,7 @@ export function createMockHomeApi(options: MockHomeOptions = {}): MockHomeApi {
         return {
           ...base,
           state: 'unpublished',
+          resultTaskId: null,
           regions: [],
           stats: emptyStats(),
           unpublishedReason:

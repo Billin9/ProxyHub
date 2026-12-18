@@ -139,7 +139,7 @@ try {
       }
       await page.waitForTimeout(400);
     }
-    assert(!(await page.locator('.scope-note').count()), '全量检测后不应显示单源范围说明');
+    assert(!(await page.getByRole('status').filter({ hasText: '本轮仅检测' }).count()), '全量检测后不应显示单源范围提示');
     const heading = await page.locator('h1').innerText();
     assert(heading.includes('3'), `默认上限 5 应入选 3 个节点，实际标题：${heading}`);
     result.fullRound = {

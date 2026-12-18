@@ -328,6 +328,7 @@ test('首轮联调：两份受控订阅、首版发布、筛选与分发地址�
     // 首页快照：完整排名、统计与未入选原因
     const snap1 = await getJson<ApiHomeSnapshot>(ctx, ROUTES.homeSnapshot);
     assert.equal(snap1.data.state, 'published');
+    assert.equal(snap1.data.resultTaskId, fullTaskId);
     assert.equal(snap1.data.limit, 5);
     assert.equal(snap1.data.scope.kind, 'full');
     assert.equal(snap1.data.stats.checkedCount, 5);
@@ -365,6 +366,7 @@ test('首轮联调：两份受控订阅、首版发布、筛选与分发地址�
     }
     const snap2 = await getJson<ApiHomeSnapshot>(ctx, ROUTES.homeSnapshot);
     assert.equal(snap2.data.limit, 10);
+    assert.equal(snap2.data.resultTaskId, fullTaskId);
     assert.equal(snap2.data.regions.find((r) => r.regionCode === 'jp')?.nodes.length, 2);
     assert.equal(ctx.app.storage.tasks.listTasks().length, taskCountBefore);
     assert.equal(ctx.fetchStub.totalCount(), fetchBefore);

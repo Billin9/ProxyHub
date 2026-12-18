@@ -108,8 +108,10 @@ test.describe('PH28 回归：登录、状态、隐藏链接与窄屏键盘', () 
     await expectNoHorizontalOverflow(page);
   });
 
-  test('来源全停、无缓存、沿用旧版、暂停、全拒、缓存复测与单源混合状态', async ({ page }) => {
+  test('来源全停、无缓存、沿用旧版、暂停、全拒、缓存复测与单源混合状态', async ({ page, context }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
+    await page.clock.install();
+    const feedback = page.getByRole('status').filter({ has: page.getByRole('button', { name: '关闭提示' }) });
     for (const scenario of ['unpublished', 'disabled', 'no-cache']) {
       await page.goto(`/?mock=authenticated,${scenario}`);
       await expect(page.getByRole('heading', { name: /优选节点 0/ })).toBeVisible();
@@ -132,6 +134,10 @@ test.describe('PH28 回归：登录、状态、隐藏链接与窄屏键盘', () 
     await expect(page.locator('.carry-note')).toContainText('最早确认时间');
     await expect(page.getByText('上次通过').first()).toBeVisible();
     await expect(page.getByText('Gemini 可访问')).toHaveCount(0);
+    await expect(feedback).toContainText('本轮仅检测');
+    await page.clock.fastForward(4000);
+    await expect(feedback).toHaveCount(0);
+    await expect(page.locator('.carry-note')).toBeVisible();
 
     await page.goto('/?mock=authenticated,suspended');
     await expect(page.getByRole('heading', { name: '分发已暂停' })).toBeVisible();
@@ -139,17 +145,37 @@ test.describe('PH28 回归：登录、状态、隐藏链接与窄屏键盘', () 
     await expect(page.locator('dt', { hasText: '暂停原因' }).locator('xpath=following-sibling::dd')).toHaveText('无法确认失效项已撤下');
     await expect(page.getByRole('button', { name: '复制 Clash Provider' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: '管理链接' })).toHaveCount(0);
+    await page.clock.fastForward(6000);
+    await expect(page.getByRole('heading', { name: '分发已暂停' })).toBeVisible();
 
     await page.goto('/?mock=authenticated,cache-retest');
-    await expect(page.locator('.cache-note')).toContainText('缓存复测通过');
-    await expect(page.locator('.cache-note')).toContainText('旅行线路');
+    await expect(feedback).toContainText('缓存复测通过');
+    await expect(feedback).toContainText('旅行线路');
     await expect(page.getByText('上次通过')).toHaveCount(0);
+    await page.clock.fastForward(4000);
+    await expect(feedback).toBeVisible();
+    await page.clock.fastForward(2000);
+    await expect(feedback).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('button', { name: '已检测 246 个节点 · 查看明细' })).toBeVisible();
+    await expect(feedback).toHaveCount(0);
+    const otherTab = await context.newPage();
+    await otherTab.goto('/?mock=authenticated,cache-retest');
+    await expect(otherTab.getByRole('status').filter({ hasText: '缓存复测通过' })).toBeVisible();
+    await otherTab.close();
+    await page.getByRole('button', { name: '已检测 246 个节点 · 查看明细' }).click();
+    await expect(page.getByRole('dialog', { name: '本轮检测结果' })).toContainText('缓存复测通过');
 
     await page.goto('/?mock=authenticated,single-source');
     await expect(page.getByRole('heading', { name: /优选节点 6/ })).toBeVisible();
     await expect(page.getByText(/本轮仅检测「常用线路」2 个节点；当前分发 6 个节点/)).toBeVisible();
     await expect(page.getByText('Gemini 可访问 2 个')).toBeVisible();
     await expect(page.getByText('上次通过 2 个')).toBeVisible();
+    await feedback.getByRole('button', { name: '关闭提示' }).click();
+    await expect(feedback).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: /优选节点 6/ })).toBeVisible();
+    await expect(feedback).toHaveCount(0);
 
     await page.goto('/?mock=authenticated,empty');
     await expect(page.getByRole('heading', { name: '本轮没有节点入选' })).toBeVisible();

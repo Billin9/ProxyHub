@@ -47,6 +47,7 @@ export function createMockApi(options: MockApiOptions = {}): MockProxyHubApi {
       return {
         ...snapshot,
         state: 'unpublished',
+        resultTaskId: null,
         regions: [],
         stats: {
           checkedCount: 0,

@@ -399,6 +399,7 @@ export function buildHomeSnapshot(storage: ProxyHubStorage): ApiHomeSnapshot {
     return {
       limit,
       state,
+      resultTaskId: stats.checkedCount > 0 ? taskId ?? null : null,
       regions,
       stats,
       scope,

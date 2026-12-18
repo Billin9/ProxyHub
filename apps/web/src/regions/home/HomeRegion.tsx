@@ -49,6 +49,22 @@ const SUSPENSION_REASON_LABELS: Record<SuspensionReason, string> = {
   state_unverified: '分发状态待核对',
 };
 
+const notifiedResults = new Set<string>();
+
+function shouldNotifyResult(taskId: string): boolean {
+  const key = `proxyhub:home-result-notified:${taskId}`;
+  try {
+    if (window.sessionStorage.getItem(key) !== null) return false;
+    window.sessionStorage.setItem(key, '1');
+    return true;
+  } catch {
+    // 浏览器禁用存储时，仍在当前页面内去重。
+    if (notifiedResults.has(taskId)) return false;
+    notifiedResults.add(taskId);
+    return true;
+  }
+}
+
 function countSelected(regions: readonly HomeRegionData[], limit: RegionLimit): number {
   return regions.reduce((total, region) => total + Math.min(limit, region.nodes.length), 0);
 }
@@ -124,6 +140,27 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!snapshot?.resultTaskId || snapshot.state === 'suspended') return;
+    const { scope, stats, cacheRetest, limit } = snapshot;
+    const messages: string[] = [];
+    if (scope.kind === 'sources' && stats.checkedCount > 0) {
+      const names = formatSourceNames(scope.sourceIds, scope.sourceNames);
+      const selectedCount = countSelected(snapshot.regions, limit);
+      messages.push(
+        `本轮仅检测「${names}」${stats.checkedCount} 个节点；当前分发 ${selectedCount} 个节点（每个地区最多 ${limit} 个）。`,
+      );
+    }
+    if (cacheRetest?.passed) {
+      const names = formatSourceNames(cacheRetest.sourceIds, cacheRetest.sourceNames);
+      const reason = cacheRetest.failedReason ? `（${cacheRetest.failedReason}）` : '';
+      messages.push(`缓存复测通过：来源「${names}」拉取失败${reason}，本轮使用缓存清单重新检测，已产生新通过的节点。`);
+    }
+    if (messages.length > 0 && shouldNotifyResult(snapshot.resultTaskId)) {
+      feedback.notify('info', messages.join(' '), cacheRetest?.passed ? 6000 : undefined);
+    }
+  }, [feedback, snapshot]);
 
   const handleLimitChange = useCallback(
     async (next: RegionLimit) => {
@@ -213,19 +250,11 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
     />
   );
 
-  const scopeText =
-    snapshot.scope.kind === 'sources'
-      ? formatSourceNames(snapshot.scope.sourceIds, snapshot.scope.sourceNames)
-      : '';
   const carryOverText = snapshot.carryOver
     ? `${formatSourceNames(snapshot.carryOver.sourceIds, snapshot.carryOver.sourceNames)}`
     : '';
   const carryOverReasons = snapshot.carryOver
     ? snapshot.carryOver.reasons.map((reason) => CARRY_OVER_REASON_LABELS[reason]).join('、')
-    : '';
-  const cacheRetest = snapshot.cacheRetest;
-  const cacheRetestSources = cacheRetest
-    ? formatSourceNames(cacheRetest.sourceIds, cacheRetest.sourceNames)
     : '';
 
   let emptyTitle = '本轮没有节点入选';
@@ -258,19 +287,19 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
   return (
     <section className="home-region" aria-labelledby={headingId}>
       <div className="page-head">
-        <div>
+        <div className="home-heading">
           <h1 id={headingId}>
             优选节点 <b aria-live="polite">{selectedCount}</b>
           </h1>
           <div className="summary">
             <button
               type="button"
-              className="plain summary-button"
+              className="summary-button"
               onClick={() => setResultsOpen(true)}
               disabled={stats.checkedCount === 0}
-              title="查看本轮检测结果"
+              aria-haspopup="dialog"
             >
-              <span>已检测 {stats.checkedCount} 个节点</span>
+              <span>已检测 {stats.checkedCount} 个节点 · 查看明细</span>
               <ChevronRightIcon />
             </button>
             <span className="sep" aria-hidden="true" />
@@ -291,20 +320,6 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
           </button>
         </div>
       </div>
-
-      {snapshot.scope.kind === 'sources' && stats.checkedCount > 0 && !suspended ? (
-        <p className="scope-note" role="status">
-          本轮仅检测「{scopeText}」{stats.checkedCount} 个节点；当前分发 {selectedCount} 个节点（每个地区最多 {limit} 个）。
-        </p>
-      ) : null}
-
-      {cacheRetest?.passed && !suspended ? (
-        <p className="cache-note" role="status">
-          <strong>缓存复测通过</strong>：来源「{cacheRetestSources}」拉取失败
-          {cacheRetest.failedReason ? `（${cacheRetest.failedReason}）` : ''}
-          ，本次使用本地缓存清单重新检测，以下节点为本轮新通过；来源行仍显示拉取失败、上次成功时间及正在使用缓存。
-        </p>
-      ) : null}
 
       {snapshot.carryOver && hasNodes && !suspended ? (
         <p className="carry-note" role="status">

@@ -358,20 +358,26 @@ nav {
 }
 
 .summary-button {
-  display: inline-flex;
-  align-items: center;
   gap: 3px;
-  min-height: 44px;
-  padding: 0;
-  color: inherit;
+  padding-inline: 9px;
+  border-color: var(--blue);
+  background: transparent;
+  color: var(--blue);
+  box-shadow: none;
   font: inherit;
 }
 
-.summary-button:hover {
-  text-decoration: underline;
-  background: none;
-  color: var(--blue);
-  text-underline-offset: 3px;
+.summary-button:enabled:hover,
+.summary-button:enabled:active {
+  border-color: var(--blue);
+  background: var(--tint);
+}
+
+.summary-button:disabled,
+.summary-button:disabled:hover {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
 }
 
 .summary-button .icon {
@@ -2199,25 +2205,6 @@ button.remove:hover {
 
 /* 响应式：平板与手机 */
 
-/* 首页状态说明与链接管理（PH17） */
-.scope-note,
-.cache-note {
-  margin: 0 0 14px;
-  padding: 10px 12px;
-  border-radius: 9px;
-  border: 1px solid #cddcff;
-  background: #eef4ff;
-  color: #1d43a8;
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.cache-note {
-  border-color: #bfe1d0;
-  background: #edf9f4;
-  color: #0f5c43;
-}
-
 .manage-links-button {
   min-height: 44px;
   padding-inline: 12px;
@@ -2518,8 +2505,17 @@ button.remove:hover {
 @media (max-width: 725px) {
   .page-head {
     margin: 22px 0 16px;
-    align-items: flex-start;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 12px;
+  }
+
+  .home-heading {
+    display: contents;
+  }
+
+  .page-head .actions {
+    grid-area: 1 / 2;
   }
 
   .page-head h1 {
@@ -2540,7 +2536,8 @@ button.remove:hover {
   }
 
   .summary {
-    margin-top: 5px;
+    grid-column: 1 / -1;
+    margin-top: 0;
     gap: 7px;
     font-size: 12px;
   }
