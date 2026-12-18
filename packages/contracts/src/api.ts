@@ -477,6 +477,8 @@ export interface ApiHomeCacheRetest {
 export interface ApiHomeSnapshot {
   limit: RegionLimit;
   state: ApiHomeDistributionState;
+  /** 首页检测结果所属任务；无结果任务时为 null。 */
+  resultTaskId: TaskId | null;
   regions: ApiHomeRegionData[];
   stats: ApiHomeRoundStats;
   scope: ApiHomeRoundScope;

@@ -93,6 +93,22 @@ test.describe('响应式布局与可访问交互', () => {
     expect(lastRow).not.toBeNull();
     if (lastRow) expect(lastRow.y + lastRow.height).toBeLessThanOrEqual(844);
     await expectNoHorizontalOverflow(page);
+
+    const details = page.getByRole('button', { name: '已检测 246 个节点 · 查看明细' });
+    await expect(details).toBeInViewport({ ratio: 1 });
+    await expect(details).toHaveCSS('border-top-color', 'rgb(37, 91, 229)');
+    const refresh = page.getByRole('button', { name: '重新检测' });
+    await expect(refresh).toBeInViewport({ ratio: 1 });
+    await expect(refresh).toHaveCSS('background-color', 'rgb(37, 91, 229)');
+    await page.getByRole('button', { name: '退出登录' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(details).toBeFocused();
+    await page.keyboard.press('Enter');
+    const results = page.getByRole('dialog', { name: '本轮检测结果' });
+    await expect(results).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(results).toBeHidden();
+    await expect(details).toBeFocused();
   });
 
   test('320 像素宽：登录页、首页、弹窗与长 IPv6 均无横向溢出，操作按钮保持可达', async ({ page }) => {

@@ -4,6 +4,7 @@ import type {
   RegionLimit,
   SuspensionReason,
   SuspensionScope,
+  TaskId,
 } from '@proxyhub/contracts';
 
 /** 客户端类型：Clash / Mihomo 与 Quantumult X。 */
@@ -117,6 +118,7 @@ export type HomeUnpublishedReason = 'no_sources' | 'all_disabled' | 'no_cache_fa
 export interface HomeSnapshot {
   limit: RegionLimit;
   state: HomeDistributionState;
+  resultTaskId: TaskId | null;
   regions: HomeRegionData[];
   stats: HomeRoundStats;
   /** 本轮实际范围；全量或指定来源。 */

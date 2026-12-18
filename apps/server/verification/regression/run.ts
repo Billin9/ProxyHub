@@ -1079,7 +1079,7 @@ async function phaseRealFlows(): Promise<void> {
           regionCount: 3,
         },
         heading: '优选节点 11',
-        summary: '已检测 15 个节点 3 个国家和地区',
+        summary: '已检测 15 个节点 · 查看明细 3 个国家和地区',
         regionCounts: [
           { title: '日本 5 个出口', rows: 5 },
           { title: '新加坡 5 个出口', rows: 5 },
@@ -1342,7 +1342,7 @@ async function phaseRealFlows(): Promise<void> {
       },
       {
         rowsB: rowSummary(rowsAfter2),
-        homeAfterB: { heading: '优选节点 13', summary: '已检测 15 个节点 3 个国家和地区' },
+        homeAfterB: { heading: '优选节点 13', summary: '已检测 15 个节点 · 查看明细 3 个国家和地区' },
         configListLimits: [1, 5],
         shortIdsStillBoth: true,
       },
@@ -1476,7 +1476,7 @@ async function phaseRealFlows(): Promise<void> {
       {
         rowsBAfter: [rowSummary(rowsAfter2)[0]],
         rowsAAfter: [rowSummary(rowsAfter2)[0]],
-        homeA3: '已检测 15 个节点 3 个国家和地区',
+        homeA3: '已检测 15 个节点 · 查看明细 3 个国家和地区',
         serverCount: 1,
         serverShortIds: [second?.shortId],
         deletedSubscriptionStatus: 404,
@@ -3401,7 +3401,7 @@ async function phaseRealSourceStates(): Promise<void> {
         hasResultsButton: true,
         hasSourcesButton: true,
         copyButtons: 0,
-        summary: '已检测 8 个节点 0 个国家和地区',
+        summary: '已检测 8 个节点 · 查看明细 0 个国家和地区',
         resultsHasCounts: true,
         resultsHasLocationSection: false,
       },
@@ -3499,7 +3499,7 @@ async function phaseMockDemo(): Promise<void> {
       },
       {
         heading: '优选节点 18',
-        summary: '已检测 246 个节点 4 个国家和地区',
+        summary: '已检测 246 个节点 · 查看明细 4 个国家和地区',
         cards: [
           { title: '日本 5 个出口', rows: 5, details: '查看 48 个未入选节点的原因' },
           { title: '新加坡 5 个出口', rows: 5, details: '查看 74 个未入选节点的原因' },
@@ -3543,13 +3543,15 @@ async function phaseMockDemo(): Promise<void> {
     );
 
     // 状态场景
-    const readState = async (scenario: string) => {
+    const readState = async (scenario: string, feedbackText?: string) => {
       await page.goto(`${instance.baseUrl}/?mock=authenticated,${scenario}`, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: /优选节点/ }).waitFor();
+      const feedback = page.getByRole('status').filter({ hasText: feedbackText });
       return {
         heading: (await page.getByRole('heading', { name: /优选节点/ }).innerText()).replace(/\s+/g, ' '),
         text: (await page.locator('main').innerText()).replace(/\s+/g, ' '),
         copyButtons: await page.getByRole('button', { name: /复制 Clash Provider|复制 QX Server Remote/ }).count(),
+        feedback: feedbackText ? (await feedback.innerText()).replace(/\s+/g, ' ') : '',
       };
     };
     const unpublishedState = await readState('unpublished');
@@ -3559,8 +3561,8 @@ async function phaseMockDemo(): Promise<void> {
     await collector.shot(page, '24-mock-carried-over.png');
     const suspendedState = await readState('suspended');
     await collector.shot(page, '25-mock-suspended.png');
-    const cacheRetestState = await readState('cache-retest');
-    const singleSourceState = await readState('single-source');
+    const cacheRetestState = await readState('cache-retest', '缓存复测通过');
+    const singleSourceState = await readState('single-source', '本轮仅检测');
     const emptyState = await readState('empty');
     await collector.shot(page, '26-mock-empty.png');
     await page.getByRole('button', { name: '查看检测结果' }).click();
@@ -3608,12 +3610,12 @@ async function phaseMockDemo(): Promise<void> {
           copyButtons: suspendedState.copyButtons,
         },
         cacheRetest: {
-          note: cacheRetestState.text.includes('缓存复测通过') && cacheRetestState.text.includes('旅行线路') && cacheRetestState.text.includes('拉取超时'),
+          note: cacheRetestState.feedback.includes('缓存复测通过') && cacheRetestState.feedback.includes('旅行线路') && cacheRetestState.feedback.includes('拉取超时'),
           noCarried: !cacheRetestState.text.includes('上次通过'),
         },
         singleSource: {
           heading: singleSourceState.heading,
-          scope: singleSourceState.text.includes('本轮仅检测「常用线路」2 个节点；当前分发 6 个节点'),
+          scope: singleSourceState.feedback.includes('本轮仅检测「常用线路」2 个节点；当前分发 6 个节点'),
           mixed: singleSourceState.text.includes('Gemini 可访问 2 个') && singleSourceState.text.includes('上次通过 2 个'),
           carryNote: singleSourceState.text.includes('沿用旧结果：4 个节点'),
         },

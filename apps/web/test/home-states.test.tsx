@@ -1,6 +1,12 @@
-import { screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FeedbackProvider } from '../src/components/Feedback.tsx';
+import { HomeRegion } from '../src/regions/home/HomeRegion.tsx';
+import { createMockHomeApi } from '../src/regions/home/mock.ts';
 import { renderLoggedInApp } from './helpers.tsx';
+
+beforeEach(() => window.sessionStorage.clear());
 
 function noteByClass(className: string): HTMLElement {
   const element = document.querySelector<HTMLElement>(`.${className}`);
@@ -172,21 +178,55 @@ describe('首页发布与回退状态', () => {
     },
   );
 
-  it('缓存复测通过展示本轮新通过与来源仍使用缓存的说明', async () => {
+  it('缓存复测提示可关闭，结果明细仍展示复测原因', async () => {
     const { user } = await renderLoggedInApp({ home: { scenario: 'cache_retest' } });
-    const note = noteByClass('cache-note');
+    const note = noteByClass('toast-info');
     expect(note).toHaveTextContent('缓存复测通过');
     expect(note).toHaveTextContent('旅行线路');
     expect(note).toHaveTextContent('拉取超时');
-    expect(note).toHaveTextContent('本轮新通过');
+    expect(note).toHaveTextContent('新通过的节点');
     expect(screen.getAllByText('Gemini 可访问')).toHaveLength(4);
     expect(screen.queryByText(/上次通过/)).not.toBeInTheDocument();
     expect(screen.queryByText(/沿用旧结果/)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /已检测 246 个节点/ }));
+    await user.click(within(note).getByRole('button', { name: '关闭提示' }));
+    expect(note).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '已检测 246 个节点 · 查看明细' }));
     const dialog = await screen.findByRole('dialog', { name: '本轮检测结果' });
     const resultNote = dialog.querySelector('.result-cache-note');
-    expect(resultNote).toHaveTextContent('缓存复测通过：来源「旅行线路」');
+    expect(resultNote).toHaveTextContent('缓存复测通过：来源「旅行线路」拉取失败（拉取超时）');
+  });
+
+  it('同轮的范围和缓存复测合并为一条提示，新任务可再次提示', async () => {
+    const user = userEvent.setup();
+    const baseApi = createMockHomeApi({ scenario: 'single_source' });
+    const snapshot = await baseApi.getSnapshot();
+    const renderHome = (resultTaskId: string) => (
+      <FeedbackProvider>
+        <HomeRegion
+          api={{
+            ...baseApi,
+            getSnapshot: async () => ({
+              ...snapshot,
+              resultTaskId,
+              cacheRetest: { sourceIds: ['src-1'], sourceNames: ['常用线路'], failedReason: null, passed: true },
+            }),
+          }}
+          onOpenSources={() => undefined}
+        />
+      </FeedbackProvider>
+    );
+    const { rerender } = render(renderHome('task-first'));
+    const first = await screen.findByText(/本轮仅检测.*缓存复测通过/);
+    expect(first).toHaveTextContent('缓存复测通过：来源「常用线路」');
+    await user.click(screen.getByRole('button', { name: '关闭提示' }));
+
+    rerender(renderHome('task-second'));
+    await screen.findByText(/本轮仅检测.*缓存复测通过/);
+    await user.click(screen.getByRole('button', { name: '关闭提示' }));
+    rerender(renderHome('task-first'));
+    await screen.findByRole('button', { name: '已检测 2 个节点 · 查看明细' });
+    expect(screen.queryByText(/本轮仅检测.*缓存复测通过/)).not.toBeInTheDocument();
   });
 
   it('沿用旧结果标出数量、来源、最早确认时间与原因，节点显示上次通过且不带当前通过标记', async () => {
@@ -281,6 +321,9 @@ describe('首页发布与回退状态', () => {
 
     await chooseLimit(user, 5, '每个地区 1 个');
     expect(screen.getByRole('heading', { name: /优选节点 2/ })).toBeInTheDocument();
-    expect(screen.getByText(/本轮仅检测「常用线路」2 个节点；当前分发 2 个节点/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '已检测 2 个节点 · 查看明细' }));
+    expect(await screen.findByRole('dialog', { name: '本轮检测结果' })).toHaveTextContent(
+      '本轮检测 2 个节点；当前分发 2 个节点。',
+    );
   });
 });

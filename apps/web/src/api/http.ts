@@ -189,6 +189,7 @@ function toHomeSnapshot(snapshot: ApiHomeSnapshot): HomeSnapshot {
   return {
     limit: snapshot.limit,
     state,
+    resultTaskId: snapshot.resultTaskId ?? null,
     regions,
     stats,
     scope,
