@@ -84,6 +84,16 @@ function taskStatusLabel(task: SourceUpdateTask): string {
   return TASK_STATUS_LABELS[task.status];
 }
 
+function taskDisplayMessage(task: SourceUpdateTask, source: SourceItem): string {
+  if (task.status === 'completed' && task.outcome === source.syncState) {
+    if (task.outcome === 'failed_using_cache') {
+      return `已用缓存复测（${source.nodeCount ?? 0} 个节点）。`;
+    }
+    if (task.outcome === 'failed_no_cache') return '已跳过该来源。';
+  }
+  return task.message;
+}
+
 /**
  * 订阅源业务区域（PH16）。以独立弹窗接入；打开时由 AppShell 渲染，
  * 内部只依赖 SourcesApi，不与其他业务区域共享状态。
@@ -646,7 +656,7 @@ function SourcesDialog({
                           {task.mergedIntoFull ? (
                             <span className="task-scope">按全量检测范围执行</span>
                           ) : null}
-                          <span className="task-message">{task.message}</span>
+                          <span className="task-message">{taskDisplayMessage(task, source)}</span>
                         </div>
                       ) : null}
                     </div>
