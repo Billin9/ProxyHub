@@ -476,11 +476,30 @@ export interface ApiHomeCacheRetest {
   passed: boolean;
 }
 
+export interface ApiHomeSourceSummary {
+  sourceId: SourceId;
+  sourceName: string;
+  enabled: boolean;
+  /** 当前缓存清单的节点数。 */
+  nodeCount: number;
+  /** 最近一次正常完成且清单版本匹配的任务结束时间。 */
+  checkedAt: string | null;
+  checkedCount: number;
+  qualifiedCount: number;
+  latencyFailedCount: number;
+  latencyOverThresholdCount: number;
+  geminiFailedCount: number;
+  otherUnqualifiedCount: number;
+}
+
 export interface ApiHomeSnapshot {
   limit: RegionLimit;
   state: ApiHomeDistributionState;
   /** 首页检测结果所属任务；无结果任务时为 null。 */
   resultTaskId: TaskId | null;
+  sourceSummaries: ApiHomeSourceSummary[];
+  /** 当前运行配置的延迟预筛阈值，单位为毫秒。0 表示关闭预筛。 */
+  prefilterMaxLatencyMs: number;
   regions: ApiHomeRegionData[];
   stats: ApiHomeRoundStats;
   scope: ApiHomeRoundScope;

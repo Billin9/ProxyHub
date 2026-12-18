@@ -39,7 +39,7 @@ apps/web/src/
   3. 错误统一抛出 `ApiRequestError`（`UNAUTHORIZED`、`RATE_LIMITED` 等，`RATE_LIMITED` 携带 `retryAfterSeconds`），写操作通过 `createRequestId()` 生成 `Idempotency-Key`；
   4. 数据与状态语义遵循 `packages/contracts/README.md` 与 `packages/contracts/http-api.md`。
 
-首页“本轮检测结果”按 `stats.probe` 展示最终未知原因、复测节点数及复测后可访问数。展开“平均探测耗时”可查看最长排队及各阶段平均值。旧批次缺少诊断时隐藏这些分项。
+首页「订阅源检测概览」使用 `sourceSummaries` 展示来源总数、各来源的缓存节点数和最近一次匹配当前清单的合格数。已检测来源默认收起，可独立展开查看延迟检测失败、超过当前预筛阈值、Gemini 未通过和非零的其他未入选数量。已停用来源仍列出，尚未检测的来源以「—」表示合格数。
 
 ### 认证接口边界
 

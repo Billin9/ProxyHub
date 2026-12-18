@@ -638,7 +638,21 @@ test('延迟预筛复用同一绑定，拒绝节点只测延迟并单列结果',
         }
         assert.deepEqual(requestTimeouts, rows.map(() => threshold > 0 ? threshold : 5000));
         assert.equal(harness.manager.activeBindings.length, 0);
-        const snapshot = buildHomeSnapshot(temp.storage);
+        const snapshot = buildHomeSnapshot(temp.storage, threshold);
+        const sourceSummary = snapshot.sourceSummaries[0]!;
+        assert.equal(snapshot.prefilterMaxLatencyMs, threshold);
+        assert.equal(sourceSummary.checkedCount, rows.length);
+        assert.equal(sourceSummary.qualifiedCount, threshold > 0 ? 2 : 3);
+        assert.equal(sourceSummary.latencyFailedCount, threshold > 0 ? fixture.expected_stats.latencyFailedCount : 0);
+        assert.equal(sourceSummary.latencyOverThresholdCount, threshold > 0 ? fixture.expected_stats.latencyOverThresholdCount : 0);
+        assert.equal(sourceSummary.geminiFailedCount, 0);
+        assert.equal(sourceSummary.otherUnqualifiedCount, 0);
+        if (threshold > 0) {
+          const disabled = buildHomeSnapshot(temp.storage, 0).sourceSummaries[0]!;
+          assert.equal(disabled.checkedCount, sourceSummary.checkedCount);
+          assert.equal(disabled.latencyOverThresholdCount, 0);
+          assert.equal(disabled.otherUnqualifiedCount, sourceSummary.latencyOverThresholdCount);
+        }
         assert.deepEqual(snapshot.regions[0]?.nodes.map((node) => node.latencyMs),
           threshold > 0 ? [120, 1000] : [120, 1000, 1001]);
         assert.equal(executor.stats.browser.totalAcquired, threshold > 0 ? 2 : 3);

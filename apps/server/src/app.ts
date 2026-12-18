@@ -122,6 +122,7 @@ export interface BuildAppOptions {
   scheduler?: SchedulerAppOptions;
   sources?: SourcesAppOptions;
   runtime?: RuntimeAppOptions;
+  home?: { prefilterMaxLatencyMs?: number };
 }
 
 const unavailableExecutor: TaskExecutor = {
@@ -401,7 +402,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerConfigRoutes(app, configService);
   registerTaskRoutes(app, scheduler);
   registerSourceRoutes(app, sourceService, scheduler);
-  registerHomeRoutes(app, storage);
+  registerHomeRoutes(app, storage, options.home);
 
   app.get(ROUTES.health, { config: { public: true } }, async (request) => {
     const data: HealthData = {

@@ -25,6 +25,7 @@ async function main(): Promise<void> {
     app = await buildApp({
       config,
       logger: true,
+      home: { prefilterMaxLatencyMs: probeConfig.prefilterMaxLatencyMs },
       sources: {
         refreshBeforeTask: true,
         fetchOptions: {

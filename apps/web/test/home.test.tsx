@@ -71,37 +71,46 @@ describe('首页框架、上限与统一反馈', () => {
     expect(screen.getByRole('button', { name: '每个地区最多 2 个' })).toBeInTheDocument();
   });
 
-  it('检测结果弹窗展示统一统计，Esc 关闭后焦点返回触发按钮', async () => {
+  it('检测概览逐源独立展开，支持键盘并在 Esc 关闭后恢复焦点', async () => {
     const { user } = await renderLoggedInApp();
     const summaryButton = screen.getByRole('button', { name: /已检测 246 个节点/ });
     await user.click(summaryButton);
 
-    const dialog = await screen.findByRole('dialog', { name: '本轮检测结果' });
-    expect(within(dialog).getByText('共检测 246 个节点，18 个入选。')).toBeInTheDocument();
-    expect(within(dialog).getByText('154 个可访问')).toBeInTheDocument();
-    expect(within(dialog).getByText('Gemini 访问受限').nextElementSibling).toHaveTextContent('59');
-    expect(within(dialog).getByText('暂时无法确认').nextElementSibling).toHaveTextContent('33');
-    expect(within(dialog).getByText('出口地区未知').nextElementSibling).toHaveTextContent('1');
-    expect(within(dialog).getByText('出口 IP 发生变化').nextElementSibling).toHaveTextContent('6');
-    expect(within(dialog).getByText('延迟检测失败').nextElementSibling).toHaveTextContent('4');
-    expect(within(dialog).getByText('出口重复').nextElementSibling).toHaveTextContent('85');
-    expect(within(dialog).getByText('超出地区上限').nextElementSibling).toHaveTextContent('40');
-    expect(dialog).toHaveTextContent('页面超时 15 个');
-    expect(dialog).toHaveTextContent('出口请求网络错误 6 个');
-    expect(dialog).toHaveTextContent('验证码 12 个');
-    expect(dialog).toHaveTextContent('复测 24 个节点，其中 5 个可访问');
-    const timing = within(dialog).getByText('平均探测耗时（最长排队 8730 ms）');
-    await user.tab();
-    expect(timing).toHaveFocus();
-    await user.click(timing);
-    for (const [label, time] of [
-      ['浏览器排队', 2350], ['出口前', 210], ['页面探测', 3710], ['出口后', 190],
-      ['延迟测量', 105], ['释放绑定', 45], ['单节点总耗时', 6700],
-    ] as const) {
-      const value = within(dialog).getByText(label).nextElementSibling;
-      expect(value).toBeVisible();
-      expect(value).toHaveTextContent(`${time} ms`);
+    const dialog = await screen.findByRole('dialog', { name: '订阅源检测概览' });
+    const overview = within(dialog);
+    expect(overview.getByText('共 3 个订阅源')).toBeVisible();
+    const main = overview.getByRole('button', { name: /常用线路/ });
+    const backup = overview.getByRole('button', { name: /备用线路/ });
+    expect(main).toHaveTextContent(/总 IP 132.*最终合格 32/);
+    expect(backup).toHaveTextContent(/总 IP 76.*最终合格 18/);
+    for (const toggle of [main, backup, overview.getByRole('button', { name: /旅行线路/ })]) {
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(document.getElementById(toggle.getAttribute('aria-controls')!)).not.toBeVisible();
     }
+
+    await user.tab();
+    expect(main).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(main).toHaveAttribute('aria-expanded', 'true');
+    const mainDetails = within(document.getElementById(main.getAttribute('aria-controls')!)!);
+    for (const [label, count] of [
+      ['延迟检测失败', 4], ['延迟超过 1000 ms', 0], ['没过 Gemini 检测', 50], ['其他未入选', 46],
+    ] as const) {
+      expect(mainDetails.getByText(label)).toBeVisible();
+      expect(mainDetails.getByText(label).nextElementSibling).toHaveTextContent(String(count));
+    }
+    expect(backup).toHaveAttribute('aria-expanded', 'false');
+
+    await user.tab();
+    expect(backup).toHaveFocus();
+    await user.keyboard(' ');
+    expect(backup).toHaveAttribute('aria-expanded', 'true');
+    expect(main).toHaveAttribute('aria-expanded', 'true');
+    await user.click(main);
+    expect(main).toHaveAttribute('aria-expanded', 'false');
+    expect(backup).toHaveAttribute('aria-expanded', 'true');
+    expect(overview.queryByRole('heading', { name: /Gemini 访问检测|出口与延迟|沿用旧结果/ })).not.toBeInTheDocument();
+    expect(overview.queryByText(/平均探测耗时|页面超时/)).not.toBeInTheDocument();
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

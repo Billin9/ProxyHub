@@ -3,6 +3,7 @@ import {
   SHORT_ID_ALPHABET,
   SHORT_ID_LENGTH,
   isValidRegionLimit,
+  type ApiHomeSourceSummary,
   type RegionLimit,
 } from '@proxyhub/contracts';
 import { ApiRequestError } from '../../api/errors.ts';
@@ -248,6 +249,73 @@ function defaultStats(): HomeRoundStats {
   });
 }
 
+function mockSourceSummaries(
+  scenario: MockHomeScenario,
+  checkedAt: string,
+  oldCheckedAt: string,
+): ApiHomeSourceSummary[] {
+  if (scenario === 'unpublished_no_sources') return [];
+  const makeSource = (sourceId: string, sourceName: string, nodeCount: number): ApiHomeSourceSummary => ({
+    sourceId,
+    sourceName,
+    enabled: scenario !== 'unpublished_all_disabled',
+    nodeCount: scenario === 'unpublished_no_cache' ? 0 : nodeCount,
+    checkedAt: null,
+    checkedCount: 0,
+    qualifiedCount: 0,
+    latencyFailedCount: 0,
+    latencyOverThresholdCount: 0,
+    geminiFailedCount: 0,
+    otherUnqualifiedCount: 0,
+  });
+  const main = makeSource('src-1', '常用线路', 132);
+  const backup = makeSource('src-2', '备用线路', 76);
+  const travel = makeSource('src-3', '旅行线路', 38);
+  const sources = [main, backup, travel];
+  switch (scenario) {
+    case 'unpublished_all_disabled':
+    case 'unpublished_no_cache':
+      break;
+    case 'unpublished_unknown':
+      Object.assign(main, { checkedAt, nodeCount: 1, checkedCount: 1, geminiFailedCount: 1 });
+      break;
+    case 'empty_latency_prefilter':
+      Object.assign(main, { checkedAt, nodeCount: 2, checkedCount: 2, latencyOverThresholdCount: 2 });
+      break;
+    case 'empty':
+      for (const source of sources) {
+        Object.assign(source, { checkedAt, checkedCount: source.nodeCount, geminiFailedCount: source.nodeCount });
+      }
+      break;
+    case 'carried_over':
+      Object.assign(main, { checkedAt, checkedCount: 8, geminiFailedCount: 8 });
+      Object.assign(backup, { checkedAt: oldCheckedAt, checkedCount: 2, qualifiedCount: 2 });
+      break;
+    case 'single_source':
+      Object.assign(main, { checkedAt, checkedCount: 2, qualifiedCount: 2 });
+      Object.assign(backup, { checkedAt: oldCheckedAt, checkedCount: 4, qualifiedCount: 4 });
+      break;
+    case 'suspended':
+      Object.assign(main, {
+        checkedAt, checkedCount: 10, qualifiedCount: 2, geminiFailedCount: 4, otherUnqualifiedCount: 4,
+      });
+      break;
+    default:
+      Object.assign(main, {
+        checkedAt, checkedCount: 132, qualifiedCount: 32, latencyFailedCount: 4,
+        geminiFailedCount: 50, otherUnqualifiedCount: 46,
+      });
+      Object.assign(backup, {
+        checkedAt, checkedCount: 76, qualifiedCount: 18, geminiFailedCount: 28, otherUnqualifiedCount: 30,
+      });
+      Object.assign(travel, {
+        checkedAt, checkedCount: 38, qualifiedCount: 8, geminiFailedCount: 14, otherUnqualifiedCount: 16,
+      });
+      break;
+  }
+  return sources;
+}
+
 function oldCarriedRegions(oldConfirmedAt: string): HomeRegionData[] {
   return [
     {
@@ -350,6 +418,8 @@ export function createMockHomeApi(options: MockHomeOptions = {}): MockHomeApi {
     const base = {
       limit,
       resultTaskId: `mock-${scenario}`,
+      sourceSummaries: mockSourceSummaries(scenario, publishedAt, oldConfirmedAt),
+      prefilterMaxLatencyMs: 1000,
       carryOver: null as HomeCarryOver | null,
       suspension: null as HomeSuspension | null,
       cacheRetest: null as HomeSnapshot['cacheRetest'],

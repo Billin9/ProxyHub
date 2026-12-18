@@ -1,4 +1,5 @@
 import type {
+  ApiHomeSourceSummary,
   CarryOverReason,
   ProbeSummary,
   RegionLimit,
@@ -121,6 +122,8 @@ export interface HomeSnapshot {
   limit: RegionLimit;
   state: HomeDistributionState;
   resultTaskId: TaskId | null;
+  sourceSummaries: ApiHomeSourceSummary[];
+  prefilterMaxLatencyMs: number;
   regions: HomeRegionData[];
   stats: HomeRoundStats;
   /** 本轮实际范围；全量或指定来源。 */

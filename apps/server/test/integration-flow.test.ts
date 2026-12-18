@@ -285,6 +285,21 @@ test('首轮联调：两份受控订阅、首版发布、筛选与分发地址�
     assert.equal(ctx.fetchStub.counts.get(SOURCE_B_URL), 1, '添加只拉取一次');
     await waitIdle(ctx);
 
+    const summariesAfterAdd = (await getJson<ApiHomeSnapshot>(ctx, ROUTES.homeSnapshot)).data;
+    const secondTaskId = summariesAfterAdd.resultTaskId!;
+    assert.notEqual(secondTaskId, firstTaskId);
+    assert.ok(summariesAfterAdd.carryOver);
+    assert.ok(ctx.app.storage.publishRecords.listTaskCandidateOutcomes(secondTaskId).some(
+      (item) => item.sourceId === addA.data.source?.id &&
+        (item.outcome === 'carried_over' || item.outcome === 'withdrawn'),
+    ));
+    assert.deepEqual(summariesAfterAdd.sourceSummaries.map((item) => [
+      item.sourceId, item.checkedAt, item.checkedCount, item.qualifiedCount, item.otherUnqualifiedCount,
+    ]), [
+      [addA.data.source?.id, ctx.app.storage.tasks.getTask(firstTaskId)?.finishedAt, 3, 2, 0],
+      [addB.data.source?.id, ctx.app.storage.tasks.getTask(secondTaskId)?.finishedAt, 2, 2, 0],
+    ]);
+
     // 手动全量：逐源刷新并逐节点检测；仅一次拉取/源
     const beforeFullFetches = new Map(ctx.fetchStub.counts);
     const runsBeforeFull = ctx.controlled.stats.runs.length;
@@ -328,6 +343,7 @@ test('首轮联调：两份受控订阅、首版发布、筛选与分发地址�
     // 首页快照：完整排名、统计与未入选原因
     const snap1 = await getJson<ApiHomeSnapshot>(ctx, ROUTES.homeSnapshot);
     assert.equal(snap1.data.state, 'published');
+    assert.equal(snap1.data.prefilterMaxLatencyMs, 1000);
     assert.equal(snap1.data.resultTaskId, fullTaskId);
     assert.equal(snap1.data.limit, 5);
     assert.equal(snap1.data.scope.kind, 'full');
@@ -336,6 +352,9 @@ test('首轮联调：两份受控订阅、首版发布、筛选与分发地址�
     assert.equal(snap1.data.stats.webRestrictedCount, 1);
     assert.equal(snap1.data.stats.rankedNodeCount, 3);
     assert.equal(snap1.data.stats.duplicateEgressCount, 1);
+    assert.deepEqual(snap1.data.sourceSummaries.map((item) => [
+      item.nodeCount, item.qualifiedCount, item.geminiFailedCount, item.otherUnqualifiedCount,
+    ]), [[3, 1, 1, 1], [2, 2, 0, 0]]);
     assert.equal(snap1.data.regions.length, 2);
     const jp = snap1.data.regions.find((region) => region.regionCode === 'jp');
     const sg = snap1.data.regions.find((region) => region.regionCode === 'sg');
@@ -367,6 +386,7 @@ test('首轮联调：两份受控订阅、首版发布、筛选与分发地址�
     const snap2 = await getJson<ApiHomeSnapshot>(ctx, ROUTES.homeSnapshot);
     assert.equal(snap2.data.limit, 10);
     assert.equal(snap2.data.resultTaskId, fullTaskId);
+    assert.deepEqual(snap2.data.sourceSummaries, snap1.data.sourceSummaries);
     assert.equal(snap2.data.regions.find((r) => r.regionCode === 'jp')?.nodes.length, 2);
     assert.equal(ctx.app.storage.tasks.listTasks().length, taskCountBefore);
     assert.equal(ctx.fetchStub.totalCount(), fetchBefore);
@@ -736,6 +756,9 @@ test('单源立即更新失败保留缓存并复测；换链失败不切换；�
     assert.equal(disabledHome.data.state, 'unpublished');
     assert.equal(disabledHome.data.unpublishedReason, 'all_disabled');
     assert.equal(disabledHome.data.regions.length, 0);
+    assert.deepEqual(disabledHome.data.sourceSummaries.map((item) => [
+      item.sourceId, item.enabled, item.nodeCount, item.checkedCount,
+    ]), [[a.id, false, 3, 3]]);
 
     // 删除最后一源后发布结果归零并引导添加来源
     const removedLast = await sendJson<ApiSourceActionResult>(
@@ -785,6 +808,7 @@ test('任务进度延迟期间可重开查询，完成后重启实例仍可读�
   let delegate = base;
   const app = await buildApp({
     config,
+    home: { prefilterMaxLatencyMs: 750 },
     sources: { fetchSubscription: fetchStub.fetcher, refreshBeforeTask: true },
     scheduler: {
       executor: {
@@ -832,6 +856,15 @@ test('任务进度延迟期间可重开查询，完成后重启实例仍可读�
     const current = (running.json() as ApiSuccess<{ running: { task: { id: string; status: string } } | null }>).data;
     assert.equal(current.running?.task.status, 'running');
     const taskId = current.running!.task.id;
+    const homeWhileRunning = await app.inject({ method: 'GET', url: ROUTES.homeSnapshot, headers });
+    assert.equal(homeWhileRunning.statusCode, 200, homeWhileRunning.body);
+    const home = (homeWhileRunning.json() as ApiSuccess<ApiHomeSnapshot>).data;
+    assert.equal(home.prefilterMaxLatencyMs, 750);
+    assert.deepEqual(home.sourceSummaries, [{
+      sourceId, sourceName: '慢任务线路', enabled: true, nodeCount: 3, checkedAt: null,
+      checkedCount: 0, qualifiedCount: 0, latencyFailedCount: 0, latencyOverThresholdCount: 0,
+      geminiFailedCount: 0, otherUnqualifiedCount: 0,
+    }]);
 
     // 关闭弹窗再打开：来源列表与任务接口仍返回同一任务
     const sourceListWhileRunning = await app.inject({ method: 'GET', url: ROUTES.sources, headers });
@@ -944,6 +977,12 @@ test('首页统计口径：网页访问结论与排名资格分开计数，且�
     assert.equal(submitted.status, 202, JSON.stringify(submitted.body));
     await waitIdle(ctx);
     const snapshot = await getJson<ApiHomeSnapshot>(ctx, ROUTES.homeSnapshot);
+    assert.deepEqual(snapshot.data.sourceSummaries, [{
+      sourceId: added.data.source!.id, sourceName: '统计线路', enabled: true, nodeCount: 11,
+      checkedAt: ctx.app.storage.tasks.getTask(submitted.data.task!.task.id)!.finishedAt,
+      checkedCount: 11, qualifiedCount: 2, latencyFailedCount: 1, latencyOverThresholdCount: 0,
+      geminiFailedCount: 2, otherUnqualifiedCount: 6,
+    }]);
     assert.deepEqual(snapshot.data.stats, {
       checkedCount: 11,
       // 网页可访问 7：正常/重复/出口变化/延迟失败/地区未知/出口不可核实均保留网页通过结论
