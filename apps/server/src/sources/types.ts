@@ -235,7 +235,7 @@ export type SubscriptionFetcher = (
 export interface SourceServiceOptions {
   storage: ProxyHubStorage;
   fetchSubscription?: SubscriptionFetcher;
-  /** 默认 fetcher 透传给 fetchAndParseSubscription 的选项（DNS/请求注入与上限）。 */
+  /** 默认 fetcher 透传给 fetchAndParseSubscription 的选项（DNS/请求注入、上限与订阅拉取 User-Agent 覆盖）。 */
   fetchOptions?: FetchAndParseSubscriptionOptions;
   /** 虚拟时钟；返回 ISO 字符串或 Date。 */
   now?: () => string | Date;

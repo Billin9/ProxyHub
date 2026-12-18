@@ -13,6 +13,7 @@ const service = new SourceService({
   storage,
   // 可选：注入拉取实现；默认使用 PH05 的 fetchAndParseSubscription
   // fetchSubscription: async (url) => ...,
+  // fetchOptions 透传 fetchAndParseSubscription（DNS/请求注入、上限与 userAgent 覆盖）
   fetchOptions: { limits: { timeoutMs: 30_000 } },
   now: () => new Date(),
   // PH20 在同一短事务内处理已发布内容；抛错会回滚本次来源变更

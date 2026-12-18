@@ -42,8 +42,42 @@ export interface FetchedSubscriptionText extends SubscriptionFetchInfo {
 
 export type SubscriptionRequestFunction = (url: URL, options: RequestOptions) => ClientRequest;
 
+/**
+ * 默认订阅拉取 User-Agent：产品只解析 Clash YAML，而机场常按 User-Agent 选择返回格式，
+ * 自报 proxyhub/0.1 时部分机场返回 Base64 节点 URI 列表导致解析失败；
+ * 使用 Clash（Mihomo）兼容 UA 可稳定取得标准 Clash YAML。
+ */
+export const DEFAULT_SUBSCRIPTION_USER_AGENT = 'clash.meta/1.19.34';
+export const MAX_SUBSCRIPTION_USER_AGENT_LENGTH = 256;
+
+// 仅允许可打印 ASCII 与空格（0x20-0x7E），拒绝 CR/LF、控制字符、DEL 与非 ASCII 字符。
+const SUBSCRIPTION_USER_AGENT_PATTERN = /^[\x20-\x7e]*$/;
+
+/**
+ * 解析并校验订阅拉取 User-Agent：
+ * - 未设置或仅空白 → 默认 Clash 兼容 UA；
+ * - 非空 → trim 后使用；
+ * - 含 CR/LF、控制字符、非法头字符或超过 256 字符 → 抛错（fail-closed）。
+ */
+export function resolveSubscriptionUserAgent(raw: string | undefined): string {
+  if (raw === undefined) return DEFAULT_SUBSCRIPTION_USER_AGENT;
+  if (!SUBSCRIPTION_USER_AGENT_PATTERN.test(raw)) {
+    throw new Error('订阅拉取 User-Agent 仅允许可打印 ASCII 字符与空格，禁止 CR/LF、控制字符及非 ASCII 字符');
+  }
+  const value = raw.trim();
+  if (value === '') return DEFAULT_SUBSCRIPTION_USER_AGENT;
+  if (value.length > MAX_SUBSCRIPTION_USER_AGENT_LENGTH) {
+    throw new Error(
+      `订阅拉取 User-Agent 长度不能超过 ${MAX_SUBSCRIPTION_USER_AGENT_LENGTH} 个字符`,
+    );
+  }
+  return value;
+}
+
 export interface FetchSubscriptionOptions extends OutboundValidationOptions {
   limits?: Partial<SubscriptionLimits>;
+  /** 订阅拉取请求使用的 User-Agent；省略或仅空白时使用 DEFAULT_SUBSCRIPTION_USER_AGENT。 */
+  userAgent?: string;
   /**
    * 测试注入的请求实现；默认使用 https.request。
    * 无论是否注入，都会先经过 HTTPS 与出站目标校验，并传入已校验地址的 pinned lookup。
@@ -177,6 +211,7 @@ export async function fetchSubscriptionText(
   options: FetchSubscriptionOptions = {},
 ): Promise<SubscriptionResult<FetchedSubscriptionText>> {
   const limits = resolveSubscriptionLimits(options.limits);
+  const userAgent = resolveSubscriptionUserAgent(options.userAgent);
 
   let url: URL;
   try {
@@ -268,7 +303,7 @@ export async function fetchSubscriptionText(
       req = requestFn(url, {
         method: 'GET',
         headers: {
-          'user-agent': 'proxyhub/0.1',
+          'user-agent': userAgent,
           accept: 'application/yaml, text/yaml, text/plain, */*',
           'accept-encoding': 'gzip, deflate, br',
           connection: 'close',

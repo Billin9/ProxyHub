@@ -99,6 +99,7 @@ docker run --rm --entrypoint sh proxyhub/app:local-arm64 -c \
 | `PROXYHUB_HOST` / `PROXYHUB_PORT` | `0.0.0.0` / `8080`（镜像内） | 应用监听地址与端口；默认明文 HTTP，直接发布 8080 或仅由反向代理访问。 |
 | `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的访问基址（`http://host:port` 或 `https://host`，可带路径前缀）。配置后管理写入只接受该 origin 且订阅链接使用该基址生成；默认 HTTP 部署建议显式设置为实际访问地址；启用内置 HTTPS 时若配置则必须为 `https://`；未配置时仍可启动与读取已有订阅，但签发/复制链接返回 `503 BASE_URL_REQUIRED`。 |
 | `PROXYHUB_TLS_CERT_PATH` / `PROXYHUB_TLS_KEY_PATH` | 未设置 | 可选内置 HTTPS：两者同时设置时读取 PEM 证书链与私钥并以 HTTPS 监听（容器内需只读挂载并确保 `proxyhub` uid 10001 可读）；仅设置其一、文件不存在/不可读、PEM 格式或证书/私钥配对非法时启动失败，不回落 HTTP；两者均未设置时默认明文 HTTP。 |
+| `PROXYHUB_SUBSCRIPTION_USER_AGENT` | `clash.meta/1.19.34` | 订阅源拉取请求专用 `User-Agent`（**仅用于订阅拉取**，不影响健康检查、探测等其它 HTTP 请求）。默认使用 Clash 兼容 UA：产品仅解析 Clash YAML，机场常按请求 UA 选择返回格式，自报其它 UA 可能返回 Base64 节点 URI 列表。未设置或仅空白时使用默认值；非空值 trim 后生效（可填 `ClashX/1.4.48` 等 Clash 兼容 UA）；仅允许可打印 ASCII 字符与空格，禁止 CR/LF 与控制字符、非 ASCII 字符，最长 256 字符；不要填入含换行的值，非法值启动失败（fail-closed，不静默回退）。 |
 | `PROXYHUB_MIHOMO_BINARY` | `/usr/local/bin/mihomo` | Mihomo 可执行文件；探测内核在首个检测任务时惰性启动 |
 | `PROXYHUB_EGRESS_URL` | `https://api.ipify.org?format=json` | 经节点查询出口 IP 的 HTTPS 接口（可返回 `exit_ip`/`probe_id`/`region_code` 等字段） |
 | `PROXYHUB_LATENCY_URL` | `https://www.google.com/generate_204` | 统一延迟目标（Mihomo `/proxies/{name}/delay` 测量，毫秒用于排名） |

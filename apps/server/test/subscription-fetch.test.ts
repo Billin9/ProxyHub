@@ -1,16 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import http, { type ClientRequest, type IncomingHttpHeaders, type IncomingMessage, type RequestOptions, type ServerResponse } from 'node:http';
 import net from 'node:net';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
 import {
+  DEFAULT_SUBSCRIPTION_USER_AGENT,
   fetchAndParseSubscription,
   fetchSubscriptionText,
+  resolveSubscriptionUserAgent,
   type SubscriptionRequestFunction,
 } from '../src/subscription/index.ts';
+import { loadProbeRuntimeConfig } from '../src/runtime/config.ts';
+import { SourceService } from '../src/sources/index.ts';
+import { openStorage } from '../src/storage/index.ts';
 import type { DnsResolver } from '../src/outbound/index.ts';
 
 const FIXTURES = path.resolve(import.meta.dirname, '..', '..', '..', 'fixtures');
@@ -107,6 +113,120 @@ function callLookup(
   });
 }
 
+test('订阅拉取默认使用 Clash 兼容 User-Agent，并支持覆盖、空白回落与非法值拒绝', async () => {
+  const yaml = readFixtureText('sources/subscriptions/normal-8c7e.yaml');
+  const server = await startLocalServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'application/yaml' });
+    res.end(yaml);
+  });
+  try {
+    const fetchWith = async (userAgent?: string): Promise<string | undefined> => {
+      const recorded: RecordedRequest[] = [];
+      const result = await fetchAndParseSubscription('https://sub.example.test/sub', {
+        resolve: publicResolver(),
+        request: localTransport(server.port, recorded),
+        ...(userAgent === undefined ? {} : { userAgent }),
+      });
+      assert.equal(result.ok, true, result.ok ? '' : JSON.stringify(result.error));
+      if (result.ok) assert.equal(result.value.subscription.nodes.length, 8);
+      return recorded[0]?.headers['user-agent'];
+    };
+
+    assert.equal(DEFAULT_SUBSCRIPTION_USER_AGENT, 'clash.meta/1.19.34');
+    assert.equal(await fetchWith(undefined), DEFAULT_SUBSCRIPTION_USER_AGENT);
+    assert.equal(await fetchWith('   '), DEFAULT_SUBSCRIPTION_USER_AGENT);
+    assert.equal(await fetchWith(' ClashX/1.4.48 '), 'ClashX/1.4.48');
+
+    const invalidAgents = [
+      'ClashX\r\nX-Injected: 1',
+      'ClashX\n',
+      '\t',
+      '\0',
+      'ClashX/\x7f',
+      'ClashX/测试',
+      'a'.repeat(257),
+    ];
+    for (const invalid of invalidAgents) {
+      assert.throws(() => resolveSubscriptionUserAgent(invalid), /User-Agent/, JSON.stringify(invalid));
+      await assert.rejects(
+        () =>
+          fetchSubscriptionText('https://sub.example.test/sub', {
+            resolve: publicResolver(),
+            request: localTransport(server.port, []),
+            userAgent: invalid,
+          }),
+        /User-Agent/,
+        JSON.stringify(invalid),
+      );
+    }
+
+    // 环境变量：未设置/仅空白回落默认，合法值 trim 后生效，非法值在配置加载时报错（fail-closed）。
+    assert.equal(
+      loadProbeRuntimeConfig({}, '/tmp/proxyhub-data').subscriptionUserAgent,
+      DEFAULT_SUBSCRIPTION_USER_AGENT,
+    );
+    assert.equal(
+      loadProbeRuntimeConfig(
+        { PROXYHUB_SUBSCRIPTION_USER_AGENT: '   ' },
+        '/tmp/proxyhub-data',
+      ).subscriptionUserAgent,
+      DEFAULT_SUBSCRIPTION_USER_AGENT,
+    );
+    assert.equal(
+      loadProbeRuntimeConfig(
+        { PROXYHUB_SUBSCRIPTION_USER_AGENT: ' ClashX/1.4.48 ' },
+        '/tmp/proxyhub-data',
+      ).subscriptionUserAgent,
+      'ClashX/1.4.48',
+    );
+    for (const invalid of invalidAgents) {
+      assert.throws(
+        () =>
+          loadProbeRuntimeConfig(
+            { PROXYHUB_SUBSCRIPTION_USER_AGENT: invalid },
+            '/tmp/proxyhub-data',
+          ),
+        /PROXYHUB_SUBSCRIPTION_USER_AGENT.*无效/,
+        JSON.stringify(invalid),
+      );
+    }
+  } finally {
+    await server.close();
+  }
+});
+
+test('SourceService 默认拉取链路透传 userAgent 覆盖', async () => {
+  const yaml = readFixtureText('sources/subscriptions/normal-8c7e.yaml');
+  const server = await startLocalServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'application/yaml' });
+    res.end(yaml);
+  });
+  const root = mkdtempSync(path.join(tmpdir(), 'proxyhub-source-ua-'));
+  const storage = openStorage(path.join(root, 'data'));
+  try {
+    const recorded: RecordedRequest[] = [];
+    const service = new SourceService({
+      storage,
+      fetchOptions: {
+        userAgent: 'ClashX/1.4.48',
+        resolve: publicResolver(),
+        request: localTransport(server.port, recorded),
+      },
+    });
+    const result = await service.addSource({
+      name: 'UA 测试',
+      url: 'https://sub.example.test/sub',
+    });
+    assert.equal(result.fetched, true);
+    assert.equal(result.cachedNodeCount, 8);
+    assert.equal(recorded[0]?.headers['user-agent'], 'ClashX/1.4.48');
+  } finally {
+    storage.close();
+    await server.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('HTTPS 拉取并解析 8 条样例，连接仅使用已校验地址快照', async () => {
   const yaml = readFixtureText('sources/subscriptions/normal-8c7e.yaml');
   const server = await startLocalServer((_req, res) => {
@@ -140,6 +260,7 @@ test('HTTPS 拉取并解析 8 条样例，连接仅使用已校验地址快照',
     assert.deepEqual(resolverCalls, ['sub.example.test']);
     assert.equal(recorded.length, 1);
     assert.equal(recorded[0]?.agent, false);
+    assert.equal(recorded[0]?.headers['user-agent'], DEFAULT_SUBSCRIPTION_USER_AGENT);
     assert.equal(String(recorded[0]?.headers['accept-encoding']).includes('gzip'), true);
     assert.equal(recorded[0]?.url.startsWith('https://'), true);
 

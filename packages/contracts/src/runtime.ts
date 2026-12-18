@@ -59,4 +59,10 @@ export const ENV_KEYS = {
    * 直到宿主机完成恢复核对并移除该变量后重启。用于挂载旧备份卷前从宿主机隔离服务。
    */
   recoveryIsolated: 'PROXYHUB_RECOVERY_ISOLATED',
+  /**
+   * 订阅源拉取专用 User-Agent 覆盖（可选），不影响其它 HTTP 请求。
+   * 未设置或仅空白时使用默认 Clash 兼容 UA；非空值 trim 后使用；
+   * 禁止 CR/LF、控制字符、非可打印 ASCII 与超过 256 字符的值，非法时启动失败（fail-closed）。
+   */
+  subscriptionUserAgent: 'PROXYHUB_SUBSCRIPTION_USER_AGENT',
 } as const;
