@@ -195,9 +195,14 @@ test('订阅拉取默认使用 Clash 兼容 User-Agent，并支持覆盖、空�
   }
 });
 
-test('SourceService 默认拉取链路透传 userAgent 覆盖', async () => {
+test('SourceService 跟随跳转后保留原始订阅链接，并透传 UA 覆盖', async () => {
   const yaml = readFixtureText('sources/subscriptions/normal-8c7e.yaml');
-  const server = await startLocalServer((_req, res) => {
+  const server = await startLocalServer((req, res) => {
+    if (req.url === '/sub') {
+      res.writeHead(302, { location: '/final' });
+      res.end();
+      return;
+    }
     res.writeHead(200, { 'content-type': 'application/yaml' });
     res.end(yaml);
   });
@@ -213,13 +218,13 @@ test('SourceService 默认拉取链路透传 userAgent 覆盖', async () => {
         request: localTransport(server.port, recorded),
       },
     });
-    const result = await service.addSource({
-      name: 'UA 测试',
-      url: 'https://sub.example.test/sub',
-    });
+    const url = 'https://sub.example.test/sub';
+    const result = await service.addSource({ name: 'UA 测试', url });
     assert.equal(result.fetched, true);
     assert.equal(result.cachedNodeCount, 8);
-    assert.equal(recorded[0]?.headers['user-agent'], 'ClashX/1.4.48');
+    assert.equal(service.getSource(result.sourceId)?.url, url);
+    assert.equal(recorded.length, 2);
+    assert.equal(recorded[1]?.headers['user-agent'], 'ClashX/1.4.48');
   } finally {
     storage.close();
     await server.close();
@@ -332,12 +337,17 @@ test('支持 gzip、deflate 与 br 压缩响应并执行解压体积限制', asy
 
 test('解压后体积超限整源拒收', async () => {
   const bomb = gzipSync(Buffer.alloc(64 * 1024, 0x61));
-  const server = await startLocalServer((_req, res) => {
+  const server = await startLocalServer((req, res) => {
+    if (req.url === '/redirect/bomb') {
+      res.writeHead(302, { location: '/bomb' });
+      res.end();
+      return;
+    }
     res.writeHead(200, { 'content-encoding': 'gzip' });
     res.end(bomb);
   });
   try {
-    const result = await fetchSubscriptionText('https://sub.example.test/bomb', {
+    const result = await fetchSubscriptionText('https://sub.example.test/redirect/bomb', {
       limits: { maxDownloadBytes: 32 * 1024, maxDecompressedBytes: 4096 },
       resolve: publicResolver(),
       request: localTransport(server.port, []),
@@ -352,31 +362,211 @@ test('解压后体积超限整源拒收', async () => {
   }
 });
 
-test('拒绝重定向且不发起第二次请求', async () => {
-  const hits: string[] = [];
+test('相对与跨源 HTTPS 跳转最多跟随五次，逐跳重查 DNS 并保留 GET 请求头', async () => {
+  const yaml = readFixtureBuffer('sources/subscriptions/normal-8c7e.yaml');
+  const gzip = gzipSync(yaml);
+  const redirects = [
+    { status: 302, location: 'step-1#fragment' },
+    { status: 301, location: 'https://other.example.test/step-2' },
+    { status: 303, location: '//final.example.test/step-3' },
+    { status: 307, location: 'https://other.example.test/step-4' },
+    { status: 308, location: 'https://final.example.test/final.yaml' },
+  ];
+  const hosts = [
+    'sub.example.test', 'sub.example.test', 'other.example.test',
+    'final.example.test', 'other.example.test', 'final.example.test',
+  ];
+  const hits: Array<{ path?: string; method?: string }> = [];
   const server = await startLocalServer((req, res) => {
-    hits.push(req.url ?? '');
-    if (req.url?.startsWith('/redirect')) {
-      res.writeHead(302, { location: '/final.yaml' });
-      res.end('redirecting');
+    const redirect = redirects[hits.length];
+    hits.push({ path: req.url, method: req.method });
+    if (redirect) {
+      res.writeHead(redirect.status, {
+        location: redirect.location,
+        'content-encoding': 'unsupported-redirect-encoding',
+      });
+      // 不结束正文。客户端应立即放弃当前响应并继续下一跳。
+      res.write(Buffer.alloc(gzip.length + 1));
       return;
     }
-    res.writeHead(200, { 'content-type': 'application/yaml' });
-    res.end('proxies: []\n');
+    res.writeHead(200, { 'content-encoding': 'gzip' });
+    res.end(gzip);
   });
   try {
     const recorded: RecordedRequest[] = [];
+    const resolverCalls: string[] = [];
     const result = await fetchAndParseSubscription('https://sub.example.test/redirect', {
-      resolve: publicResolver(),
+      limits: { maxDownloadBytes: gzip.length },
+      userAgent: 'ClashX/1.4.48',
+      resolve: async (host) => {
+        resolverCalls.push(host);
+        return [{ address: `93.184.216.${resolverCalls.length}`, family: 4 }];
+      },
       request: localTransport(server.port, recorded),
     });
-    assert.equal(result.ok, false);
-    if (!result.ok) {
-      assert.equal(result.error.code, 'redirect_rejected');
-      assert.deepEqual(result.error.details, { status: 302 });
+    assert.equal(result.ok, true, result.ok ? '' : JSON.stringify(result.error));
+    if (result.ok) {
+      assert.equal(result.value.subscription.nodes.length, 8);
+      assert.deepEqual(result.value.fetch, {
+        contentEncoding: 'gzip', rawBytes: gzip.length, decodedBytes: yaml.length,
+      });
     }
-    assert.deepEqual(hits, ['/redirect']);
-    assert.equal(recorded.length, 1);
+    assert.deepEqual(hits, [
+      '/redirect', '/step-1', '/step-2', '/step-3', '/step-4', '/final.yaml',
+    ].map((path) => ({ path, method: 'GET' })));
+    assert.deepEqual(resolverCalls, hosts);
+    assert.equal(recorded.length, 6);
+    for (const [index, request] of recorded.entries()) {
+      const url = new URL(request.url);
+      assert.equal(url.hostname, hosts[index]);
+      assert.equal(url.hash, '');
+      assert.equal(request.agent, false);
+      assert.deepEqual(request.headers, {
+        'user-agent': 'ClashX/1.4.48',
+        accept: 'application/yaml, text/yaml, text/plain, */*',
+        'accept-encoding': 'gzip, deflate, br',
+        connection: 'close',
+      });
+      assert.ok(request.lookup);
+      assert.deepEqual(await callLookup(request.lookup, url.hostname), [
+        { address: `93.184.216.${index + 1}`, family: 4 },
+      ]);
+    }
+    assert.deepEqual(resolverCalls, hosts);
+  } finally {
+    await server.close();
+  }
+});
+
+test('不安全、无效或不支持的跳转整源拒收且错误脱敏', async (t) => {
+  const initialToken = 'fixture-initial-secret';
+  const targetToken = 'fixture-target-secret';
+  const targetPath = '/fixture-private-path';
+  const targetHost = 'target.example.test';
+  const target = `${targetHost}${targetPath}?token=${targetToken}`;
+  const cases: Array<{
+    name: string;
+    status?: number;
+    location?: string | string[];
+    targetAddress?: string;
+    blockedAddress?: string;
+    resolvesTarget?: boolean;
+  }> = [
+    { name: 'HTTP 降级', location: `http://${target}` },
+    { name: '带凭据', location: `https://user:fixture-password@${target}` },
+    { name: '空 userinfo', location: `https://@${target}` },
+    { name: '缺失 Location' },
+    { name: '空 Location', location: ' ' },
+    { name: '重复 Location', location: ['/first', '/second'] },
+    { name: '合并 Location', location: '/first, /second' },
+    { name: '解析失败', location: 'https://[invalid' },
+    { name: '非法百分号编码', location: '/bad%zz' },
+    { name: '缺失 authority', location: 'https:///path' },
+    { name: '回环地址', location: 'https://127.0.0.1/private' },
+    { name: '元数据地址', location: 'https://169.254.169.254/latest' },
+    { name: 'DNS 解析到内网', location: `https://${target}`, targetAddress: '10.9.8.7', resolvesTarget: true },
+    { name: 'DNS 解析失败', location: `https://${target}`, resolvesTarget: true },
+    {
+      name: '目标命中额外拦截列表', location: `https://${target}`,
+      targetAddress: '93.184.216.35', blockedAddress: '93.184.216.35', resolvesTarget: true,
+    },
+    ...[300, 304, 305, 306, 399].map((status) => ({ name: `HTTP ${status}`, status, location: '/unused' })),
+  ];
+  for (const entry of cases) {
+    await t.test(entry.name, async () => {
+      const server = await startLocalServer((_req, res) => {
+        const locations = [entry.location ?? []].flat();
+        res.writeHead(entry.status ?? 302, locations.flatMap((value) => ['Location', value]));
+        res.end();
+      });
+      try {
+        const recorded: RecordedRequest[] = [];
+        const resolverCalls: string[] = [];
+        const result = await fetchSubscriptionText(`https://sub.example.test/redirect?token=${initialToken}`, {
+          resolve: async (host) => {
+            resolverCalls.push(host);
+            if (host !== targetHost) return [{ address: '93.184.216.34', family: 4 }];
+            if (!entry.targetAddress) throw new Error(target);
+            return [{ address: entry.targetAddress, family: 4 }];
+          },
+          blockedAddresses: entry.blockedAddress ? [entry.blockedAddress].values() : undefined,
+          request: localTransport(server.port, recorded),
+        });
+        assert.equal(result.ok, false);
+        if (!result.ok) {
+          assert.equal(result.error.code, 'redirect_rejected');
+          const serialized = JSON.stringify(result.error);
+          for (const secret of [initialToken, targetToken, targetPath, targetHost, entry.targetAddress, 'fixture-password']) {
+            if (secret) assert.equal(serialized.includes(secret), false);
+          }
+        }
+        assert.equal(recorded.length, 1);
+        assert.deepEqual(resolverCalls, entry.resolvesTarget ? ['sub.example.test', targetHost] : ['sub.example.test']);
+      } finally {
+        await server.close();
+      }
+    });
+  }
+});
+
+test('检测重定向循环并拒绝第六次跳转', async () => {
+  const server = await startLocalServer((req, res) => {
+    const step = Number(req.url?.slice(1));
+    res.writeHead(302, {
+      location: req.url === '/cycle' ? 'https://SUB.example.test:443/path/../cycle#fragment' : `/${step + 1}`,
+    });
+    res.end();
+  });
+  try {
+    for (const [path, expectedRequests] of [['/cycle', 1], ['/0', 6]] as const) {
+      const recorded: RecordedRequest[] = [];
+      const resolverCalls: string[] = [];
+      const result = await fetchSubscriptionText(`https://sub.example.test${path}`, {
+        resolve: publicResolver(resolverCalls),
+        request: localTransport(server.port, recorded),
+      });
+      assert.equal(result.ok, false);
+      if (!result.ok) assert.equal(result.error.code, 'redirect_rejected');
+      assert.equal(recorded.length, expectedRequests);
+      assert.equal(resolverCalls.length, expectedRequests);
+    }
+  } finally {
+    await server.close();
+  }
+});
+
+test('重定向前后的响应和下一跳 DNS 共用超时预算', async () => {
+  const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+  const server = await startLocalServer(async (req, res) => {
+    await delay(170);
+    if (req.url !== '/final') {
+      res.writeHead(302, { location: '/final' });
+      res.end();
+    } else {
+      res.end('proxies: []');
+    }
+  });
+  try {
+    for (const slowDns of [false, true]) {
+      let dnsCalls = 0;
+      const recorded: RecordedRequest[] = [];
+      const result = await fetchSubscriptionText('https://sub.example.test/start', {
+        limits: { timeoutMs: 280 },
+        resolve: async () => {
+          dnsCalls += 1;
+          if (slowDns && dnsCalls === 2) await delay(170);
+          return [{ address: '93.184.216.34', family: 4 }];
+        },
+        request: localTransport(server.port, recorded),
+      });
+      assert.equal(result.ok, false);
+      if (!result.ok) {
+        assert.equal(result.error.code, 'timeout');
+        assert.deepEqual(result.error.details, { timeoutMs: 280 });
+      }
+      assert.equal(dnsCalls, 2);
+      assert.equal(recorded.length, slowDns ? 1 : 2);
+    }
   } finally {
     await server.close();
   }
@@ -391,13 +581,17 @@ test('HTTP 错误状态分类且错误信息脱敏', async () => {
   try {
     for (const value of [403, 404, 500]) {
       status = value;
+      const recorded: RecordedRequest[] = [];
       const result = await fetchSubscriptionText(
         'https://user:super-secret-password@sub.example.test/private/path?token=secret-token-123',
         {
           resolve: publicResolver(),
-          request: localTransport(server.port, []),
+          request: localTransport(server.port, recorded),
         },
       );
+      const requestUrl = new URL(recorded[0]!.url);
+      assert.equal(requestUrl.username === '' && requestUrl.password === '', true);
+      assert.equal(recorded[0]?.headers.authorization, undefined);
       assert.equal(result.ok, false);
       if (result.ok) continue;
       assert.equal(result.error.code, 'http_error');
@@ -421,6 +615,11 @@ test('HTTP 错误状态分类且错误信息脱敏', async () => {
 test('下载体积超限、截断、非法编码与不支持的压缩编码', async () => {
   const yaml = readFixtureText('sources/subscriptions/normal-8c7e.yaml');
   const server = await startLocalServer((req, res) => {
+    if (req.url?.startsWith('/redirect/')) {
+      res.writeHead(302, { location: req.url.slice('/redirect'.length) });
+      res.end();
+      return;
+    }
     if (req.url === '/large') {
       res.writeHead(200, { 'content-type': 'application/yaml' });
       res.end(yaml);
@@ -448,7 +647,7 @@ test('下载体积超限、截断、非法编码与不支持的压缩编码', as
     res.end();
   });
   try {
-    const large = await fetchAndParseSubscription('https://sub.example.test/large', {
+    const large = await fetchAndParseSubscription('https://sub.example.test/redirect/large', {
       limits: { maxDownloadBytes: 100, maxDecompressedBytes: 1024 * 1024 },
       resolve: publicResolver(),
       request: localTransport(server.port, []),
@@ -459,21 +658,21 @@ test('下载体积超限、截断、非法编码与不支持的压缩编码', as
       assert.deepEqual(large.error.details, { limit: 100 });
     }
 
-    const truncated = await fetchAndParseSubscription('https://sub.example.test/truncated', {
+    const truncated = await fetchAndParseSubscription('https://sub.example.test/redirect/truncated', {
       resolve: publicResolver(),
       request: localTransport(server.port, []),
     });
     assert.equal(truncated.ok, false);
     if (!truncated.ok) assert.equal(truncated.error.code, 'truncated_response');
 
-    const invalidUtf8 = await fetchAndParseSubscription('https://sub.example.test/invalid-utf8', {
+    const invalidUtf8 = await fetchAndParseSubscription('https://sub.example.test/redirect/invalid-utf8', {
       resolve: publicResolver(),
       request: localTransport(server.port, []),
     });
     assert.equal(invalidUtf8.ok, false);
     if (!invalidUtf8.ok) assert.equal(invalidUtf8.error.code, 'invalid_encoding');
 
-    const unsupported = await fetchAndParseSubscription('https://sub.example.test/zstd', {
+    const unsupported = await fetchAndParseSubscription('https://sub.example.test/redirect/zstd', {
       resolve: publicResolver(),
       request: localTransport(server.port, []),
     });
@@ -659,12 +858,17 @@ test('DNS 解析失败与网络/TLS 错误分类', async () => {
 
 test('故障样例整源拒收：空列表、损坏、不完整与协议不兼容', async () => {
   let body = readFixtureBuffer('sources/responses/empty.yaml');
-  const server = await startLocalServer((_req, res) => {
+  const server = await startLocalServer((req, res) => {
+    if (req.url?.startsWith('/redirect/')) {
+      res.writeHead(302, { location: req.url.slice('/redirect'.length) });
+      res.end();
+      return;
+    }
     res.writeHead(200, { 'content-type': 'application/yaml' });
     res.end(body);
   });
   try {
-    const fetchRoute = (url: string, options: { limits?: { maxEntries?: number } } = {}) =>
+    const fetchRoute = (url: string, options: { limits?: { maxEntries?: number; maxParseDepth?: number } } = {}) =>
       fetchAndParseSubscription(url, {
         limits: options.limits,
         resolve: publicResolver(),
@@ -672,17 +876,17 @@ test('故障样例整源拒收：空列表、损坏、不完整与协议不兼�
       });
 
     body = readFixtureBuffer('sources/responses/empty.yaml');
-    let result = await fetchRoute('https://sub.example.test/empty');
+    let result = await fetchRoute('https://sub.example.test/redirect/empty');
     assert.equal(result.ok, false);
     if (!result.ok) assert.equal(result.error.code, 'empty_list');
 
     body = readFixtureBuffer('sources/responses/corrupt.yaml');
-    result = await fetchRoute('https://sub.example.test/corrupt');
+    result = await fetchRoute('https://sub.example.test/redirect/corrupt');
     assert.equal(result.ok, false);
     if (!result.ok) assert.equal(result.error.code, 'invalid_yaml');
 
     body = readFixtureBuffer('sources/responses/incomplete.yaml');
-    result = await fetchRoute('https://sub.example.test/incomplete');
+    result = await fetchRoute('https://sub.example.test/redirect/incomplete');
     assert.equal(result.ok, false);
     if (!result.ok) {
       assert.equal(result.error.code, 'incomplete_node');
@@ -691,17 +895,21 @@ test('故障样例整源拒收：空列表、损坏、不完整与协议不兼�
     }
 
     body = readFixtureBuffer('sources/subscriptions/normal-8c7e.yaml');
-    result = await fetchRoute('https://sub.example.test/eight', { limits: { maxEntries: 7 } });
+    result = await fetchRoute('https://sub.example.test/redirect/eight', { limits: { maxEntries: 7 } });
     assert.equal(result.ok, false);
     if (!result.ok) assert.equal(result.error.code, 'too_many_entries');
 
+    result = await fetchRoute('https://sub.example.test/redirect/eight', { limits: { maxParseDepth: 1 } });
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.error.code, 'parse_depth_exceeded');
+
     body = readFixtureBuffer('sources/subscriptions/normal-200.yaml');
-    result = await fetchRoute('https://sub.example.test/200');
+    result = await fetchRoute('https://sub.example.test/redirect/200');
     assert.equal(result.ok, true);
     if (result.ok) assert.equal(result.value.subscription.nodes.length, 200);
 
     body = readFixtureBuffer('sources/subscriptions/protocol-incompat.yaml');
-    result = await fetchRoute('https://sub.example.test/protocol');
+    result = await fetchRoute('https://sub.example.test/redirect/protocol');
     assert.equal(result.ok, true);
     if (result.ok) {
       assert.equal(result.value.subscription.nodes.length, 3);

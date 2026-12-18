@@ -1,5 +1,6 @@
 import type { ClientRequest, IncomingMessage, RequestOptions } from 'node:http';
 import https from 'node:https';
+import { performance } from 'node:perf_hooks';
 import type { Transform } from 'node:stream';
 import { TextDecoder } from 'node:util';
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
@@ -7,7 +8,6 @@ import {
   OutboundValidationError,
   createPinnedLookup,
   validateOutboundHost,
-  type OutboundTarget,
   type OutboundValidationOptions,
 } from '../outbound/index.ts';
 import {
@@ -95,6 +95,11 @@ export interface SubscriptionIngestData {
 }
 
 const defaultRequest: SubscriptionRequestFunction = (url, options) => https.request(url, options);
+
+type SubscriptionHopResult = SubscriptionResult<FetchedSubscriptionText | { target: URL; status: number }>;
+
+const MAX_REDIRECTS = 5;
+const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
 
 const TLS_ERROR_CODES: ReadonlySet<string> = new Set([
   'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
@@ -202,9 +207,30 @@ function raceWithTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<Tim
   });
 }
 
+function resolveRedirect(response: IncomingMessage, current: URL): URL | undefined {
+  const locations = response.headersDistinct?.location ?? response.headers.location;
+  if (Array.isArray(locations) && locations.length !== 1) return;
+  const location = (Array.isArray(locations) ? locations[0] : locations)?.trim();
+  // 拒绝合并后的多值及 URL 解析器会自动修正的畸形输入。
+  if (!location || /[\s\x00-\x1f\x7f,\\]/.test(location) || /%(?![\da-f]{2})/i.test(location)) return;
+
+  // 显式 scheme 必须是绝对 HTTPS 地址。检查原始 authority，覆盖 URL 会省略的空 userinfo。
+  if (/^[a-z][a-z\d+.-]*:/i.test(location) && !/^https:\/\//i.test(location)) return;
+  const authority = /^(?:https:)?\/\/([^/?#]*)/i.exec(location)?.[1];
+  if (authority === '' || authority?.includes('@')) return;
+  try {
+    const target = new URL(location, current);
+    if (target.protocol !== 'https:' || target.username || target.password) return;
+    target.hash = '';
+    return target;
+  } catch {
+    return;
+  }
+}
+
 /**
- * 仅允许 HTTPS，禁用跳转，下载与解压均受字节上限约束；
- * 出站目标在建立连接前完成校验，连接阶段只使用已校验地址快照（pinned lookup）。
+ * 仅允许 HTTPS，最多跟随五次重定向。每次连接前校验目标，并固定使用该跳的地址快照。
+ * 全链共用超时预算，最终响应的下载与解压均受字节上限约束。
  */
 export async function fetchSubscriptionText(
   urlText: string,
@@ -226,44 +252,64 @@ export async function fetchSubscriptionText(
     return failure(subscriptionError('invalid_url'));
   }
 
-  const deadline = Date.now() + limits.timeoutMs;
-
-  const outcome = await raceWithTimeout<OutboundTarget>(
-    validateOutboundHost(url.hostname, {
-      resolve: options.resolve,
-      blockedAddresses: options.blockedAddresses,
-      allowedAddresses: options.allowedAddresses,
-    }),
-    deadline - Date.now(),
-  );
-  if (outcome.kind === 'timeout') {
-    return failure(subscriptionError('timeout', { timeoutMs: limits.timeoutMs }));
-  }
-  if (outcome.kind === 'error') {
-    return failure(mapOutboundError(outcome.error));
-  }
-  const target = outcome.value;
-
-  let lookup: RequestOptions['lookup'];
-  try {
-    lookup = createPinnedLookup(target.addresses, {
-      blockedAddresses: options.blockedAddresses,
-      allowedAddresses: options.allowedAddresses,
-    });
-  } catch (error) {
-    return failure(mapOutboundError(error));
-  }
-
+  // 保留原始订阅链接，传输只使用地址、路径和查询参数。
+  url.username = '';
+  url.password = '';
+  url.hash = '';
+  const deadline = performance.now() + limits.timeoutMs;
+  const outboundOptions = {
+    resolve: options.resolve,
+    blockedAddresses: options.blockedAddresses && [...options.blockedAddresses],
+    allowedAddresses: options.allowedAddresses && [...options.allowedAddresses],
+  };
   const requestFn = options.request ?? defaultRequest;
+  const visited = new Set<string>();
 
-  return await new Promise<SubscriptionResult<FetchedSubscriptionText>>((resolve) => {
+  for (let hop = 0; ; hop += 1) {
+    visited.add(url.href);
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) {
+      return failure(subscriptionError('timeout', { timeoutMs: limits.timeoutMs }));
+    }
+    const outcome = await raceWithTimeout(
+      validateOutboundHost(url.hostname, outboundOptions),
+      Math.ceil(remaining),
+    );
+    if (outcome.kind === 'timeout' || performance.now() >= deadline) {
+      return failure(subscriptionError('timeout', { timeoutMs: limits.timeoutMs }));
+    }
+    if (outcome.kind === 'error') {
+      return failure(hop === 0 ? mapOutboundError(outcome.error) : subscriptionError('redirect_rejected'));
+    }
+    const lookup = createPinnedLookup(outcome.value.addresses, outboundOptions);
+    const result = await requestSubscriptionHop(url, requestFn, lookup, userAgent, limits, deadline);
+    if (!result.ok) return result;
+    if (!('target' in result.value)) return success(result.value);
+
+    const { target, status } = result.value;
+    if (hop >= MAX_REDIRECTS || visited.has(target.href)) {
+      return failure(subscriptionError('redirect_rejected', { status }));
+    }
+    url = target;
+  }
+}
+
+function requestSubscriptionHop(
+  url: URL,
+  requestFn: SubscriptionRequestFunction,
+  lookup: RequestOptions['lookup'],
+  userAgent: string,
+  limits: SubscriptionLimits,
+  deadline: number,
+): Promise<SubscriptionHopResult> {
+  return new Promise<SubscriptionHopResult>((resolve) => {
     let settled = false;
     let timer: NodeJS.Timeout | undefined;
     let req: ClientRequest | undefined;
     let res: IncomingMessage | undefined;
     let decoder: Transform | undefined;
 
-    const finish = (result: SubscriptionResult<FetchedSubscriptionText>): void => {
+    const finish = (result: SubscriptionHopResult): void => {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
@@ -282,21 +328,25 @@ export async function fetchSubscriptionText(
       } catch {
         // 忽略清理阶段的错误
       }
-      resolve(result);
+      resolve(
+        performance.now() >= deadline
+          ? failure(subscriptionError('timeout', { timeoutMs: limits.timeoutMs }))
+          : result,
+      );
     };
 
     const failWith = (code: SubscriptionErrorCode, details?: SubscriptionErrorDetails): void => {
       finish(failure(subscriptionError(code, details)));
     };
 
-    const remaining = deadline - Date.now();
+    const remaining = deadline - performance.now();
     if (remaining <= 0) {
       failWith('timeout', { timeoutMs: limits.timeoutMs });
       return;
     }
     timer = setTimeout(() => {
       failWith('timeout', { timeoutMs: limits.timeoutMs });
-    }, remaining);
+    }, Math.ceil(remaining));
     timer.unref?.();
 
     try {
@@ -321,10 +371,19 @@ export async function fetchSubscriptionText(
     });
 
     req.on('response', (response: IncomingMessage) => {
+      if (settled) {
+        response.destroy();
+        return;
+      }
       res = response;
       const status = response.statusCode ?? 0;
       if (status >= 300 && status < 400) {
-        failWith('redirect_rejected', { status });
+        const target = REDIRECT_STATUSES.has(status) ? resolveRedirect(response, url) : undefined;
+        if (target) {
+          finish(success({ target, status }));
+        } else {
+          failWith('redirect_rejected', { status });
+        }
         return;
       }
       if (status < 200 || status >= 300) {
