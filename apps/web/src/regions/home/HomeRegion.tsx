@@ -139,11 +139,12 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
 
   useEffect(() => {
     if (!snapshot?.resultTaskId || snapshot.state === 'suspended') return;
-    const { scope, stats, cacheRetest, limit } = snapshot;
+    const { scope, stats, cacheRetest, carryOver, limit } = snapshot;
+    const selectedCount = countSelected(snapshot.regions, limit);
+    const showCarryOver = carryOver && selectedCount > 0;
     const messages: string[] = [];
     if (scope.kind === 'sources' && stats.checkedCount > 0) {
       const names = formatSourceNames(scope.sourceIds, scope.sourceNames);
-      const selectedCount = countSelected(snapshot.regions, limit);
       messages.push(
         `本轮仅检测「${names}」${stats.checkedCount} 个节点；当前分发 ${selectedCount} 个节点（每个地区最多 ${limit} 个）。`,
       );
@@ -153,8 +154,15 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
       const reason = cacheRetest.failedReason ? `（${cacheRetest.failedReason}）` : '';
       messages.push(`缓存复测通过：来源「${names}」拉取失败${reason}，本轮使用缓存清单重新检测，已产生新通过的节点。`);
     }
+    if (showCarryOver) {
+      const carryOverText = formatSourceNames(carryOver.sourceIds, carryOver.sourceNames);
+      const carryOverReasons = carryOver.reasons.map((reason) => CARRY_OVER_REASON_LABELS[reason]).join('、');
+      messages.push(
+        `沿用旧结果：${carryOver.count} 个节点；来源：${carryOverText}；最早确认时间：${formatUtc8Time(carryOver.earliestConfirmedAt)}；原因：${carryOverReasons}。`,
+      );
+    }
     if (messages.length > 0 && shouldNotifyResult(snapshot.resultTaskId)) {
-      feedback.notify('info', messages.join(' '), cacheRetest?.passed ? 6000 : undefined);
+      feedback.notify('info', messages.join(' '), showCarryOver || cacheRetest?.passed ? 6000 : undefined);
     }
   }, [feedback, snapshot]);
 
@@ -246,13 +254,6 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
     />
   );
 
-  const carryOverText = snapshot.carryOver
-    ? `${formatSourceNames(snapshot.carryOver.sourceIds, snapshot.carryOver.sourceNames)}`
-    : '';
-  const carryOverReasons = snapshot.carryOver
-    ? snapshot.carryOver.reasons.map((reason) => CARRY_OVER_REASON_LABELS[reason]).join('、')
-    : '';
-
   let emptyTitle = '本轮没有节点入选';
   let emptyDescription = '本轮检测未产生可发布的节点，原始节点已保留。';
   let showDevicesNote = stats.checkedCount > 0;
@@ -320,13 +321,6 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
           </button>
         </div>
       </div>
-
-      {snapshot.carryOver && hasNodes && !suspended ? (
-        <p className="carry-note" role="status">
-          <strong>沿用旧结果</strong>：{snapshot.carryOver.count} 个节点；来源：{carryOverText}；最早确认时间：
-          {formatUtc8Time(snapshot.carryOver.earliestConfirmedAt)}；原因：{carryOverReasons}。
-        </p>
-      ) : null}
 
       {suspended ? (
         <section className="empty-state suspension-state" aria-labelledby={emptyTitleId}>

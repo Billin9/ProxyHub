@@ -130,15 +130,21 @@ test.describe('PH28 回归：登录、状态、隐藏链接与窄屏键盘', () 
 
     await page.goto('/?mock=authenticated,carried-over');
     await expect(page.getByRole('heading', { name: /优选节点 4/ })).toBeVisible();
-    await expect(page.locator('.carry-note')).toContainText('沿用旧结果：4 个节点');
-    await expect(page.locator('.carry-note')).toContainText('常用线路、备用线路');
-    await expect(page.locator('.carry-note')).toContainText('最早确认时间');
+    await expect(page.locator('.carry-note')).toHaveCount(0);
+    await expect(feedback).toContainText('沿用旧结果：4 个节点');
+    await expect(feedback).toContainText('常用线路、备用线路');
+    await expect(feedback).toContainText('最早确认时间');
     await expect(page.getByText('上次通过').first()).toBeVisible();
     await expect(page.getByText('Gemini 可访问')).toHaveCount(0);
     await expect(feedback).toContainText('本轮仅检测');
     await page.clock.fastForward(4000);
+    await expect(feedback).toBeVisible();
+    await page.clock.fastForward(2000);
     await expect(feedback).toHaveCount(0);
-    await expect(page.locator('.carry-note')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: /优选节点 4/ })).toBeVisible();
+    await expect(feedback).toHaveCount(0);
+    await expect(page.getByText('上次通过').first()).toBeVisible();
 
     await page.goto('/?mock=authenticated,suspended');
     await expect(page.getByRole('heading', { name: '分发已暂停' })).toBeVisible();
