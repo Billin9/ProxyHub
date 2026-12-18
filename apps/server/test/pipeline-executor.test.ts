@@ -1055,7 +1055,7 @@ test('单页 30 秒试运行超时：归暂时无法确认 timeout，迟到结�
   }
 });
 
-test('单项超时归为暂时无法确认且整轮正常结束，其他候选照常入库', async () => {
+test('开启预筛后单项超时仍复测一次，最终超时归为暂时无法确认', async () => {
   const temp = createTempStorage();
   try {
     const sourceId = 'src-item-timeout';
@@ -1067,9 +1067,7 @@ test('单项超时归为暂时无法确认且整轮正常结束，其他候选�
       [slow.nodeKey, { exitIp: '203.0.113.211', pageKind: 'accessible' }],
     ]);
     const harness = createFakeProbeHarness(behaviors);
-    for (const behavior of behaviors.values()) {
-      bindNodeLatency(harness, behavior, { state: 'measured', ms: 40 });
-    }
+    harness.kernel.controller.measureDelay = async () => ({ state: 'measured', ms: 40 });
     try {
       let slowAborted = false;
       let slowLateResolved = false;
@@ -1107,6 +1105,7 @@ test('单项超时归为暂时无法确认且整轮正常结束，其他候选�
         });
       };
       const executor = createExecutor(temp.storage, harness, {
+        targets: { ...STUB_TARGETS, latency: { ...STUB_TARGETS.latency, prefilterMaxMs: 1000 } },
         pageProbe,
         pageTimeoutMs: 5_000,
         abortGraceMs: 60,

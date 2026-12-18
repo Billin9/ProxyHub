@@ -564,11 +564,7 @@ export class DetectionPipelineExecutor implements TaskExecutor {
       }
       if (job.firstAttempt) {
         includeFirstAttempt(sample, job.firstAttempt);
-      } else if (
-        this.unknownRetries && attempt.retrySafe &&
-        (!timedOut || (this.targets.latency.prefilterMaxMs ?? 0) === 0) &&
-        retryable(sample, settled?.probeResult ?? null)
-      ) {
+      } else if (this.unknownRetries && attempt.retrySafe && retryable(sample, settled?.probeResult ?? null)) {
         return sample;
       }
 
