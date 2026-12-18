@@ -580,6 +580,7 @@ nav {
 .flag {
   width: 28px;
   height: 20px;
+  object-fit: contain;
   flex: none;
   border-radius: 4px;
   overflow: hidden;

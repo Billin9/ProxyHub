@@ -18,6 +18,7 @@
 | [`Python-LICENSE.txt`](./Python-LICENSE.txt) | Python 运行时 | `v3.12.16`，commit `0faab99157caf193e238b566bb207aeda2b47afa` | `PSF-2.0` | 上游 tag `v3.12.16` 的 `LICENSE`（279 行），SHA-256 `3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf`；与镜像内 `/usr/local/lib/python3.12/LICENSE.txt` 一致 |
 | [`Python-and-Debian-NOTICE.md`](./Python-and-Debian-NOTICE.md) | Python、greenlet、pip 与 Debian 运行库 | Python 3.12.16；greenlet 3.5.6；pip 25.0.1；Debian 12 bookworm | PSF-2.0 / MIT / 各 Debian 包自身许可 | 镜像内 `site-packages` 元数据与 `/usr/share/doc/<包名>/copyright` 位置说明 |
 | [`JavaScript-Dependencies-NOTICE.md`](./JavaScript-Dependencies-NOTICE.md) | 服务端与前端打包的生产 JavaScript 依赖 | 72 个服务端第三方包 + `react@19.3.1`、`react-dom@19.3.1`、`scheduler@0.28.0` | MIT / ISC / BSD-3-Clause / Apache-2.0 / BlueOak-1.0.0 | 依据 `pnpm-lock.yaml` 与镜像内 `/app/node_modules` 生产部署树整理，逐包列出许可文本；`playwright-core@1.66.0` 含 `LICENSE` 与 `NOTICE` |
+| [`Flag-Icons-LICENSE.txt`](./Flag-Icons-LICENSE.txt) | [flag-icons](https://github.com/lipis/flag-icons) 前端静态 SVG | `7.5.0` | MIT | npm 包的 `LICENSE` 原文，随镜像分发于 `/licenses/Flag-Icons-LICENSE.txt` |
 
 镜像内固定位置：
 

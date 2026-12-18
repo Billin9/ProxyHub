@@ -42,6 +42,15 @@ test.describe('响应式布局与可访问交互', () => {
     await expect(page.locator('.groups')).toBeVisible();
     expect(await columnCount(page)).toBe(2);
     const cards = page.locator('.region-card');
+    await expect(cards.getByRole('heading')).toHaveText([
+      '日本 5 个出口', '新加坡 5 个出口', '美国 4 个出口', '德国 4 个出口',
+    ]);
+    const flags = cards.locator('img.flag');
+    await expect(flags).toHaveCount(4);
+    await expect.poll(() => flags.evaluateAll((images) => images.every((image) =>
+      image instanceof HTMLImageElement && image.naturalWidth > 0 &&
+      new URL(image.src).origin === window.location.origin,
+    ))).toBe(true);
     const first = await cards.nth(0).boundingBox();
     const second = await cards.nth(1).boundingBox();
     expect(first).not.toBeNull();

@@ -25,6 +25,44 @@ async function chooseLimit(
 }
 
 describe('首页上限与检测明细', () => {
+  it('地区按全部合格节点最低延迟和地区码排序，切换上限后顺序不变', async () => {
+    const api = createMockHomeApi();
+    const user = userEvent.setup();
+    const snapshot = await api.getSnapshot();
+    const base = snapshot.regions[0]!;
+    const node = base.nodes[0]!;
+    const regions = [
+      { code: 'de', name: '德国', latencies: [751, 800] },
+      { code: 'us', name: '美国', latencies: [NaN, Infinity] },
+      { code: 'sg', name: '新加坡', latencies: [] },
+      { code: 'jp', name: '日本', latencies: [344, 360] },
+      { code: 'gb', name: '英国', latencies: [877] },
+      { code: 'hk', name: '中国香港', latencies: [NaN, 224] },
+      { code: 'fr', name: '法国', latencies: [344] },
+    ].map(({ code, name, latencies }) => ({
+      ...base,
+      regionCode: code,
+      regionName: name,
+      nodes: latencies.map((latencyMs, index) => ({ ...node, id: `${code}-${index}`, latencyMs })),
+    }));
+    Object.freeze(regions);
+    vi.spyOn(api, 'getSnapshot').mockResolvedValue({ ...snapshot, regions });
+    render(<FeedbackProvider><HomeRegion api={api} onOpenSources={() => {}} /></FeedbackProvider>);
+
+    const regionNames = () => screen.getAllByRole('article').map((card) =>
+      within(card).getByRole('heading').textContent?.trim().split(' ')[0],
+    );
+    const expected = ['中国香港', '法国', '日本', '德国', '英国', '新加坡', '美国'];
+    await screen.findByRole('article', { name: /中国香港/ });
+    expect(regionNames()).toEqual(expected);
+    expect(within(screen.getByRole('table', { name: '日本入选节点' })).getAllByRole('cell', { name: / ms/ })
+      .map((cell) => cell.textContent?.trim())).toEqual(['344 ms', '360 ms']);
+
+    await chooseLimit(user, 5, '每个地区 1 个');
+    expect(regionNames()).toEqual(expected);
+    expect(within(screen.getByRole('table', { name: '中国香港入选节点' })).getAllByRole('row')).toHaveLength(2);
+  });
+
   it('上限 1、5、10 分别入选 4、18、28 个，只更新偏好且不触发重新检测', async () => {
     const { api, user } = await renderLoggedInApp();
     const snapshotSpy = vi.spyOn(api.home, 'getSnapshot');
