@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../src/api/errors.ts';
+import { formatLastSuccess } from '../src/lib/time.ts';
 import { renderLoggedInApp } from './helpers.tsx';
 
 type TestUser = Awaited<ReturnType<typeof renderLoggedInApp>>['user'];
@@ -382,7 +383,7 @@ describe('停用、启用与删除', () => {
 });
 
 describe('单源更新任务与进度', () => {
-  it('立即更新只提交该源并防重复；关闭重开后恢复同一任务，依次显示等待、检测中、完成', async () => {
+  it('立即更新只提交该源并防重复；关闭重开后恢复同一任务，成功后隐藏任务栏', async () => {
     let clock = CLOCK_START;
     const { api, user } = await renderLoggedInApp({
       now: () => clock,
@@ -401,6 +402,8 @@ describe('单源更新任务与进度', () => {
     expect(within(row1).getByRole('button', { name: '正在更新 常用线路' })).toBeDisabled();
     const progress = within(row1).getByRole('status', { name: '常用线路更新进度' });
     expect(progress).toHaveAttribute('data-status', 'queued');
+    expect(progress).toHaveAttribute('aria-atomic', 'true');
+    expect(progress).not.toHaveAttribute('data-merged');
     expect(progress).not.toHaveAttribute('data-outcome');
     expect(within(row1).getByText('更新中…')).toBeInTheDocument();
     expect(within(row1).getByText('等待')).toBeInTheDocument();
@@ -448,12 +451,11 @@ describe('单源更新任务与进度', () => {
     expect(reopenedProgress).not.toHaveAttribute('data-outcome');
     expect(within(reopenedRow).getByText('正在检测该来源节点…')).toBeInTheDocument();
     expect(api.sources.controls.advanceTask('src-1')).toBe(true);
-    await waitFor(() => expect(within(reopenedRow).getByText('完成')).toBeInTheDocument());
-    expect(reopenedProgress).toHaveAttribute('data-status', 'completed');
-    expect(reopenedProgress).toHaveAttribute('data-outcome', 'updated');
-    expect(
-      within(reopenedRow).getByText('更新完成，已保存 132 个节点并重新检测。'),
-    ).toBeInTheDocument();
+    await waitFor(() => expect(reopenedRow.querySelector('.source-task')).toBeNull());
+    const sync = within(reopenedRow).getByRole('status', { name: '常用线路同步状态' });
+    expect(within(sync).getByText('已同步')).toBeInTheDocument();
+    expect(within(sync).getByText(formatLastSuccess('2026-12-17T02:01:00.000Z'))).toBeInTheDocument();
+    expect(within(reopenedRow).getByText('132 个节点')).toBeInTheDocument();
     expect(within(reopenedRow).getByRole('button', { name: '立即更新 常用线路' })).toBeEnabled();
 
     const after1 = (await api.sources.list()).find((item) => item.id === 'src-1')!;
@@ -480,14 +482,11 @@ describe('单源更新任务与进度', () => {
     expect(api.sources.controls.advanceTask('src-1')).toBe(true);
     expect(api.sources.controls.advanceTask('src-1')).toBe(true);
     const row1 = rowOf(dialog, 'src-1');
-    const cachedTask = within(row1).getByRole('status', { name: '常用线路更新进度' });
-    await within(cachedTask).findByText('完成');
-    expect(within(row1).getByText('拉取超时 · 正在使用缓存')).toBeInTheDocument();
+    const cachedSync = within(row1).getByRole('status', { name: '常用线路同步状态' });
+    expect(await within(cachedSync).findByText('拉取超时 · 正在使用缓存')).toBeInTheDocument();
+    expect(within(cachedSync).getByText(formatLastSuccess(before1.lastSuccessAt))).toBeInTheDocument();
     expect(within(row1).getByText('132 个节点')).toBeInTheDocument();
-    expect(within(cachedTask).getByText('已用缓存复测（132 个节点）。')).toBeInTheDocument();
-    expect(cachedTask).not.toHaveTextContent(/拉取失败|正在使用缓存|拉取超时/);
-    expect(cachedTask).toHaveAttribute('data-status', 'completed');
-    expect(cachedTask).toHaveAttribute('data-outcome', 'failed_using_cache');
+    expect(row1.querySelector('.source-task')).toBeNull();
     const failed1 = (await api.sources.list()).find((item) => item.id === 'src-1')!;
     expect(failed1.nodeCount).toBe(132);
     expect(failed1.syncState).toBe('failed_using_cache');
@@ -497,7 +496,7 @@ describe('单源更新任务与进度', () => {
     expect(api.sources.controls.advanceTask('src-3')).toBe(true);
     expect(api.sources.controls.advanceTask('src-3')).toBe(true);
     const row3 = rowOf(dialog, 'src-3');
-    await waitFor(() => expect(within(row3).getByText('完成')).toBeInTheDocument());
+    await waitFor(() => expect(row3.querySelector('.source-task')).toBeNull());
     expect(within(row3).getByText('拉取超时 · 正在使用缓存')).toBeInTheDocument();
     const failed3 = (await api.sources.list()).find((item) => item.id === 'src-3')!;
     expect(failed3.nodeCount).toBe(38);
@@ -515,13 +514,11 @@ describe('单源更新任务与进度', () => {
     await user.click(within(noCacheRow).getByRole('button', { name: '立即更新 无效线路' }));
     expect(api.sources.controls.advanceTask(noCache.id)).toBe(true);
     expect(api.sources.controls.advanceTask(noCache.id)).toBe(true);
-    const noCacheTask = within(noCacheRow).getByRole('status', { name: '无效线路更新进度' });
-    await within(noCacheTask).findByText('完成');
-    expect(within(noCacheRow).getByText('返回空列表 · 暂无可用缓存')).toBeInTheDocument();
-    expect(within(noCacheTask).getByText('已跳过该来源。')).toBeInTheDocument();
-    expect(noCacheTask).not.toHaveTextContent(/拉取失败|正在使用缓存|暂无可用缓存|返回空列表/);
-    expect(noCacheTask).toHaveAttribute('data-status', 'completed');
-    expect(noCacheTask).toHaveAttribute('data-outcome', 'failed_no_cache');
+    await waitFor(() => expect(noCacheRow.querySelector('.source-task')).toBeNull());
+    const noCacheSync = within(noCacheRow).getByRole('status', { name: '无效线路同步状态' });
+    expect(within(noCacheSync).getByText('返回空列表 · 暂无可用缓存')).toBeInTheDocument();
+    expect(within(noCacheSync).getByText('暂无同步记录')).toBeInTheDocument();
+    expect(within(noCacheRow).getByText('暂无缓存')).toBeInTheDocument();
     const noCacheAfter = (await api.sources.list()).find((item) => item.name === '无效线路')!;
     expect(noCacheAfter.nodeCount).toBeNull();
     expect(noCacheAfter.syncState).toBe('failed_no_cache');
@@ -531,6 +528,7 @@ describe('单源更新任务与进度', () => {
     ['failed_using_cache', '拉取失败，正在使用缓存复测（132 个节点）：拉取超时'],
     ['failed_no_cache', '拉取失败，暂无可用缓存，已跳过该来源：拉取超时'],
     ['stopped', '任务已中断：服务停止。'],
+    ['reprobed', '已重新检测该来源节点。'],
   ] as const)('当前同步状态为已同步时，保留 %s 的原始任务说明', async (outcome, message) => {
     const { api, user } = await renderLoggedInApp({ sources: { manualTasks: true } });
     const sources = await api.sources.list();
@@ -573,6 +571,7 @@ describe('单源更新任务与进度', () => {
     expect(api.sources.controls.advanceTask('src-2')).toBe(true);
     await waitFor(() => expect(within(row).getByText('完成')).toBeInTheDocument());
     const progress = within(row).getByRole('status', { name: '备用线路更新进度' });
+    expect(progress).toHaveAttribute('data-status', 'completed');
     expect(progress).toHaveAttribute('data-merged', 'true');
     expect(progress).toHaveAttribute('data-outcome', 'updated');
     expect(within(progress).getByText('按全量检测范围执行')).toBeInTheDocument();
