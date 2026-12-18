@@ -2152,6 +2152,7 @@ def build_templates() -> None:
 
     specs = [
         ("clash/single-provider.yaml", "clash", "auto_select", None, None),
+        ("clash/dns-shared-reference.yaml", "clash", "auto_select", None, None),
         ("clash/multi-provider.yaml", "clash", "multi_select", None, None),
         ("clash/fidelity-bom-crlf.yaml", "clash", "multi_select", None, {"expected_selected_provider": "primary"}),
         ("clash/path-explicit.yaml", "clash", "auto_select", None, {"path_expectation": "explicit path 逐字保留，不显示路径冲突提示"}),
@@ -2225,7 +2226,7 @@ def build_templates() -> None:
         "format_specific_rejections": {
             "duplicate_key": "Clash 重复键 + QX 同一 server_remote 行内重复键",
             "no_target": "Clash + QX",
-            "shared_reference_ambiguity": "仅 Clash（YAML 锚点/别名共享）",
+            "shared_reference_ambiguity": "仅 Clash（涉及 proxy-providers 的 YAML 共享引用）",
             "sensitive_headers": "仅 Clash（HTTP provider headers）；QX 当前支持语法无请求头字段",
         },
         "preview_rules": {

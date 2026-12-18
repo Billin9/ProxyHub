@@ -31,7 +31,7 @@
 - **草图示例**：`datasets/sketch-round.json` + `sources/subscriptions/sketch-{main-132,backup-76,travel-38}.yaml`；246 检测、154 可访问、59 受限、33 未知、58 可排名出口；上限 1/5/10 入选 **4/18/28**；上限 5 超出 40；`exit_ip_changed=6`、`delay_failed=4`、`duplicate=85`、`exit_geo_unknown=1`，每条候选只计一个原因。
 - **第二轮排名互换**：`datasets/sketch-round.round2.json`（各地区前两名延迟互换，用于第 12 组整份下载与内嵌刷新）。
 - **200 条缓存**：`datasets/source-200.json` / `source-200-v2.json`：200 条 v1（120 可访问/90 排名/上限 5 入选 20），v2 199 条（移除 2、新增 1）；缓存复测示例 `cache-sg-restricted-01` 可重新入选。
-- **模板保真**：`templates/index.json` 精确给出 15 个模板的 `byte_span`；`fidelity-bom-crlf` 为 UTF-8 BOM + CRLF；`path-*` 覆盖显式/重复/省略；四类拒绝样例齐全；QX 同域名/无标签/重复标签按原文件行号 15/16/17/18 单选。
+- **模板保真**：`templates/index.json` 登记 16 个模板，记录所有可替换目标的 `byte_span`；`fidelity-bom-crlf` 为 UTF-8 BOM + CRLF；`path-*` 覆盖显式/重复/省略；`dns-shared-reference.yaml` 验证 DNS 锚点和别名原样保留；四类拒绝样例齐全；QX 同域名/无标签/重复标签按原文件行号 15/16/17/18 单选。
 - **Gemini 页面**：14 项矩阵覆盖 5 个可访问（含登录入口、地区 KR、无地区、功能标记假/缺失）、2 个明确受限（含 HTTP 200 遮挡输入）、7 个暂时无法确认（验证码、登录拦截、超时、空白、静态标题、HTTP 200 未渲染、无法判明）。
 - **发布/规模**：`publish-consistency.json` 含旧排名、A 全未知/B 通过、全拒/全未知/混合、出口轮换/延迟超时、地区变化、唯一节点受限等 profile；`publish-dedupe-winner-aba.json` 固定 A→B→A 胜者序列；`scale-13.json` + 生成器覆盖 2,000 候选与 10,000 行。
 

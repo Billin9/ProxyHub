@@ -218,7 +218,7 @@
       },
       "inputs": [
         "templates/index.json（目标、拒绝原因与精确 byte_span）",
-        "templates/clash/single-provider.yaml、multi-provider.yaml、fidelity-bom-crlf.yaml",
+        "templates/clash/single-provider.yaml、multi-provider.yaml、fidelity-bom-crlf.yaml、dns-shared-reference.yaml",
         "templates/clash/path-explicit.yaml、path-repeated.yaml、path-omitted.yaml",
         "templates/clash/reject-no-target.yaml、reject-duplicate-key.yaml、reject-shared-reference.yaml、reject-sensitive-headers.yaml",
         "templates/qx/single-remote.conf、multi-remote-same-domain.conf、fidelity-bom-crlf.conf、reject-no-target.conf、reject-duplicate-key.conf"
@@ -238,9 +238,10 @@
         {
           "id": "03-B",
           "name": "BOM、换行、引号、注释、参数、备用源逐字比较",
-          "input": "templates/clash/fidelity-bom-crlf.yaml 与 templates/qx/fidelity-bom-crlf.conf。",
+          "input": "templates/clash/fidelity-bom-crlf.yaml、templates/clash/dns-shared-reference.yaml 与 templates/qx/fidelity-bom-crlf.conf。",
           "expected": [
-            "两份模板均为 UTF-8 BOM + CRLF；生成配置只能替换选中 URL 的 byte_span（不含引号/逗号/参数）。",
+            "两份 fidelity-bom-crlf 模板均为 UTF-8 BOM + CRLF；生成配置只能替换选中 URL 的 byte_span（不含引号/逗号/参数）。",
+            "DNS 锚点与别名独立于 HTTP 集合时，允许预览、保存和替换；重解析通过，DNS 原字节保留。",
             "除选中 URL 字节外，其余字节（含 BOM、CRLF、引号样式、注释、health-check 参数、备用源行）完全一致。",
             "使用不同替换地址生成两份配置时，两份配置之间的差异只允许出现在所选 URL 字节范围。"
           ],
@@ -270,7 +271,7 @@
         {
           "id": "03-E",
           "name": "无目标、重复键、共享引用歧义、敏感请求头阻止保存",
-          "input": "reject-no-target（Clash/QX）、reject-duplicate-key（Clash 重复 url 键/QX 同行重复 tag）、reject-shared-reference（YAML 锚点别名）、reject-sensitive-headers（Authorization/Cookie）。",
+          "input": "reject-no-target（Clash/QX）、reject-duplicate-key（Clash 重复 url 键/QX 同行重复 tag）、reject-shared-reference（涉及 proxy-providers 的 YAML 共享引用）、reject-sensitive-headers（Authorization/Cookie）。",
           "expected": [
             "全部提示对应原因并阻止保存；原有订阅不受影响。",
             "QX 多行使用重复标签是允许的（见 03-A），仅单行重复键阻止保存。",

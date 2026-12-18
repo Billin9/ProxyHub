@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
 const PASSWORD = 'proxyhub-demo';
@@ -446,6 +447,45 @@ test.describe('PH28 回归：登录、状态、隐藏链接与窄屏键盘', () 
         expect(box.x + box.width).toBeLessThanOrEqual(Math.min(320, cardBox.x + cardBox.width + 1));
       }
     }
+  });
+
+  test('无已保存模板时仅可上传，保存失败聚焦文件控件，首次保存后可选择模板', async ({ page }) => {
+    await installClipboard(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockLogin(page, 'authenticated,no-saved-templates');
+    await page.getByRole('button', { name: '配置订阅', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    const upload = dialog.getByLabel('上传模板文件');
+    const savedTemplates = dialog.getByLabel('选择模板文件');
+    const save = dialog.getByRole('button', { name: '保存并复制链接' });
+    await expect(dialog.getByText('上传新文件')).toBeVisible();
+    await expect(savedTemplates).toHaveCount(0);
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
+    await expect(upload).toHaveAccessibleDescription('暂无已保存模板，请上传模板文件');
+
+    await dialog.getByLabel('订阅名称').fill('首份配置');
+    await save.press('Enter');
+    await expect(upload).toBeFocused();
+    await expect(upload).toHaveAccessibleDescription('请先上传有效的模板文件');
+    await expect(dialog.getByRole('alert')).toHaveText('请先上传有效的模板文件');
+
+    await upload.setInputFiles(fileURLToPath(
+      new URL('../../../fixtures/templates/clash/dns-shared-reference.yaml', import.meta.url),
+    ));
+    await expect(dialog.getByRole('radio', { name: /main/ })).toBeChecked();
+    await expect(dialog.getByText('本次上传 · 仅用于当前新订阅')).toBeVisible();
+    await expect(dialog.getByRole('group', { name: '脱敏预览' })).toContainText('dns-shared-reference.yaml');
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
+    await expect(savedTemplates).toHaveCount(0);
+    await save.click();
+    await expect(dialog.getByText('首份配置', { exact: true })).toBeVisible();
+    const copied = await page.evaluate(
+      () => (window as unknown as { __ph28Copy: { copied: string[] } }).__ph28Copy.copied,
+    );
+    expect(copied).toHaveLength(1);
+    await dialog.getByRole('button', { name: '新建订阅' }).click();
+    await expect(savedTemplates.locator('option:checked')).toHaveText('dns-shared-reference.yaml');
+    await expectNoHorizontalOverflow(page);
   });
 
   test('配置表单边界、禁用本地存储与复制失败重试（浏览器）', async ({ page, context }) => {

@@ -1,6 +1,7 @@
 import {
   isAlias,
   isMap,
+  isNode,
   isPair,
   isScalar,
   isSeq,
@@ -23,6 +24,7 @@ import {
   templateError,
   templateFailure,
   templateSuccess,
+  type TemplateErrorCode,
   type TemplateResult,
 } from './errors.ts';
 import type { TemplateLimits } from './limits.ts';
@@ -48,37 +50,52 @@ const YAML_PARSE_OPTIONS: YamlParseOptions = {
   logLevel: 'silent',
 };
 
-interface AstInspection {
-  hasAlias: boolean;
-  depthExceeded: boolean;
-}
-
-/** 迭代遍历 YAML AST：拒绝别名节点（共享引用）并限制嵌套深度。 */
-function inspectClashAst(root: unknown, maxDepth: number): AstInspection {
-  const stack: Array<{ node: unknown; depth: number }> = [{ node: root, depth: 1 }];
+/** 按文档顺序检查共享关系，避免展开别名或把 YAML 转成 JS 对象。 */
+function inspectClashAst(
+  root: YAMLMap,
+  providers: unknown,
+  maxDepth: number,
+): TemplateErrorCode | null {
+  const anchors = new Map<string, boolean>();
+  const stack: Array<{ node: unknown; depth: number; inProvider: boolean }> = [
+    { node: root, depth: 1, inProvider: false },
+  ];
+  let sharedReference = false;
+  let unresolvedAlias = false;
   while (stack.length > 0) {
-    const current = stack.pop();
-    if (!current) break;
-    const { node, depth } = current;
-    if (node === null || node === undefined) continue;
-    if (depth > maxDepth) return { hasAlias: false, depthExceeded: true };
-    if (isAlias(node)) return { hasAlias: true, depthExceeded: false };
+    const { node, depth, inProvider } = stack.pop()!;
+    if (!isNode(node)) continue;
+    if (depth > maxDepth) return 'parse_depth_exceeded';
+    if (isAlias(node)) {
+      const anchorAffectsProviders = anchors.get(node.source);
+      if (inProvider || node === providers || anchorAffectsProviders) sharedReference = true;
+      if (anchorAffectsProviders === undefined) unresolvedAlias = true;
+      continue;
+    }
+    if (node.anchor) {
+      // 同名锚点按最近的前置定义解析。根与集合本身只有被引用时才影响替换。
+      const isProviderAncestor = isMap(providers) && (node === providers || node === root);
+      anchors.set(node.anchor, inProvider || isProviderAncestor);
+      // 集合条目内的锚点与别名可能掩盖类型、地址或继承关系，保守拒绝。
+      if (inProvider) sharedReference = true;
+    }
+    const childInProvider = inProvider || node === providers;
     if (isMap(node)) {
-      for (const item of node.items) {
+      for (let index = node.items.length - 1; index >= 0; index -= 1) {
+        const item = node.items[index];
         if (isPair(item)) {
-          stack.push({ node: item.key, depth: depth + 1 });
-          stack.push({ node: item.value, depth: depth + 1 });
-        } else {
-          stack.push({ node: item, depth: depth + 1 });
+          stack.push({ node: item.value, depth: depth + 1, inProvider: childInProvider });
+          stack.push({ node: item.key, depth: depth + 1, inProvider: childInProvider });
         }
       }
     } else if (isSeq(node)) {
-      for (const item of node.items) {
-        stack.push({ node: item, depth: depth + 1 });
+      for (let index = node.items.length - 1; index >= 0; index -= 1) {
+        stack.push({ node: node.items[index], depth: depth + 1, inProvider: childInProvider });
       }
     }
   }
-  return { hasAlias: false, depthExceeded: false };
+  if (sharedReference) return 'shared_reference_ambiguity';
+  return unresolvedAlias ? 'invalid_template' : null;
 }
 
 function findMapPair(map: YAMLMap, key: string): Pair | undefined {
@@ -265,19 +282,15 @@ function parseClashBytes(
     return templateFailure(templateError('invalid_template', { reason: 'root_not_mapping' }));
   }
 
-  const inspection = inspectClashAst(doc.contents, limits.maxParseDepth);
-  if (inspection.depthExceeded) {
-    return templateFailure(templateError('parse_depth_exceeded'));
-  }
-  if (inspection.hasAlias) {
-    return templateFailure(templateError('shared_reference_ambiguity'));
-  }
-
   const providersPair = findMapPair(doc.contents, 'proxy-providers');
-  if (!providersPair) {
-    return templateFailure(templateError('no_target'));
+  const providersNode = providersPair?.value;
+  const inspectionError = inspectClashAst(doc.contents, providersNode, limits.maxParseDepth);
+  if (inspectionError) {
+    return templateFailure(templateError(
+      inspectionError,
+      inspectionError === 'invalid_template' ? { reason: 'invalid_yaml' } : undefined,
+    ));
   }
-  const providersNode = providersPair.value;
   if (
     providersNode === null ||
     providersNode === undefined ||

@@ -50,6 +50,7 @@ export const MOCK_SCENARIOS = [
   'cache-retest',
   'single-source',
   'long-ipv6',
+  'no-saved-templates',
 ] as const;
 
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
@@ -72,6 +73,7 @@ export function optionsForScenarios(scenarios: Iterable<string>): MockApiOptions
   if (set.has('cache-retest')) options.home = { ...options.home, scenario: 'cache_retest' };
   if (set.has('single-source')) options.home = { ...options.home, scenario: 'single_source' };
   if (set.has('long-ipv6')) options.home = { ...options.home, longIpv6: true };
+  if (set.has('no-saved-templates')) options.subscriptions = { startWithoutTemplates: true };
   return options;
 }
 

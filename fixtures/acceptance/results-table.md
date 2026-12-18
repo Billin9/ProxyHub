@@ -116,7 +116,8 @@
 | `clash/path-omitted.yaml` | Clash | 单项自动选 | `main`，无 path | 生成配置不补写 path |
 | `clash/reject-no-target.yaml` | Clash | 阻止保存 | 无目标（仅 file 集合） | 提示无目标，原有订阅不变 |
 | `clash/reject-duplicate-key.yaml` | Clash | 阻止保存 | 重复 `url` 键 | 识别重复键并阻止保存 |
-| `clash/reject-shared-reference.yaml` | Clash | 阻止保存 | YAML 锚点/别名共享 | 提示共享引用歧义并阻止保存 |
+| `clash/dns-shared-reference.yaml` | Clash | 自动选中 | DNS 锚点与别名、独立的 HTTP 集合 | 仅替换 `main.url`，DNS 逐字保留，重解析通过 |
+| `clash/reject-shared-reference.yaml` | Clash | 阻止保存 | 引用 HTTP 集合的 YAML 别名 | 提示共享引用歧义并阻止保存 |
 | `clash/reject-sensitive-headers.yaml` | Clash | 阻止保存 | Authorization/Cookie 请求头 | 提示敏感请求头并阻止保存 |
 | `qx/single-remote.conf` | QX | 单项自动选 | 第 15 行 | 仅选 `[server_remote]` 有效行；注释与 filter_remote 不是目标 |
 | `qx/multi-remote-same-domain.conf` | QX | 多项由人单选 | 第 15/16/17/18 行（同域名；含无标签、重复标签、备用） | 按原文件行号单选；选中行仅改 URL，保留行逐字不变 |

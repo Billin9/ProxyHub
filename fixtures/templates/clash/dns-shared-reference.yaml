@@ -1,0 +1,11 @@
+# DNS 共享引用与 HTTP 集合无关，只替换 main.url。
+dns:
+  fallback: &fixture-doh
+    - https://dns.proxyhub-fixture.invalid/dns-query
+  nameserver-policy:
+    '+.routing.proxyhub-fixture.invalid': *fixture-doh
+proxy-providers:
+  main:
+    type: http
+    url: 'https://subs.proxyhub-fixture.invalid/clash/dns-fixture.yaml'
+    interval: 3600

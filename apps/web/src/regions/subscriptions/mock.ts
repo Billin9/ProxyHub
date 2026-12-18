@@ -20,6 +20,7 @@ import type {
 
 export interface MockSubscriptionsOptions {
   now?: () => number;
+  startWithoutTemplates?: boolean;
 }
 
 const TEMPLATE_MESSAGES = {
@@ -696,7 +697,10 @@ export function createMockSubscriptionsApi(
     { digest: string; itemId: string; revoked: boolean; result: ConfigSubscription }
   >();
 
-  const templates: Record<SubscriptionClient, StoredTemplate[]> = {
+  const templates: Record<SubscriptionClient, StoredTemplate[]> = options.startWithoutTemplates ? {
+    clash: [],
+    qx: [],
+  } : {
     clash: [
       createStoredTemplate(
         'clash',
