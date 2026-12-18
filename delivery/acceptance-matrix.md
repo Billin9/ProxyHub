@@ -1,10 +1,11 @@
 # ProxyHub V1 · 13 组验收对照表（PH29 汇总 + 验收口径核对）
 
-> 汇总日期：2026-12-17（Asia/Shanghai）；验收口径核对更新：2026-12-17（分支 `Billin9/qa-clarify`，基线 `f937e68`）；第 12 组真机验证记录更新：2026-12-17（分支 `Billin9/device-record`，基线 `2d11d7c`）；B-02 真实线路有界验证更新：2026-12-17 首次（分支 `Billin9/real-line-verify`，基线 `498fc79`）与修复后复测 Round 2（分支 `Billin9/anytls-compat`，基线 `861473f`）
+> 汇总日期：2026-12-17（Asia/Shanghai）；验收口径核对更新：2026-12-17（分支 `Billin9/qa-clarify`，基线 `f937e68`）；第 12 组真机验证记录更新：2026-12-17（分支 `Billin9/device-record`，基线 `2d11d7c`）；B-02 真实线路有界验证更新：2026-12-17 首次（分支 `Billin9/real-line-verify`，基线 `498fc79`）与修复后复测 Round 2（分支 `Billin9/anytls-compat`，基线 `861473f`）；2026-12-18 维护者决定备注：暂缓/不公开发布，进入私有仓库（`Billin9/ProxyHub`）部署测试期（分支 `Billin9/final-wrapup`，基线 `5fb0c15`）
 > 验收要求来源：主工作区 `docs/designs/proxyhub-v1/acceptance.md`（未随公开仓库分发）；结构化用例见 `fixtures/acceptance/cases.json`。
 > 口径核对结论：D-03、11-B（G-01）与 PH25 O-2–O-5 均判定实现符合设计意图/既有约定，已对齐 fixture 与交付文档；O-1 判定为低风险实现问题，已在 `reconcileStartup` 安全清理未引用完整孤儿清单文件并补回归测试。7 项均已关闭，不再列为待确认项。
 > 第 12 组真机验证结论：使用测试台受控 fixtures（`sketch-round` / `sketch-round.round2`）与 `harness.ts --plain-http` 纯 HTTP 测试台，在 macOS ClashX Meta、iPhone Quantumult X 与 Shadowrocket 上完成导入、刷新、两轮排名、空结果、删除、撤销/失去资格/恢复/重新签发与二维码导入；结果符合验收要求与设计口径。**无脱敏截图（主人口头确认，按决定不另交截图）；Quantumult X / Shadowrocket 版本未记录；真实设备在真实第三方线路上的缓存、真实 Gemini 反例、真实长时间负载与真实 amd64 原生硬件仍未验证**（真实线路产品链路导出抽样见 B-02 Round 2）。详见 `apps/server/verification/devices/REAL-CLIENT-RECORD.md`。
 > B-02 真实线路有界验证复测结论（2026-12-17，修复 AnyTLS / 字符串端口 / 重复连接身份后，分支 `Billin9/anytls-compat`，基线 `861473f`）：在隔离实例中用只读真实 provider（原始 39 条 anytls；port 全为字符串；前 4 条连接身份重复）与真实 `https://gemini.google.com/` 执行 `apps/server/verification/real-line/run.py`（23/23 检查通过、脱敏审计 0 命中、清理完成）。**产品链路**：原始文件直接导入成功，产品规范化端口并同源保留最后一条去重为 36 条（nodeKey 与期望 36/36 一致）；单源真实检测任务 106.4s 完成 36 探测（`protocolIncompatibleCount=0`、`conversionErrorCount=0`）：**32 accessible、0 restricted、4 unknown（2 `unrecognized_question_ui` + 2 `timeout`）、31 合格节点、14 地区、`published_new`**；出口观测 34/36（34 唯一出口、无跨节点共用、前后一致、漂移 0；2 项超时未观测）；快捷 Clash（14 节点）/快捷 QX（14 行）/命名配置专属节点（14 节点）+ 完整配置字节保真/小火箭 anytls 单节点与订阅内容均逐字段与 provider 一致。**真实反例（受限/验证码/登录拦截）未遇到/未验证**。补充旁路组件（不计产品验收）在临时容器 DNS 修复后完成 N1–N6 串行 2 轮（12/12 verified，10 accessible + 2 `unrecognized_question_ui`）+ 10 分钟低频 11 轮（11/11 verified，10 accessible + 1 `unrecognized_question_ui`），观测到 N5/N3 真实出口漂移；产品链路 36 + 旁路 23 = **59 次真实 Gemini 页面加载**（≤80 预算）。DNS：默认容器解析返回 `198.18.0.0/15`，仅临时容器 `--dns` 指向宿主机网关并验证 6/6 目标域名解析到公网，未改宿主机系统/Clash/DNS 设置。详见 `apps/server/verification/real-line/RECORD.md` §0 与 `record.json`。
+> 2026-12-18 维护者决定：暂缓/不公开发布，进入私有仓库（`Billin9/ProxyHub`）部署测试期（全部改动已合并 `master` 并推送至私有仓库，未公开仓库、未打 tag、未发布公开镜像）。本文档所有未验证项保持未验证标注；真实 Gemini 受限/验证码/登录拦截反例、真实长时间高负载、真实设备真实线路缓存、真实第三方订阅服务端过期/403、真实宿主机断电/写满、真实 amd64 原生硬件（R-01）、真实屏幕阅读器/字体放大（R-02）与 QX/小火箭 AnyTLS 真机等剩余真实验证，由维护者私有部署体验中自行验证，不再集中安排补测。
 > 本表只汇总与核对既有证据，不替代原始记录；所有路径均相对仓库根目录。
 
 ## 1. 结论摘要
@@ -220,12 +221,14 @@
 
 ### 4.2 未验证项（不能勾选对应部分）
 
+> 按 2026-12-18 维护者决定，下表未验证项保持未验证标注，剩余真实验证由维护者私有部署体验中自行验证，不再集中安排补测。
+
 | 项 | 说明 | 复测方法 |
 | --- | --- | --- |
-| 02 真实 Gemini 反例 | 模拟/受控页面通过；B-02 Round 2 产品链路已执行真实 Gemini 判定：36 次探测 32 `accessible`、0 `restricted`、4 `unknown`（2 `unrecognized_question_ui` + 2 `timeout`）；旁路低频补充 23 次 20 `accessible`、3 未知、0 受限；**真实受限/验证码/登录拦截反例未遇到/未验证** | 在授权环境遇到真实反例时按 02-E 与模拟样例分开记录；可复跑 `real-line/run.py --offline-build` 并配置 `PROXYHUB_GEMINI_URL=https://gemini.google.com/` |
-| 04 真实第三方订阅源过期/403 | 本次订阅源为本地临时 HTTPS 侧车，仅返回 200，无法代表真实第三方订阅服务端的过期/403/限流行为 | 在获准环境接入真实订阅服务端，复测过期/403 后缓存回退与跨日任务（参照 04-B） |
-| 09/12/13 真实第三方线路（产品链路） | B-02 Round 2 已修复并验证 AnyTLS/字符串端口/重复身份：产品链路 36 条真实 anytls 完成真实探测、31 节点/14 地区 `published_new` 发布与 Clash/QX/小火箭/完整配置导出逐字段校验；出口观测 34/36（无共用/无漂移）；旁路 10 分钟低频 11 轮完成。仍剩余：真实反例未遇到/未验证、真实设备真实线路缓存、真实长时间高负载/数小时持续、真实第三方订阅服务端 403/过期、真实 amd64 原生硬件（R-01）与真实宿主机断电/写满 | 授权环境复跑 `real-line/run.py --long-run-seconds 600` 核对真实反例/长时间；真实设备/真实订阅服务端/amd64/故障环境按对应记录执行 |
-| 13 真实长时间负载 | 计划 10 分钟低频仅完成前 3 个分钟级成功点，后 8 次因宿主机 DNS 解析到 benchmarking 保留段被产品 `target_blocked` fail-closed；高并发/数小时持续运行未验证 | 在 DNS 稳定解析公网地址的环境复跑 `real-line/run.py --long-run-seconds 600`；真实长时间高负载另需更长窗口与资源监控 |
+| 02 真实 Gemini 反例 | 模拟/受控页面通过；B-02 Round 2 产品链路已执行真实 Gemini 判定：36 次探测 32 `accessible`、0 `restricted`、4 `unknown`（2 `unrecognized_question_ui` + 2 `timeout`）；旁路低频补充 23 次 20 `accessible`、3 未知、0 受限；**真实受限/验证码/登录拦截反例未遇到/未验证** | 由维护者私有部署体验中自行验证，遇到真实反例时按 02-E 与模拟样例分开记录；可复跑 `real-line/run.py --offline-build` 并配置 `PROXYHUB_GEMINI_URL=https://gemini.google.com/` |
+| 04 真实第三方订阅源过期/403 | 本次订阅源为本地临时 HTTPS 侧车，仅返回 200，无法代表真实第三方订阅服务端的过期/403/限流行为 | 由维护者私有部署体验中自行验证：接入真实订阅服务端，复测过期/403 后缓存回退与跨日任务（参照 04-B） |
+| 09/12/13 真实第三方线路（产品链路） | B-02 Round 2 已修复并验证 AnyTLS/字符串端口/重复身份：产品链路 36 条真实 anytls 完成真实探测、31 节点/14 地区 `published_new` 发布与 Clash/QX/小火箭/完整配置导出逐字段校验；出口观测 34/36（无共用/无漂移）；旁路 10 分钟低频 11 轮完成。仍剩余：真实反例未遇到/未验证、真实设备真实线路缓存、真实长时间高负载/数小时持续、真实第三方订阅服务端 403/过期、真实 amd64 原生硬件（R-01）与真实宿主机断电/写满 | 由维护者私有部署体验中自行验证；如需复跑 `real-line/run.py --long-run-seconds 600`；真实设备/真实订阅服务端/amd64/故障环境按对应记录执行 |
+| 13 真实长时间负载 | B-02 Round 2 产品链路单源 36 节点真实探测 106.4s、旁路 10 分钟低频 11 轮已完成（DNS 通过临时容器 `--dns` 绕过 `198.18.0.0/15`）；高并发/数小时持续真实长时间负载未验证 | 由维护者私有部署体验中自行验证：真实长时间高负载需更长窗口与资源监控；如需复跑 `real-line/run.py --long-run-seconds 600` |
 | 06 真实宿主机掉电与真实磁盘写满 | 仅有进程 `SIGKILL`、SQLite 触发器与 ENOSPC 注入 | 在测试主机验证断电/写满后的恢复与暂停分发，保留原始日志与卷快照 |
 | 13 真实 amd64 原生硬件 | amd64 为 arm64 引擎模拟，耗时/内存含模拟开销；2,000 候选/故障/早到仅在 arm64 原生指令集验证 | 在真实 amd64 主机重复 `apps/server/verification/load/run.py --platform linux/amd64` 与故障/早到场景 |
 | 08 真实屏幕阅读器与真机字体放大 | 200% 缩放以 1280×900 窗口等价 CSS 视口 640×450 核对，朗读以 ARIA 与焦点轨迹验证 | 使用 VoiceOver/TalkBack 与真机 200% 系统字号复测 390×844/320 布局与播报 |

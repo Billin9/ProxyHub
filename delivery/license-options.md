@@ -1,7 +1,7 @@
 # ProxyHub 项目许可证选项与建议
 
 更新日期：2026-12-17
-状态：**已决策：项目自身采用 `Apache-2.0`**（2026-12-17 维护者拍板）。仓库已添加根 `LICENSE`（Apache-2.0 官方标准全文）与 `NOTICE`，根与各 workspace `package.json` 均声明 `"license": "Apache-2.0"`，Dockerfile 与文档同步更新；本文件保留选型分析并记录落地状态。本文件不构成法律意见，正式对外发布前如需更高确定性请咨询专业律师。
+状态：**已决策：项目自身采用 `Apache-2.0`**（2026-12-17 维护者拍板）。仓库已添加根 `LICENSE`（Apache-2.0 官方标准全文）与 `NOTICE`，根与各 workspace `package.json` 均声明 `"license": "Apache-2.0"`，Dockerfile 与文档同步更新；本文件保留选型分析并记录落地状态。2026-12-18 维护者决定暂缓/不公开发布，进入私有仓库（`Billin9/ProxyHub`）部署测试期；本文件第 6 节剩余许可收尾事项为正式公开发布前待维护者完成事项，当前私有测试期不阻塞。本文件不构成法律意见，正式对外发布前如需更高确定性请咨询专业律师。
 
 ## 1. 结论与决策
 
@@ -81,14 +81,14 @@
 1. [x] **添加根 `LICENSE` 与 `NOTICE`**：`LICENSE` 为 Apache License 2.0 官方标准全文（202 行、11,358 字节，SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`，未改动条文）；`NOTICE` 声明项目名 ProxyHub、`Copyright 2026 ProxyHub maintainers`、仓库 `https://github.com/Billin9/ProxyHub` 与第三方组件指引（未写入个人真实姓名或邮箱）。
 2. [x] **同步项目字段与文档**：根与 `packages/contracts`、`apps/server`、`apps/web` 的 `package.json` 均已声明 `"license": "Apache-2.0"`；已更新 `README.md`、`THIRD_PARTY_NOTICES.md` §1/§4、`licenses/README.md`、`licenses/JavaScript-Dependencies-NOTICE.md`、`delivery/release-readiness.md`（B-03、§5 等）、`delivery/README.md`、`docker/README.md`、`delivery/deployment-and-recovery.md` 与本文件。
 3. [x] **更新镜像标签与打包**：`docker/Dockerfile` 的 `ARG PROJECT_LICENSE=Apache-2.0`，`proxyhub.project.license="${PROJECT_LICENSE}"`，`org.opencontainers.image.licenses="Apache-2.0 AND GPL-3.0-only AND MIT AND PSF-2.0 AND BSD-3-Clause"`；根 `LICENSE`/`NOTICE` 复制为镜像内 `/licenses/ProxyHub-LICENSE.txt`、`/licenses/ProxyHub-NOTICE.txt` 并 `chmod 0644`。
-4. [~] **Mihomo 源码要约**：`licenses/Mihomo-NOTICE.md` 第 3/4 节已填入上游 tag/commit 链接、官方源码归档 URL 与摘要（2026-12-17 下载核对，归档 SHA-256 见该文件）以及「通过项目仓库 Issue 联系维护者（`https://github.com/Billin9/ProxyHub`）」；**发布前仍需维护者确认该 Issue 渠道可用并会持续响应，并保存固定源码归档（至少三年，不提交大体积归档进仓库）**。
-5. [ ] **与上游沟通**：向 MetaCubeX 反馈官方镜像 `org.opencontainers.image.licenses=MIT`、错误 `description` 与缺少 `LICENSE` 的元数据问题并保存沟通记录，确认名称限制的理解。**仍待维护者完成**。
+4. [~] **Mihomo 源码要约**：`licenses/Mihomo-NOTICE.md` 第 3/4 节已填入上游 tag/commit 链接、官方源码归档 URL 与摘要（2026-12-17 下载核对，归档 SHA-256 见该文件）以及「通过项目仓库 Issue 联系维护者（`https://github.com/Billin9/ProxyHub`）」；**正式公开发布前仍需维护者确认该 Issue 渠道可用并会持续响应，并保存固定源码归档（至少三年，不提交大体积归档进仓库）；当前私有仓库测试期不阻塞**。
+5. [ ] **与上游沟通**：向 MetaCubeX 反馈官方镜像 `org.opencontainers.image.licenses=MIT`、错误 `description` 与缺少 `LICENSE` 的元数据问题并保存沟通记录，确认名称限制的理解。**仍待维护者完成（正式公开发布前；当前私有仓库测试期不阻塞）**。
 6. [x] **更新检查与验证**：`scripts/check-public-content.mjs` 已更新为校验根 `LICENSE`/`NOTICE` 存在与 Apache-2.0 指纹、各 `package.json` 的 `license`、Dockerfile `PROJECT_LICENSE`/`proxyhub.project.license`/镜像描述为 Apache-2.0、组合标签保留 `GPL-3.0-only` 与第三方许可、镜像内项目 LICENSE/NOTICE 复制；已运行 `pnpm check`、`pnpm check:public` 并完成本地 `linux/arm64` 镜像构建核对（见 `delivery/release-readiness.md` §2.4）。
 
 ## 7. 风险与未决事项
 
 - 本文件是工程合规建议而非法律意见；正式商业发布或涉及大额责任/专利/品牌场景时，建议由律师复核。
-- 项目许可已定为 Apache-2.0；发布前仍待维护者确认的事项：Mihomo 书面要约中的项目仓库 Issue 联系渠道与源码归档保存、与 MetaCubeX 沟通镜像元数据问题。
+- 项目许可已定为 Apache-2.0；**正式公开发布前**待维护者确认的事项：Mihomo 书面要约中的项目仓库 Issue 联系渠道与源码归档保存、与 MetaCubeX 沟通镜像元数据问题（2026-12-18 维护者决定当前处于私有仓库部署测试期，暂缓/不公开发布，上述事项不阻塞私有测试）。
 - Mihomo 上游镜像的 `MIT` 元数据与错误 `description` 仍待上游修正；在修正前不得把来源镜像的标签当作许可依据。
 - Mihomo README 的名称限制条款与 GPLv3 的相互关系尚未获得上游解释；ProxyHub 当前名称符合要求，后续命名（含镜像仓库名、发行版名）应继续避免包含 `mihomo`。
 - ProxyHub 与 Mihomo 的独立程序关系依赖当前架构；若未来将 Mihomo 作为库链接、修改其二进制或大幅耦合内部结构，须重新评估许可证与分发义务。

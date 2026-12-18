@@ -1,8 +1,8 @@
 # ProxyHub V1 交付核对与自托管文档（PH29）
 
-更新日期：2026-12-17 · 基线 commit `1d000c7073bfe60bfbd80c48081bdc58558f9196`（含 PH01–PH28 合并）；验收口径核对更新：分支 `Billin9/qa-clarify`（基线 `f937e68`）；项目许可 Apache-2.0 落地：分支 `Billin9/license-land`（基线 `a00bbe9`）；第 12 组真机验证记录更新：分支 `Billin9/device-record`（基线 `2d11d7c`）；B-02 真实线路首次验证更新：分支 `Billin9/real-line-verify`（基线 `498fc79`）；AnyTLS/字符串端口/重复身份修复与 B-02 真实复测 Round 2：分支 `Billin9/anytls-compat`（基线 `861473f`）
+更新日期：2026-12-18 · 维护者决定与交付文档收尾：分支 `Billin9/final-wrapup`（基线 `5fb0c15`）；此前记录：2026-12-17 基线 commit `1d000c7073bfe60bfbd80c48081bdc58558f9196`（含 PH01–PH28 合并）；验收口径核对：分支 `Billin9/qa-clarify`（基线 `f937e68`）；项目许可 Apache-2.0 落地：分支 `Billin9/license-land`（基线 `a00bbe9`）；第 12 组真机验证记录：分支 `Billin9/device-record`（基线 `2d11d7c`）；B-02 真实线路首次验证：分支 `Billin9/real-line-verify`（基线 `498fc79`）；AnyTLS/字符串端口/重复身份修复与 B-02 真实复测 Round 2：分支 `Billin9/anytls-compat`（基线 `861473f`）
 
-本目录汇总首版 13 组验收对照、可公开的自托管部署与恢复说明、脱敏示例索引、持续集成与维护者发布前检查结果。本任务负责核对与整理，**不对外发布、不推送、不合并**；是否发布由维护者决策。
+本目录汇总首版 13 组验收对照、可公开的自托管部署与恢复说明、脱敏示例索引、持续集成与维护者发布前检查结果。**2026-12-18 维护者决定：暂缓/不公开发布，进入私有仓库（`Billin9/ProxyHub`）部署测试期；全部改动已合并 `master` 并推送至私有仓库，未公开仓库、未公开发布版本、未打 tag、未发布公开镜像。** 剩余真实验证由维护者私有部署体验中自行验证（保持未验证标注），许可收尾（B-03）为正式公开发布前事项；是否及何时公开发布由维护者后续决定。
 
 ## 文档索引
 
@@ -25,9 +25,10 @@
 - **受控/模拟与自动化验证**：01、03–11、13 组核心要求通过（D-03、11-B 同名同上限与 PH25 O-1–O-5 口径已逐项关闭：O-1 已修复并补回归，其余实现符合设计并已对齐文档）；02 组模拟页面与受控 Chromium 通过但真实反例未验证。
 - **第 12 组真机验证**：2026-12-17 已通过（ClashX Meta、Quantumult X、Shadowrocket；受控 fixtures + `--plain-http` 纯 HTTP 测试台；无脱敏截图、QX/Shadowrocket 版本未记录，详见 [`REAL-CLIENT-RECORD.md`](../apps/server/verification/devices/REAL-CLIENT-RECORD.md)）；原真机阻塞 B-01 已关闭。
 - **B-02 真实线路有界验证复测（2026-12-17，分支 `Billin9/anytls-compat`，产品链路阻塞已关闭并保留未验证项）**：产品已支持 Clash/QX/Shadowrocket 的 AnyTLS、字符串端口规范化与同源重复连接身份保留最后一条去重；产品链路直传原始只读真实 provider（39 条 anytls → 36 条）并完成 36 次真实 Gemini 探测（**32 accessible、0 restricted、4 unknown** = 2 `unrecognized_question_ui` + 2 `timeout`）、31 合格节点/14 地区 `published_new` 发布与快捷 Clash/QX、命名配置（专属节点+完整配置字节保真）、小火箭 anytls 单节点/订阅逐字段校验；**真实反例未遇到/未验证**。旁路低频补充（不计产品验收）在临时容器 `--dns` 修复 DNS 后完成 N1–N6 串行 2 轮 + 10 分钟低频 11 轮（23/23 `verified`，N5/N3 真实出口漂移，`anyNodeExitMatchesDirect=true` 环境相关），产品+旁路共 59 次真实 Gemini 页面加载（≤80）。首次 Round 1 的 3 项阻塞保留在 `real-line/RECORD.md` §1–§11。详见 [`real-line/RECORD.md`](../apps/server/verification/real-line/RECORD.md) §0。
-- **未验证/剩余项**：真实 Gemini 受限/验证码/登录拦截反例、真实长时间高负载、真实设备真实线路缓存、真实第三方订阅服务端过期/403、真实宿主机断电/写满、真实 amd64 原生硬件（R-01）未验证；B-02 产品链路阻塞已关闭但保留上述未验证项，R-01 仍开。
-- **发布前阻塞**：项目自身许可已选定为 Apache-2.0 并完成落地（根 `LICENSE`/`NOTICE`、`package.json`、Dockerfile 与文档，见 [`license-options.md`](./license-options.md)）；Mihomo GPL-3.0 合规材料与第三方声明已随镜像 `/licenses/` 准备（见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) §4），`licenses/Mihomo-NOTICE.md` 已填入上游源码链接与项目仓库 Issue 联系渠道，仍需维护者确认该渠道并保存源码归档、与上游沟通官方镜像 `MIT` 标签冲突；B-02 真实反例/真实长时间负载等剩余未验证项复测安排待定。
-- 建议维护者先处理 [`release-readiness.md`](./release-readiness.md) 第 4–5 节事项，再决定是否对外发布。本任务未对外发布。
+- **未验证/剩余项**：真实 Gemini 受限/验证码/登录拦截反例、真实长时间高负载、真实设备真实线路缓存、真实第三方订阅服务端过期/403、真实宿主机断电/写满、真实 amd64 原生硬件（R-01）、真实屏幕阅读器/字体放大（R-02）与 QX/小火箭 AnyTLS 真机等未验证；B-02 产品链路阻塞已关闭但保留上述未验证项，R-01 仍开。**按 2026-12-18 决定，上述剩余真实验证由维护者私有部署体验中自行验证，文档保留未验证标注。**
+- **正式公开发布前事项（当前私有测试期不阻塞）**：项目自身许可已选定为 Apache-2.0 并完成落地（根 `LICENSE`/`NOTICE`、`package.json`、Dockerfile 与文档，见 [`license-options.md`](./license-options.md)）；Mihomo GPL-3.0 合规材料与第三方声明已随镜像 `/licenses/` 准备（见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) §4），`licenses/Mihomo-NOTICE.md` 已填入上游源码链接与项目仓库 Issue 联系渠道，正式公开发布前仍需维护者确认该渠道并保存源码归档、与上游沟通官方镜像 `MIT` 标签冲突。
+- **当前阶段**：私有仓库部署测试期，未公开发布、未公开仓库、未打 tag、未发布公开镜像；维护者先实际部署测试，再决定是否及何时公开发布与 PH27 默认值是否调整。
+- 正式公开发布前请按 [`release-readiness.md`](./release-readiness.md) 第 4–5 节逐项确认剩余事项。
 
 ## 复现入口
 

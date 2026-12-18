@@ -13,7 +13,7 @@
 - 由部署者的 HTTPS 反向代理终止 TLS，并把 `PROXYHUB_PUBLIC_BASE_URL` 设为客户端实际访问的可信 HTTPS 基址（例如 `https://proxyhub.example.com`，可带路径前缀）。未配置可信 HTTPS 基址时，管理登录来源校验回退同源规则，但**不能签发/复制订阅链接**（返回 `503 BASE_URL_REQUIRED`）。
 - 持久化数据放在 `/data` 命名卷或绑定目录；容器以非 root 用户 `proxyhub`（uid/gid `10001`）运行，挂载目录需对该用户可写。
 - 部署前准备：Docker（含 buildx）或已构建镜像、可被客户端信任的 HTTPS 证书、反向代理（参考 [`docker/nginx-proxy.conf.example`](../docker/nginx-proxy.conf.example)）；没有默认管理密码。
-- 本仓库当前**未对外发布镜像**；项目自身采用 Apache-2.0 许可（根 `LICENSE`/`NOTICE`），镜像已随 `/licenses/` 分发项目许可证副本、第三方许可证、第三方声明与 Mihomo 源码获取说明（详见第 8 节与 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)），正式发布前还需维护者确认源码要约渠道、保存源码归档并与上游沟通元数据问题。
+- 本仓库当前处于**私有仓库测试期**（2026-12-18 维护者决定暂缓/不公开发布），**未公开发布镜像**（未打 tag、未发布公开镜像）；项目自身采用 Apache-2.0 许可（根 `LICENSE`/`NOTICE`），镜像已随 `/licenses/` 分发项目许可证副本、第三方许可证、第三方声明与 Mihomo 源码获取说明（详见第 8 节与 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)），正式公开发布前还需维护者确认源码要约渠道、保存源码归档并与上游沟通元数据问题（当前私有测试期不阻塞）。
 
 ## 2. 构建镜像
 
