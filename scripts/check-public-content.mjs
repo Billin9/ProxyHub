@@ -42,6 +42,7 @@ const REQUIRED_LICENSE_FILES = [
   'licenses/Python-LICENSE.txt',
   'licenses/Python-and-Debian-NOTICE.md',
   'licenses/JavaScript-Dependencies-NOTICE.md',
+  'licenses/Flag-Icons-LICENSE.txt',
 ];
 
 // 上游全文许可证逐字保留，包含公开的版权联系邮箱；这些文件仅跳过邮箱规则，其余敏感模式照常扫描。

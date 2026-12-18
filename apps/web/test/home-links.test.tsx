@@ -236,7 +236,9 @@ describe('小火箭导出与管理链接', () => {
       within(screen.getByRole('table', { name: '日本入选节点' }))
         .queryByRole('button', { name: '将东京 03导入 Shadowrocket' }),
     ).not.toBeInTheDocument();
-    const jpCard = within(screen.getByRole('article', { name: /日本/ }));
+    const jpArticle = screen.getByRole('article', { name: /日本/ });
+    expect(screen.getAllByRole('article')[0]).toBe(jpArticle);
+    const jpCard = within(jpArticle);
     await user.click(jpCard.getByText('超出地区上限 24 个'));
     const overflowTable = jpCard.getByRole('table', { name: '日本超出地区上限节点' });
     const overflowRocket = within(overflowTable).getByRole('button', { name: '将东京 03导入 Shadowrocket' });

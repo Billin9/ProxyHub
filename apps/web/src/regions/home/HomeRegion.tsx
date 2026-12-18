@@ -305,10 +305,22 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
   const { stats } = snapshot;
   const suspended = snapshot.state === 'suspended';
   const displayedRegions = suspended ? [] : snapshot.regions;
-  const selectedRegions = displayedRegions.map((region) => ({
-    region,
-    nodes: region.nodes.slice(0, limit),
-  }));
+  const selectedRegions = displayedRegions
+    .map((region) => ({
+      region,
+      nodes: region.nodes.slice(0, limit),
+      minLatency: region.nodes.reduce(
+        (min, node) => Number.isFinite(node.latencyMs) && node.latencyMs >= 0
+          ? Math.min(min, node.latencyMs)
+          : min,
+        Infinity,
+      ),
+    }))
+    .sort((a, b) => {
+      if (a.minLatency !== b.minLatency) return a.minLatency < b.minLatency ? -1 : 1;
+      if (a.region.regionCode === b.region.regionCode) return 0;
+      return a.region.regionCode < b.region.regionCode ? -1 : 1;
+    });
   const selectedCount = suspended ? 0 : countSelected(snapshot.regions, limit);
   const hasResultsOverview = stats.checkedCount > 0 || snapshot.sourceSummaries.length > 0;
   const hasNodes = !suspended && selectedCount > 0;
