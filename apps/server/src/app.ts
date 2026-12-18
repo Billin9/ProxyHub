@@ -165,12 +165,8 @@ export function createLoggerOptions(
 
 function linkBaseUrlFor(publicBaseUrl: string | undefined): string | undefined {
   if (publicBaseUrl === undefined) return undefined;
-  try {
-    return normalizeTrustedBaseUrl(publicBaseUrl);
-  } catch {
-    // 回环 HTTP 基址仅用于管理写入来源校验，不用于生成需要可信 HTTPS 基址的订阅链接。
-    return undefined;
-  }
+  // 访问基址已由 loadConfig 校验（http:// 或 https://）；此处继续规范化供链接服务使用。
+  return normalizeTrustedBaseUrl(publicBaseUrl);
 }
 
 function missingWebPage(): string {
@@ -194,6 +190,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const app = Fastify({
     logger:
       logger === false && loggerStream === undefined ? false : createLoggerOptions(loggerStream),
+    // 仅信任本机回环反向代理转发的 X-Forwarded-*；远端客户端伪造的代理头不参与协议/Cookie 判断。
+    trustProxy: 'loopback',
+    // 配置了证书链与私钥时启用原生 HTTPS 监听；未配置时保持默认明文 HTTP。
+    ...(config.tls === undefined
+      ? {}
+      : { https: { key: config.tls.key, cert: config.tls.cert } }),
   });
   const subscriptionPathPrefix = subscriptionBasePath(config.publicBaseUrl);
 
@@ -390,7 +392,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
 
   registerAuthGuard(app, authService, { publicBaseUrl: config.publicBaseUrl });
-  registerAuthRoutes(app, authService);
+  registerAuthRoutes(app, authService, {
+    ...(config.publicBaseUrl === undefined ? {} : { publicBaseUrl: config.publicBaseUrl }),
+    tlsEnabled: config.tls !== undefined,
+  });
   registerSubscriptionRoutes(app, linkService);
   registerLinkManagementRoutes(app, linkService);
   registerConfigRoutes(app, configService);

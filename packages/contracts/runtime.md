@@ -10,7 +10,7 @@
 - 进程行为：
   - 启动时创建并检查持久化目录，失败则非零退出。
   - 收到 `SIGTERM` / `SIGINT` 时优雅关闭（`app.close()`）后退出。
-  - 启动日志示例：`ProxyHub 已启动：http://127.0.0.1:8787（监听 0.0.0.0:8787，数据目录 /data）`。
+  - 启动日志示例（默认明文 HTTP）：`ProxyHub 已启动：http://127.0.0.1:8787（监听 0.0.0.0:8787，数据目录 /data）`；启用内置 HTTPS 时 scheme 为 `https://`，且不打印证书私钥内容。
 - 前端静态文件：默认从构建布局中的 `apps/web/dist` 读取（相对于 `apps/server/dist/index.js`），可用 `PROXYHUB_WEB_DIR` 覆盖。若该目录不存在，服务仍会启动，`/api/health` 与 `/api/sample` 正常可用，`/` 返回提示先执行 `pnpm build` 的页面。
 
 PH03 需保证镜像内保留上述相对布局（`apps/server/dist`、`apps/web/dist`、`node_modules` 及其 workspace 链接），或显式设置 `PROXYHUB_WEB_DIR`。
@@ -19,7 +19,7 @@ PH03 需保证镜像内保留上述相对布局（`apps/server/dist`、`apps/web
 
 | 监听对象 | 地址 | 说明 |
 | --- | --- | --- |
-| 应用 HTTP | `0.0.0.0:8787`（`PROXYHUB_HOST` / `PROXYHUB_PORT` 可覆盖） | 同端口提供管理页面、管理 API（`/api/*`）与后续订阅地址；容器内监听所有接口以便端口映射。HTTPS 由反向代理终止，应用自身只讲 HTTP。 |
+| 应用入口 | `0.0.0.0:8787`（`PROXYHUB_HOST` / `PROXYHUB_PORT` 可覆盖） | 同端口提供管理页面、管理 API（`/api/*`）与订阅地址；容器内监听所有接口以便端口映射。默认明文 HTTP；可选内置 HTTPS（设置 `PROXYHUB_TLS_CERT_PATH`/`PROXYHUB_TLS_KEY_PATH`）或由外部反向代理终止 TLS。 |
 | Mihomo 控制接口 | 容器内 `127.0.0.1`（端口由探测任务确定，如 9090） | 仅容器内回环地址可达，**不得** `EXPOSE` 或发布到宿主机；控制接口使用独立密钥。 |
 | 探测监听器（`listeners[].proxy`） | 容器内 `127.0.0.1` | 每个正在探测的节点独立绑定，仅在任务期间存在；同样不得发布。 |
 
@@ -28,7 +28,7 @@ PH03 需保证镜像内保留上述相对布局（`apps/server/dist`、`apps/web
 - 容器只需对外发布应用端口（默认 8787，可映射到宿主机其他端口）。
 - 内部地址常量：`INTERNAL_BIND_HOST = '127.0.0.1'`；不要在后续任务中改为 `0.0.0.0`。
 - 健康检查：`GET /api/health`，返回 `200` 与 JSON 信封 `{ requestId, data: { service: 'proxyhub', status: 'ok', version, contractVersion, time } }`。可用于容器/反向代理探活。
-- 反向代理安全提示（后续任务实现）：管理页面与订阅链接对外走 HTTPS；API 与敏感响应带 `Cache-Control: no-store`；日志隐藏令牌与完整订阅链接。
+- 访问安全提示：默认 HTTP 下管理密码、会话 Cookie 与订阅令牌明文传输，仅建议在受信任内网/私有网络/本机使用；公网或不可信网络建议启用内置 HTTPS 或外部反向代理。API 与敏感响应带 `Cache-Control: no-store`；日志隐藏令牌与完整订阅链接。会话 Cookie 的 `Secure` 属性按访问 scheme 设置（内置 TLS 或 `https://` 访问基址带 `Secure`，`http://` 访问基址不带；未配置基址时按请求协议，Fastify `trustProxy` 仅信任本机回环代理转发的 `X-Forwarded-Proto`）。
 
 ## 持久化目录
 
@@ -82,12 +82,19 @@ ${PROXYHUB_DATA_DIR}/
 
 | 变量 | 默认值 | 作用域 | 说明 |
 | --- | --- | --- | --- |
-| `PROXYHUB_HOST` | `0.0.0.0` | server | 应用监听地址。 |
+| `PROXYHUB_HOST` | `0.0.0.0` | server | 应用监听地址（默认明文 HTTP；可选内置 HTTPS 或外部反向代理）。 |
 | `PROXYHUB_PORT` | `8787` | server | 应用监听端口（1–65535 整数，非法值启动失败）。 |
 | `PROXYHUB_DATA_DIR` | `./data`（容器内约定 `/data`） | server / admin CLI | 持久化目录。 |
 | `PROXYHUB_WEB_DIR` | `apps/web/dist` | server | 前端构建产物目录（可选覆盖）。 |
-| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | server | 部署者指定的可信基址（如 `https://proxyhub.example.com`，可选；仅回环地址允许 http）。配置后管理写入的来源校验只接受该 origin；未配置时按请求 Host 与反向代理头推导同源。订阅地址生成使用其可信 HTTPS 形式（可带路径前缀，末尾斜杠会被规范化）；未设置或为回环 HTTP 基址时，服务仍可启动与读取已有订阅，但签发/复制订阅链接返回 `BASE_URL_REQUIRED`。 |
+| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | server | 部署者指定的访问基址（如 `http://192.168.1.10:8080` 或 `https://proxyhub.example.com`，可带路径前缀，末尾斜杠会被规范化）。配置后管理写入的来源校验只接受该 origin；未配置时按请求 Host 与反向代理头推导同源。订阅地址使用该基址生成（接受 `http://` 与 `https://`）；未设置时服务仍可启动与读取已有订阅，但签发/复制订阅链接返回 `BASE_URL_REQUIRED`。启用内置 HTTPS 时若配置则必须为 `https://`。 |
+| `PROXYHUB_TLS_CERT_PATH` / `PROXYHUB_TLS_KEY_PATH` | 未设置 | server | 可选内置 HTTPS：两者同时设置为 PEM 证书链与私钥路径时以 HTTPS 监听；仅设置其一、文件不存在/不可读、PEM 格式或证书/私钥配对非法时启动失败（不回落 HTTP）；两者均未设置时默认明文 HTTP。 |
 | `PROXYHUB_RECOVERY_ISOLATED` | 未设置 | server | 宿主机强制恢复隔离开关：`1`/`true`/`yes` 时无论数据卷状态如何都拒绝全部外部请求（`503 RECOVERY_ISOLATED`），直到移除该变量并重启；用于挂载旧备份卷前从宿主机隔离服务。 |
+
+### 可选内置 HTTPS 与 Cookie Secure
+
+- 未设置 TLS 路径变量时默认明文 HTTP 监听。同时设置 `PROXYHUB_TLS_CERT_PATH` 与 `PROXYHUB_TLS_KEY_PATH` 时读取 PEM 证书链与私钥并以 HTTPS 监听；只设置其中一个、文件不存在/不可读、格式非法或证书与私钥不匹配时启动失败（fail-closed，不静默回落 HTTP）。
+- 启用内置 HTTPS 时 `PROXYHUB_PUBLIC_BASE_URL` 若配置则必须为 `https://…`（配置为 `http://` 启动报错）；未配置时可启动，但签发/复制链接保持 `BASE_URL_REQUIRED`。未启用 TLS 时仍允许 `https://` 访问基址（兼容外部反向代理终止 TLS）。
+- 管理会话 Cookie 的 `Secure` 属性随访问 scheme 设置：内置 TLS 或 `https://` 访问基址时带 `Secure`；纯 HTTP 访问基址不带 `Secure`；未配置基址时按请求协议判断，仅在直接 TLS 或本机回环可信代理转发时信任 `X-Forwarded-Proto`。
 
 ## PH03 对接清单
 
@@ -98,7 +105,7 @@ ${PROXYHUB_DATA_DIR}/
 - [ ] 不发布 Mihomo 控制端口与探测监听器端口。
 - [ ] 处理 `SIGTERM` 优雅退出；健康检查使用 `GET /api/health`。
 - [ ] 运行时不保留开发依赖（若使用多阶段构建，保留 workspace 链接或整体复制构建结果）。
-- [ ] 保留 `apps/server/dist/admin-cli.js`，使宿主机可通过 `docker/admin-password.sh init|reset` 完成管理密码初始化与重置；容器环境设置 `PROXYHUB_PUBLIC_BASE_URL`（部署者指定的 HTTPS 基址）以启用严格来源校验。
+- [ ] 保留 `apps/server/dist/admin-cli.js`，使宿主机可通过 `docker/admin-password.sh init|reset` 完成管理密码初始化与重置；容器环境按需设置 `PROXYHUB_PUBLIC_BASE_URL`（部署者指定的访问基址，默认 HTTP、可选 HTTPS）以启用严格来源校验与订阅链接生成。
 - [ ] 保留 `apps/server/dist/recovery-cli.js`，使宿主机可通过 `docker/recovery.sh` 完成旧备份隔离、可信状态记录导出与交互式恢复（PH24）。
 
 ## 真实探测运行时与单容器入口（PH23）

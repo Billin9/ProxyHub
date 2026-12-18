@@ -358,7 +358,7 @@ test('管理端分发接口受管理员会话与来源校验保护，错误使�
     assert.equal(tokenAccess.body.includes(token), false);
     assert.equal(tokenAccess.headers['set-cookie'], undefined);
 
-    // 未配置 HTTPS 基址时签发返回 BASE_URL_REQUIRED，只读列表仍可用。
+    // 未配置访问基址时签发返回 BASE_URL_REQUIRED，只读列表仍可用。
     const noBase = await createContext({ baseUrl: null });
     try {
       seedFixture(noBase.app.storage);

@@ -1,7 +1,9 @@
-# ProxyHub HTTPS 反向代理参考配置（Nginx；示例，不随应用镜像内置）。
+# ProxyHub HTTPS 反向代理参考配置（Nginx；可选，默认 HTTP 部署不需要；示例，不随应用镜像内置）。
 # 约定：
+# - 默认部署可直接明文 HTTP 访问；本配置用于需要外部 HTTPS 反向代理终止 TLS 的场景
+#   （也可改用应用内置 TLS：PROXYHUB_TLS_CERT_PATH / PROXYHUB_TLS_KEY_PATH 并挂载证书，无需本代理）；
 # - 仅反向代理应用服务（容器 8080/tcp），不发布 Mihomo 控制端口与探测监听器；
-# - 应用 PUBLIC_BASE_URL 必须与外部可信 HTTPS 基址完全一致；
+# - 应用 PROXYHUB_PUBLIC_BASE_URL 必须与外部 HTTPS 访问基址完全一致；
 # - 访问日志使用脱敏后的 URI，隐藏 /sub/<类型>/<令牌> 与 token/key/secret/password 查询参数；
 # - 禁用代理缓存，敏感响应由应用返回 Cache-Control: no-store / Pragma: no-cache / nosniff；
 # - 不记录 Authorization、Cookie 或请求体。

@@ -35,43 +35,43 @@ export const SENSITIVE_RESPONSE_HEADERS: Readonly<Record<string, string>> = Obje
 });
 
 /**
- * 校验并规范化部署者指定的可信 HTTPS 基址：
- * - 必须为 https://，不允许凭据、查询参数、片段或空白/控制字符；
- * - 允许路径前缀（如 https://example.com/proxyhub），去掉末尾斜杠；
+ * 校验并规范化部署者指定的访问基址（默认 HTTP，可选 HTTPS）：
+ * - 仅接受 http:// 与 https://，不允许凭据、查询参数、片段或空白/控制字符；
+ * - 允许路径前缀（如 http://192.168.1.10:8080/proxyhub 或 https://example.com/proxyhub），去掉末尾斜杠；
  * - 返回规范化字符串（主机小写、默认端口省略）。
  */
 export function normalizeTrustedBaseUrl(raw: unknown): string {
   if (typeof raw !== 'string') {
-    throw new LinkError('INVALID_BASE_URL', '可信 HTTPS 基址无效');
+    throw new LinkError('INVALID_BASE_URL', '访问基址无效');
   }
   const trimmed = raw.trim();
   if (trimmed.length === 0) {
-    throw new LinkError('INVALID_BASE_URL', '可信 HTTPS 基址不能为空');
+    throw new LinkError('INVALID_BASE_URL', '访问基址不能为空');
   }
   if (/[\s\u0000-\u001f\u007f]/.test(trimmed)) {
-    throw new LinkError('INVALID_BASE_URL', '可信 HTTPS 基址包含无效字符');
+    throw new LinkError('INVALID_BASE_URL', '访问基址包含无效字符');
   }
   let url: URL;
   try {
     url = new URL(trimmed);
   } catch {
-    throw new LinkError('INVALID_BASE_URL', '可信 HTTPS 基址格式无效');
+    throw new LinkError('INVALID_BASE_URL', '访问基址格式无效');
   }
-  if (url.protocol !== 'https:') {
-    throw new LinkError('INVALID_BASE_URL', '可信 HTTPS 基址必须使用 HTTPS');
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new LinkError('INVALID_BASE_URL', '访问基址仅支持 http:// 或 https://');
   }
   if (url.username.length > 0 || url.password.length > 0) {
-    throw new LinkError('INVALID_BASE_URL', '可信 HTTPS 基址不能包含凭据');
+    throw new LinkError('INVALID_BASE_URL', '访问基址不能包含凭据');
   }
   if (url.search.length > 0 || url.hash.length > 0) {
-    throw new LinkError('INVALID_BASE_URL', '可信 HTTPS 基址不能包含查询参数或片段');
+    throw new LinkError('INVALID_BASE_URL', '访问基址不能包含查询参数或片段');
   }
   if (url.hostname.length === 0) {
-    throw new LinkError('INVALID_BASE_URL', '可信 HTTPS 基址缺少主机名');
+    throw new LinkError('INVALID_BASE_URL', '访问基址缺少主机名');
   }
   const pathname = url.pathname === '/' ? '' : url.pathname.replace(/\/+$/, '');
   if (pathname.includes('//')) {
-    throw new LinkError('INVALID_BASE_URL', '可信 HTTPS 基址路径无效');
+    throw new LinkError('INVALID_BASE_URL', '访问基址路径无效');
   }
   return `${url.origin}${pathname}`;
 }
@@ -83,7 +83,7 @@ export function buildSubscriptionPath(kind: IssuedLinkKind, token: string): stri
   return `${SUBSCRIPTION_PREFIX}/${LINK_PATH_SEGMENTS[kind]}/${token}`;
 }
 
-/** 使用可信 HTTPS 基址与令牌生成订阅地址；其他链接参数一律不由客户端提供。 */
+/** 使用访问基址与令牌生成订阅地址；其他链接参数一律不由客户端提供。 */
 export function buildSubscriptionUrl(
   baseUrl: string,
   kind: IssuedLinkKind,
@@ -94,7 +94,7 @@ export function buildSubscriptionUrl(
 }
 
 /**
- * 从可信 HTTPS 基址提取路径前缀（无前缀返回空串）。
+ * 从访问基址提取路径前缀（无前缀返回空串）。
  * 反向代理可能保留或剥离该前缀，订阅路由同时匹配两种路径。
  */
 export function subscriptionBasePath(baseUrl: string | null | undefined): string {

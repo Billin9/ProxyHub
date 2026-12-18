@@ -695,7 +695,7 @@ test('命名订阅增删改查、模板按客户端复用、模板保真与同�
     assert.deepEqual(Buffer.from(unchangedFull.body), expectedClash);
     assert.equal(unchangedFull.body.includes(travelCreated.config.providerUrl!), false);
 
-    // 未配置可信基址时不能创建（503 BASE_URL_REQUIRED），且不落盘任何模板/配置/链接/幂等记录。
+    // 未配置访问基址时不能创建（503 BASE_URL_REQUIRED），且不落盘任何模板/配置/链接/幂等记录。
     const noBaseRoot = mkdtempSync(path.join(tmpdir(), 'proxyhub-configs-nobase-'));
     try {
       const noBaseApp = await openApp(noBaseRoot, null);

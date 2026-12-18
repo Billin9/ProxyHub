@@ -135,7 +135,7 @@ EXPOSE 8080
 USER proxyhub
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD node -e "fetch('http://127.0.0.1:8080/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+    CMD node -e "const tls = Boolean((process.env.PROXYHUB_TLS_CERT_PATH || '').trim() && (process.env.PROXYHUB_TLS_KEY_PATH || '').trim()); const client = tls ? require('node:https') : require('node:http'); const req = client.get({ host: '127.0.0.1', port: Number(process.env.PROXYHUB_PORT || 8080), path: '/api/health', ...(tls ? { rejectUnauthorized: false } : {}) }, (res) => { res.resume(); process.exit(res.statusCode === 200 ? 0 : 1); }); req.setTimeout(4000, () => { req.destroy(); process.exit(1); }); req.on('error', () => process.exit(1));"
 
 ENTRYPOINT ["/opt/proxyhub/entrypoint.sh"]
 CMD ["app"]

@@ -240,7 +240,7 @@ export class LinkService {
     this.now = options.now ?? (() => new Date().toISOString());
   }
 
-  /** 配置了可信 HTTPS 基址时返回规范化基址，否则返回 null（用于只读查询）。 */
+  /** 配置了访问基址时返回规范化基址，否则返回 null（用于只读查询）。 */
   get trustedBaseUrl(): string | null {
     return this.baseUrl;
   }
@@ -249,7 +249,7 @@ export class LinkService {
     if (this.baseUrl === null) {
       throw new LinkError(
         'BASE_URL_REQUIRED',
-        '尚未配置可信 HTTPS 基址（PROXYHUB_PUBLIC_BASE_URL），无法生成链接地址',
+        '尚未配置访问基址（PROXYHUB_PUBLIC_BASE_URL），无法生成链接地址',
         { status: 503 },
       );
     }

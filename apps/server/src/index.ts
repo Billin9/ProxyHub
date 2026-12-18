@@ -82,9 +82,13 @@ async function main(): Promise<void> {
 
   const displayHost = config.host === '0.0.0.0' || config.host === '::' ? '127.0.0.1' : config.host;
   const layout = resolveDataDirLayout(config.dataDir);
+  const scheme = config.tls === undefined ? 'http' : 'https';
   console.log(
-    `ProxyHub 已启动：http://${displayHost}:${config.port}（监听 ${config.host}:${config.port}，数据目录 ${layout.root}）`,
+    `ProxyHub 已启动：${scheme}://${displayHost}:${config.port}（监听 ${config.host}:${config.port}，数据目录 ${layout.root}）`,
   );
+  if (config.tls !== undefined) {
+    console.log('已启用内置 HTTPS（TLS 证书链与私钥已从配置路径加载）。');
+  }
   let isolated = config.recoveryIsolated === true;
   if (!isolated) {
     try {

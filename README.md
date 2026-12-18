@@ -26,14 +26,16 @@
 pnpm install --frozen-lockfile
 pnpm build
 pnpm admin init      # 首次初始化管理员密码（交互输入两次，不回显）
-pnpm start
+PROXYHUB_PUBLIC_BASE_URL=http://127.0.0.1:8787 pnpm start
 ```
 
-启动后：
+启动后（默认明文 HTTP，无需证书或反向代理；`PROXYHUB_PUBLIC_BASE_URL` 设为客户端实际访问地址才能签发/复制订阅链接，可带路径前缀；未设置时服务仍可启动与读取已有订阅，但签发/复制返回 `503 BASE_URL_REQUIRED`）：
 
 - 打开 <http://127.0.0.1:8787/>：ProxyHub 管理页面（默认访问同源真实 HTTP 接口；使用 `?mock=` 可进入离线演示场景，详见 [`apps/web/README.md`](apps/web/README.md)）。
 - 示例接口：<http://127.0.0.1:8787/api/sample>
 - 健康检查：<http://127.0.0.1:8787/api/health>
+- 可选 HTTPS（挂载证书路径）：同时设置 `PROXYHUB_TLS_CERT_PATH` 与 `PROXYHUB_TLS_KEY_PATH` 为 PEM 证书链/私钥路径，并把 `PROXYHUB_PUBLIC_BASE_URL` 改为 `https://…`，应用即直接以 HTTPS 监听；仅设置其一、文件缺失/不可读或格式非法时启动失败（不会回落 HTTP）。外部 HTTPS 反向代理（应用仍为 HTTP，访问基址 `https://…`）同样支持。
+- 安全提示：纯 HTTP 下管理密码、会话 Cookie 与订阅令牌明文传输，仅建议在受信任内网/私有网络/本机使用；公网或不可信网络请使用内置 HTTPS 或反向代理。
 
 停止：在终端按 `Ctrl+C`（服务会优雅关闭）。
 
@@ -51,11 +53,12 @@ pnpm admin init    # 交互输入两次管理密码；忘记密码时用 pnpm ad
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `PROXYHUB_HOST` | `0.0.0.0` | 对外监听地址。容器内默认监听所有接口，由反向代理提供 HTTPS。 |
+| `PROXYHUB_HOST` | `0.0.0.0` | 对外监听地址。默认明文 HTTP，可选内置 HTTPS（证书路径）或由反向代理提供 HTTPS。 |
 | `PROXYHUB_PORT` | `8787` | 对外监听端口（管理页面、管理 API 与后续订阅地址共用）。 |
 | `PROXYHUB_DATA_DIR` | `./data`（本地） | 持久化目录；容器约定为 `/data`。启动时自动创建并检查可读写。 |
 | `PROXYHUB_WEB_DIR` | `apps/web/dist` | 前端构建产物目录；一般无需设置，仅在镜像布局不同时覆盖。 |
-| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的可信基址（HTTPS，可带路径前缀；仅回环地址允许 http 用于本地来源校验）。配置后管理写入只接受该来源；订阅地址生成使用其可信 HTTPS 形式，未配置 HTTPS 基址时不能签发/复制链接地址。 |
+| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的访问基址（`http://` 或 `https://`，可带路径前缀）。配置后管理写入只接受该来源，订阅地址使用该基址生成；默认 HTTP 部署建议设为实际访问地址（如 `http://192.168.1.10:8080`）。启用内置 HTTPS 时若配置则必须为 `https://`；未配置时不能签发/复制链接地址（`503 BASE_URL_REQUIRED`）。 |
+| `PROXYHUB_TLS_CERT_PATH` / `PROXYHUB_TLS_KEY_PATH` | 未设置 | 可选内置 HTTPS：两者同时设置为 PEM 证书链与私钥路径时以 HTTPS 监听（仅设置其一、文件缺失/不可读或格式非法启动失败，不回落 HTTP）；两者均未设置时默认明文 HTTP。 |
 | `PROXYHUB_RECOVERY_ISOLATED` | 未设置 | 宿主机强制恢复隔离开关：`1`/`true`/`yes` 时无论卷内状态如何均拒绝全部外部请求（`503 RECOVERY_ISOLATED`），直到移除变量并重启；用于挂载旧备份卷前隔离服务。 |
 | `PROXYHUB_MIHOMO_BINARY` / `PROXYHUB_EGRESS_URL` / `PROXYHUB_LATENCY_URL` / `PROXYHUB_GEMINI_URL` / `PROXYHUB_GEOIP_URL_TEMPLATE` | `/usr/local/bin/mihomo` / 见 `docker/README.md` | 真实探测运行时配置（Mihomo 路径、出口/延迟/Gemini/GeoIP 目标）；仅 `pnpm start`（`index.ts`）启用真实探测执行器，单元测试默认使用注入执行器。 |
 
@@ -80,7 +83,7 @@ uv run fixtures/tools/validate_fixtures.py # 脱敏 fixtures 校验
 # PH25 故障验收（临时数据卷 + 受控执行器 + 虚拟时钟，约 6 秒；需先 pnpm build）
 node apps/server/verification/faults/run.ts
 
-# PH29 干净环境 Docker 生命周期复验（启动/可信 HTTPS 基址/数据卷/管理员初始化/
+# PH29 干净环境 Docker 生命周期复验（启动/访问基址（复验使用测试 CA 的 HTTPS 反向代理）/数据卷/管理员初始化/
 # 订阅导入/重启与重建/旧备份两条恢复路径；审计约 10 秒 + 镜像构建）
 uv run apps/server/verification/delivery/run.py
 ```
@@ -142,7 +145,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 详见 [`packages/contracts/runtime.md`](packages/contracts/runtime.md)：
 
 - **启动入口**：构建后执行 `node apps/server/dist/index.js`（根脚本 `pnpm start`）。
-- **监听范围**：应用对外监听 `0.0.0.0:8787`（`PROXYHUB_HOST` / `PROXYHUB_PORT` 可覆盖），同端口提供页面、`/api/*` 与后续订阅地址；HTTPS 由反向代理终止。Mihomo 控制端口与探测监听器仅绑定容器内 `127.0.0.1`，不得向宿主机发布。
+- **监听范围**：应用对外监听 `0.0.0.0:8787`（`PROXYHUB_HOST` / `PROXYHUB_PORT` 可覆盖），同端口提供页面、`/api/*` 与订阅地址；默认明文 HTTP，可选内置 HTTPS（`PROXYHUB_TLS_CERT_PATH`/`PROXYHUB_TLS_KEY_PATH`）或外部反向代理终止 TLS。Mihomo 控制端口与探测监听器仅绑定容器内 `127.0.0.1`，不得向宿主机发布。
 - **持久化目录**：容器内约定 `PROXYHUB_DATA_DIR=/data` 并挂载数据卷；目录下约定 `proxyhub.sqlite`、`sources/`、`templates/`、`mihomo/`。
 
 ## 后续接续

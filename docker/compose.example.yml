@@ -1,5 +1,7 @@
 # ProxyHub 单容器部署示例（仅应用服务；不发布 Mihomo 控制端口与探测监听器）。
-# 必须使用部署者指定的可信 HTTPS 基址，并由外部反向代理终止 TLS；参考 docker/nginx-proxy.conf.example。
+# 默认：纯 HTTP 直接部署，无需证书或反向代理；把 PROXYHUB_PUBLIC_BASE_URL 改为实际访问地址即可。
+# 安全提示：HTTP 下管理密码、会话 Cookie 与订阅令牌明文传输，仅建议在受信任内网/私有网络/本机使用；
+# 公网或不可信网络请启用下方注释中的任一「可选 HTTPS」方式。
 services:
   proxyhub:
     image: proxyhub/app:local
@@ -7,17 +9,28 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
     restart: unless-stopped
-    # 仅将应用入口暴露到内部网络/本机回环；生产由反向代理转发，不直接发布到公网。
-    expose:
-      - "8080"
+    # 默认直接发布应用端口（明文 HTTP）；仅本机访问时可改为 "127.0.0.1:8080:8080"。
     ports:
-      - "127.0.0.1:8080:8080"
+      - "8080:8080"
     environment:
-      PROXYHUB_PUBLIC_BASE_URL: "https://proxyhub.example.com"
+      # 访问基址：按浏览器/客户端实际访问地址填写（如 http://192.168.1.10:8080 或
+      # http://proxyhub.local:8080，可带路径前缀）；未配置时仍可启动与读取已有订阅，
+      # 但签发/复制订阅链接返回 503 BASE_URL_REQUIRED。
+      PROXYHUB_PUBLIC_BASE_URL: "http://<主机或IP>:8080"
       PROXYHUB_DATA_DIR: "/data"
       PROXYHUB_HOST: "0.0.0.0"
       PROXYHUB_PORT: "8080"
       PROXYHUB_MIHOMO_BINARY: "/usr/local/bin/mihomo"
+      # 可选 HTTPS（方式 ① 内置 TLS）：同时设置证书链与私钥路径并只读挂载 PEM 文件，
+      # 同时把上面的 PROXYHUB_PUBLIC_BASE_URL 改为 https://<主机或域名>:8080；
+      # 启用内置 HTTPS 时不允许 http:// 访问基址。
+      # 两个变量必须同时设置；文件缺失/不可读/格式非法或仅设置其中一个时启动失败，不会回落 HTTP。
+      # 容器以非 root 用户 proxyhub（uid/gid 10001）运行，挂载的证书/私钥需对该用户可读。
+      # PROXYHUB_TLS_CERT_PATH: "/certs/fullchain.pem"
+      # PROXYHUB_TLS_KEY_PATH: "/certs/privkey.pem"
+      # 可选 HTTPS（方式 ② 外部反向代理）：应用保持 HTTP 监听，由 nginx 等反向代理终止 TLS
+      # （参考 docker/nginx-proxy.conf.example）；PROXYHUB_PUBLIC_BASE_URL 设为外部 https:// 地址，
+      # 建议将端口绑定改为仅回环/内网，不直接发布到公网。
       # 挂载历史备份卷前需先停止服务并隔离；可设置 PROXYHUB_RECOVERY_ISOLATED=1 强制隔离，
       # 再通过宿主机 docker/recovery.sh 完成核对/恢复；正常启动不要启用该项。
       # PROXYHUB_RECOVERY_ISOLATED: "1"
@@ -29,6 +42,9 @@ services:
       # 如需把出口查询结果直接携带地区字段，可将 PROXYHUB_EGRESS_URL 指向兼容接口。
     volumes:
       - proxyhub-data:/data
+      # 方式 ① 内置 TLS 时取消注释并只读挂载 PEM 证书链与私钥（容器内 uid 10001 需可读）：
+      # - ./certs/fullchain.pem:/certs/fullchain.pem:ro
+      # - ./certs/privkey.pem:/certs/privkey.pem:ro
     security_opt:
       - no-new-privileges:true
     # Chromium 在无 --shm-size 时已使用 --disable-dev-shm-usage；小内存主机可限制内存。

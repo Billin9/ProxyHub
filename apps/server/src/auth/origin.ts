@@ -3,7 +3,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 export const SAFE_HTTP_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export interface OriginCheckOptions {
-  /** 部署者指定的可信 HTTPS 基址；设置后只接受该来源。 */
+  /** 部署者指定的访问基址（http:// 或 https://）；设置后只接受该来源。 */
   publicBaseUrl?: string;
   /** 未配置基址时用于推导同源地址的请求协议（Fastify request.protocol）。 */
   protocol?: string;
@@ -24,7 +24,7 @@ function normalizeOrigin(value: string): string | null {
   }
 }
 
-/** 计算本次管理写入期望的来源：优先可信基址，否则由代理头/Host 推导同源。 */
+/** 计算本次管理写入期望的来源：优先访问基址，否则由代理头/Host 推导同源。 */
 export function expectedRequestOrigin(
   headers: IncomingHttpHeaders,
   options: OriginCheckOptions = {},
@@ -45,7 +45,7 @@ export function expectedRequestOrigin(
  * 管理写入来源校验：
  * - 跨站（Sec-Fetch-Site: cross-site）、Origin: null、缺少来源信息一律拒绝；
  * - 优先校验 Origin 头，缺失时回退到 Referer 的 origin；
- * - 来源必须与可信基址（或同源 Host/代理头）完全一致。
+ * - 来源必须与访问基址（或同源 Host/代理头）完全一致。
  */
 export function isAllowedWriteRequest(
   headers: IncomingHttpHeaders,

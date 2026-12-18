@@ -12,8 +12,8 @@
 | `entrypoint.sh` | 容器入口：默认 `app` 启动真实应用；`selfcheck` 运行 PH03 自检；其他命令透传 |
 | `admin-password.sh` | 宿主机 Docker 交互入口：初始化/重置管理员密码（见 PH13 章节） |
 | `recovery.sh` | 宿主机 Docker 交互入口：旧备份隔离、可信状态记录导出与确认换发（PH24） |
-| `nginx-proxy.conf.example` | HTTPS 反向代理参考配置：日志脱敏令牌、禁用代理缓存 |
-| `compose.example.yml` | 单容器部署示例（仅暴露应用服务，数据卷持久化） |
+| `nginx-proxy.conf.example` | 可选 HTTPS 反向代理参考配置（默认 HTTP 部署不需要）：日志脱敏令牌、禁用代理缓存 |
+| `compose.example.yml` | 单容器默认 HTTP 部署示例（发布 `8080:8080`、访问基址与数据卷；注释含内置 TLS 与外部反向代理两种可选 HTTPS 方式） |
 | `selfcheck.py` | 容器内自检与清理入口 |
 | `mihomo-selfcheck.yaml.template` | 自检专用最小 Mihomo 配置模板（回环绑定、占位节点、`MATCH,REJECT`） |
 | `test_page.html` | 浏览器自检用本地测试页（`contenteditable` 输入框，无外部资源） |
@@ -48,10 +48,18 @@
 # 构建应用镜像（以 arm64 为例，amd64 改 --platform linux/amd64）
 docker buildx build --load --platform linux/arm64 -f docker/Dockerfile -t proxyhub/app:local-arm64 .
 
-# 运行真实应用（空数据卷；仅在宿主回环发布应用入口）
+# 运行真实应用（默认明文 HTTP；空数据卷；把访问基址改为实际访问地址）
 docker volume create proxyhub-data
-docker run -d --name proxyhub -p 127.0.0.1::8080 \
-  -e PROXYHUB_PUBLIC_BASE_URL=https://proxyhub.example.com \
+docker run -d --name proxyhub -p 8080:8080 \
+  -e PROXYHUB_PUBLIC_BASE_URL=http://<主机或IP>:8080 \
+  -v proxyhub-data:/data proxyhub/app:local-arm64
+
+# 可选：内置 HTTPS（只读挂载 PEM 证书链与私钥，访问基址必须为 https://；证书需对 uid 10001 可读）
+docker run -d --name proxyhub -p 8080:8080 \
+  -e PROXYHUB_PUBLIC_BASE_URL=https://<主机或域名>:8080 \
+  -e PROXYHUB_TLS_CERT_PATH=/certs/fullchain.pem \
+  -e PROXYHUB_TLS_KEY_PATH=/certs/privkey.pem \
+  -v "$PWD/certs:/certs:ro" \
   -v proxyhub-data:/data proxyhub/app:local-arm64
 
 # 首次初始化管理员密码（宿主机交互；密码不回显、不经命令行参数）
@@ -64,7 +72,9 @@ docker exec proxyhub node -e "fetch('http://127.0.0.1:8080/api/health').then(r=>
 docker run --rm --platform linux/arm64 -p 127.0.0.1::8080 proxyhub/app:local-arm64 selfcheck
 ```
 
-镜像布局：应用位于 `/app`（`/app/apps/server/dist/index.js`、`/app/apps/server/dist/admin-cli.js`、`/app/apps/server/dist/recovery-cli.js`、`/app/apps/web/dist` 与生产依赖 `/app/node_modules`），数据卷 `/data`，Mihomo 在 `/usr/local/bin/mihomo`，Playwright 无头 Chromium 在 `/ms-playwright`，项目许可证、第三方许可证与声明在 `/licenses/`（项目文件为 `ProxyHub-LICENSE.txt`、`ProxyHub-NOTICE.txt`），以非 root 用户 `proxyhub`（uid/gid 10001）运行。镜像内不设置 `PROXYHUB_PUBLIC_BASE_URL`，由部署者通过环境变量指定可信 HTTPS 基址；恢复隔离可由 `PROXYHUB_RECOVERY_ISOLATED=1` 或宿主机 `docker/recovery.sh isolate` 触发。
+镜像布局：应用位于 `/app`（`/app/apps/server/dist/index.js`、`/app/apps/server/dist/admin-cli.js`、`/app/apps/server/dist/recovery-cli.js`、`/app/apps/web/dist` 与生产依赖 `/app/node_modules`），数据卷 `/data`，Mihomo 在 `/usr/local/bin/mihomo`，Playwright 无头 Chromium 在 `/ms-playwright`，项目许可证、第三方许可证与声明在 `/licenses/`（项目文件为 `ProxyHub-LICENSE.txt`、`ProxyHub-NOTICE.txt`），以非 root 用户 `proxyhub`（uid/gid 10001）运行。镜像默认明文 HTTP 监听 `8080`，不设置 `PROXYHUB_PUBLIC_BASE_URL` 与 TLS 路径；由部署者通过环境变量指定访问基址（默认 HTTP，可显式 `https://`），需要内置 HTTPS 时成对设置 `PROXYHUB_TLS_CERT_PATH`/`PROXYHUB_TLS_KEY_PATH` 并只读挂载 PEM 证书链/私钥（容器内路径需对 uid 10001 可读），或由外部反向代理终止 TLS。镜像健康检查会在设置了 TLS 路径变量时改用 `https` 探活 `127.0.0.1:8080/api/health`。恢复隔离可由 `PROXYHUB_RECOVERY_ISOLATED=1` 或宿主机 `docker/recovery.sh isolate` 触发。
+
+安全提示：默认明文 HTTP 下管理密码、会话 Cookie 与订阅令牌明文传输，仅建议在受信任内网/私有网络/本机使用；公网或不可信网络请启用内置 HTTPS 或外部反向代理。
 
 ### 许可证与第三方声明
 
@@ -82,10 +92,13 @@ docker run --rm --entrypoint sh proxyhub/app:local-arm64 -c \
 
 - 正式对外分发前，维护者需确认 `licenses/Mihomo-NOTICE.md` 源码要约中的项目仓库 Issue 联系渠道并保存固定源码归档；上游官方 Mihomo 镜像的 `org.opencontainers.image.licenses` 误标为 `MIT` 且未附许可证文本，ProxyHub 已按上游源码 LICENSE/README 的 GPL-3.0 处理并记录，仍需与上游沟通修正。`pnpm check:public` 会持续核对项目 `LICENSE`/`NOTICE`、各 `package.json` 许可字段、许可证文件、版本/摘要与 Dockerfile 一致性。
 
-### 真实探测运行时环境变量
+### 应用入口与真实探测运行时环境变量
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
+| `PROXYHUB_HOST` / `PROXYHUB_PORT` | `0.0.0.0` / `8080`（镜像内） | 应用监听地址与端口；默认明文 HTTP，直接发布 8080 或仅由反向代理访问。 |
+| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的访问基址（`http://host:port` 或 `https://host`，可带路径前缀）。配置后管理写入只接受该 origin 且订阅链接使用该基址生成；默认 HTTP 部署建议显式设置为实际访问地址；启用内置 HTTPS 时若配置则必须为 `https://`；未配置时仍可启动与读取已有订阅，但签发/复制链接返回 `503 BASE_URL_REQUIRED`。 |
+| `PROXYHUB_TLS_CERT_PATH` / `PROXYHUB_TLS_KEY_PATH` | 未设置 | 可选内置 HTTPS：两者同时设置时读取 PEM 证书链与私钥并以 HTTPS 监听（容器内需只读挂载并确保 `proxyhub` uid 10001 可读）；仅设置其一、文件不存在/不可读、PEM 格式或证书/私钥配对非法时启动失败，不回落 HTTP；两者均未设置时默认明文 HTTP。 |
 | `PROXYHUB_MIHOMO_BINARY` | `/usr/local/bin/mihomo` | Mihomo 可执行文件；探测内核在首个检测任务时惰性启动 |
 | `PROXYHUB_EGRESS_URL` | `https://api.ipify.org?format=json` | 经节点查询出口 IP 的 HTTPS 接口（可返回 `exit_ip`/`probe_id`/`region_code` 等字段） |
 | `PROXYHUB_LATENCY_URL` | `https://www.google.com/generate_204` | 统一延迟目标（Mihomo `/proxies/{name}/delay` 测量，毫秒用于排名） |
@@ -179,4 +192,4 @@ PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover [--trusted-record /secure
 - PH27 已在受控网络与合成数据下完成单容器压测与资源上限验证（200/2,000 候选、1/10/100 份订阅、浏览器并发 1/2/4、慢源/超限/异常压缩、10,000 行渲染、早到通过与整轮中断），脚本与 arm64/amd64 记录见 [`apps/server/verification/load/RECORD.md`](../apps/server/verification/load/RECORD.md)。第 12 组真机客户端（ClashX Meta / Quantumult X / Shadowrocket）已通过受控 fixtures + 纯 HTTP 测试台验证，B-02 真实线路产品链路阻塞已修复并完成真实复测；真实 Gemini 反例、真实设备真实线路缓存、真实第三方订阅服务端过期/403、真实长时间负载、真实宿主机断电/写满与真实 amd64 原生硬件仍未验证，按 2026-12-18 维护者决定由私有部署体验中自行验证（保留未验证标注，详见 [`delivery/acceptance-matrix.md`](../delivery/acceptance-matrix.md)）。
 - 浏览器自检仍只验证本地测试页；自检配置不含任何真实节点或凭据。
 - 镜像未公开发布（当前私有仓库测试期，未打 tag、未发布公开镜像）；项目自身采用 Apache-2.0 许可（根 `LICENSE`/`NOTICE`）；Mihomo 为 GPL-3.0-only 许可（已核对上游 LICENSE），官方 Mihomo 镜像标签却写为 MIT 且未附带许可证文本；ProxyHub 已在镜像内 `/licenses/` 分发项目许可证副本、GPL-3.0 全文、源码获取说明与第三方声明并修正自身组合许可标签，正式公开发布前事项（源码要约渠道确认/源码归档与上游元数据沟通）详见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) 与 [`delivery/license-options.md`](../delivery/license-options.md)。
-- 干净环境 Docker 启动、可信 HTTPS 基址、数据卷、管理员初始化、订阅导入、重启/重建与旧备份恢复的复验记录见 [`apps/server/verification/delivery/RECORD.md`](../apps/server/verification/delivery/RECORD.md)；面向自托管部署者的可公开说明（含能力边界）见 [`delivery/deployment-and-recovery.md`](../delivery/deployment-and-recovery.md)。
+- 干净环境 Docker 启动、访问基址（该次复验经测试 CA 的 HTTPS 反向代理）、数据卷、管理员初始化、订阅导入、重启/重建与旧备份恢复的复验记录见 [`apps/server/verification/delivery/RECORD.md`](../apps/server/verification/delivery/RECORD.md)；面向自托管部署者的可公开说明（含能力边界）见 [`delivery/deployment-and-recovery.md`](../delivery/deployment-and-recovery.md)。

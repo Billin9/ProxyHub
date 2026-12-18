@@ -30,10 +30,12 @@ import {
   DEFAULT_ARGON2ID_PARAMETERS,
   LoginRateLimiter,
   buildClearSessionCookie,
+  buildSessionCookie,
   expectedRequestOrigin,
   hashPassword,
   hashSessionToken,
   isAllowedWriteRequest,
+  isSessionCookieSecure,
   parseArgon2idHash,
   parseSessionToken,
   passwordPolicyError,
@@ -53,7 +55,7 @@ const PASSWORD = 'current-password-1';
 interface AuthContextOptions {
   /** 传入时自动初始化该管理密码；不传表示保持未初始化。 */
   password?: string;
-  /** 默认使用可信 HTTPS 基址；显式 null 表示不配置基址，由 Host/代理头推导。 */
+  /** 默认使用 HTTPS 访问基址；显式 null 表示不配置基址，由 Host/代理头推导。 */
   publicBaseUrl?: string | null;
   maxLoginFailures?: number;
   lockoutSeconds?: number;
@@ -804,7 +806,7 @@ test('无管理会话或仅持有订阅令牌时无法执行管理写操作', as
   }
 });
 
-test('管理写入校验来源：拒绝跨站、null 与缺失来源，接受同源与可信基址', async () => {
+test('管理写入校验来源：拒绝跨站、null 与缺失来源，接受同源与访问基址', async () => {
   const context = await createAuthContext({ password: PASSWORD });
   try {
     const app = context.app;
@@ -828,7 +830,7 @@ test('管理写入校验来源：拒绝跨站、null 与缺失来源，接受同
     }
     assert.equal(app.storage.auth.listAdminSessions({ includeRevoked: true }).length, 0);
 
-    // 可信基址匹配时才放行（请求 Host 与外部基址可以不同，例如反向代理）。
+    // 访问基址匹配时才放行（请求 Host 与外部基址可以不同，例如反向代理）。
     const ok = await loginRequest(app, PASSWORD, false, {
       host: 'internal:8787',
       origin: AUTH_ORIGIN,
@@ -862,7 +864,7 @@ test('管理写入校验来源：拒绝跨站、null 与缺失来源，接受同
   }
 });
 
-test('未配置可信基址时按 Host/反向代理头推导同源来源', async () => {
+test('未配置访问基址时按 Host/反向代理头推导同源来源', async () => {
   const context = await createAuthContext({ password: PASSWORD, publicBaseUrl: null });
   try {
     const app = context.app;
@@ -929,7 +931,7 @@ test('鉴权守卫保护管理路由并区分公开接口、未初始化与订�
   const app = Fastify();
   app.decorate('auth', service);
   registerAuthGuard(app, service, { publicBaseUrl: AUTH_ORIGIN });
-  registerAuthRoutes(app, service);
+  registerAuthRoutes(app, service, { publicBaseUrl: AUTH_ORIGIN });
   app.get('/api/protected', async (request) => ({
     requestId: 'test',
     data: { sessionId: request.adminSession?.session.id ?? null },
@@ -1005,7 +1007,7 @@ test('鉴权守卫保护管理路由并区分公开接口、未初始化与订�
     const freshApp = Fastify();
     freshApp.decorate('auth', freshService);
     registerAuthGuard(freshApp, freshService, { publicBaseUrl: AUTH_ORIGIN });
-    registerAuthRoutes(freshApp, freshService);
+    registerAuthRoutes(freshApp, freshService, { publicBaseUrl: AUTH_ORIGIN });
     freshApp.get('/api/protected', async () => ({ requestId: 'test', data: {} }));
     freshApp.post('/api/protected', async () => ({ requestId: 'test', data: {} }));
     try {
@@ -1121,6 +1123,137 @@ test('会话 Cookie 与来源校验纯函数辅助行为', () => {
   );
 });
 
+test('会话 Cookie Secure 随访问 scheme 设置，纯 HTTP 部署不设置 Secure', async () => {
+  const token = randomBytes(32).toString('base64url');
+  // 纯函数：secure 为 false 时省略 Secure，其余属性保持不变。
+  const insecure = buildSessionCookie(token, false, false);
+  assert.equal(insecure.includes('Secure'), false);
+  for (const attribute of ['Path=/', 'HttpOnly', 'SameSite=Strict']) {
+    assert.equal(insecure.includes(attribute), true, attribute);
+  }
+  assert.equal(/Max-Age|Expires/i.test(insecure), false);
+  const secureDefault = buildSessionCookie(token, true);
+  assert.equal(secureDefault.includes('; Secure;'), true);
+  assert.equal(secureDefault.includes(`Max-Age=${REMEMBER_LOGIN_SECONDS}`), true);
+  const clearedInsecure = buildClearSessionCookie(false);
+  assert.equal(clearedInsecure.includes('Secure'), false);
+  assert.equal(clearedInsecure.includes('Max-Age=0'), true);
+  assert.equal(clearedInsecure.includes('Expires=Thu, 01 Jan 1970 00:00:00 GMT'), true);
+
+  // scheme 判定：内置 TLS > 访问基址 scheme > 请求协议。
+  assert.equal(isSessionCookieSecure({ tlsEnabled: true, publicBaseUrl: 'http://hub.test' }), true);
+  assert.equal(isSessionCookieSecure({ publicBaseUrl: 'https://hub.test/prefix' }), true);
+  assert.equal(isSessionCookieSecure({ publicBaseUrl: 'http://hub.test:8080' }), false);
+  assert.equal(isSessionCookieSecure({ requestProtocol: 'https' }), true);
+  assert.equal(isSessionCookieSecure({ requestProtocol: 'http' }), false);
+  assert.equal(isSessionCookieSecure({ requestProtocol: null }), false);
+  assert.equal(isSessionCookieSecure({ publicBaseUrl: 'not-a-url' }), true);
+
+  // HTTP 访问基址部署：登录、退出与改密响应 Cookie 均不带 Secure。
+  const HTTP_ORIGIN = 'http://proxyhub.example.test:8080';
+  const httpContext = await createAuthContext({
+    password: PASSWORD,
+    publicBaseUrl: HTTP_ORIGIN,
+  });
+  try {
+    const login = await loginRequest(httpContext.app, PASSWORD, false, { origin: HTTP_ORIGIN });
+    assert.equal(login.statusCode, 200, login.body);
+    const loginCookie = cookieFrom(login);
+    for (const attribute of ['Path=/', 'HttpOnly', 'SameSite=Strict']) {
+      assert.equal(loginCookie.raw.includes(attribute), true, attribute);
+    }
+    assert.equal(/(?:^|;\s*)Secure(?:;|$)/i.test(loginCookie.raw), false, loginCookie.raw);
+
+    const remembered = await loginRequest(httpContext.app, PASSWORD, true, {
+      origin: HTTP_ORIGIN,
+    });
+    assert.equal(remembered.statusCode, 200, remembered.body);
+    const rememberedCookie = cookieFrom(remembered);
+    assert.equal(rememberedCookie.raw.includes(`Max-Age=${REMEMBER_LOGIN_SECONDS}`), true);
+    assert.equal(/(?:^|;\s*)Secure(?:;|$)/i.test(rememberedCookie.raw), false);
+
+    const status = await httpContext.app.inject({
+      method: 'GET',
+      url: ROUTES.session,
+      headers: { cookie: loginCookie.pair },
+    });
+    assert.equal(
+      (status.json() as ApiSuccess<SessionStatus>).data.state,
+      'authenticated',
+    );
+
+    const logout = await httpContext.app.inject({
+      method: 'DELETE',
+      url: ROUTES.currentSession,
+      headers: { origin: HTTP_ORIGIN, cookie: loginCookie.pair },
+    });
+    assert.equal(logout.statusCode, 200, logout.body);
+    const cleared = cookieFrom(logout);
+    assert.equal(cleared.raw, buildClearSessionCookie(false));
+    assert.equal(/(?:^|;\s*)Secure(?:;|$)/i.test(cleared.raw), false);
+
+    const change = await httpContext.app.inject({
+      method: 'PUT',
+      url: ROUTES.password,
+      headers: { origin: HTTP_ORIGIN, cookie: rememberedCookie.pair },
+      payload: { currentPassword: PASSWORD, newPassword: 'new-password-1' },
+    });
+    assert.equal(change.statusCode, 200, change.body);
+    assert.equal(cookieFrom(change).raw, buildClearSessionCookie(false));
+  } finally {
+    await httpContext.close();
+  }
+});
+
+test('未配置访问基址时 Cookie Secure 按请求协议判断，不信任远端伪造代理头', async () => {
+  const context = await createAuthContext({ password: PASSWORD, publicBaseUrl: null });
+  try {
+    const app = context.app;
+    // 直连 HTTP：非 Secure。
+    const direct = await app.inject({
+      method: 'POST',
+      url: ROUTES.sessions,
+      headers: { host: 'proxyhub.local:8787', origin: 'http://proxyhub.local:8787' },
+      payload: { password: PASSWORD, remember: false },
+    });
+    assert.equal(direct.statusCode, 200, direct.body);
+    assert.equal(/(?:^|;\s*)Secure(?:;|$)/i.test(cookieFrom(direct).raw), false);
+
+    // 本机回环可信代理转发 X-Forwarded-Proto: https：Cookie 带 Secure。
+    const forwarded = await app.inject({
+      method: 'POST',
+      url: ROUTES.sessions,
+      headers: {
+        host: 'internal:8787',
+        'x-forwarded-host': 'hub.example.test',
+        'x-forwarded-proto': 'https',
+        origin: 'https://hub.example.test',
+      },
+      payload: { password: PASSWORD, remember: false },
+    });
+    assert.equal(forwarded.statusCode, 200, forwarded.body);
+    assert.equal(/(?:^|;\s*)Secure(?:;|$)/i.test(cookieFrom(forwarded).raw), true);
+
+    // 非回环远端客户端伪造 X-Forwarded-Proto: https：不信任，Cookie 仍不带 Secure。
+    const spoofed = await app.inject({
+      method: 'POST',
+      url: ROUTES.sessions,
+      remoteAddress: '203.0.113.10',
+      headers: {
+        host: 'internal:8787',
+        'x-forwarded-host': 'hub.example.test',
+        'x-forwarded-proto': 'https',
+        origin: 'https://hub.example.test',
+      },
+      payload: { password: PASSWORD, remember: false },
+    });
+    assert.equal(spoofed.statusCode, 200, spoofed.body);
+    assert.equal(/(?:^|;\s*)Secure(?:;|$)/i.test(cookieFrom(spoofed).raw), false);
+  } finally {
+    await context.close();
+  }
+});
+
 test('PROXYHUB_PUBLIC_BASE_URL 配置校验', () => {
   assert.equal(loadConfig({}).publicBaseUrl, undefined);
   assert.equal(
@@ -1131,13 +1264,28 @@ test('PROXYHUB_PUBLIC_BASE_URL 配置校验', () => {
     loadConfig({ PROXYHUB_PUBLIC_BASE_URL: 'http://127.0.0.1:8787' }).publicBaseUrl,
     'http://127.0.0.1:8787',
   );
+  // 默认 HTTP 部署：任意主机、端口与路径前缀均可作为访问基址并规范化。
+  assert.equal(
+    loadConfig({ PROXYHUB_PUBLIC_BASE_URL: 'http://proxyhub.example.test' }).publicBaseUrl,
+    'http://proxyhub.example.test',
+  );
+  assert.equal(
+    loadConfig({ PROXYHUB_PUBLIC_BASE_URL: 'http://ProxyHub.Example.test:8080/prefix/' })
+      .publicBaseUrl,
+    'http://proxyhub.example.test:8080/prefix',
+  );
   for (const invalid of [
     'not a url',
-    'http://proxyhub.example.test',
     'ftp://proxyhub.example.test',
+    'ws://proxyhub.example.test',
+    'javascript:alert(1)',
     'https://user:pass@proxyhub.example.test',
+    'http://user:pass@proxyhub.example.test',
     'https://proxyhub.example.test/?x=1',
+    'http://proxyhub.example.test/?x=1',
     'https://proxyhub.example.test/#frag',
+    'http://proxyhub.example.test/a b',
+    'http://proxyhub.example.test//a',
   ]) {
     assert.throws(
       () => loadConfig({ PROXYHUB_PUBLIC_BASE_URL: invalid }),
