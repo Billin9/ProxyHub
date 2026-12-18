@@ -41,6 +41,8 @@ apps/web/src/
 
 首页「订阅源检测概览」使用 `sourceSummaries` 展示来源总数、各来源的缓存节点数和最近一次匹配当前清单的合格数。已检测来源默认收起，可独立展开查看延迟检测失败、超过当前预筛阈值、Gemini 未通过和非零的其他未入选数量。已停用来源仍列出，尚未检测的来源以「—」表示合格数。
 
+首页将同轮检测的单源范围、缓存复测通过和沿用旧结果合并为一条顶部信息通知。含缓存复测通过或沿用旧结果时显示 6 秒，同一页面会话内按检测任务 ID 去重，刷新后也只提示一次。暂停分发时跳过通知，无可显示节点时省略沿用说明。沿用节点在地区卡片中仍标注「上次通过」和确认时间。
+
 ### 认证接口边界
 
 - `AuthApi`（`src/api/types.ts`）：`getSession()`、`login({ password, remember })`、`logout()`、`changePassword({ currentPassword, newPassword })`、可选 `subscribeSession(listener)`（会话到期/改密/他处退出时推送状态）。

@@ -233,7 +233,7 @@ describe('首页发布与回退状态', () => {
     expect(details.getByText(label).nextElementSibling).toHaveTextContent('0');
   });
 
-  it('同轮的范围和缓存复测合并为一条提示，新任务可再次提示', async () => {
+  it('同轮的范围、缓存复测和沿用旧结果合并为一条提示，新任务可再次提示', async () => {
     const user = userEvent.setup();
     const baseApi = createMockHomeApi({ scenario: 'single_source' });
     const snapshot = await baseApi.getSnapshot();
@@ -253,16 +253,19 @@ describe('首页发布与回退状态', () => {
       </FeedbackProvider>
     );
     const { rerender } = render(renderHome('task-first'));
-    const first = await screen.findByText(/本轮仅检测.*缓存复测通过/);
+    const first = await screen.findByText(/本轮仅检测.*缓存复测通过.*沿用旧结果/);
     expect(first).toHaveTextContent('缓存复测通过：来源「常用线路」');
+    expect(first).toHaveTextContent('沿用旧结果：4 个节点');
+    expect(screen.getAllByRole('button', { name: '关闭提示' })).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: '关闭提示' }));
 
     rerender(renderHome('task-second'));
-    await screen.findByText(/本轮仅检测.*缓存复测通过/);
+    await screen.findByText(/本轮仅检测.*缓存复测通过.*沿用旧结果/);
     await user.click(screen.getByRole('button', { name: '关闭提示' }));
     rerender(renderHome('task-first'));
     await screen.findByRole('button', { name: '已检测 2 个节点 · 查看明细' });
     expect(screen.queryByText(/本轮仅检测.*缓存复测通过/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/沿用旧结果/)).not.toBeInTheDocument();
   });
 
   it('沿用旧结果标出数量、来源、最早确认时间与原因，节点显示上次通过且不带当前通过标记', async () => {
@@ -271,12 +274,11 @@ describe('首页发布与回退状态', () => {
     expect(screen.getByRole('button', { name: /已检测 8 个节点/ })).toBeInTheDocument();
     expect(screen.getByText(/本轮仅检测「常用线路」8 个节点；当前分发 4 个节点/)).toBeInTheDocument();
 
-    const carryNote = noteByClass('carry-note');
-    expect(carryNote).toHaveTextContent('沿用旧结果');
-    expect(carryNote).toHaveTextContent('4 个节点');
-    expect(carryNote).toHaveTextContent('常用线路、备用线路');
-    expect(carryNote).toHaveTextContent('最早确认时间');
-    expect(carryNote).toHaveTextContent('本次范围内全部无法确认、未纳入本轮检测范围');
+    expect(document.querySelector('.carry-note')).not.toBeInTheDocument();
+    const toast = noteByClass('toast-info');
+    expect(toast).toHaveTextContent(
+      /沿用旧结果：4 个节点；来源：常用线路、备用线路；最早确认时间：昨天 \d{2}:\d{2}；原因：本次范围内全部无法确认、未纳入本轮检测范围。/,
+    );
 
     const cards = screen.getAllByRole('article');
     expect(cards).toHaveLength(2);
@@ -296,6 +298,19 @@ describe('首页发布与回退状态', () => {
     const details = within(document.getElementById(main.getAttribute('aria-controls')!)!);
     expect(details.getByText('没过 Gemini 检测').nextElementSibling).toHaveTextContent('8');
     expect(overview.queryByText(/沿用旧结果/)).not.toBeInTheDocument();
+  });
+
+  it.each(['suspended', 'published_empty'] as const)('沿用数据仍存在但首页状态为 %s 时，不提示沿用旧结果', async (state) => {
+    const api = createMockHomeApi({ scenario: 'carried_over' });
+    const snapshot = await api.getSnapshot();
+    vi.spyOn(api, 'getSnapshot').mockResolvedValue({
+      ...snapshot,
+      state,
+      regions: state === 'published_empty' ? [] : snapshot.regions,
+    });
+    render(<FeedbackProvider><HomeRegion api={api} onOpenSources={() => {}} /></FeedbackProvider>);
+    await screen.findByRole('heading', { name: /优选节点 0/ });
+    expect(screen.queryByText(/沿用旧结果/)).not.toBeInTheDocument();
   });
 
   it('暂停分发优先显示范围与原因，不推荐复制受影响链接', async () => {
@@ -320,7 +335,7 @@ describe('首页发布与回退状态', () => {
     expect(screen.getByRole('heading', { name: /优选节点 6/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /已检测 2 个节点/ })).toBeInTheDocument();
     expect(screen.getByText(/本轮仅检测「常用线路」2 个节点；当前分发 6 个节点/)).toBeInTheDocument();
-    expect(noteByClass('carry-note')).toHaveTextContent('4 个节点');
+    expect(noteByClass('toast-info')).toHaveTextContent('沿用旧结果：4 个节点');
 
     const cards = screen.getAllByRole('article');
     const jpCard = cards[0]!;
