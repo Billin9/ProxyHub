@@ -59,6 +59,7 @@ pnpm admin init    # 交互输入两次管理密码；忘记密码时用 pnpm ad
 | `PROXYHUB_WEB_DIR` | `apps/web/dist` | 前端构建产物目录；一般无需设置，仅在镜像布局不同时覆盖。 |
 | `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的访问基址（`http://` 或 `https://`，可带路径前缀）。配置后管理写入只接受该来源，订阅地址使用该基址生成；默认 HTTP 部署建议设为实际访问地址（如 `http://192.168.1.10:8080`）。启用内置 HTTPS 时若配置则必须为 `https://`；未配置时不能签发/复制链接地址（`503 BASE_URL_REQUIRED`）。 |
 | `PROXYHUB_TLS_CERT_PATH` / `PROXYHUB_TLS_KEY_PATH` | 未设置 | 可选内置 HTTPS：两者同时设置为 PEM 证书链与私钥路径时以 HTTPS 监听（仅设置其一、文件缺失/不可读或格式非法启动失败，不回落 HTTP）；两者均未设置时默认明文 HTTP。 |
+| `PROXYHUB_SUBSCRIPTION_USER_AGENT` | `clash.meta/1.19.34` | 订阅源拉取请求专用 `User-Agent`（仅用于订阅拉取，不影响健康检查、探测等其它 HTTP 请求）。默认 Clash 兼容 UA：产品仅解析 Clash YAML，机场常按请求 UA 选择格式（自报其它 UA 可能返回 Base64 节点 URI 列表）。未设置或仅空白用默认值；非空值 trim 后生效（如 `ClashX/1.4.48`）；仅允许可打印 ASCII 字符与空格，禁止 CR/LF 与控制字符，最长 256 字符，不要填含换行的值，非法值启动失败（fail-closed）。 |
 | `PROXYHUB_RECOVERY_ISOLATED` | 未设置 | 宿主机强制恢复隔离开关：`1`/`true`/`yes` 时无论卷内状态如何均拒绝全部外部请求（`503 RECOVERY_ISOLATED`），直到移除变量并重启；用于挂载旧备份卷前隔离服务。 |
 | `PROXYHUB_MIHOMO_BINARY` / `PROXYHUB_EGRESS_URL` / `PROXYHUB_LATENCY_URL` / `PROXYHUB_GEMINI_URL` / `PROXYHUB_GEOIP_URL_TEMPLATE` | `/usr/local/bin/mihomo` / 见 `docker/README.md` | 真实探测运行时配置（Mihomo 路径、出口/延迟/Gemini/GeoIP 目标）；仅 `pnpm start`（`index.ts`）启用真实探测执行器，单元测试默认使用注入执行器。 |
 

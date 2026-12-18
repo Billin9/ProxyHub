@@ -27,9 +27,12 @@ async function main(): Promise<void> {
       logger: true,
       sources: {
         refreshBeforeTask: true,
-        ...(probeConfig.allowedAddresses.length > 0
-          ? { fetchOptions: { allowedAddresses: probeConfig.allowedAddresses } }
-          : {}),
+        fetchOptions: {
+          userAgent: probeConfig.subscriptionUserAgent,
+          ...(probeConfig.allowedAddresses.length > 0
+            ? { allowedAddresses: probeConfig.allowedAddresses }
+            : {}),
+        },
       },
       scheduler: {
         ...(probeConfig.roundTimeoutMs === null

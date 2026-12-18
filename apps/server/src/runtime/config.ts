@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { ENV_KEYS } from '@proxyhub/contracts';
 import {
   DEFAULT_GEMINI_TARGET_URL,
   DEFAULT_GEMINI_PAGE_TIMEOUT_MS,
@@ -10,12 +11,15 @@ import {
   DEFAULT_BROWSER_CONCURRENCY,
   DEFAULT_MAX_PAGES_PER_NODE,
 } from '../pipeline/types.ts';
+import { resolveSubscriptionUserAgent } from '../subscription/fetch.ts';
 
-/** 真实探测运行时配置；全部可由部署环境变量覆盖，管理界面不暴露这些参数。 */
+/** 真实探测与订阅拉取运行时配置；全部可由部署环境变量覆盖，管理界面不暴露这些参数。 */
 export interface ProbeRuntimeConfig {
   mihomoBinaryPath: string;
   mihomoWorkDir: string;
   mihomoLogLevel: 'silent' | 'error' | 'warning' | 'info' | 'debug';
+  /** 订阅源拉取专用 User-Agent；默认 Clash 兼容 UA，仅用于订阅拉取请求。 */
+  subscriptionUserAgent: string;
   egressUrl: string;
   egressTimeoutMs: number;
   egressRequireProbeIdEcho: boolean;
@@ -69,6 +73,15 @@ function flag(raw: string | undefined): boolean {
   return raw === '1' || raw === 'true' || raw === 'yes';
 }
 
+function parseSubscriptionUserAgent(raw: string | undefined): string {
+  try {
+    return resolveSubscriptionUserAgent(raw);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`环境变量 ${ENV_KEYS.subscriptionUserAgent} 无效：${reason}`);
+  }
+}
+
 export function loadProbeRuntimeConfig(
   env: NodeJS.ProcessEnv,
   dataDir: string,
@@ -93,6 +106,7 @@ export function loadProbeRuntimeConfig(
     mihomoBinaryPath: env.PROXYHUB_MIHOMO_BINARY?.trim() || '/usr/local/bin/mihomo',
     mihomoWorkDir: path.join(dataDir, 'mihomo', 'runtime'),
     mihomoLogLevel: logLevelRaw as ProbeRuntimeConfig['mihomoLogLevel'],
+    subscriptionUserAgent: parseSubscriptionUserAgent(env[ENV_KEYS.subscriptionUserAgent]),
     egressUrl: env.PROXYHUB_EGRESS_URL?.trim() || DEFAULT_EGRESS_TARGET_URL,
     egressTimeoutMs: positiveInteger(env.PROXYHUB_EGRESS_TIMEOUT_MS, 8_000, '出口查询超时'),
     egressRequireProbeIdEcho: flag(env.PROXYHUB_EGRESS_REQUIRE_PROBE_ID),
