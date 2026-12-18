@@ -101,24 +101,61 @@ describe('首页上限与检测明细', () => {
     ).toBeInTheDocument();
   });
 
-  it('地区明细保持独立并默认收起', async () => {
+  it('默认收起超出上限的合格节点，调整上限后同步更新列表和数量', async () => {
     const { user } = await renderLoggedInApp();
-    const cards = screen.getAllByRole('article');
-    const jpCard = cards[0]!;
-    const details = jpCard.querySelector('details');
-    expect(details).not.toBeNull();
+    const jpCard = screen.getByRole('article', { name: /日本/ });
+    const card = within(jpCard);
+    const tableName = '日本超出地区上限节点';
+    const summary = card.getByText('超出地区上限 20 个');
+    const details = summary.closest('details');
     expect(details).not.toHaveAttribute('open');
-    const summary = within(jpCard).getByText('查看 48 个未入选节点的原因');
+    expect(screen.getByRole('article', { name: /美国/ }).querySelector('.region-details')).toBeNull();
+
     await user.click(summary);
     expect(details).toHaveAttribute('open');
-    expect(within(jpCard).getByText('Gemini 访问受限 9 个')).toBeInTheDocument();
-    expect(within(jpCard).getByText('暂时无法确认 4 个')).toBeInTheDocument();
-    expect(within(jpCard).getByText('出口 IP 发生变化 2 个')).toBeInTheDocument();
-    expect(within(jpCard).getByText('延迟检测失败 1 个')).toBeInTheDocument();
-    expect(within(jpCard).getByText('出口重复 12 个')).toBeInTheDocument();
-    expect(within(jpCard).getByText('超出地区上限 20 个')).toBeInTheDocument();
-    // 出口地区未知只列入汇总，不出现在地区卡片
-    expect(within(jpCard).queryByText(/出口地区未知/)).not.toBeInTheDocument();
+    const excessTable = card.getByRole('table', { name: tableName });
+    const excess = within(excessTable);
+    expect(excess.getAllByRole('row')).toHaveLength(21);
+    expect(excess.getAllByRole('columnheader').map((header) => header.textContent?.trim()))
+      .toEqual(within(card.getByRole('table', { name: '日本入选节点' }))
+        .getAllByRole('columnheader').map((header) => header.textContent?.trim()));
+    const firstRow = within(excess.getAllByRole('row')[1]!);
+    expect(firstRow.getByRole('cell', { name: '大阪 06' })).toBeInTheDocument();
+    expect(firstRow.getByRole('cell', { name: '192.0.••.56' })).toBeInTheDocument();
+    expect(firstRow.getByRole('cell', { name: '83 ms' })).toBeInTheDocument();
+    expect(firstRow.getByRole('button', { name: '将大阪 06导入 Shadowrocket' })).toHaveTextContent('小火箭');
+    expect(excessTable).not.toHaveTextContent('超出地区上限');
+    expect(jpCard).not.toHaveTextContent(
+      /Gemini 访问受限|暂时无法确认|出口 IP 无法确认|出口 IP 发生变化|延迟检测失败|延迟超过阈值|转换异常|出口重复|出口地区未知/,
+    );
+
+    await chooseLimit(user, 5, '每个地区 1 个');
+    expect(card.getByText('超出地区上限 24 个')).toBeInTheDocument();
+    expect(excess.getAllByRole('row')).toHaveLength(25);
+    expect(excess.getAllByRole('row')[1]).toHaveTextContent('大阪 02');
+    expect(within(card.getByRole('table', { name: '日本入选节点' })).getAllByRole('row')).toHaveLength(2);
+
+    await chooseLimit(user, 1, '每个地区 5 个');
+    expect(card.getByText('超出地区上限 20 个')).toBeInTheDocument();
+    expect(excess.getAllByRole('row')).toHaveLength(21);
+    expect(excess.getAllByRole('row')[1]).toHaveTextContent('大阪 06');
+  });
+
+  it('超出上限的混合节点保留本轮通过与上次通过标记', async () => {
+    const { user } = await renderLoggedInApp({ home: { scenario: 'single_source' } });
+    const card = within(screen.getByRole('article', { name: /日本/ }));
+    expect(card.queryByText(/超出地区上限/)).not.toBeInTheDocument();
+
+    await chooseLimit(user, 5, '每个地区 1 个');
+    await user.click(card.getByText('超出地区上限 3 个'));
+    const excess = within(card.getByRole('table', { name: '日本超出地区上限节点' }));
+    expect(excess.getByRole('row', { name: /大阪 02/ })).toHaveTextContent('Gemini 可访问');
+    const carried = excess.getByRole('row', { name: /东京 03/ });
+    expect(carried).toHaveTextContent(/上次通过 .+/);
+    expect(carried).toHaveClass('carried-row');
+
+    await chooseLimit(user, 1, '每个地区 5 个');
+    expect(screen.getByRole('article', { name: /日本/ }).querySelector('.region-details')).toBeNull();
   });
 
   it('全拒空结果仍可查看检测明细，且不显示复制入口', async () => {
