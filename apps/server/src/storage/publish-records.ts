@@ -372,6 +372,15 @@ export class PublishRecordRepository {
     });
   }
 
+  getLatestTaskPublishCompletion(): TaskPublishCompletion | null {
+    return this.core.db.read(() => {
+      const row = this.core.db
+        .prepare('SELECT * FROM task_publish_completions ORDER BY rowid DESC LIMIT 1')
+        .get();
+      return row ? mapCompletionRow(row) : null;
+    });
+  }
+
   listTaskPublishCompletions(): TaskPublishCompletion[] {
     return this.core.db.read(() => {
       const rows = this.core.db

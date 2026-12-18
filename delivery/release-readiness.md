@@ -1,5 +1,7 @@
 # ProxyHub V1 维护者发布前检查结果与待解决问题（PH29 + 验收口径核对）
 
+> 下文 PH27 参数与容器实测对应当时的镜像。后续检测改动的默认值、内存建议和本地验证范围见[探测性能记录](../apps/server/verification/pipeline/PERF.md)与[部署说明](deployment-and-recovery.md)。
+
 更新日期：2026-12-18（默认 HTTP / 可选 HTTPS 部署调整：分支 `Billin9/http-default`，基线 `1146a6a`；维护者决定与交付文档收尾：分支 `Billin9/final-wrapup`，基线 `5fb0c15`）；此前验证记录日期 2026-12-17（验收口径核对：分支 `Billin9/qa-clarify`，基线 `f937e68`；项目许可 Apache-2.0 落地：分支 `Billin9/license-land`，基线 `a00bbe9`；第 12 组真机验证记录：分支 `Billin9/device-record`，基线 `2d11d7c`；B-02 真实线路首次验证：分支 `Billin9/real-line-verify`，基线 `498fc79`；AnyTLS/字符串端口/重复连接身份修复与 B-02 真实复测 Round 2：分支 `Billin9/anytls-compat`，基线 `861473f`）
 范围：ProxyHub 首版开源交付核对（含项目许可证 Apache-2.0 落地核对）。本任务只整理证据、文档与检查入口。**2026-12-18 维护者决定：暂缓/不公开发布，进入私有仓库（`Billin9/ProxyHub`）部署测试期；当前全部改动已合并 `master` 并推送至私有仓库，未公开仓库、未公开发布版本、未打 tag、未发布公开镜像**；本任务未修改滴答清单看板。
 

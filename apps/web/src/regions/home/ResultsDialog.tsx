@@ -1,5 +1,11 @@
 import { useId } from 'react';
-import type { CarryOverReason, RegionLimit } from '@proxyhub/contracts';
+import {
+  PROBE_UNKNOWN_LABELS,
+  type CarryOverReason,
+  type ProbeSummary,
+  type ProbeUnknownReason,
+  type RegionLimit,
+} from '@proxyhub/contracts';
 import { Dialog } from '../../components/Dialog.tsx';
 import { formatUtc8Time } from '../../lib/time.ts';
 import type { HomeSnapshot } from './api.ts';
@@ -27,6 +33,39 @@ function sourceNames(ids: readonly string[], names?: readonly string[]): string 
 function sourceLabel(snapshot: HomeSnapshot): string {
   if (snapshot.scope.kind !== 'sources') return '';
   return sourceNames(snapshot.scope.sourceIds, snapshot.scope.sourceNames);
+}
+
+function ProbeDetails({ probe }: { probe: ProbeSummary }) {
+  const { averageMs: ms, maxQueueWaitMs, unknownReasonCounts, retryCount, retryAccessibleCount } = probe;
+  const reasons = (Object.keys(PROBE_UNKNOWN_LABELS) as ProbeUnknownReason[])
+    .filter((code) => unknownReasonCounts[code])
+    .map((code) => `${PROBE_UNKNOWN_LABELS[code]} ${unknownReasonCounts[code]} 个`);
+  const stages = [
+    ['浏览器排队', ms.queueWaitMs], ['出口前', ms.egressBeforeMs], ['页面探测', ms.webMs],
+    ['出口后', ms.egressAfterMs], ['延迟测量', ms.latencyWallMs], ['释放绑定', ms.cleanupMs],
+    ['单节点总耗时', ms.totalMs],
+  ] as const;
+  return (
+    <>
+      {reasons.length > 0 ? (
+        <p className="result-scope-note">无法确认的原因包括{reasons.join('、')}。</p>
+      ) : null}
+      {retryCount > 0 ? (
+        <p className="result-scope-note">复测 {retryCount} 个节点，其中 {retryAccessibleCount} 个可访问。每个节点只统计最终结果。</p>
+      ) : null}
+      {ms.totalMs !== null ? (
+        <details className="result-timing">
+          <summary tabIndex={0}>平均探测耗时{maxQueueWaitMs !== null ? `（最长排队 ${maxQueueWaitMs} ms）` : ''}</summary>
+          <dl className="result-list">
+            {stages.map(([label, value]) => value === null ? null : (
+              <div key={label}><dt>{label}</dt><dd>{value} ms</dd></div>
+            ))}
+          </dl>
+          <p className="tiny">按实际执行各步骤的节点计算，包含复测。排队不占单项超时预算。</p>
+        </details>
+      ) : null}
+    </>
+  );
 }
 
 /** 本轮检测结果弹窗：先展示网页访问判定，再展示排名资格、去重与地区上限，并单列沿用旧结果。 */
@@ -124,6 +163,8 @@ export function ResultsDialog({
         </div>
       </dl>
 
+      {stats.probe ? <ProbeDetails probe={stats.probe} /> : null}
+
       {stats.webAccessibleCount > 0 ? (
         <>
           <div className="result-heading">
@@ -154,7 +195,7 @@ export function ResultsDialog({
               <dt>延迟检测失败</dt>
               <dd>{stats.latencyFailedCount}</dd>
             </div>
-            {conversionError > 0 ? (
+            {conversionError > 0 && !stats.probe ? (
               <div>
                 <dt>转换异常</dt>
                 <dd>{conversionError}</dd>

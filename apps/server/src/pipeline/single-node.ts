@@ -3,6 +3,7 @@ import type {
   LatencyObservation,
   NodeAssessment,
   NonSelectedReason,
+  ProbeUnknownReason,
   RankingEligibility,
   TaskId,
   WebVerdict,
@@ -188,6 +189,8 @@ function determineNonSelectedReason(
 
 function emptyTiming(): SanitizedTiming {
   return {
+    queueWaitMs: null,
+    cleanupMs: null,
     egressBeforeMs: null,
     egressAfterMs: null,
     webMs: null,
@@ -264,6 +267,8 @@ function buildStaticSkip(input: StaticSkipInput): DetectedCandidate {
     nodeLabel: input.nodeLabel,
     observedAt: input.observedAt,
     attribution: 'not_probed',
+    retryCount: 0,
+    unknownReason: input.eligibility.state === 'unconfirmed' ? 'conversion_error' : null,
     unknownReasons: [],
     probeErrorCode: null,
     web: null,
@@ -310,6 +315,38 @@ function synthesizeProbeException(nodeKey: string, now: () => Date): IsolatedPro
   };
 }
 
+function pageUnknownReason(web: WebVerdict, timeout: 'page_timeout' | 'item_timeout'): ProbeUnknownReason | null {
+  if (web.kind !== 'unknown') return null;
+  switch (web.reason) {
+    case 'timeout': return timeout;
+    case 'captcha':
+    case 'login_intercept':
+    case 'blank_page':
+    case 'unrecognized_question_ui':
+      return web.reason;
+    default: return 'load_failed';
+  }
+}
+
+/** 网页未知只计一个原因。只有明确的网络错误才从通用 load_failed 中区分出来。 */
+function detailUnknownReason(result: IsolatedProbeResult): ProbeUnknownReason | null {
+  if (!result.web) return null;
+  const reason = pageUnknownReason(result.web, 'page_timeout');
+  if (reason !== 'load_failed') return reason;
+  const reasons = result.unknownReasons;
+  if (reasons.includes('egress_before_unverified')) {
+    if (reasons.includes('request_timeout')) return 'egress_timeout';
+    if (reasons.some((code) => ['request_network', 'http_502', 'http_503', 'http_504'].includes(code))) {
+      return 'egress_network';
+    }
+    return 'egress_unverified';
+  }
+  const page = result.records.find((record) => record.kind === 'web');
+  if (page?.attribution === 'verified' && page.transientPageFailure) return 'page_network';
+  if (result.attribution === 'unknown' && page?.attribution !== 'verified') return 'attribution_unverified';
+  return 'load_failed';
+}
+
 function buildProbedSample(input: {
   taskId: TaskId | null;
   sourceId: string;
@@ -341,6 +378,8 @@ function buildProbedSample(input: {
     nodeLabel: input.nodeLabel,
     observedAt: input.observedAt,
     attribution: input.result.attribution,
+    retryCount: 0,
+    unknownReason: detailUnknownReason(input.result),
     unknownReasons: sanitizeUnknownReasons(input.result.unknownReasons),
     probeErrorCode:
       input.result.error === null ? null : sanitizeReasonCode(input.result.error.code),
@@ -352,7 +391,7 @@ function buildProbedSample(input: {
     latency: cloneLatency(input.latency),
     eligibility: input.eligibility,
     nonSelectedReason: input.nonSelectedReason,
-    timing: { ...input.result.timing },
+    timing: { queueWaitMs: null, cleanupMs: null, ...input.result.timing },
     requestCounts: counts,
   };
 }
@@ -433,6 +472,7 @@ export async function detectNodeCandidate(
     web: webConfig,
   };
   if (options.resolveRegion !== undefined) request.resolveRegion = options.resolveRegion;
+  if (options.onRecord !== undefined) request.onRecord = options.onRecord;
   if (options.monitorIntervalMs !== undefined) request.monitorIntervalMs = options.monitorIntervalMs;
   if (options.signal !== undefined) request.signal = options.signal;
   if (options.now !== undefined) request.now = options.now;
@@ -499,12 +539,14 @@ export interface TimedOutDetectionInput {
   now?: () => Date;
   elapsedMs?: number | null;
   reason?: 'item_timeout' | 'page_timeout';
+  verifiedWeb?: WebVerdict | null;
 }
 
-/** 单项超时结果：整项归为暂时无法确认（timeout），不写入任何迟到的探测值。 */
+/** 只保留截止前已核实归属的网页结论。出口和延迟一律不采信，禁止凭迟到结果入选。 */
 export function createTimedOutDetection(input: TimedOutDetectionInput): DetectedCandidate {
   const now = input.now ?? defaultNow;
-  const observedAt = now().toISOString();
+  const web: WebVerdict = input.verifiedWeb ?? { kind: 'unknown', reason: 'timeout', observedAt: now().toISOString() };
+  const observedAt = web.observedAt;
   const reason = input.reason ?? 'item_timeout';
   const eligibility: RankingEligibility = {
     state: 'unconfirmed',
@@ -517,11 +559,12 @@ export function createTimedOutDetection(input: TimedOutDetectionInput): Detected
       listVersion: input.listVersion,
     },
     nodeName: input.rawNode.name,
-    web: { kind: 'unknown', reason: 'timeout', observedAt },
+    web: cloneWeb(web),
     egress: { state: 'unverifiable' },
     latency: { state: 'failed' },
     eligibility,
   };
+  const nonSelectedReason = determineNonSelectedReason(web, eligibility);
   const timing = emptyTiming();
   if (typeof input.elapsedMs === 'number' && Number.isFinite(input.elapsedMs)) {
     timing.totalMs = Math.max(0, input.elapsedMs);
@@ -535,19 +578,21 @@ export function createTimedOutDetection(input: TimedOutDetectionInput): Detected
     nodeLabel: input.nodeLabel,
     observedAt,
     attribution: 'unknown',
+    retryCount: 0,
+    unknownReason: pageUnknownReason(web, reason),
     unknownReasons: [reason],
     probeErrorCode: null,
-    web: { kind: 'unknown', reason: 'timeout', observedAt },
+    web: cloneWeb(web),
     egress: { state: 'unverifiable' },
     latency: { state: 'failed' },
     eligibility,
-    nonSelectedReason: 'web_unknown',
+    nonSelectedReason,
     timing,
     requestCounts: emptyRequestCounts(),
   };
   return {
     assessment,
-    nonSelectedReason: 'web_unknown',
+    nonSelectedReason,
     observedAt,
     sample,
     probeResult: null,

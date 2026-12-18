@@ -108,9 +108,17 @@ docker run -d --name proxyhub \
 | `PROXYHUB_LATENCY_URL` | `https://www.google.com/generate_204` | 统一延迟目标（Mihomo 延迟 API，毫秒用于排名） |
 | `PROXYHUB_GEMINI_URL` | `https://gemini.google.com/` | 无头 Chromium 访问的 Gemini 提问界面 |
 | `PROXYHUB_GEOIP_URL_TEMPLATE` | 未设置 | 出口 GeoIP 解析模板，需含 `{ip}` 并返回两位地区码或 JSON 地区字段 |
-| `PROXYHUB_LIGHTWEIGHT_CONCURRENCY` / `PROXYHUB_BROWSER_CONCURRENCY` / `PROXYHUB_MAX_PAGES_PER_NODE` | `12` / `2` / `1` | 首版实测默认并发；管理页面不暴露 |
-| `PROXYHUB_PAGE_TIMEOUT_MS` / `PROXYHUB_ITEM_TIMEOUT_MS` / `PROXYHUB_ROUND_TIMEOUT_MS` | `30000` / `30000` / `1800000` | 单页、单项、整轮超时（毫秒） |
+| `PROXYHUB_LIGHTWEIGHT_CONCURRENCY` / `PROXYHUB_BROWSER_CONCURRENCY` / `PROXYHUB_MAX_PAGES_PER_NODE` | `12` / `3` / `1` | 轻量并发与浏览器并发可调，同一节点仅允许 1 页 |
+| `PROXYHUB_PAGE_TIMEOUT_MS` / `PROXYHUB_ITEM_TIMEOUT_MS` / `PROXYHUB_ROUND_TIMEOUT_MS` | `30000` / `60000` / `1800000` | 单页、单次有效探测与整轮截止，单位毫秒。排队只计入整轮 |
+| `PROXYHUB_EGRESS_TIMEOUT_MS` / `PROXYHUB_LATENCY_TIMEOUT_MS` / `PROXYHUB_GEOIP_TIMEOUT_MS` | `8000` / `5000` / `3000` | 单次出口查询、Mihomo 延迟目标、GeoIP 查询超时，单位毫秒 |
+| `PROXYHUB_UNKNOWN_RETRIES` | `1` | 暂时性未知最多复测一次，`0` 关闭，其他值启动报错 |
 | `PROXYHUB_RECOVERY_ISOLATED` | 未设置 | 宿主机强制恢复隔离开关，仅恢复旧备份时临时使用（见第 5 节） |
+
+单项超时设得过短时自动提高到“页面 + 2 × 出口 + 延迟 + GeoIP + 6000 毫秒”，其中 GeoIP 至少预留 100 毫秒。复测重新申请独立绑定，仍受整轮截止与取消约束。整轮中断时沿用既有发布回退规则。
+
+建议先用 2 GiB 上限和浏览器并发 3，监测容器 `memory.peak`、`memory.events` 和探测排队。如果峰值接近上限，先将 `PROXYHUB_BROWSER_CONCURRENCY` 降至 2。1 GiB 环境建议从并发 1 起测。依据与限制见[本地测量](../apps/server/verification/pipeline/PERF.md)。
+
+**升级前备份完整数据卷。** 本版启动时自动将 SQLite 升至 v6，新增可空的 `probe_records.diagnostics_json`，旧结果保持不变。旧程序会拒绝打开 v6 数据库，回退旧镜像需配套恢复升级前备份，并按旧卷隔离恢复流程核对撤销和凭据状态。
 
 建议在获准环境核验出口/延迟/Gemini/GeoIP 目标地址后再上线；默认目标仅作为首版起始值。
 

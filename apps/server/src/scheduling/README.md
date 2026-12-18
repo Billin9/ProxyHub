@@ -7,7 +7,7 @@
 | 文件 | 作用 |
 | --- | --- |
 | `clock.ts` | `SchedulerClock` 接口、`RealClock` 与测试用 `ManualClock`（虚拟时间、定时器按到期顺序触发）。 |
-| `schedule.ts` | `nextDailyRunAt`（默认 UTC+8 03:00，固定偏移）、默认整轮截止 `DEFAULT_ROUND_TIMEOUT_MS`（30 分钟，PH27 压测复核）与单项超时 `DEFAULT_ITEM_TIMEOUT_MS`（30 秒）。 |
+| `schedule.ts` | `nextDailyRunAt`（默认 UTC+8 03:00，固定偏移）、默认整轮截止 `DEFAULT_ROUND_TIMEOUT_MS`（30 分钟，PH27 压测复核）与单项超时 `DEFAULT_ITEM_TIMEOUT_MS`（60 秒）。 |
 | `scheduler.ts` | `DetectionScheduler`：请求去重/并集/全量覆盖、派发、整轮截止、取消、启动恢复与状态视图。 |
 | `routes.ts` | `/api/tasks` 任务状态与提交接口（注册在 `app.ts`，挂到 `app.scheduler`；受 PH13 管理会话与写入来源校验保护）。 |
 | `source-hook.ts` | `createSourceDetectionHandler`：适配 PH12 `SourceService.onDetectionRequest`，把来源操作的 `SourceDetectionRequest` 提交为单源任务。 |
@@ -24,7 +24,8 @@
 
 ## 单项超时与整轮截止
 
-- `TaskExecutorContext.itemTimeoutMs`：执行器用于单个节点/页面的超时；单项超时只把该项记为暂时无法确认，整轮仍正常结束（`endReason: 'normal'`）。
+- `TaskExecutorContext.itemTimeoutMs` 限制每次独立探测的有效时间，等待浏览器槽位时暂停，恢复时扣除前面已消耗的时间。单项超时只影响该候选，暂时性未知默认最多复测一次，没有已核实网页事实时，最终超时记为暂时无法确认。后续清理或 GeoIP 超时仍保留截止前已核实的明确网页结论，排名资格按出口无法核实处理。复测和排队均受取消与整轮截止约束。
+- 服务入口将 `PROXYHUB_ITEM_TIMEOUT_MS`（默认 60000）抬高至至少 `页面 + 2 × 出口 + 延迟 + GeoIP + 6000` 毫秒，GeoIP 至少预留 100 毫秒。直接注入调度器的测试可用短预算复现超时。
 - 调度器用 `roundTimeoutMs` 定时器控制整轮截止：到期把任务记为 `endReason: 'timeout'` 并中止 `signal`；整轮中断不发布本轮部分结果（发布判定归 PH23/发布任务）。
 - `TaskExecutorContext.recordProbeResults` 在写入前核对任务仍为当前运行轮次，并复用存储层对来源启用、清单版本与节点归属的校验，拒绝过期版本与迟到回包。
 

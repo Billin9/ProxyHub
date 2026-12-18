@@ -147,8 +147,9 @@ def run_early_normal(
             "PROXYHUB_BROWSER_CONCURRENCY": "2",
             "PROXYHUB_MAX_PAGES_PER_NODE": "1",
             "PROXYHUB_PAGE_TIMEOUT_MS": "30000",
-            # 为在有限时间内验证 1,999 个单项超时，隔离场景缩短单项超时（早到节点约 0.4 秒通过）。
-            "PROXYHUB_ITEM_TIMEOUT_MS": "1000",
+            # 其余节点在出口阶段延迟 3 秒。新单项预算有下限，用出口超时触发一次完整复测。
+            "PROXYHUB_EGRESS_TIMEOUT_MS": "1000",
+            "PROXYHUB_UNKNOWN_RETRIES": "1",
             "PROXYHUB_ROUND_TIMEOUT_MS": "1200000",
         },
     )
@@ -200,7 +201,7 @@ def run_early_normal(
 
         check(
             "early.normal.end",
-            "2,000 候选早到通过、其余单项超时后整轮正常结束",
+            "2,000 候选早到通过、其余出口查询超时且复测后整轮正常结束",
             task["status"] == "completed"
             and task["endReason"] == "normal"
             and task_view["interrupted"] is False,
@@ -236,14 +237,16 @@ def run_early_normal(
         )
         check(
             "early.normal.timeouts",
-            "执行统计记录 1,999 次单项/页面超时且无迟到丢弃",
+            "1,999 个候选各复测一次，最终仍为出口查询超时且无迟到丢弃",
             probe_stats is not None
             and probe_stats["jobCount"] == 2000
             and probe_stats["completedJobs"] == 2000
-            and probe_stats["itemTimeouts"] + probe_stats["pageTimeouts"] == 1999
+            and probe_stats["itemTimeouts"] + probe_stats["pageTimeouts"] == 0
+            and stats["probe"]["retryCount"] == 1999
+            and stats["probe"]["unknownReasonCounts"] == {"egress_timeout": 1999}
             and probe_stats["droppedStaleResults"] == 0,
-            {"jobCount": 2000, "completedJobs": 2000, "timeouts": 1999, "dropped": 0},
-            probe_stats,
+            {"jobCount": 2000, "completedJobs": 2000, "retryCount": 1999, "egress_timeout": 1999, "dropped": 0},
+            {"log": probe_stats, "probe": stats.get("probe")},
         )
         result = {
             "platform": platform_name,
@@ -295,7 +298,7 @@ def run_interrupted_case(
         "PROXYHUB_BROWSER_CONCURRENCY": "2",
         "PROXYHUB_MAX_PAGES_PER_NODE": "1",
         "PROXYHUB_PAGE_TIMEOUT_MS": "30000",
-        "PROXYHUB_ITEM_TIMEOUT_MS": "30000",
+        "PROXYHUB_ITEM_TIMEOUT_MS": "60000",
     }
     if interrupt == "deadline":
         extra_env["PROXYHUB_ROUND_TIMEOUT_MS"] = "5000"

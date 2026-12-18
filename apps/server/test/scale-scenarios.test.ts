@@ -324,12 +324,12 @@ function publishedNodeKeys(outcome: ReturnType<PublishingService['publishTaskRes
   return batch.regions.flatMap((region) => region.nodes.map((node) => node.node.nodeKey));
 }
 
-test('PH27 服务端默认值与超限回归：并发/超时/订阅与模板上限保持实测确定值', () => {
+test('服务端默认值与超限回归：并发、超时、订阅与模板上限', () => {
   assert.equal(DEFAULT_LIGHTWEIGHT_CONCURRENCY, 12);
-  assert.equal(DEFAULT_BROWSER_CONCURRENCY, 2);
+  assert.equal(DEFAULT_BROWSER_CONCURRENCY, 3);
   assert.equal(DEFAULT_MAX_PAGES_PER_NODE, 1);
   assert.equal(DEFAULT_PAGE_TIMEOUT_MS, 30_000);
-  assert.equal(DEFAULT_ITEM_TIMEOUT_MS, 30_000);
+  assert.equal(DEFAULT_ITEM_TIMEOUT_MS, 60_000);
   assert.equal(DEFAULT_ROUND_TIMEOUT_MS, 30 * 60 * 1000);
   assert.deepEqual(DEFAULT_SUBSCRIPTION_LIMITS, {
     timeoutMs: 30_000,
@@ -366,7 +366,8 @@ test('PH27 服务端默认值与超限回归：并发/超时/订阅与模板上�
 });
 
 test('PH27 2,000 候选仅 1 条早到通过：其余单项超时后整轮正常结束，只发布该条且迟到回包不写回', async () => {
-  const harness = createScaleHarness({ itemTimeoutMs: 25, roundTimeoutMs: 15_000, lightweightConcurrency: 12 });
+  // 2 个槽位公平执行 1,999 个慢页面及至多一次复测，单项 25ms，理论下限约 50 秒。
+  const harness = createScaleHarness({ itemTimeoutMs: 25, roundTimeoutMs: 90_000, lightweightConcurrency: 12 });
   try {
     addSourceWithNodes(harness.storage, harness.rawNodes);
     for (const candidate of harness.candidates) {
@@ -390,6 +391,9 @@ test('PH27 2,000 候选仅 1 条早到通过：其余单项超时后整轮正常
 
     const records = harness.storage.tasks.getProbeRecords(run.taskId);
     assert.equal(records.length, PAGE_COUNT);
+    assert.equal(harness.executor.stats.browser.maxActivePagesObserved, 2);
+    assert.equal(harness.executor.stats.browser.maxActivePerNodeObserved, 1);
+    assert.equal(records.filter((record) => record.diagnostics?.retryCount === 1).length, PAGE_COUNT - 2);
     const byKey = new Map(records.map((record) => [record.nodeKey, record]));
     const early = byKey.get(harness.earlyKey);
     assert.ok(early);

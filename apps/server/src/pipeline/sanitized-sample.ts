@@ -1,6 +1,9 @@
 import type {
   LatencyObservation,
   NonSelectedReason,
+  ProbeDiagnostics,
+  ProbeSummary,
+  ProbeTiming,
   RankingEligibility,
   SourceId,
   SourceListVersion,
@@ -16,13 +19,9 @@ import { normalizeEgressIp } from '../ranking/index.ts';
  */
 export type SampleAttribution = 'verified' | 'unknown' | 'not_probed';
 
-export interface SanitizedTiming {
-  egressBeforeMs: number | null;
-  egressAfterMs: number | null;
-  webMs: number | null;
-  latencyWallMs: number | null;
+export interface SanitizedTiming extends ProbeTiming {
+  /** 仅保留最终一次测得的延迟，不累加。 */
   mihomoLatencyMs: number | null;
-  totalMs: number | null;
 }
 
 export interface SanitizedRequestCounts {
@@ -49,7 +48,7 @@ export interface SanitizedWebObservation {
   observedAt: string;
 }
 
-export interface SanitizedProbeSample {
+export interface SanitizedProbeSample extends ProbeDiagnostics {
   schemaVersion: 1;
   taskId: TaskId | null;
   sourceId: SourceId;
@@ -72,6 +71,7 @@ export interface SanitizedProbeSample {
 }
 
 export interface SampleSummary {
+  probe: ProbeSummary;
   nodeCount: number;
   probedNodeCount: number;
   notProbedNodeCount: number;
@@ -134,11 +134,67 @@ function collectExitLabels(egress: SanitizedEgressObservation, labels: Set<strin
   labels.add(egress.afterLabel);
 }
 
+const TIMING_KEYS = [
+  'queueWaitMs', 'egressBeforeMs', 'webMs', 'egressAfterMs', 'latencyWallMs', 'cleanupMs', 'totalMs',
+] as const;
+
+/** 复测只合并成本，归属、结论和排名证据均以最后一次为准。 */
+export function includeFirstAttempt(sample: SanitizedProbeSample, first: SanitizedProbeSample): void {
+  sample.retryCount = 1;
+  for (const key of ['egress', 'web', 'latency', 'total'] as const) {
+    sample.requestCounts[key] += first.requestCounts[key];
+  }
+  if (!first.timing || !sample.timing) return;
+  for (const key of TIMING_KEYS) {
+    const ms = first.timing[key];
+    if (ms !== null) sample.timing[key] = ms + (sample.timing[key] ?? 0);
+  }
+}
+
+/** 已入库的脱敏样本和首页共用同一统计口径。 */
+export function summarizeDiagnostics(
+  probes: readonly { web: WebVerdict | null; diagnostics: ProbeDiagnostics }[],
+): ProbeSummary {
+  let retryCount = 0;
+  let retryAccessibleCount = 0;
+  let maxQueueWaitMs: number | null = null;
+  const unknownReasonCounts: ProbeSummary['unknownReasonCounts'] = {};
+  const averageMs: ProbeTiming = {
+    queueWaitMs: null, egressBeforeMs: null, webMs: null, egressAfterMs: null,
+    latencyWallMs: null, cleanupMs: null, totalMs: null,
+  };
+  const counts: Record<keyof ProbeTiming, number> = {
+    queueWaitMs: 0, egressBeforeMs: 0, webMs: 0, egressAfterMs: 0,
+    latencyWallMs: 0, cleanupMs: 0, totalMs: 0,
+  };
+  for (const { web, diagnostics } of probes) {
+    retryCount += diagnostics.retryCount;
+    if (web?.kind === 'accessible') retryAccessibleCount += diagnostics.retryCount;
+    const { unknownReason, timing } = diagnostics;
+    if (unknownReason !== null) {
+      unknownReasonCounts[unknownReason] = (unknownReasonCounts[unknownReason] ?? 0) + 1;
+    }
+    if (timing === null) continue;
+    if (timing.queueWaitMs !== null) maxQueueWaitMs = Math.max(maxQueueWaitMs ?? 0, timing.queueWaitMs);
+    for (const key of TIMING_KEYS) {
+      const ms = timing[key];
+      if (ms === null) continue;
+      averageMs[key] = (averageMs[key] ?? 0) + ms;
+      counts[key] += 1;
+    }
+  }
+  for (const key of TIMING_KEYS) {
+    if (counts[key] > 0) averageMs[key] = Math.round(averageMs[key]! / counts[key]);
+  }
+  return { retryCount, retryAccessibleCount, unknownReasonCounts, averageMs, maxQueueWaitMs };
+}
+
 /** 汇总采样记录，供验证报告标明节点数、请求数与各项计数。 */
 export function summarizeSamples(samples: readonly SanitizedProbeSample[]): SampleSummary {
   const exitLabels = new Set<string>();
   const nonSelectedReasonCounts: Partial<Record<NonSelectedReason, number>> = {};
   const summary: SampleSummary = {
+    probe: summarizeDiagnostics(samples.map((sample) => ({ web: sample.web, diagnostics: sample }))),
     nodeCount: samples.length,
     probedNodeCount: 0,
     notProbedNodeCount: 0,

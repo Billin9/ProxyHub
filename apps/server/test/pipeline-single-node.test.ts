@@ -172,9 +172,9 @@ async function detectWithResult(
   return { detection, calls: prober.calls };
 }
 
-test('首版默认参数：轻量并发 12、浏览器并发 2、同节点 1 页、单页 30 秒', () => {
+test('默认参数：轻量并发 12、浏览器并发 3、同节点 1 页、单页 30 秒', () => {
   assert.equal(DEFAULT_LIGHTWEIGHT_CONCURRENCY, 12);
-  assert.equal(DEFAULT_BROWSER_CONCURRENCY, 2);
+  assert.equal(DEFAULT_BROWSER_CONCURRENCY, 3);
   assert.equal(DEFAULT_MAX_PAGES_PER_NODE, 1);
   assert.equal(DEFAULT_PAGE_TIMEOUT_MS, 30_000);
 });

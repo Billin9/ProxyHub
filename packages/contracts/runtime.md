@@ -118,8 +118,9 @@ ${PROXYHUB_DATA_DIR}/
 
 - 容器入口：`docker/entrypoint.sh` 默认 `app` 执行 `node /app/apps/server/dist/index.js`；`selfcheck` 保留 PH03 运行环境自检；其他命令透传。
 - 镜像构建上下文为仓库根目录：`docker buildx build --load --platform linux/arm64 -f docker/Dockerfile -t proxyhub/app:local-arm64 .`；镜像内应用位于 `/app`，数据卷 `/data`，Mihomo 位于 `/usr/local/bin/mihomo`，Playwright 无头 Chromium 位于 `/ms-playwright`，运行用户 `proxyhub`（uid/gid 10001）。
-- 真实探测执行器在首个检测任务时惰性启动 Mihomo 隔离内核（每节点独立回环监听器、`MATCH,REJECT` 兜底、控制接口回环 + 独立密钥），并按默认 `轻量并发 12 / 浏览器并发 2 / 单页 30 秒` 运行；终止应用时关闭内核与浏览器资源。
-- 新增运行时环境变量：`PROXYHUB_MIHOMO_BINARY`、`PROXYHUB_EGRESS_URL`、`PROXYHUB_LATENCY_URL`、`PROXYHUB_GEMINI_URL`、`PROXYHUB_GEOIP_URL_TEMPLATE`（可带 `{ip}`）、`PROXYHUB_LIGHTWEIGHT_CONCURRENCY`、`PROXYHUB_BROWSER_CONCURRENCY`、`PROXYHUB_MAX_PAGES_PER_NODE`、`PROXYHUB_PAGE_TIMEOUT_MS`、`PROXYHUB_ITEM_TIMEOUT_MS`、`PROXYHUB_ROUND_TIMEOUT_MS`、`PROXYHUB_MIHOMO_LOG_LEVEL`、`PROXYHUB_PROBE_IPV6`。详见 `docker/README.md`。
+- 真实探测执行器在首个检测任务时惰性启动 Mihomo 隔离内核（每节点独立回环监听器、`MATCH,REJECT` 兜底、控制接口回环 + 独立密钥），并按默认 `轻量并发 12 / 浏览器并发 3 / 单节点 1 页 / 单页 30 秒 / 单项 60 秒 / 整轮 30 分钟` 运行；终止应用时关闭内核与浏览器资源。
+- `PROXYHUB_UNKNOWN_RETRIES` 默认 `1`，`0` 关闭。浏览器排队只消耗整轮时间。`PROXYHUB_ITEM_TIMEOUT_MS` 默认 `60000`，下限为 `PROXYHUB_PAGE_TIMEOUT_MS`（30000）加两次 `PROXYHUB_EGRESS_TIMEOUT_MS`（各 8000）、`PROXYHUB_LATENCY_TIMEOUT_MS`（5000）、`PROXYHUB_GEOIP_TIMEOUT_MS`（3000，至少预留 100）和 6000 毫秒清理余量。过小的单项设置自动上调。
+- 其他运行时环境变量包括 `PROXYHUB_MIHOMO_BINARY`、`PROXYHUB_EGRESS_URL`、`PROXYHUB_LATENCY_URL`、`PROXYHUB_GEMINI_URL`、`PROXYHUB_GEOIP_URL_TEMPLATE`（可带 `{ip}`）、`PROXYHUB_LIGHTWEIGHT_CONCURRENCY`、`PROXYHUB_BROWSER_CONCURRENCY`、`PROXYHUB_MAX_PAGES_PER_NODE`、`PROXYHUB_PAGE_TIMEOUT_MS`、`PROXYHUB_ITEM_TIMEOUT_MS`、`PROXYHUB_ROUND_TIMEOUT_MS`、`PROXYHUB_MIHOMO_LOG_LEVEL`、`PROXYHUB_PROBE_IPV6`。详见 `docker/README.md`。
 - 仅隔离验证环境可显式设置 `PROXYHUB_ISOLATED_TEST_MODE=1`、`PROXYHUB_TEST_ALLOWED_ADDRESSES` 与 `PROXYHUB_TEST_IGNORE_CERT_ERRORS=1` 放行测试网络与测试证书；生产保持未设置，默认仍只允许公网地址。
 - 反向代理参考配置见 `docker/nginx-proxy.conf.example`：仅代理应用端口，日志脱敏 `/sub/<类型>/<令牌>` 与查询参数令牌，禁用缓存；应用与代理均不记录会话 Cookie、密码或订阅令牌。
 - 首轮联调与受控网络端到端验证：`uv run apps/server/verification/e2e/run.py`（输出脱敏记录 `apps/server/verification/e2e/record.json`，说明见同目录 `RECORD.md`）。

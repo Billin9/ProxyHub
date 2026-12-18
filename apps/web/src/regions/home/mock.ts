@@ -25,6 +25,7 @@ import type {
 export type MockHomeScenario =
   | 'default'
   | 'empty'
+  | 'unpublished_unknown'
   | 'unpublished_no_sources'
   | 'unpublished_all_disabled'
   | 'unpublished_no_cache'
@@ -224,6 +225,16 @@ function defaultStats(): HomeRoundStats {
     webAccessibleCount: 154,
     webRestrictedCount: 59,
     webUnknownCount: 33,
+    probe: {
+      retryCount: 24,
+      retryAccessibleCount: 5,
+      unknownReasonCounts: { page_timeout: 15, captcha: 12, egress_network: 6 },
+      maxQueueWaitMs: 8730,
+      averageMs: {
+        queueWaitMs: 2350, egressBeforeMs: 210, webMs: 3710, egressAfterMs: 190,
+        latencyWallMs: 105, cleanupMs: 45, totalMs: 6700,
+      },
+    },
     unlocatedCount: 1,
     egressChangedCount: 6,
     latencyFailedCount: 4,
@@ -354,6 +365,27 @@ export function createMockHomeApi(options: MockHomeOptions = {}): MockHomeApi {
             webUnknownCount: 0,
           }),
           publishedAt,
+        };
+      case 'unpublished_unknown':
+        return {
+          ...base,
+          state: 'unpublished',
+          regions: [],
+          stats: emptyStats({
+            checkedCount: 1,
+            webUnknownCount: 1,
+            probe: {
+              retryCount: 1,
+              retryAccessibleCount: 0,
+              unknownReasonCounts: { page_timeout: 1 },
+              maxQueueWaitMs: 0,
+              averageMs: {
+                queueWaitMs: 0, egressBeforeMs: 150, webMs: 60000, egressAfterMs: 180,
+                latencyWallMs: 110, cleanupMs: 60, totalMs: 60500,
+              },
+            },
+          }),
+          publishedAt: null,
         };
       case 'unpublished_no_sources':
       case 'unpublished_all_disabled':

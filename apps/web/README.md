@@ -39,6 +39,8 @@ apps/web/src/
   3. 错误统一抛出 `ApiRequestError`（`UNAUTHORIZED`、`RATE_LIMITED` 等，`RATE_LIMITED` 携带 `retryAfterSeconds`），写操作通过 `createRequestId()` 生成 `Idempotency-Key`；
   4. 数据与状态语义遵循 `packages/contracts/README.md` 与 `packages/contracts/http-api.md`。
 
+首页“本轮检测结果”按 `stats.probe` 展示最终未知原因、复测节点数及复测后可访问数。展开“平均探测耗时”可查看最长排队及各阶段平均值。旧批次缺少诊断时隐藏这些分项。
+
 ### 认证接口边界
 
 - `AuthApi`（`src/api/types.ts`）：`getSession()`、`login({ password, remember })`、`logout()`、`changePassword({ currentPassword, newPassword })`、可选 `subscribeSession(listener)`（会话到期/改密/他处退出时推送状态）。

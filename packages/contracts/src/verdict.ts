@@ -12,6 +12,52 @@ export type UnknownReason =
   | 'load_failed'
   | 'unrecognized_question_ui';
 
+/** 仅细分最终「暂时无法确认」，不参与网页判定与排名。 */
+export const PROBE_UNKNOWN_LABELS = {
+  item_timeout: '单项探测超时',
+  page_timeout: '页面超时',
+  egress_timeout: '出口查询超时',
+  egress_network: '出口请求网络错误',
+  egress_unverified: '探测前出口无法确认',
+  attribution_unverified: '探测归属无法核实',
+  page_network: '页面请求网络错误',
+  load_failed: '页面加载失败',
+  captcha: '验证码',
+  login_intercept: '需要登录',
+  blank_page: '空白页',
+  unrecognized_question_ui: '无法识别提问界面',
+  conversion_error: '转换异常',
+} as const;
+
+export type ProbeUnknownReason = keyof typeof PROBE_UNKNOWN_LABELS;
+
+/** 毫秒，未执行的步骤为 null。页面不含排队，清理指释放绑定。 */
+export interface ProbeTiming {
+  queueWaitMs: number | null;
+  egressBeforeMs: number | null;
+  webMs: number | null;
+  egressAfterMs: number | null;
+  latencyWallMs: number | null;
+  cleanupMs: number | null;
+  totalMs: number | null;
+}
+
+export interface ProbeDiagnostics {
+  retryCount: 0 | 1;
+  unknownReason: ProbeUnknownReason | null;
+  /** 首测和复测的累计耗时，静态跳过为 null。 */
+  timing: ProbeTiming | null;
+}
+
+export interface ProbeSummary {
+  retryCount: number;
+  retryAccessibleCount: number;
+  unknownReasonCounts: Partial<Record<ProbeUnknownReason, number>>;
+  /** 按参与该步骤的候选数求平均，含复测。 */
+  averageMs: ProbeTiming;
+  maxQueueWaitMs: number | null;
+}
+
 /** 网页判定：只判断能否通过当前节点打开 Gemini 提问界面。 */
 export interface WebVerdict {
   kind: WebVerdictKind;

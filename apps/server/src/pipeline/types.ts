@@ -14,12 +14,13 @@ import type { ExitLabeler } from './sanitized-sample.ts';
 /**
  * 探测流水线默认配置（首版起始值，可在构造执行器时覆盖）：
  * - 轻量并发 12：同时进行的候选探测流水线数量上限（出口观测与 Mihomo 延迟共享该上限）；
- * - 浏览器并发 2：同时打开的 Gemini 页面数量上限；
+ * - 浏览器并发 3：同时打开的 Gemini 页面数量上限；
  * - 同节点最多 1 页；
  * - 单页 30 秒试运行超时（超时归为暂时无法确认）。
  */
 export const DEFAULT_LIGHTWEIGHT_CONCURRENCY = 12;
-export const DEFAULT_BROWSER_CONCURRENCY = 2;
+export const DEFAULT_BROWSER_CONCURRENCY = 3;
+export const DEFAULT_UNKNOWN_RETRIES = 1;
 export const DEFAULT_MAX_PAGES_PER_NODE = 1;
 export const DEFAULT_PAGE_TIMEOUT_MS = 30_000;
 
@@ -104,6 +105,8 @@ export interface DetectCandidateOptions {
   formatAdapters?: FormatAdapters;
   /** 自定义页面步骤（由并发执行器注入并发槽与超时）；缺省使用默认无头浏览器探测。 */
   webRun?: WebRun;
+  /** 归属检查完成时同步记录步骤结果，早于后续清理和可选地区查询。 */
+  onRecord?: IsolatedProbeRequest['onRecord'];
   /** 外部取消信号（单项超时/任务取消）；中止后不再发起新步骤并尽快释放绑定。 */
   signal?: AbortSignal;
   pageTimeoutMs?: number;

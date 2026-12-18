@@ -241,7 +241,7 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
       emptyTitle = '订阅源拉取失败，暂无可用缓存';
       emptyDescription = '请检查订阅链接或更换来源后重试；原始来源记录仍会保留。';
       sourceActionLabel = '更换来源重试';
-    } else {
+    } else if (stats.checkedCount === 0) {
       emptyTitle = '还没有订阅源';
       emptyDescription = '添加订阅源后，系统会自动检测节点能否打开 Gemini 并按地区展示结果。';
       sourceActionLabel = '添加订阅源';

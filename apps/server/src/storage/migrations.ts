@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { StorageError } from './errors.ts';
 import { type Row } from './database.ts';
 
-export const CURRENT_SCHEMA_VERSION = 5;
+export const CURRENT_SCHEMA_VERSION = 6;
 
 export interface Migration {
   version: number;
@@ -344,6 +344,11 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 3, name: 'scheduling-task-requests', sql: V3_SQL },
   { version: 4, name: 'publishing-records', sql: V4_SQL },
   { version: 5, name: 'recovery-isolation', sql: V5_SQL },
+  {
+    version: 6,
+    name: 'probe-diagnostics',
+    sql: 'ALTER TABLE probe_records ADD COLUMN diagnostics_json TEXT;',
+  },
 ];
 
 function readUserVersion(raw: DatabaseSync): number {

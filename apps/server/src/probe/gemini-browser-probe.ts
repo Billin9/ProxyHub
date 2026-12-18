@@ -23,6 +23,7 @@ export const DEFAULT_GEMINI_PAGE_TIMEOUT_MS = 30_000;
 export const GEMINI_PROBE_TEXT = 'ProxyHub check 123';
 
 const DEFAULT_SETTLE_MS = 2_000;
+const STATIC_SETTLE_MS = 400;
 const POLL_INTERVAL_MS = 100;
 const BLOCKING_CONFIRM_MS = 80;
 const PROMPT_STABLE_MS = 180;
@@ -56,7 +57,7 @@ export interface GeminiBrowserProbeOptions {
   targetUrl?: string;
   /** 单页总超时（含浏览器启动、页面加载与交互），默认 30000ms。 */
   timeoutMs?: number;
-  /** 页面无变化稳定判定窗口，默认 2000ms。 */
+  /** 无提问框时的稳定窗口。默认动态页 2000ms，无脚本静态页 400ms。 */
   settleMs?: number;
   /** 输入并清空的探测文本，默认 ProxyHub check 123；不允许包含换行（避免触发回车提交）。 */
   probeText?: string;
@@ -138,6 +139,8 @@ export interface GeminiProbeEvidence {
   initialCookieCount: number;
   usedProxy: boolean;
   durationMs: number;
+  /** 仅标记导航连接失败，不包含证书、HTTP 响应或页面内容错误。 */
+  networkError?: boolean;
   browserVersion: string | null;
   error: string | null;
 }
@@ -160,6 +163,7 @@ interface PagePromptCandidate extends GeminiProbePromptCandidate {
 
 interface PageSnapshot {
   readyState: string;
+  dynamic: boolean;
   title: string;
   visibleText: string;
   visibleTextLength: number;
@@ -500,6 +504,8 @@ function inspectPageInBrowser(): PageSnapshot {
 
   return {
     readyState: document.readyState,
+    dynamic: document.scripts.length > 0 ||
+      document.querySelector('iframe, meta[http-equiv="refresh" i], [onload], [onerror]') !== null,
     title: document.title ?? '',
     visibleText,
     visibleTextLength: rawText.length,
@@ -1009,6 +1015,7 @@ export async function probeGeminiPrompt(
     } catch (error) {
       evidence.error = errorMessage(error).slice(0, 500);
       evidence.finalUrl = null;
+      evidence.networkError = /net::ERR_(?:CONNECTION_(?:CLOSED|RESET|REFUSED|FAILED)|PROXY_CONNECTION_FAILED|TUNNEL_CONNECTION_FAILED|NETWORK_CHANGED|EMPTY_RESPONSE)\b/.test(evidence.error);
       return finish('unknown', classifyNavigationError(error));
     }
 
@@ -1020,6 +1027,7 @@ export async function probeGeminiPrompt(
     let pendingBlocking: { key: string; at: number } | null = null;
     let prevUsable: { selector: string; index: number; rect: NonNullable<PagePromptCandidate['rect']>; at: number } | null = null;
     let interactionAttempts = 0;
+    let dynamic = false;
 
     while (true) {
       if (signal?.aborted) return finish('unknown', 'load_failed');
@@ -1036,6 +1044,7 @@ export async function probeGeminiPrompt(
         return finish('unknown', 'load_failed');
       }
 
+      dynamic ||= snapshot.dynamic;
       const currentUrl = page.url();
       evidence.finalUrl = currentUrl;
       evidence.title = snapshot.title;
@@ -1055,6 +1064,7 @@ export async function probeGeminiPrompt(
       // 1. 明确阻断提示优先于输入框（包括被遮罩/ inert 的残留输入框）。
       const explicitBlocking = detectExplicitBlocking(snapshot.visibleText, currentUrl);
       if (explicitBlocking) {
+        prevUsable = null;
         const key = `${explicitBlocking.signal.kind}|${explicitBlocking.signal.reason ?? ''}|${explicitBlocking.signal.phrase}`;
         if (pendingBlocking && pendingBlocking.key === key && Date.now() - pendingBlocking.at >= BLOCKING_CONFIRM_MS) {
           return finishFromDetection(explicitBlocking);
@@ -1079,7 +1089,9 @@ export async function probeGeminiPrompt(
         (pageLooksLikeGemini
           ? snapshot.candidates.find((candidate) => candidate.usable && candidate.rect)
           : undefined) ?? null;
+      let nextPollMs = POLL_INTERVAL_MS;
       if (usable && usable.rect) {
+        lastSignature = '';
         const nowAt = Date.now();
         const sameElement =
           prevUsable !== null && prevUsable.selector === usable.selector && prevUsable.index === usable.index;
@@ -1176,7 +1188,8 @@ export async function probeGeminiPrompt(
         if (!sameElement || !prevUsable || !rectClose(prevUsable.rect, usable.rect)) {
           prevUsable = { selector: usable.selector, index: usable.index, rect: usable.rect, at: Date.now() };
         }
-        // rect 相同但尚未满稳定时间：保留最初观测时间，等待下一次轮询确认。
+        // 保持完整稳定窗口，到期即复查，不再额外等待一个完整轮询周期。
+        nextPollMs = Math.min(POLL_INTERVAL_MS, PROMPT_STABLE_MS - (nowAt - prevUsable.at));
       } else {
         prevUsable = null;
       }
@@ -1188,10 +1201,12 @@ export async function probeGeminiPrompt(
           lastSignature = signature;
           lastChangeAt = Date.now();
         }
+        // 含脚本的页面可能在网络空闲后延迟挂载输入框，保留原窗口。
+        const stableMs = options.settleMs ?? (dynamic ? DEFAULT_SETTLE_MS : STATIC_SETTLE_MS);
         const settled =
           snapshot.readyState === 'complete' &&
           activeRequests.size === 0 &&
-          Date.now() - lastChangeAt >= settleMs;
+          Date.now() - lastChangeAt >= stableMs;
         if (settled) {
           const loginForm = detectLoginFormBlocking(snapshot);
           if (loginForm) return finishFromDetection(loginForm);
@@ -1206,7 +1221,7 @@ export async function probeGeminiPrompt(
         }
       }
 
-      await sleep(Math.min(POLL_INTERVAL_MS, Math.max(1, deadline - Date.now())));
+      await sleep(Math.max(1, Math.min(nextPollMs, deadline - Date.now())));
     }
   } catch (error) {
     if (signal?.aborted) {

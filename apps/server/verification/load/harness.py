@@ -637,6 +637,9 @@ def parse_probe_log(log_text: str, task_id: str) -> dict[str, int] | None:
             ("itemTimeouts", r"单项超时 (\d+)"),
             ("pageTimeouts", r"页面超时 (\d+)"),
             ("droppedStaleResults", r"丢弃迟到 (\d+)"),
+            ("retryCount", r"复测 (\d+)"),
+            ("retryAccessibleCount", r"复测可访问 (\d+)"),
+            ("maxQueueWaitMs", r"最长排队 (\d+) ms"),
         ]
         result: dict[str, Any] = {}
         for key, pattern in patterns:
@@ -887,7 +890,7 @@ def build_early_scenario(scenario_dir: Path, nodes: list[dict[str, Any]]) -> dic
 
     phase1（bootstrap）只返回 old-keep 与 old-lose 两个节点，快速建立旧版；
     phase2 返回全部 2,000 节点并覆盖行为：old-keep 页面延迟、old-lose 明确受限、
-    其余非早到节点页面延迟；early-normal 返回全部 2,000 节点，仅 early 快速通过。
+    其余非早到节点出口延迟；early-normal 返回全部 2,000 节点，仅 early 快速通过。
     """
     sources_dir = scenario_dir / "sources"
     sources_dir.mkdir(parents=True, exist_ok=True)
@@ -956,7 +959,7 @@ def build_early_scenario(scenario_dir: Path, nodes: list[dict[str, Any]]) -> dic
     ordered_phase2 = [early_nodes[0], early_nodes[1], early_nodes[2], *rest]
     (sources_dir / "phase2.yaml").write_text(subscription_yaml(ordered_phase2), encoding="utf-8")
 
-    # 节点行为覆盖：其余节点在出口查询阶段延迟，使单项超时发生在页面步骤之前，
+    # 节点行为覆盖：其余节点在出口查询阶段延迟，使出口超时发生在页面步骤之前，
     # 避免慢页面占满浏览器并发槽而拖慢或饿死早到/落选节点的页面探测。
     others_delay = {node["id"]: {"exitDelayMs": 3000} for node in ordered_phase2[1:]}
     early_normal_overrides = dict(others_delay)

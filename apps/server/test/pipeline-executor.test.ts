@@ -11,13 +11,18 @@ import {
 } from '../src/pipeline/executor.ts';
 import type { NodeCandidateProber, PageProbe, PipelineTargets } from '../src/pipeline/types.ts';
 import type { SanitizedProbeSample, SampleSummary } from '../src/pipeline/sanitized-sample.ts';
-import { DetectionScheduler } from '../src/scheduling/index.ts';
+import { DetectionScheduler, ManualClock } from '../src/scheduling/index.ts';
+import { loadProbeRuntimeConfig } from '../src/runtime/config.ts';
+import { PublishingService } from '../src/publishing/index.ts';
+import { buildHomeSnapshot } from '../src/home/service.ts';
+import { openStorage } from '../src/storage/index.ts';
 import type { ProxyHubStorage, RawNode } from '../src/storage/index.ts';
 import { createTempStorage } from './storage-test-helpers.ts';
 import {
   bindNodeLatency,
   createFakeProbeHarness,
   makeCandidate,
+  makeCandidates,
   makeFakeIsolatedResult,
   rawNodeOf,
   stubPageProbe,
@@ -383,7 +388,7 @@ test('交错回包：两个受控出口先后延迟返回与第三个出口迟�
       }
       assert.equal(requestsByNode.get(nodeA.nodeKey)?.length, 3);
       assert.equal(requestsByNode.get(nodeB.nodeKey)?.length, 3);
-      assert.equal(requestsByNode.get(nodeC.nodeKey)?.length, 1);
+      assert.equal(requestsByNode.get(nodeC.nodeKey)?.length, 2);
       assert.equal(
         requestsByNode.get(nodeA.nodeKey)?.filter((request) => request.path === '/stub/ip').length,
         2,
@@ -406,7 +411,9 @@ test('交错回包：两个受控出口先后延迟返回与第三个出口迟�
       assert.equal(sampleC.attribution, 'unknown');
       assert.equal(sampleC.unknownReasons.includes('request_timeout'), true);
       assert.equal(sampleC.web?.kind, 'unknown');
-      assert.deepEqual(sampleC.requestCounts, { egress: 1, web: 0, latency: 0, total: 1 });
+      assert.equal(sampleC.retryCount, 1);
+      assert.equal(sampleC.unknownReason, 'egress_timeout');
+      assert.deepEqual(sampleC.requestCounts, { egress: 2, web: 0, latency: 0, total: 2 });
       assert.equal(sampleA.latency.state, 'measured');
       if (sampleA.latency.state === 'measured') assert.equal(sampleA.latency.ms, 35);
       if (sampleB.latency.state === 'measured') assert.equal(sampleB.latency.ms, 92);
@@ -434,7 +441,7 @@ test('交错回包：两个受控出口先后延迟返回与第三个出口迟�
   }
 });
 
-test('受控并发：轻量并发上限 12、浏览器并发上限 2、同节点最多 1 页', async () => {
+test('受控并发：轻量并发上限 12、浏览器并发上限 3、同节点最多 1 页', async () => {
   const temp = createTempStorage();
   try {
     const sourceId = 'src-concurrency';
@@ -513,11 +520,11 @@ test('受控并发：轻量并发上限 12、浏览器并发上限 2、同节点
       const run = await runFullTask(temp.storage, executor);
       assert.equal(run.endReason, 'normal');
       assert.equal(active.max, 12);
-      assert.equal(maxPages, 2);
+      assert.equal(maxPages, 3);
       assert.equal(maxPerNode, 1);
       const stats = executor.stats;
       assert.equal(stats.maxActiveJobsObserved, 12);
-      assert.equal(stats.browser.maxActivePagesObserved, 2);
+      assert.equal(stats.browser.maxActivePagesObserved, 3);
       assert.equal(stats.browser.maxActivePerNodeObserved, 1);
       assert.equal(stats.browser.totalAcquired, count);
       assert.equal(stats.browser.activePages, 0);
@@ -540,6 +547,264 @@ test('受控并发：轻量并发上限 12、浏览器并发上限 2、同节点
     }
   } finally {
     temp.dispose();
+  }
+});
+
+test('运行配置：自动抬高过短的单项预算，复测仅允许 0 或 1 次', () => {
+  const config = (env: NodeJS.ProcessEnv = {}) => loadProbeRuntimeConfig(env, '/data');
+  assert.equal(config().unknownRetries, 1);
+  assert.equal(config().browserConcurrency, 3);
+  assert.equal(config().itemTimeoutMs, 60_000);
+  assert.equal(config({ PROXYHUB_ITEM_TIMEOUT_MS: '30000' }).itemTimeoutMs, 60_000);
+  assert.equal(config({
+    PROXYHUB_PAGE_TIMEOUT_MS: '40000', PROXYHUB_EGRESS_TIMEOUT_MS: '12000',
+    PROXYHUB_LATENCY_TIMEOUT_MS: '7000', PROXYHUB_GEOIP_TIMEOUT_MS: '6000',
+  }).itemTimeoutMs, 83_000);
+  const custom = config({
+    PROXYHUB_ITEM_TIMEOUT_MS: '95000', PROXYHUB_UNKNOWN_RETRIES: '0',
+    PROXYHUB_BROWSER_CONCURRENCY: '2', PROXYHUB_ROUND_TIMEOUT_MS: '5000',
+  });
+  assert.equal(custom.itemTimeoutMs, 95_000);
+  assert.equal(custom.unknownRetries, 0);
+  assert.equal(custom.browserConcurrency, 2);
+  assert.equal(custom.roundTimeoutMs, 5_000);
+  for (const raw of ['2', '-1', 'true']) {
+    assert.throws(() => config({ PROXYHUB_UNKNOWN_RETRIES: raw }), /UNKNOWN_RETRIES/);
+  }
+  assert.throws(() => config({ PROXYHUB_MAX_PAGES_PER_NODE: '2' }), /仅允许 1 页/);
+  assert.throws(() => config({ PROXYHUB_PAGE_TIMEOUT_MS: '2147483647' }), /定时器/);
+});
+
+test('多节点慢页面：等待浏览器超过整个单项预算仍可完成，排队与页面耗时分离', async () => {
+  const temp = createTempStorage();
+  const sourceId = 'src-fair';
+  const { candidates, rawNodes } = makeCandidates(sourceId, 6);
+  const behaviors = new Map(candidates.map(({ nodeKey }) => [nodeKey, { exitIp: '203.0.113.210' }]));
+  const harness = createFakeProbeHarness(behaviors);
+  try {
+    addSourceNodes(temp.storage, sourceId, rawNodes);
+    for (const behavior of behaviors.values()) bindNodeLatency(harness, behavior, { state: 'measured', ms: 37 });
+    const executor = createExecutor(temp.storage, harness, {
+      browserConcurrency: 1,
+      pageProbe: async ({ now }) => {
+        await sleep(100);
+        return { verdict: { kind: 'accessible', reason: null, observedAt: now().toISOString() } };
+      },
+    });
+    const run = await runFullTask(temp.storage, executor, { itemTimeoutMs: 350 });
+    assert.equal(run.endReason, 'normal');
+    assert.equal(executor.stats.itemTimeouts, 0);
+    assert.equal(executor.stats.browser.totalAcquired, 6);
+    const records = temp.storage.tasks.getProbeRecords(run.taskId);
+    assert.equal(records.length, 6);
+    assert.ok(records.every((record) => record.eligibility.state === 'eligible'));
+    const queued = records.find((record) => (record.diagnostics?.timing?.queueWaitMs ?? 0) > 350);
+    const timing = queued?.diagnostics?.timing;
+    assert.ok(timing);
+    assert.ok(timing.webMs! >= 90 && timing.webMs! < 350);
+    assert.ok(timing.totalMs! >= timing.queueWaitMs! + timing.webMs! - 1);
+    assert.equal(typeof timing.egressBeforeMs, 'number');
+    assert.equal(typeof timing.egressAfterMs, 'number');
+    assert.equal(typeof timing.cleanupMs, 'number');
+    assert.equal(typeof timing.latencyWallMs, 'number');
+    assert.deepEqual(queued.latency, { state: 'measured', ms: 37 });
+  } finally {
+    await harness.cleanup();
+    temp.dispose();
+  }
+});
+
+test('复测先释放再重新绑定：新 probe_id、仅落一次最终结论，发布并重启后首页与汇总一致', async () => {
+  const temp = createTempStorage();
+  const sourceId = 'src-retry';
+  const { candidates, rawNodes } = makeCandidates(sourceId, 5);
+  const [slow, network, captcha, blocked, persistent] = candidates.map((node) => node.nodeKey);
+  const behaviors = new Map<string, StubNodeBehavior>(candidates.map(({ nodeKey }, index) => [
+    nodeKey, { exitIp: '203.0.113.' + (210 + index) },
+  ]));
+  let exitFailures = 0;
+  behaviors.get(network)!.onRequest = () => {
+    if (exitFailures++ === 0) throw new Error('模拟连接中断');
+  };
+  behaviors.get(blocked)!.probeIdMode = 'wrong';
+  const harness = createFakeProbeHarness(behaviors);
+  try {
+    addSourceNodes(temp.storage, sourceId, rawNodes);
+    for (const behavior of behaviors.values()) bindNodeLatency(harness, behavior, { state: 'measured', ms: 40 });
+    const samples: SanitizedProbeSample[] = [];
+    const pageIds: string[] = [];
+    const leases: string[] = [];
+    let summary: SampleSummary | undefined;
+    const executor = createExecutor(temp.storage, harness, {
+      lightweightConcurrency: 1,
+      pageTimeoutMs: 120,
+      samples,
+      onRunSamples: (_, _samples, result) => { summary = result; },
+      pageProbe: async ({ candidate, now, probeId, signal }) => {
+        const observedAt = now().toISOString();
+        if (candidate.nodeKey === slow) {
+          pageIds.push(probeId);
+          leases.push(...harness.manager.activeBindings.map(({ leaseId }) => leaseId));
+          if (pageIds.length === 1) {
+            await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }));
+          }
+        }
+        if (candidate.nodeKey === captcha || candidate.nodeKey === persistent) {
+          return { verdict: {
+            kind: 'unknown', reason: candidate.nodeKey === captcha ? 'captcha' : 'timeout', observedAt,
+          } };
+        }
+        return { verdict: { kind: 'accessible', reason: null, observedAt }, evidence: { usedProxy: true } };
+      },
+    });
+    const { taskId } = await runFullTask(temp.storage, executor);
+    const byKey = probeRecordsByKey(temp.storage, taskId);
+    assert.equal(byKey.size, 5);
+    assert.equal(pageIds.length, 2);
+    assert.equal(new Set(pageIds).size, 2);
+    assert.equal(leases.length, 2);
+    assert.equal(new Set(leases).size, 2);
+    const egressIds = harness.kit.requests.map((request) => request.probeId);
+    assert.equal(new Set(egressIds).size, egressIds.length);
+    assert.equal(harness.manager.activeBindings.length, 0);
+    assert.equal(executor.stats.browser.maxActivePerNodeObserved, 1);
+    assert.equal(executor.stats.completedJobs, 5);
+    assert.equal(samples.length, 5);
+    assert.equal(samples.at(-1)?.nodeKey, persistent);
+    assert.equal(samples.find((sample) => sample.nodeKey === slow)?.requestCounts.total, 8);
+    assert.equal(samples.find((sample) => sample.nodeKey === network)?.requestCounts.total, 5);
+    for (const key of [slow, network]) {
+      assert.equal(byKey.get(key)?.diagnostics?.retryCount, 1);
+      assert.equal(byKey.get(key)?.diagnostics?.unknownReason, null);
+      assert.equal(byKey.get(key)?.web?.kind, 'accessible');
+    }
+    assert.equal(byKey.get(blocked)?.diagnostics?.retryCount, 0);
+    assert.equal(byKey.get(captcha)?.diagnostics?.retryCount, 0);
+    assert.equal(byKey.get(persistent)?.diagnostics?.retryCount, 1);
+    assert.equal(byKey.get(persistent)?.web?.kind, 'unknown');
+    assert.ok(summary);
+    assert.equal(summary.probe.retryCount, 3);
+    assert.equal(summary.probe.retryAccessibleCount, 2);
+    assert.deepEqual(summary.probe.unknownReasonCounts, { egress_unverified: 1, captcha: 1, page_timeout: 1 });
+    assert.equal(summary.webUnknownCount, 3);
+    const published = new PublishingService({ storage: temp.storage }).publishTaskResult(taskId);
+    assert.equal(published.decision, 'published_new');
+    assert.equal(published.batch?.stats.rankedNodeCount, 2);
+    temp.storage.close();
+    const reopened = openStorage(temp.dataDir);
+    try {
+      const snapshot = buildHomeSnapshot(reopened);
+      assert.equal(snapshot.stats.webUnknownCount, 3);
+      assert.deepEqual(snapshot.stats.probe, summary.probe);
+      assert.equal(JSON.stringify(snapshot.stats).includes('203.0.113.'), false);
+    } finally {
+      reopened.close();
+    }
+  } finally {
+    await harness.cleanup();
+    temp.dispose();
+  }
+});
+
+test('白名单只放行暂时性网络原因，受限、确定性未知、归属失败均不复测，开关可禁用', async () => {
+  const cases = [
+    { kind: 'restricted', reason: 'region_unsupported' },
+    { kind: 'restricted', reason: 'service_unavailable' },
+    { kind: 'unknown', reason: 'captcha' },
+    { kind: 'unknown', reason: 'login_intercept' },
+    { kind: 'unknown', reason: 'blank_page' },
+    { kind: 'unknown', reason: 'unrecognized_question_ui' },
+    { kind: 'unknown', reason: 'load_failed', httpStatus: 403 },
+    { kind: 'unknown', reason: 'load_failed', httpStatus: 200 },
+    { kind: 'unknown', reason: 'load_failed', networkError: true },
+    { kind: 'unknown', reason: 'load_failed', httpStatus: 503 },
+    { kind: 'unknown', reason: 'timeout', usedProxy: false },
+  ] as const;
+  for (const unknownRetries of [0, 1] as const) {
+    const temp = createTempStorage();
+    const sourceId = 'src-allowlist';
+    const { candidates, rawNodes } = makeCandidates(sourceId, cases.length);
+    const behaviors = new Map(candidates.map(({ nodeKey }) => [nodeKey, { exitIp: '203.0.113.210' }]));
+    const harness = createFakeProbeHarness(behaviors);
+    try {
+      addSourceNodes(temp.storage, sourceId, rawNodes);
+      const calls = new Map<string, number>();
+      const executor = createExecutor(temp.storage, harness, {
+        unknownRetries,
+        lightweightConcurrency: 1,
+        pageProbe: async ({ candidate, now }) => {
+          const index = candidates.findIndex((node) => node.nodeKey === candidate.nodeKey);
+          const { kind, reason, ...evidence } = cases[index]!;
+          calls.set(candidate.nodeKey, (calls.get(candidate.nodeKey) ?? 0) + 1);
+          return { verdict: { kind, reason, observedAt: now().toISOString() }, evidence };
+        },
+      });
+      const run = await runFullTask(temp.storage, executor);
+      const records = probeRecordsByKey(temp.storage, run.taskId);
+      assert.equal(records.size, cases.length);
+      for (const [index, candidate] of candidates.entries()) {
+        const detail = cases[index]!;
+        const transient = 'networkError' in detail || ('httpStatus' in detail && detail.httpStatus === 503);
+        const retries = transient ? unknownRetries : 0;
+        assert.equal(calls.get(candidate.nodeKey), 1 + retries, JSON.stringify(detail));
+        const record = records.get(candidate.nodeKey)!;
+        assert.equal(record.diagnostics?.retryCount, retries);
+        assert.equal(record.web?.kind, detail.kind);
+        if (transient) assert.equal(record.diagnostics?.unknownReason, 'page_network');
+      }
+      assert.equal(temp.storage.tasks.getTaskCandidates(run.taskId).length, 0);
+    } finally {
+      await harness.cleanup();
+      temp.dispose();
+    }
+  }
+});
+
+test('复测正在执行和排队时取消或到达整轮截止，均释放页面和绑定且不发布迟到结果', async () => {
+  for (const reason of ['cancelled', 'timeout'] as const) {
+    const temp = createTempStorage();
+    const sourceId = 'src-retry-cancel';
+    const { candidates, rawNodes } = makeCandidates(sourceId, 2);
+    const behaviors = new Map(candidates.map(({ nodeKey }) => [nodeKey, { exitIp: '203.0.113.210' }]));
+    const harness = createFakeProbeHarness(behaviors);
+    const seen = new Set<string>();
+    let retryStarted = 0;
+    const executor = createExecutor(temp.storage, harness, {
+      browserConcurrency: 1,
+      pageProbe: async ({ candidate, signal, now }) => {
+        if (!seen.has(candidate.nodeKey)) {
+          seen.add(candidate.nodeKey);
+          return { verdict: { kind: 'unknown', reason: 'timeout', observedAt: now().toISOString() } };
+        }
+        retryStarted += 1;
+        await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }));
+        return { verdict: { kind: 'accessible', reason: null, observedAt: now().toISOString() } };
+      },
+    });
+    const clock = new ManualClock(PIPELINE_T0);
+    const scheduler = new DetectionScheduler({ storage: temp.storage, executor, clock, roundTimeoutMs: 500 });
+    try {
+      addSourceNodes(temp.storage, sourceId, rawNodes);
+      scheduler.start();
+      const taskId = scheduler.requestFull().task!.task.id;
+      await waitUntil(() => retryStarted === 1 && executor.stats.browser.queuedWaiters === 1);
+      if (reason === 'timeout') await clock.advanceBy(500);
+      else scheduler.cancelTask(taskId);
+      await executor.whenIdle();
+      assert.equal(scheduler.getTaskView(taskId)?.task.endReason, reason);
+      assert.equal(retryStarted, 1);
+      assert.equal(executor.stats.browser.activePages, 0);
+      assert.equal(executor.stats.browser.queuedWaiters, 0);
+      assert.equal(harness.manager.activeBindings.length, 0);
+      assert.equal(temp.storage.tasks.getProbeRecords(taskId).length, 0);
+      const result = new PublishingService({ storage: temp.storage }).publishTaskResult(taskId);
+      assert.equal(result.decision, 'interrupted');
+      assert.equal(result.status.activeBatch, null);
+    } finally {
+      scheduler.stop();
+      await harness.cleanup();
+      temp.dispose();
+    }
   }
 });
 
@@ -640,6 +905,22 @@ test('单页 30 秒试运行超时：归暂时无法确认 timeout，迟到结�
       assert.equal(record.nonSelectedReason, 'web_unknown');
       assert.equal(samples.length, 1);
       assert.equal(samples[0]?.web?.reason, 'timeout');
+      assert.equal(samples[0]?.retryCount, 0, '页面清理超过宽限，不能并行开启复测');
+      assert.equal(record.diagnostics?.unknownReason, 'page_timeout');
+
+      assert.equal(buildHomeSnapshot(temp.storage).stats.checkedCount, 0, '发布处理前不可展示部分结果');
+      const published = new PublishingService({ storage: temp.storage }).publishTaskResult(run.taskId);
+      assert.equal(published.decision, 'all_unknown');
+      assert.equal(published.committed, false);
+      const snapshot = buildHomeSnapshot(temp.storage);
+      assert.equal(snapshot.state, 'unpublished');
+      assert.equal(snapshot.publishedAt, null);
+      assert.equal(snapshot.stats.checkedCount, 1);
+      assert.equal(snapshot.stats.rankedNodeCount, 0);
+      assert.equal(snapshot.stats.webUnknownCount, 1);
+      assert.deepEqual(snapshot.stats.probe?.unknownReasonCounts, { page_timeout: 1 });
+      temp.storage.sources.setSourceEnabled({ sourceId, enabled: false });
+      assert.equal(buildHomeSnapshot(temp.storage).stats.checkedCount, 0, '来源已停用时不沿用旧统计');
 
       await sleep(200);
       assert.equal(lateResolved, true);
@@ -737,6 +1018,9 @@ test('单项超时归为暂时无法确认且整轮正常结束，其他候选�
       assert.ok(slowSample);
       assert.equal(slowSample.attribution, 'unknown');
       assert.deepEqual(slowSample.unknownReasons, ['item_timeout']);
+      assert.equal(slowSample.retryCount, 1);
+      assert.equal(slowRecord.diagnostics?.unknownReason, 'item_timeout');
+      assert.equal(executor.stats.itemTimeouts, 2);
       assert.equal(slowLateResolved, false);
       assert.equal(harness.manager.activeBindings.length, 0);
 
@@ -749,6 +1033,80 @@ test('单项超时归为暂时无法确认且整轮正常结束，其他候选�
     }
   } finally {
     temp.dispose();
+  }
+});
+
+test('网页归属已核实后清理或 GeoIP 超时：保留网页事实，不复测、不采纳迟到排名证据', async () => {
+  const verdicts = [
+    { kind: 'restricted', reason: 'region_unsupported' },
+    { kind: 'accessible', reason: null },
+    { kind: 'unknown', reason: 'captcha' },
+    { kind: 'unknown', reason: 'login_intercept' },
+    { kind: 'unknown', reason: 'load_failed' },
+  ] as const;
+  for (const slowPhase of ['geoip', 'cleanup']) {
+    const temp = createTempStorage();
+    const sourceId = 'src-confirmed';
+    const { candidates, rawNodes } = makeCandidates(sourceId, verdicts.length);
+    const behaviors = new Map(candidates.map(({ nodeKey }) => [nodeKey, { exitIp: '203.0.113.210' }]));
+    const harness = createFakeProbeHarness(behaviors);
+    for (const behavior of behaviors.values()) bindNodeLatency(harness, behavior, { state: 'measured', ms: 40 });
+    const release = harness.manager.releaseBinding.bind(harness.manager);
+    if (slowPhase === 'cleanup') {
+      harness.manager.releaseBinding = async (binding) => {
+        await sleep(300);
+        return release(binding);
+      };
+    }
+    try {
+      addSourceNodes(temp.storage, sourceId, rawNodes);
+      let pages = 0;
+      let geoip = 0;
+      const executor = createExecutor(temp.storage, harness, {
+        pageProbe: async ({ candidate, now }) => {
+          pages += 1;
+          const index = candidates.findIndex((node) => node.nodeKey === candidate.nodeKey);
+          return {
+            verdict: { ...verdicts[index]!, observedAt: now().toISOString() },
+            evidence: { usedProxy: true, httpStatus: index === 4 ? 403 : 200 },
+          };
+        },
+        resolveRegion: async () => {
+          geoip += 1;
+          await sleep(300);
+          return 'jp';
+        },
+      });
+      const run = await runFullTask(temp.storage, executor, { itemTimeoutMs: 180 });
+      assert.equal(run.endReason, 'normal');
+      const records = probeRecordsByKey(temp.storage, run.taskId);
+      for (const [index, candidate] of candidates.entries()) {
+        const record = records.get(candidate.nodeKey)!;
+        const expected = verdicts[index]!;
+        assert.equal(record.web?.kind, expected.kind, slowPhase);
+        assert.equal(record.web?.reason, expected.reason);
+        assert.equal(record.diagnostics?.retryCount, 0);
+        assert.equal(record.diagnostics?.unknownReason, expected.kind === 'unknown' ? expected.reason : null);
+        assert.equal(record.egress.state, 'unverifiable');
+        assert.equal(record.latency.state, 'failed');
+        assert.equal(record.eligibility.state, 'unconfirmed');
+      }
+      assert.equal(pages, verdicts.length);
+      assert.equal(geoip, slowPhase === 'geoip' ? verdicts.length : 0);
+      assert.equal(executor.stats.itemTimeouts, verdicts.length);
+      assert.equal(harness.manager.activeBindings.length, 0);
+      const published = new PublishingService({ storage: temp.storage }).publishTaskResult(run.taskId);
+      assert.equal(published.decision, 'pruned_and_carried');
+      const { stats } = buildHomeSnapshot(temp.storage);
+      assert.equal(stats.rankedNodeCount, 0);
+      assert.equal(stats.webRestrictedCount, 1);
+      assert.equal(stats.webAccessibleCount, 1);
+      assert.equal(stats.egressUnverifiableCount, 1);
+      assert.deepEqual(stats.probe?.unknownReasonCounts, { captcha: 1, login_intercept: 1, load_failed: 1 });
+    } finally {
+      await harness.cleanup();
+      temp.dispose();
+    }
   }
 });
 

@@ -38,9 +38,7 @@ async function main(): Promise<void> {
         ...(probeConfig.roundTimeoutMs === null
           ? {}
           : { roundTimeoutMs: probeConfig.roundTimeoutMs }),
-        ...(probeConfig.itemTimeoutMs === null
-          ? {}
-          : { itemTimeoutMs: probeConfig.itemTimeoutMs }),
+        itemTimeoutMs: probeConfig.itemTimeoutMs,
       },
       runtime: {
         create: ({ storage }) =>
@@ -49,20 +47,13 @@ async function main(): Promise<void> {
             config: probeConfig,
             onRunSamples: (taskId, samples, summary, stats) => {
               // 仅输出脱敏汇总，不包含节点名、服务器、凭据、原始出口 IP 或令牌。
-              const reasonCounts = new Map<string, number>();
-              for (const sample of samples) {
-                for (const reason of sample.unknownReasons) {
-                  reasonCounts.set(reason, (reasonCounts.get(reason) ?? 0) + 1);
-                }
-              }
-              const reasonsText =
-                [...reasonCounts.entries()]
-                  .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
-                  .slice(0, 8)
-                  .map(([reason, count]) => `${reason}=${count}`)
-                  .join(',') || '-';
+              const { retryCount, retryAccessibleCount, unknownReasonCounts, averageMs, maxQueueWaitMs } = summary.probe;
+              const reasonsText = Object.entries(unknownReasonCounts)
+                .sort(([, a], [, b]) => b - a)
+                .map(([reason, count]) => `${reason}=${count}`)
+                .join(',') || '-';
               console.log(
-                `[probe] 任务 ${taskId} 采样完成：节点 ${samples.length} 个，可访问 ${summary.webAccessibleCount}，受限 ${summary.webRestrictedCount}，无法确认 ${summary.webUnknownCount}，合格 ${summary.rankedEligibleCount}，归属未知 ${summary.attributionUnknownCount}；候选 ${stats.jobCount}，完成 ${stats.completedJobs}，活跃峰值 ${stats.maxActiveJobsObserved}，页面并发峰值 ${stats.browser.maxActivePagesObserved}，单节点页面峰值 ${stats.browser.maxActivePerNodeObserved}，页面排队峰值 ${stats.browser.maxQueuedWaitersObserved}，页面总计 ${stats.browser.totalAcquired}，单项超时 ${stats.itemTimeouts}，页面超时 ${stats.pageTimeouts}，丢弃迟到 ${stats.droppedStaleResults}；原因 ${reasonsText}`,
+                `[probe] 任务 ${taskId} 采样完成：节点 ${samples.length} 个，可访问 ${summary.webAccessibleCount}，受限 ${summary.webRestrictedCount}，无法确认 ${summary.webUnknownCount}，合格 ${summary.rankedEligibleCount}，归属未知 ${summary.attributionUnknownCount}；候选 ${stats.jobCount}，完成 ${stats.completedJobs}，活跃峰值 ${stats.maxActiveJobsObserved}，页面并发峰值 ${stats.browser.maxActivePagesObserved}，单节点页面峰值 ${stats.browser.maxActivePerNodeObserved}，页面排队峰值 ${stats.browser.maxQueuedWaitersObserved}，页面总计 ${stats.browser.totalAcquired}，单项超时 ${stats.itemTimeouts}，页面超时 ${stats.pageTimeouts}，丢弃迟到 ${stats.droppedStaleResults}，复测 ${retryCount}，复测可访问 ${retryAccessibleCount}，最长排队 ${maxQueueWaitMs ?? '-'} ms，平均耗时(ms) ${JSON.stringify(averageMs)}；原因 ${reasonsText}`,
               );
             },
           }),

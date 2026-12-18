@@ -13,13 +13,14 @@ export const DAILY_SCHEDULE_UTC8: Readonly<DailyScheduleConfig> = Object.freeze(
 });
 
 /**
- * PH27 压测复核后的默认时限：
+ * 默认时限：
  * - 整轮截止 30 分钟：2,000 候选在默认并发下的受控整轮约数分钟，保留数倍余量；
- * - 单项超时 30 秒：与单页 30 秒试运行超时一致，单项超时只归该项暂时无法确认。
+ * - 单项有效时间 60 秒，覆盖页面 30 秒、出口 2 × 8 秒、延迟 5 秒、GeoIP 3 秒及清理余量。
  * 最坏情况（2,000 项全部超时）超过 30 分钟时按整轮中断安全回退，不部分发布。
  */
 export const DEFAULT_ROUND_TIMEOUT_MS = 30 * 60 * 1000;
-export const DEFAULT_ITEM_TIMEOUT_MS = 30 * 1000;
+export const DEFAULT_ITEM_TIMEOUT_MS = 60 * 1000;
+export const ITEM_CLEANUP_MARGIN_MS = 6_000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;

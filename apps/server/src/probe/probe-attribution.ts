@@ -312,8 +312,15 @@ export interface WebProbeResultLike {
   evidence?: {
     durationMs?: number;
     usedProxy?: boolean;
+    networkError?: boolean;
     httpStatus?: number | null;
   };
+}
+
+export function isTransientPageFailure({ verdict, evidence }: WebProbeResultLike): boolean {
+  if (verdict.kind !== 'unknown' || verdict.reason !== 'load_failed') return false;
+  const status = evidence?.httpStatus;
+  return evidence?.networkError === true || status === 502 || status === 503 || status === 504;
 }
 
 export interface WebProbeConfig {
@@ -361,6 +368,10 @@ export interface AttributionRecord {
   httpStatus: number | null;
   exitIp: string | null;
   probeIdEchoed: boolean | null;
+  /** 只在页面前后归属检查均通过后生成，供后续步骤超时时保留网页事实。 */
+  verifiedWeb?: WebVerdict;
+  /** 已确认的页面导航网络失败或临时网关错误。 */
+  transientPageFailure?: boolean;
   /** Mihomo 延迟接口返回的毫秒数（仅延迟步骤，且仅在响应有效时有值）。 */
   measuredDelayMs: number | null;
   error: string | null;
@@ -371,6 +382,7 @@ export interface AttributionRecord {
 }
 
 export interface IsolatedProbeTiming {
+  cleanupMs?: number | null;
   egressBeforeMs: number | null;
   egressAfterMs: number | null;
   /** 网页探测总耗时（含浏览器启动与页面加载，仅记录，不参与排名）。 */
@@ -725,7 +737,7 @@ export async function probeNodeIsolated(
 
   /**
    * 配置重载窗口的重试上限：出口观测对瞬时网络/网关错误等待队列稳定后最多尝试 10 次；
-   * 页面（仅 load_failed）在等待队列稳定并确认配置版本变化后最多尝试 4 次；
+   * 页面（仅网络或网关导致的 load_failed）在等待队列稳定并确认配置版本变化后最多尝试 4 次；
    * 延迟步骤对非超时失败等待队列稳定后最多尝试 4 次。
    */
   const EGRESS_MAX_STEP_ATTEMPTS = 10;
@@ -906,6 +918,7 @@ export async function probeNodeIsolated(
     let httpStatus: number | null = null;
     let attribution: AttributionState = 'unknown';
     let retryByRevision = false;
+    let transientPageFailure = false;
 
     while (attempts < WEB_MAX_STEP_ATTEMPTS) {
       attempts += 1;
@@ -916,6 +929,7 @@ export async function probeNodeIsolated(
       durationMs = 0;
       httpStatus = null;
       retryByRevision = false;
+      transientPageFailure = false;
 
       await manager.waitForIdle();
       const revisionAtStart = manager.configRevision;
@@ -956,6 +970,7 @@ export async function probeNodeIsolated(
           if (result.evidence) {
             durationMs = result.evidence.durationMs ?? Date.now() - attemptStartedAt;
             httpStatus = result.evidence.httpStatus ?? null;
+            transientPageFailure = isTransientPageFailure(result);
             if (result.evidence.usedProxy === false) {
               unknownReasons.push('web_proxy_not_used');
             }
@@ -979,6 +994,7 @@ export async function probeNodeIsolated(
           unknownReasons.length === 0 &&
           verdict?.kind === 'unknown' &&
           verdict.reason === 'load_failed' &&
+          transientPageFailure &&
           !halted &&
           !abortController.signal.aborted &&
           attempts < WEB_MAX_STEP_ATTEMPTS
@@ -1012,6 +1028,8 @@ export async function probeNodeIsolated(
         previousProbeIds,
       },
     );
+    if (attribution === 'verified' && verdict) record.verifiedWeb = { ...verdict };
+    if (transientPageFailure) record.transientPageFailure = true;
     emit(record);
     return {
       attribution,
@@ -1029,7 +1047,6 @@ export async function probeNodeIsolated(
     let attempts = 0;
     let unknownReasons: string[] = [];
     let error: string | null = null;
-    let wallMs = 0;
     let measuredMs: number | null = null;
     let outcome: MihomoDelayOutcome = { state: 'failed', httpStatus: null, reason: 'not_run' };
     let attribution: AttributionState = 'unknown';
@@ -1038,7 +1055,6 @@ export async function probeNodeIsolated(
       attempts += 1;
       unknownReasons = [];
       error = null;
-      wallMs = 0;
       measuredMs = null;
       outcome = { state: 'failed', httpStatus: null, reason: 'not_run' };
 
@@ -1052,7 +1068,6 @@ export async function probeNodeIsolated(
         unknownReasons.push(haltReason ?? 'halted');
       } else {
         const timeoutMs = request.latency.timeoutMs ?? 5_000;
-        const delayStarted = Date.now();
         let delayFailed = false;
         const delayPromise = manager.controller.measureDelay(binding.proxyName, {
           url: request.latency.url,
@@ -1085,7 +1100,6 @@ export async function probeNodeIsolated(
             },
           );
         });
-        wallMs = Date.now() - delayStarted;
         if (delayFailed) unknownReasons.push('delay_api_error');
         if (outcome.state === 'measured') {
           measuredMs = outcome.ms;
@@ -1122,7 +1136,7 @@ export async function probeNodeIsolated(
       null,
       null,
       startedAtIso,
-      wallMs || Date.now() - opStartedAt,
+      Date.now() - opStartedAt,
       attribution,
       unknownReasons,
       {
@@ -1150,6 +1164,7 @@ export async function probeNodeIsolated(
   let latencyOutcome: LatencyStepOutcome | null = null;
   let releaseResult: BindingReleaseResult | null = null;
   let releaseError: string | null = null;
+  let cleanupMs = 0;
 
   try {
     watcher.start();
@@ -1189,12 +1204,14 @@ export async function probeNodeIsolated(
   } finally {
     request.signal?.removeEventListener('abort', onExternalAbort);
     watcher.stop();
+    const releaseStartedAt = Date.now();
     try {
       releaseResult = await manager.releaseBinding(binding);
       if (releaseResult.error !== null) releaseError = releaseResult.error;
     } catch (error) {
       releaseError = errorMessage(error);
     }
+    cleanupMs = Date.now() - releaseStartedAt;
   }
 
   const unknownReasons: string[] = [];
@@ -1217,6 +1234,7 @@ export async function probeNodeIsolated(
   }
 
   const timing: IsolatedProbeTiming = {
+    cleanupMs,
     egressBeforeMs: egressBefore?.durationMs ?? null,
     egressAfterMs: egressAfter?.durationMs ?? null,
     webMs: webOutcome?.durationMs ?? null,
@@ -1235,7 +1253,7 @@ export async function probeNodeIsolated(
     const beforeIp = egressBefore.ip;
     const afterIp = egressAfter.ip;
     let regionCode: string | null = egressAfter.regionCode ?? egressBefore.regionCode ?? null;
-    if (request.resolveRegion) {
+    if (request.resolveRegion && !request.signal?.aborted) {
       try {
         const resolved = await request.resolveRegion(afterIp ?? beforeIp ?? '');
         const normalized = normalizeRegionCodeValue(resolved);
@@ -1265,6 +1283,7 @@ export async function probeNodeIsolated(
     web = unknownWebVerdict(now);
   }
 
+  timing.totalMs = Date.now() - startedAtMs;
   return {
     nodeId: node.nodeId,
     attribution: overallAttribution,

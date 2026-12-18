@@ -1,5 +1,6 @@
 import type {
   CarryOverReason,
+  ProbeSummary,
   RegionLimit,
   SuspensionReason,
   SuspensionScope,
@@ -55,6 +56,7 @@ export type HomeDistributionState =
   | 'suspended';
 
 export interface HomeRoundStats {
+  probe?: ProbeSummary;
   /** 本轮实际检测的节点数；单源任务只统计该源，不等于当前分发数。 */
   checkedCount: number;
   webAccessibleCount: number;

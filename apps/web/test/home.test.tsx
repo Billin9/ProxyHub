@@ -86,6 +86,22 @@ describe('首页框架、上限与统一反馈', () => {
     expect(within(dialog).getByText('延迟检测失败').nextElementSibling).toHaveTextContent('4');
     expect(within(dialog).getByText('出口重复').nextElementSibling).toHaveTextContent('85');
     expect(within(dialog).getByText('超出地区上限').nextElementSibling).toHaveTextContent('40');
+    expect(dialog).toHaveTextContent('页面超时 15 个');
+    expect(dialog).toHaveTextContent('出口请求网络错误 6 个');
+    expect(dialog).toHaveTextContent('验证码 12 个');
+    expect(dialog).toHaveTextContent('复测 24 个节点，其中 5 个可访问');
+    const timing = within(dialog).getByText('平均探测耗时（最长排队 8730 ms）');
+    await user.tab();
+    expect(timing).toHaveFocus();
+    await user.click(timing);
+    for (const [label, time] of [
+      ['浏览器排队', 2350], ['出口前', 210], ['页面探测', 3710], ['出口后', 190],
+      ['延迟测量', 105], ['释放绑定', 45], ['单节点总耗时', 6700],
+    ] as const) {
+      const value = within(dialog).getByText(label).nextElementSibling;
+      expect(value).toBeVisible();
+      expect(value).toHaveTextContent(`${time} ms`);
+    }
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
