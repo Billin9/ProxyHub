@@ -57,10 +57,9 @@ describe('订阅源区域（模拟接口）', () => {
     await waitFor(() =>
       expect(within(dialog).getByRole('button', { name: '立即更新 旅行线路' })).toBeEnabled(),
     );
-    const progress = within(dialog).getByRole('status', { name: '旅行线路更新进度' });
-    expect(within(progress).getByText('已用缓存复测（38 个节点）。')).toBeInTheDocument();
-    expect(within(progress).getByText('完成')).toBeInTheDocument();
-    expect(within(dialog).getByText('拉取超时 · 正在使用缓存')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('status', { name: '旅行线路更新进度' })).not.toBeInTheDocument();
+    const sync = within(dialog).getByRole('status', { name: '旅行线路同步状态' });
+    expect(within(sync).getByText('拉取超时 · 正在使用缓存')).toBeInTheDocument();
   });
 
   it('删除确认默认聚焦取消，确认后清除该行并更新数量', async () => {

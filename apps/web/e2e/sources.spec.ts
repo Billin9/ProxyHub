@@ -70,13 +70,13 @@ test.describe('订阅源弹窗布局与交互', () => {
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(43);
     }
 
-    // 立即更新：显示更新中并禁用，随后在该行显示完成结果
+    // 更新期间禁用按钮，完成后在同步状态列显示结果
     const update = row.getByRole('button', { name: '立即更新 常用线路' });
     await update.click();
     await expect(row.getByRole('button', { name: '正在更新 常用线路' })).toBeDisabled();
-    await expect(row.locator('.source-task .task-status')).toHaveText('完成', { timeout: 5000 });
     await expect(row.getByRole('button', { name: '立即更新 常用线路' })).toBeEnabled();
-    await expect(row.locator('.source-task')).toContainText('更新完成，已保存 132 个节点并重新检测。');
+    await expect(row.locator('.source-task')).toHaveCount(0);
+    await expect(row.getByRole('status', { name: '常用线路同步状态' })).toContainText('已同步');
     await expectNoHorizontalOverflow(page);
   });
 
