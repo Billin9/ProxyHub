@@ -74,7 +74,7 @@ export const WEB_VERDICT_LABELS: Readonly<Record<WebVerdictKind, string>> = {
 };
 
 /** 明确失去排名资格的原因（静态不兼容等）。 */
-export type IneligibleReason = 'protocol_incompatible';
+export type IneligibleReason = 'protocol_incompatible' | 'latency_over_threshold';
 
 /** 排名资格无法确认的原因；首个未通过项即最终原因。 */
 export type UnconfirmedReason =
@@ -114,7 +114,7 @@ export type LatencyObservation =
   | { state: 'failed' }
   | { state: 'not_observed' };
 
-/** 单个候选的检测结果；web 为 null 表示未执行网页检测（例如静态不兼容）。 */
+/** 单个候选的检测结果；web 为 null 表示未执行网页检测（例如静态不兼容或延迟预筛未通过）。 */
 export interface NodeAssessment {
   node: NodeRef;
   nodeName: string;
@@ -133,6 +133,7 @@ export type NonSelectedReason =
   | 'egress_changed'
   | 'region_unknown'
   | 'latency_failed'
+  | 'latency_over_threshold'
   | 'duplicate_egress'
   | 'over_limit';
 
@@ -144,6 +145,7 @@ export const NON_SELECTED_REASON_LABELS: Readonly<Record<NonSelectedReason, stri
   egress_changed: '出口 IP 发生变化',
   region_unknown: '出口地区未知',
   latency_failed: '延迟检测失败',
+  latency_over_threshold: '延迟超过阈值',
   duplicate_egress: '出口重复',
   over_limit: '超出地区上限',
 };

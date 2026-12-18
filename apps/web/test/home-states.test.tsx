@@ -148,6 +148,17 @@ describe('首页上限与检测明细', () => {
     expect(within(dialog).getByText('暂时无法确认').nextElementSibling).toHaveTextContent('0');
     expect(within(dialog).queryByText('出口与延迟')).not.toBeInTheDocument();
   });
+
+  it('延迟超阈值时显示预筛原因，Gemini 判定三项均为零', async () => {
+    const { user } = await renderLoggedInApp({ home: { scenario: 'empty_latency_prefilter' } });
+    expect(screen.getByText('2 个节点延迟均超过阈值。')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '查看检测结果' }));
+    const dialog = within(await screen.findByRole('dialog', { name: '本轮检测结果' }));
+    expect(dialog.getByText('延迟超过阈值').nextElementSibling).toHaveTextContent('2');
+    expect(dialog.getByText('0 个可访问')).toBeInTheDocument();
+    expect(dialog.getByText('Gemini 访问受限').nextElementSibling).toHaveTextContent('0');
+    expect(dialog.getByText('暂时无法确认').nextElementSibling).toHaveTextContent('0');
+  });
 });
 
 describe('首页发布与回退状态', () => {

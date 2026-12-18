@@ -417,6 +417,7 @@ export interface ApiHomeRegionRejections {
   egressUnverifiable: number;
   egressChanged: number;
   latencyFailed: number;
+  latencyOverThreshold: number;
   conversionError: number;
   duplicate: number;
 }
@@ -439,6 +440,7 @@ export interface ApiHomeRoundStats {
   egressUnverifiableCount: number;
   egressChangedCount: number;
   latencyFailedCount: number;
+  latencyOverThresholdCount: number;
   conversionErrorCount: number;
   protocolIncompatibleCount: number;
   duplicateEgressCount: number;

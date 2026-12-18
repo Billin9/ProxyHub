@@ -56,6 +56,7 @@ uv run fixtures/tools/build_fixtures.py
 
 ### 3. 测试消费约定（给后续 PH 任务）
 
+- **延迟预筛**使用 `datasets/latency-prefilter.json` 覆盖 1000/1001 毫秒边界、有效值缺失、超时与首页计数。
 - **后端探测/判定**：读取 `datasets/*.json` 中每个节点的 `exit_ip_*`、`exit_geo`、`latency_ms`、`gemini.verdict/page_fixture/page_region/internal_flags/unknown_reason` 作为模拟探测输入；用 `node.expected` 与 `expected_round` 断言。
 - **页面/Gemini 检测**：把 `mock/scenarios.json#page_routes` 映射到本地 HTTP 服务；每次用全新未登录 Chromium context；可编辑页用 `[role=textbox][contenteditable=true]` 定位，使用 `window.__proxyhubEvents` 断言聚焦、输入、清空、未发送（详见 `pages/README.md`）。
 - **模板处理**：按 `templates/index.json` 的 `mode`（`auto_select`/`multi_select`/`reject_save`）与 `targets[].byte_span` 实现/断言；拒绝样例必须阻止保存且不影响原有订阅；`path-*` 不检测/提示冲突。

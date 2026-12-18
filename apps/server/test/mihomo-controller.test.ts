@@ -209,6 +209,32 @@ test('延迟接口显式指定节点：成功、超时与失败映射', async ()
   }
 });
 
+test('显式节点延迟请求取消后关闭在途控制接口连接', async () => {
+  const mock = await startMockController();
+  const abort = new AbortController();
+  const received = Promise.withResolvers<void>();
+  const closed = Promise.withResolvers<void>();
+  try {
+    mock.setHandler((_request, _body, response) => {
+      response.on('close', () => closed.resolve());
+      received.resolve();
+    });
+    const controller = new MihomoController({ baseUrl: mock.baseUrl, secret: SECRET });
+    const result = controller.measureDelay('phprobe_node_1', {
+      url: 'http://203.0.113.10/', timeoutMs: 1000, signal: abort.signal,
+    });
+    await received.promise;
+    abort.abort();
+    assert.deepEqual(await result, { state: 'failed', httpStatus: null, reason: 'aborted' });
+    await closed.promise;
+    const url = new URL(mock.requests[0]!.url, mock.baseUrl);
+    assert.equal(url.pathname, '/proxies/phprobe_node_1/delay');
+    assert.equal(url.searchParams.get('timeout'), '1000');
+  } finally {
+    await mock.close();
+  }
+});
+
 test('重载配置、连接列表与关闭连接：不泄露密钥', async () => {
   const mock = await startMockController();
   try {

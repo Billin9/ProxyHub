@@ -424,7 +424,7 @@
 
 ### 首页快照与偏好接口
 
-- `GET /api/home/snapshot` 返回 `ApiHomeSnapshot`：只读取最近发布批次、来源、偏好与落选证据，不触发任何拉取或探测，也不按首页上限截断完整排名。包含 `limit`、`state`、`resultTaskId`（当前检测统计所属任务，无结果任务时为 `null`）、`regions`（完整排名与各地区未入选原因）、`stats`（只统计本轮实际探测候选）、`scope`、`carryOver`、`suspension`、`cacheRetest`、`unpublishedReason`、`publishedAt`。
+- `GET /api/home/snapshot` 返回 `ApiHomeSnapshot`：只读取最近发布批次、来源、偏好与落选证据，不触发任何拉取或探测，也不按首页上限截断完整排名。包含 `limit`、`state`、`resultTaskId`（当前检测统计所属任务，无结果任务时为 `null`）、`regions`（完整排名与各地区未入选原因）、`stats`（检测总数含延迟预筛未通过的候选，`latencyOverThresholdCount` 单列，Gemini 三类计数只按网页判定与既有静态转换异常口径）、`scope`、`carryOver`、`suspension`、`cacheRetest`、`unpublishedReason`、`publishedAt`。
 - `PUT /api/preferences/home-limit` 请求体 `{ "limit": number }`（兼容 `regionLimit`）；只写首页个人偏好单行，返回 `{ "limit": number }`。非正安全整数返回 `400 INVALID_LIMIT` 且保持原值；不修改配置订阅列表，也不触发检测。
 - `stats.probe` 是上述快照对应批次的探测汇总。首次检测全未知或混合落选且未产生批次时，仅展示已正常完成发布处理、来源仍启用且版本匹配的最近任务统计，分发状态仍为 `unpublished`。未检测、旧数据或诊断不完整时省略。它只包含脱敏计数和毫秒数，不包含节点名称、请求标识、IP 或错误原文。
   - `retryCount` 是完整节点复测次数，每个候选最多一次。`retryAccessibleCount` 是复测后网页可访问数，仍需单独核实排名资格。

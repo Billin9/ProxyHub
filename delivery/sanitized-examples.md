@@ -46,7 +46,7 @@
 | --- | --- |
 | [`fixtures/README.md`](../fixtures/README.md)、[`manifest.json`](../fixtures/manifest.json) | 凭据策略、目录说明与全部 fixture 的大小/SHA-256/BOM/换行清单 |
 | [`fixtures/acceptance/`](../fixtures/acceptance/README.md) | 13 组验收用例（`cases.json`）、预期对照表（`results-table.md`）、环境声明（`environments.md`）、记录模板 |
-| [`fixtures/datasets/`](../fixtures/datasets/) | 排名 8→7、草图 246/154/58、两轮排名互换、200 条缓存、发布一致性、去重 A→B→A、Gemini 判定矩阵、协议兼容、长 IPv6、规模与 UI 状态等数据集 |
+| [`fixtures/datasets/`](../fixtures/datasets/) | 排名 8→7、草图 246/154/58、两轮排名互换、200 条缓存、发布一致性、去重 A→B→A、Gemini 判定矩阵、延迟预筛、协议兼容、长 IPv6、规模与 UI 状态等数据集 |
 | [`fixtures/sources/subscriptions/`](../fixtures/sources/subscriptions/)、[`fixtures/sources/responses/`](../fixtures/sources/responses/) | 脱敏 Clash 订阅清单（正常/故障/多源/发布/草图来源/长 IPv6）与故障响应（空/损坏/不完整/403/坏压缩） |
 | [`fixtures/templates/clash/`](../fixtures/templates/clash/)、[`fixtures/templates/qx/`](../fixtures/templates/qx/)、[`fixtures/templates/index.json`](../fixtures/templates/index.json) | Clash/QX 模板样例与索引：单项/多项、BOM+CRLF 保真、`path` 显式/重复/省略、拒绝保存样例、精确替换 `byte_span` |
 | [`fixtures/pages/`](../fixtures/pages/) | 自包含 Gemini 页面样例（可访问/地区变化/功能标记/明确受限/遮挡输入/验证码/登录拦截/空白/静态标题/未渲染/无法判明） |

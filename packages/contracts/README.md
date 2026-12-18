@@ -122,12 +122,13 @@ type TaskScope =
 
 - `eligible`：网页可访问、出口可核实、前后 IP 一致、地区可确定、延迟有效，且 Clash/QX 两种全量格式都能正确表达。
 - 无法确认的排名资格**不改变网页通过结论**，按第 5 节回退规则决定旧结果能否沿用。
-- 延迟较高但测量有效仍参与排名。
+- `PROXYHUB_PREFILTER_MAX_LATENCY_MS` 默认 `1000`。静态兼容候选在查询出口前测一次延迟，只有可核实且 ≤ 阈值的节点继续，排名沿用该延迟。设为 `0` 时恢复尾部测量。
+- 已核实的超阈值节点记 `ineligible / latency_over_threshold`，是发布决定中的明确落选。延迟检测失败记 `unconfirmed / latency_failed`，沿用发布回退规则。两种预筛结果都保留 `web = null` 与 `egress.state = not_observed`。
 - 未实际探测的出口/地区为 `not_observed`，界面显示「未观测」。
 - **去重不属于排名资格**：全局按实际出口 IP 去重，同出口取延迟最低者；非胜者记为 `duplicate_egress`（出口重复），仍保留去重前的合格记录。并列时按稳定节点标识（`nodeKey`）排序；同名节点补稳定短后缀。
 - 地区只由出口 GeoIP 决定；Gemini 页面地区差异、缺少地区字段或内部标记为假都不影响资格。
 - 排名顺序：按地区分组，组内 `latencyMs` 升序，同延迟按 `node.nodeKey` 升序，保存**完整合格排名**（不提前按上限截断）。
-- `NonSelectedReason` 为每条候选的最终未入选原因（单值）：`web_restricted`、`web_unknown`、`protocol_incompatible`、`egress_unverifiable`、`egress_changed`、`region_unknown`、`latency_failed`、`duplicate_egress`、`over_limit`。无法确定地区的记录只列入汇总。
+- `NonSelectedReason` 为每条候选的最终未入选原因（单值）：`web_restricted`、`web_unknown`、`protocol_incompatible`、`egress_unverifiable`、`egress_changed`、`region_unknown`、`latency_failed`、`latency_over_threshold`、`duplicate_egress`、`over_limit`。无法确定地区的记录只列入汇总。
 
 ---
 
@@ -164,7 +165,7 @@ interface PublishBatch {
 }
 ```
 
-- `stats.checkedCount` 只统计本轮实际检测节点数（单源任务只算该源），界面与当前分发数分开说明，不混算。
+- `stats.checkedCount` 只统计本轮实际检测节点数（单源任务只算该源），含只完成延迟预筛的候选。预筛未通过者不进入 Gemini 三类统计，超阈值节点在首页明细中单列 `latencyOverThresholdCount`。检测数与当前分发数分别展示。
 - 每个 `PublishedNode` 带 `origin` 与 `confirmedAt`：
   - `origin: 'current_round'`：本轮确认通过，显示「Gemini 可访问」与确认时间。
   - `origin: 'carried_over'`：上次通过，显示「上次通过」及原确认时间，**不显示当前通过标记**。

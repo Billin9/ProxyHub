@@ -212,6 +212,7 @@ const FULL_OUTCOME_KEYS: readonly FullOutcome[] = [
   'egress_changed',
   'region_unknown',
   'latency_failed',
+  'latency_over_threshold',
   'duplicate_egress',
 ];
 
@@ -335,6 +336,7 @@ const NON_SELECTED_REASON_KEYS: readonly NonSelectedReason[] = [
   'egress_changed',
   'region_unknown',
   'latency_failed',
+  'latency_over_threshold',
   'duplicate_egress',
   'over_limit',
 ];
@@ -607,6 +609,37 @@ test('上限取值边界：无效上限抛出 RangeError，超大上限返回全
   assert.deepEqual(selectRoundForLimit(ranking, 10).regions, all.regions);
 });
 
+test('未通过延迟预筛的候选按原因汇总，地区归入 UNKNOWN', () => {
+  const candidates: RankingCandidateInput[] = [
+    {
+      node: { sourceId: 'source-a', listVersion: 1, nodeKey: 'slow' },
+      name: '延迟过高',
+      web: null,
+      egress: { state: 'not_observed' },
+      latency: { state: 'measured', ms: 1001 },
+      prefilterRejection: 'latency_over_threshold',
+    },
+    {
+      node: { sourceId: 'source-a', listVersion: 1, nodeKey: 'dead' },
+      name: '无延迟结果',
+      web: null,
+      egress: { state: 'not_observed' },
+      latency: { state: 'failed' },
+      prefilterRejection: 'latency_failed',
+    },
+  ];
+  const ranking = rankRound(candidates);
+  assert.equal(ranking.summary.candidateCount, 2);
+  assert.equal(ranking.summary.webNotProbedCount, 2);
+  assert.equal(ranking.summary.webUnknownCount, 0);
+  assert.deepEqual(ranking.regions, []);
+  assert.equal(ranking.summary.regions[UNKNOWN_REGION_BUCKET]?.outcomes.latency_over_threshold, 1);
+  assert.equal(ranking.summary.regions[UNKNOWN_REGION_BUCKET]?.outcomes.latency_failed, 1);
+  const { reasonCounts } = selectRoundForLimit(ranking, 5);
+  assert.equal(reasonCounts.latency_over_threshold, 1);
+  assert.equal(reasonCounts.latency_failed, 1);
+});
+
 test('快节点受限不淘汰同出口慢节点；地区零通过仍保留原因', () => {
   const dataset = loadFixture('zero-pass-restricted-pair.json');
   const expected = requireExpectedRound(dataset);
@@ -626,6 +659,7 @@ test('快节点受限不淘汰同出口慢节点；地区零通过仍保留原�
       egress_changed: 0,
       region_unknown: 0,
       latency_failed: 0,
+      latency_over_threshold: 0,
       duplicate_egress: 0,
     },
   });
@@ -735,6 +769,7 @@ test('草图示例：246 检测 / 154 可访问 / 58 可排名出口，上限 1/
     egress_changed: 6,
     region_unknown: 1,
     latency_failed: 4,
+    latency_over_threshold: 0,
     duplicate_egress: 85,
   });
   assert.deepEqual(ranking.summary.accessibleBreakdown, {
@@ -822,6 +857,7 @@ test('协议不兼容明确落选；转换异常归为无法确认；未探测�
     egress_changed: 0,
     region_unknown: 0,
     latency_failed: 0,
+    latency_over_threshold: 0,
     duplicate_egress: 0,
   });
   assert.deepEqual(Object.keys(ranking.summary.regions), [UNKNOWN_REGION_BUCKET]);
@@ -1085,6 +1121,7 @@ test('排名资格按顺序取首个未通过项，并忽略网页地区差异',
       'multi-4',
     ),
     'latency_failed',
+  'latency_over_threshold',
   );
 
   // 可访问性优先于排名资格；网页地区不进入输入，出口大写地区规范为小写分组。

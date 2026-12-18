@@ -165,6 +165,28 @@ export function ResultsDialog({
 
       {stats.probe ? <ProbeDetails probe={stats.probe} /> : null}
 
+      {stats.latencyOverThresholdCount > 0 || (stats.webAccessibleCount === 0 && stats.latencyFailedCount > 0) ? (
+        <>
+          <div className="result-heading">
+            <h3>延迟预筛</h3>
+          </div>
+          <dl className="result-list">
+            {stats.latencyOverThresholdCount > 0 ? (
+              <div>
+                <dt>延迟超过阈值</dt>
+                <dd>{stats.latencyOverThresholdCount}</dd>
+              </div>
+            ) : null}
+            {stats.webAccessibleCount === 0 && stats.latencyFailedCount > 0 ? (
+              <div>
+                <dt>延迟检测失败</dt>
+                <dd>{stats.latencyFailedCount}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </>
+      ) : null}
+
       {stats.webAccessibleCount > 0 ? (
         <>
           <div className="result-heading">

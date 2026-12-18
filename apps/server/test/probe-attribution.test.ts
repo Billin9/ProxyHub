@@ -229,6 +229,60 @@ test('单节点归属记录：出口前后、页面与延迟均记录到同一�
   }
 });
 
+test('预筛只在绑定仍有效且发生重载时重试瞬时失败', async (t) => {
+  for (const scenario of ['transient', 'timeout', 'proxy_missing', 'binding_lost', 'cancelled'] as const) {
+    await t.test(scenario, async () => {
+      const harness = createHarness(new Map([['node-a', { exitIp: '203.0.113.210' }]]));
+      const abort = new AbortController();
+      let other: Awaited<ReturnType<NodeBindingManager['acquireNode']>> | undefined;
+      const proxyNames: string[] = [];
+      try {
+        harness.kernel.controller.measureDelay = async (proxyName, request) => {
+          proxyNames.push(proxyName);
+          assert.equal(request.timeoutMs, 800);
+          if (proxyNames.length > 1) return { state: 'measured', ms: 32 };
+          other = await harness.manager.acquireNode(nodeB());
+          if (scenario === 'cancelled') {
+            abort.abort();
+            return { state: 'measured', ms: 32 };
+          }
+          if (scenario === 'binding_lost') {
+            harness.kernel.controllerState.rules = [];
+            return { state: 'measured', ms: 32 };
+          }
+          return scenario === 'transient'
+            ? { state: 'failed', httpStatus: 503, reason: 'proxy_error' }
+            : { state: 'failed', httpStatus: null, reason: scenario };
+        };
+        const result = await probeNodeIsolated(harness.manager, nodeA(), probeRequest({
+          signal: abort.signal,
+          monitorIntervalMs: 0,
+          latency: { url: 'http://stub.invalid/stub/delay', timeoutMs: 800, prefilterMaxMs: 1000 },
+        }));
+        assert.ok(result.release?.released);
+        assert.ok(proxyNames.every((name) => name === result.binding?.proxyName));
+        if (scenario === 'transient') {
+          assert.equal(proxyNames.length, 2);
+          assert.equal(result.records[0]?.attempts, 2);
+          assert.deepEqual(result.latency, { state: 'measured', ms: 32 });
+          assert.equal(result.web?.kind, 'accessible');
+        } else {
+          assert.equal(proxyNames.length, 1);
+          assert.equal(result.prefilterRejection, 'latency_failed');
+          assert.equal(result.web, null);
+          assert.deepEqual(result.records.map((record) => record.kind), ['latency']);
+          assert.deepEqual(result.latency, { state: 'failed' });
+          assert.equal(harness.kit.requests.length, 0);
+          if (scenario === 'cancelled' || scenario === 'binding_lost') assert.equal(result.attribution, 'unknown');
+        }
+      } finally {
+        if (other) await harness.manager.releaseBinding(other);
+        await harness.cleanup();
+      }
+    });
+  }
+});
+
 test('两个受控出口交错探测：A/B 各自绑定、出口、页面与延迟互不串线', async () => {
   const behaviors = new Map<string, StubNodeBehavior>([
     ['node-a', { exitIp: '203.0.113.210', pageKind: 'accessible', delayMs: 25 }],

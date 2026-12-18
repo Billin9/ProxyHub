@@ -163,8 +163,9 @@ function determineAssessmentEligibility(
   egress: EgressObservation,
   latency: LatencyObservation,
   compatibility: NodeCompatibility,
+  prefilterRejection: IsolatedProbeResult['prefilterRejection'],
 ): RankingEligibility {
-  const evaluated = evaluateRankingEligibility({ web, egress, latency, compatibility });
+  const evaluated = evaluateRankingEligibility({ web, egress, latency, compatibility, prefilterRejection });
   if (evaluated !== null) return evaluated;
   // 网页未可访问（或未执行）时排名资格不参与判定；契约要求 NodeAssessment 携带一个值。
   // 网页最终结论仍由 WebVerdict 单独决定，排名与界面不会使用此占位原因。
@@ -175,7 +176,10 @@ function determineNonSelectedReason(
   web: WebVerdict | null,
   eligibility: RankingEligibility,
 ): NonSelectedReason | null {
-  if (eligibility.state === 'ineligible') return 'protocol_incompatible';
+  if (eligibility.state === 'ineligible') return eligibility.reason;
+  if (web === null && eligibility.state === 'unconfirmed' && eligibility.reason === 'latency_failed') {
+    return 'latency_failed';
+  }
   if (web === null) return 'web_unknown';
   if (web.kind === 'restricted') return 'web_restricted';
   if (web.kind === 'unknown') return 'web_unknown';
@@ -365,7 +369,7 @@ function buildProbedSample(input: {
   const counts = emptyRequestCounts();
   for (const record of input.result.records) {
     const attempts =
-      Number.isInteger(record.attempts) && record.attempts > 0 ? record.attempts : 1;
+      Number.isInteger(record.attempts) && record.attempts >= 0 ? record.attempts : 1;
     counts[record.kind] += attempts;
     counts.total += attempts;
   }
@@ -401,7 +405,8 @@ const defaultNow = (): Date => new Date();
 /**
  * 单节点检测流程：
  * 1. 静态格式评估：明确不兼容直接排除、转换器异常记未知，均不进入探测，出口/延迟为未观测；
- * 2. 兼容候选绑定同一节点依次执行：出口（网页前）→ 匿名页面检测 → 出口（网页后）→ Mihomo 延迟；
+ * 2. 兼容候选在同一绑定下先做 Mihomo 延迟预筛，再依次查询出口、检测页面、复核出口。
+ *    关闭预筛时，Mihomo 延迟放在出口复核之后。
  * 3. 网页可访问时按「出口可核实 → 前后 IP 一致 → 地区已知 → 延迟有效」计算排名资格，
  *    保留网页通过结论；网页未通过时不以排名资格覆盖网页原因；
  * 4. 输出绑定来源/节点/版本的 NodeAssessment 与脱敏采样记录。
@@ -487,7 +492,7 @@ export async function detectNodeCandidate(
   const egress = normalizeObservationEgress(result.egress);
   const latency = result.latency;
   const web = result.web;
-  const eligibility = determineAssessmentEligibility(web, egress, latency, compatibility);
+  const eligibility = determineAssessmentEligibility(web, egress, latency, compatibility, result.prefilterRejection);
   const nonSelectedReason = determineNonSelectedReason(web, eligibility);
   const observedAt = web?.observedAt ?? now().toISOString();
 

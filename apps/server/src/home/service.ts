@@ -47,6 +47,7 @@ function emptyRejections(): ApiHomeRegionRejections {
     unknown: 0,
     egressUnverifiable: 0,
     egressChanged: 0,
+    latencyOverThreshold: 0,
     latencyFailed: 0,
     conversionError: 0,
     duplicate: 0,
@@ -62,6 +63,7 @@ function emptyStats(): ApiHomeRoundStats {
     unlocatedCount: 0,
     egressUnverifiableCount: 0,
     egressChangedCount: 0,
+    latencyOverThresholdCount: 0,
     latencyFailedCount: 0,
     conversionErrorCount: 0,
     protocolIncompatibleCount: 0,
@@ -112,6 +114,9 @@ function statsFromOutcomes(
       case 'latency_failed':
         stats.latencyFailedCount += 1;
         break;
+      case 'latency_over_threshold':
+        stats.latencyOverThresholdCount += 1;
+        break;
       case 'conversion_error':
         stats.conversionErrorCount += 1;
         break;
@@ -150,6 +155,9 @@ function buildRegionRejections(
         break;
       case 'latency_failed':
         rejected.latencyFailed += 1;
+        break;
+      case 'latency_over_threshold':
+        rejected.latencyOverThreshold += 1;
         break;
       case 'conversion_error':
         rejected.conversionError += 1;

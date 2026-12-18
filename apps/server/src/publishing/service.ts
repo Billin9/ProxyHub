@@ -972,6 +972,7 @@ function fallbackOutcomeFromReason(reason: string | null): PublishCandidateOutco
   if (reason === 'egress_changed') return 'egress_changed';
   if (reason === 'region_unknown') return 'region_unknown';
   if (reason === 'latency_failed') return 'latency_failed';
+  if (reason === 'latency_over_threshold') return 'latency_over_threshold';
   return 'duplicate_egress';
 }
 

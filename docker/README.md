@@ -109,15 +109,16 @@ docker run --rm --entrypoint sh proxyhub/app:local-arm64 -c \
 | `PROXYHUB_LIGHTWEIGHT_CONCURRENCY` / `PROXYHUB_BROWSER_CONCURRENCY` / `PROXYHUB_MAX_PAGES_PER_NODE` | `12` / `3` / `1` | 轻量并发与浏览器并发可调，同一节点仅允许 1 页 |
 | `PROXYHUB_PAGE_TIMEOUT_MS` / `PROXYHUB_ITEM_TIMEOUT_MS` / `PROXYHUB_ROUND_TIMEOUT_MS` | `30000` / `60000` / `1800000` | 单页、单次有效探测与整轮截止，单位毫秒。排队只计入整轮 |
 | `PROXYHUB_EGRESS_TIMEOUT_MS` / `PROXYHUB_LATENCY_TIMEOUT_MS` / `PROXYHUB_GEOIP_TIMEOUT_MS` | `8000` / `5000` / `3000` | 单次出口查询、Mihomo 延迟目标、GeoIP 查询超时，单位毫秒 |
+| `PROXYHUB_PREFILTER_MAX_LATENCY_MS` | `1000` | Gemini 前先测节点延迟。仅有效延迟 ≤ 阈值的节点继续。预筛请求超时取阈值与延迟目标超时的较小值。设为 `0` 时恢复网页和出口复核之后测延迟。 |
 | `PROXYHUB_UNKNOWN_RETRIES` | `1` | 暂时性未知最多复测一次，`0` 关闭，其他值启动报错 |
 | `PROXYHUB_PROBE_IPV6` | 关闭 | 是否允许 Mihomo 解析/拨号 IPv6 |
 | `PROXYHUB_TEST_ALLOWED_ADDRESSES` | 未设置 | **仅当 `PROXYHUB_ISOLATED_TEST_MODE=1` 时生效**：隔离验证环境精确放行受控实验地址；生产保持未设置 |
 
-单项超时设得过短时自动提高到“页面 + 2 × 出口 + 延迟 + GeoIP + 6000 毫秒”，其中 GeoIP 至少预留 100 毫秒。复测重新申请独立绑定，仍受整轮截止与取消约束。整轮中断时沿用既有发布回退规则。
+单项超时设得过短时自动提高到“页面 + 2 × 出口 + 延迟 + GeoIP + 6000 毫秒”，其中延迟仅计一次，开启预筛时按预筛请求超时计，GeoIP 至少预留 100 毫秒。复测重新申请独立绑定，仍受整轮截止与取消约束。整轮中断时沿用既有发布回退规则。
 
 建议先用 2 GiB 上限和浏览器并发 3，监测容器 `memory.peak`、`memory.events` 和探测排队。如果峰值接近上限，先将 `PROXYHUB_BROWSER_CONCURRENCY` 降至 2。1 GiB 环境建议从并发 1 起测。依据与限制见[本地测量](../apps/server/verification/pipeline/PERF.md)。
 
-**升级前备份完整数据卷。** 本版启动时自动将 SQLite 升至 v6，新增可空的 `probe_records.diagnostics_json`，旧结果保持不变。旧程序会拒绝打开 v6 数据库，回退旧镜像需配套恢复升级前备份，并按旧卷隔离恢复流程核对撤销和凭据状态。
+**升级前备份完整数据卷。** 本版启动时自动将 SQLite 升至 v7，保留历史记录并允许持久化新的超阈值发布结果。旧程序会拒绝打开 v7 数据库，回退旧镜像需配套恢复升级前备份，并按旧卷隔离恢复流程核对撤销和凭据状态。
 
 隔离验证使用 `apps/server/verification/e2e/run.py`（受控 HTTPS 订阅源/反向代理/Shadowsocks 出口/模拟 Gemini 页面），见 `apps/server/verification/e2e/RECORD.md`。该脚本使用测试专用开关 `PROXYHUB_ISOLATED_TEST_MODE=1`、`PROXYHUB_TEST_IGNORE_CERT_ERRORS=1` 与测试 CA，不得用于生产部署。
 

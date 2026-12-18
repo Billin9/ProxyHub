@@ -470,9 +470,28 @@ def validate_misc() -> None:
         "datasets/ui-states.json",
         "datasets/scale-13.json",
         "datasets/gemini-verdict-matrix.json",
+        "datasets/latency-prefilter.json",
     ):
         data = load_json(rel)
         check(data.get("schema_version") == 1, f"{rel}: schema_version 不符")
+    prefilter = load_json("datasets/latency-prefilter.json")
+    threshold = prefilter["threshold_ms"]
+    rows = prefilter["candidates"]
+    stats = prefilter["expected_stats"]
+    check(threshold == 1000, "延迟预筛 fixture 默认阈值不符")
+    check({threshold, threshold + 1} <= {row["delay_ms"] for row in rows}, "延迟预筛 fixture 缺少阈值边界")
+    for row in rows:
+        ms = row["delay_ms"]
+        outcome = "latency_failed" if ms is None else "latency_over_threshold" if ms > threshold else "published"
+        check(row["outcome"] == outcome, "延迟预筛 fixture 候选结果不符")
+    check(stats == {
+        "checkedCount": len(rows),
+        "webAccessibleCount": sum(row["outcome"] == "published" for row in rows),
+        "webRestrictedCount": 0,
+        "webUnknownCount": 0,
+        "latencyOverThresholdCount": sum(row["outcome"] == "latency_over_threshold" for row in rows),
+        "latencyFailedCount": sum(row["outcome"] == "latency_failed" for row in rows),
+    }, "延迟预筛 fixture 统计不符")
     scale = load_json("datasets/scale-13.json")
     check(scale["scales"]["2000-candidates"]["expected_counts"]["checked"] == 2000, "13: 2,000 规模预期缺失")
     check(scale["scales"]["2000-candidates"]["expected_counts"]["ranked_exits"] == 1200, "13: 2,000 规模排名预期不符")

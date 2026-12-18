@@ -57,6 +57,7 @@ export function createMockApi(options: MockApiOptions = {}): MockProxyHubApi {
           unlocatedCount: 0,
           egressChangedCount: 0,
           latencyFailedCount: 0,
+          latencyOverThresholdCount: 0,
           duplicateEgressCount: 0,
           rankedNodeCount: 0,
           regionCount: 0,

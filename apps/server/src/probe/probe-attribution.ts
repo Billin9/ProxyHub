@@ -298,6 +298,8 @@ export interface LatencyTargetConfig {
   url: string;
   timeoutMs?: number;
   expected?: string;
+  /** 大于 0 时先测延迟。只有归属已核实且不超过阈值的候选继续。 */
+  prefilterMaxMs?: number;
 }
 
 export interface WebProbeContext {
@@ -408,6 +410,7 @@ export interface IsolatedProbeResult {
   egress: EgressObservation;
   /** 仅归属整体可核实时保留 measured/failed；否则 failed。 */
   latency: LatencyObservation;
+  prefilterRejection?: 'latency_over_threshold' | 'latency_failed';
   /** 归属不明时统一记为 unknown（load_failed），不会误报访问受限。 */
   web: WebVerdict | null;
   timing: IsolatedProbeTiming;
@@ -596,6 +599,8 @@ export async function probeNodeIsolated(
 ): Promise<IsolatedProbeResult> {
   const startedAtMs = Date.now();
   const now = request.now ?? (() => new Date());
+  const prefilterMaxMs = request.latency.prefilterMaxMs ?? 0;
+  const prefilterEnabled = prefilterMaxMs > 0;
   const records: AttributionRecord[] = [];
   const emit = (record: AttributionRecord): void => {
     records.push(record);
@@ -606,7 +611,7 @@ export async function probeNodeIsolated(
     }
   };
 
-  const emptyEgress: EgressObservation = { state: 'unverifiable' };
+  const emptyEgress: EgressObservation = { state: prefilterEnabled ? 'not_observed' : 'unverifiable' };
   const emptyLatency: LatencyObservation = { state: 'failed' };
   const baseTiming = (): IsolatedProbeTiming => ({
     egressBeforeMs: null,
@@ -624,7 +629,8 @@ export async function probeNodeIsolated(
       unknownReasons: ['external_abort'],
       egress: emptyEgress,
       latency: emptyLatency,
-      web: request.web ? unknownWebVerdict(now) : null,
+      web: !prefilterEnabled && request.web ? unknownWebVerdict(now) : null,
+      ...(prefilterEnabled ? { prefilterRejection: 'latency_failed' as const } : {}),
       timing: baseTiming(),
       egressIps: { before: null, after: null },
       records,
@@ -649,7 +655,8 @@ export async function probeNodeIsolated(
       unknownReasons: [`acquire:${bindingError.code}`],
       egress: emptyEgress,
       latency: emptyLatency,
-      web: request.web ? unknownWebVerdict(now) : null,
+      web: !prefilterEnabled && request.web ? unknownWebVerdict(now) : null,
+      ...(prefilterEnabled ? { prefilterRejection: 'latency_failed' as const } : {}),
       timing: baseTiming(),
       egressIps: { before: null, after: null },
       records,
@@ -743,6 +750,7 @@ export async function probeNodeIsolated(
   const EGRESS_MAX_STEP_ATTEMPTS = 10;
   const WEB_MAX_STEP_ATTEMPTS = 4;
   const LATENCY_MAX_STEP_ATTEMPTS = 4;
+  const LATENCY_TRANSIENT_FAILURES = ['unreachable', 'proxy_error', 'http_502', 'controller_error'];
 
   const runEgress = async (phase: 'before' | 'after'): Promise<EgressStepOutcome> => {
     const opStartedAt = Date.now();
@@ -1050,9 +1058,11 @@ export async function probeNodeIsolated(
     let measuredMs: number | null = null;
     let outcome: MihomoDelayOutcome = { state: 'failed', httpStatus: null, reason: 'not_run' };
     let attribution: AttributionState = 'unknown';
+    const targetTimeoutMs = request.latency.timeoutMs ?? 5_000;
+    const timeoutMs = prefilterEnabled ? Math.min(prefilterMaxMs, targetTimeoutMs) : targetTimeoutMs;
+    let deadline: AbortSignal | undefined;
 
     while (attempts < LATENCY_MAX_STEP_ATTEMPTS) {
-      attempts += 1;
       unknownReasons = [];
       error = null;
       measuredMs = null;
@@ -1066,36 +1076,43 @@ export async function probeNodeIsolated(
         error = before.detail;
       } else if (halted) {
         unknownReasons.push(haltReason ?? 'halted');
+      } else if (deadline?.aborted) {
+        outcome = { state: 'failed', httpStatus: null, reason: 'timeout' };
+        error = outcome.reason;
       } else {
-        const timeoutMs = request.latency.timeoutMs ?? 5_000;
+        attempts += 1;
+        // 留 50 ms 给本地控制接口回传边界结果，重载竞态重试共享此截止时间。
+        if (prefilterEnabled) deadline ??= AbortSignal.timeout(Math.min(timeoutMs + 50, 2_147_483_647));
+        const delaySignal = deadline
+          ? AbortSignal.any([abortController.signal, deadline])
+          : abortController.signal;
         let delayFailed = false;
         const delayPromise = manager.controller.measureDelay(binding.proxyName, {
           url: request.latency.url,
           timeoutMs,
+          signal: delaySignal,
           ...(request.latency.expected !== undefined ? { expected: request.latency.expected } : {}),
         });
-        // 外部取消或归属失效时立即结束等待；底层请求结果由 promise 自行丢弃，迟到响应不参与结果。
-        delayPromise.catch(() => undefined);
+        // 即使注入的控制器不支持取消，也及时结束等待并丢弃迟到结果。
         outcome = await new Promise<MihomoDelayOutcome>((resolveDelay) => {
           let settled = false;
           const finish = (value: MihomoDelayOutcome): void => {
             if (settled) return;
             settled = true;
-            abortController.signal.removeEventListener('abort', onAbort);
+            delaySignal.removeEventListener('abort', onAbort);
             resolveDelay(value);
           };
           const onAbort = (): void =>
-            finish({ state: 'failed', httpStatus: null, reason: 'aborted' });
-          if (abortController.signal.aborted) {
-            finish({ state: 'failed', httpStatus: null, reason: 'aborted' });
-            return;
-          }
-          abortController.signal.addEventListener('abort', onAbort, { once: true });
+            finish({ state: 'failed', httpStatus: null, reason: halted ? 'aborted' : 'timeout' });
+          if (delaySignal.aborted) onAbort();
+          else delaySignal.addEventListener('abort', onAbort, { once: true });
           delayPromise.then(
             (value) => finish(value),
             (delayError: unknown) => {
-              delayFailed = true;
-              error = errorMessage(delayError);
+              if (!settled) {
+                delayFailed = true;
+                error = errorMessage(delayError);
+              }
               finish({ state: 'failed', httpStatus: null, reason: 'controller_error' });
             },
           );
@@ -1108,10 +1125,12 @@ export async function probeNodeIsolated(
         } else if (error === null) {
           error = outcome.reason;
         }
-        const after = await watcher.checkNow();
-        if (!after.ok) {
-          unknownReasons.push(`after:${after.reason}`);
-          if (after.detail) error = after.detail;
+        if (!prefilterEnabled || (!halted && (outcome.state !== 'failed' || outcome.reason !== 'timeout'))) {
+          const after = await watcher.checkNow();
+          if (!after.ok) {
+            unknownReasons.push(`after:${after.reason}`);
+            if (after.detail) error = after.detail;
+          }
         }
       }
       addHaltReason(unknownReasons);
@@ -1121,8 +1140,11 @@ export async function probeNodeIsolated(
         !abortController.signal.aborted &&
         outcome.state === 'failed' &&
         outcome.reason !== 'timeout' &&
-        attempts < LATENCY_MAX_STEP_ATTEMPTS &&
-        (attribution === 'unknown' || unknownReasons.length === 0);
+        outcome.reason !== 'proxy_missing' &&
+        outcome.reason !== 'aborted' &&
+        (!prefilterEnabled || LATENCY_TRANSIENT_FAILURES.includes(outcome.reason)) &&
+        !deadline?.aborted &&
+        attempts < LATENCY_MAX_STEP_ATTEMPTS;
       if (retryable) {
         // 非超时的瞬时延迟失败（如重载期间的网关/控制接口错误）等待配置队列稳定并确认发生过重载后重试；超时不重试。
         await manager.waitForIdle();
@@ -1162,6 +1184,7 @@ export async function probeNodeIsolated(
   let egressAfter: EgressStepOutcome | null = null;
   let webOutcome: WebStepOutcome | null = null;
   let latencyOutcome: LatencyStepOutcome | null = null;
+  let prefilterRejection: IsolatedProbeResult['prefilterRejection'];
   let releaseResult: BindingReleaseResult | null = null;
   let releaseError: string | null = null;
   let cleanupMs = 0;
@@ -1169,33 +1192,45 @@ export async function probeNodeIsolated(
   try {
     watcher.start();
 
-    egressBefore = await runEgress('before');
-    if (egressBefore.attribution === 'unknown') {
-      halt('egress_before_unverified');
+    if (prefilterEnabled) {
+      if (!halted) latencyOutcome = await runLatency();
+      const ms = latencyOutcome?.measuredMs;
+      if (halted || ms == null || !Number.isFinite(ms) || ms <= 0) {
+        prefilterRejection = 'latency_failed';
+      } else if (ms > prefilterMaxMs) {
+        prefilterRejection = 'latency_over_threshold';
+      }
     }
 
-    if (!halted && request.web) {
+    if (!halted && !prefilterRejection) {
+      egressBefore = await runEgress('before');
+      if (egressBefore.attribution === 'unknown') {
+        halt('egress_before_unverified');
+      }
+    }
+
+    if (!halted && !prefilterRejection && request.web) {
       webOutcome = await runWeb();
       if (webOutcome.attribution === 'unknown') {
         halt('web_unverified');
       }
     }
 
-    if (!halted) {
+    if (!halted && !prefilterRejection) {
       egressAfter = await runEgress('after');
       if (egressAfter.attribution === 'unknown') {
         halt('egress_after_unverified');
       }
     }
 
-    if (!halted) {
+    if (!halted && !prefilterEnabled) {
       latencyOutcome = await runLatency();
       if (latencyOutcome.attribution === 'unknown') {
         halt('latency_unverified');
       }
     }
 
-    if (!halted) {
+    if (!halted && !prefilterRejection) {
       const finalCheck = await watcher.checkNow();
       if (!finalCheck.ok) {
         halt(`final:${finalCheck.reason}`);
@@ -1224,9 +1259,11 @@ export async function probeNodeIsolated(
   }
   const overallAttribution: AttributionState =
     unknownReasons.length === 0 &&
-    egressBefore?.attribution === 'verified' &&
-    egressAfter?.attribution === 'verified' &&
-    (!request.web || webOutcome?.attribution === 'verified')
+    (prefilterRejection
+      ? latencyOutcome?.attribution === 'verified'
+      : egressBefore?.attribution === 'verified' &&
+        egressAfter?.attribution === 'verified' &&
+        (!request.web || webOutcome?.attribution === 'verified'))
       ? 'verified'
       : 'unknown';
   if (overallAttribution === 'unknown' && unknownReasons.length === 0) {
@@ -1249,7 +1286,12 @@ export async function probeNodeIsolated(
   const egressBeforeIp: string | null = egressBefore?.ip ?? null;
   const egressAfterIp: string | null = egressAfter?.ip ?? null;
 
-  if (overallAttribution === 'verified' && egressBefore && egressAfter) {
+  if (prefilterRejection) {
+    egress = { state: 'not_observed' };
+    if (prefilterRejection === 'latency_over_threshold' && latencyOutcome?.measuredMs != null) {
+      latency = { state: 'measured', ms: latencyOutcome.measuredMs };
+    }
+  } else if (overallAttribution === 'verified' && egressBefore && egressAfter) {
     const beforeIp = egressBefore.ip;
     const afterIp = egressAfter.ip;
     let regionCode: string | null = egressAfter.regionCode ?? egressBefore.regionCode ?? null;
@@ -1274,7 +1316,7 @@ export async function probeNodeIsolated(
     egress = { state: 'unverifiable' };
     latency = { state: 'failed' };
   }
-  if (!request.web) {
+  if (!request.web || prefilterRejection) {
     web = null;
   } else if (webOutcome?.attribution === 'verified') {
     // 网页步骤自身归属已核实时保留页面结论；后续出口查询或延迟步骤归属不明只影响排名资格。
@@ -1290,6 +1332,7 @@ export async function probeNodeIsolated(
     unknownReasons,
     egress,
     latency,
+    ...(prefilterRejection ? { prefilterRejection } : {}),
     web,
     timing,
     egressIps: { before: egressBeforeIp, after: egressAfterIp },

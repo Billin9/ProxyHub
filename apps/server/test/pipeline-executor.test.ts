@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import type { IsolatedProbeResult } from '../src/probe/probe-attribution.ts';
 import type { CandidateNode, FormatAdapters } from '../src/nodes/index.ts';
 import { toClashProxy } from '../src/nodes/index.ts';
@@ -550,16 +551,131 @@ test('受控并发：轻量并发上限 12、浏览器并发上限 3、同节点
   }
 });
 
-test('运行配置：自动抬高过短的单项预算，复测仅允许 0 或 1 次', () => {
+test('延迟预筛复用同一绑定，拒绝节点只测延迟并单列结果', async (t) => {
+  const fixture = JSON.parse(readFileSync(new URL('../../../fixtures/datasets/latency-prefilter.json', import.meta.url), 'utf8')) as {
+    threshold_ms: number;
+    candidates: Array<{ delay_ms: number | null; error: string | null; outcome: string }>;
+    expected_stats: Record<string, number>;
+  };
+  for (const threshold of [fixture.threshold_ms, 0]) {
+    await t.test(threshold > 0 ? '边界、无值与未响应' : '关闭后保留顺序及结果', async () => {
+      const rows = threshold > 0 ? fixture.candidates : fixture.candidates.filter((row) => row.delay_ms !== null);
+      const temp = createTempStorage();
+      const sourceId = 'src-prefilter';
+      const { candidates, rawNodes } = makeCandidates(sourceId, rows.length);
+      const behaviors = new Map(candidates.map(({ nodeKey }, i) => [
+        nodeKey, { exitIp: `203.0.113.${210 + i}`, regionCode: 'jp' },
+      ]));
+      const harness = createFakeProbeHarness(behaviors);
+      try {
+        addSourceNodes(temp.storage, sourceId, rawNodes);
+        const stages = new Map<string, string[]>();
+        const requestTimeouts: number[] = [];
+        let timeoutSignal: AbortSignal | undefined;
+        for (const { nodeKey } of candidates) stages.set(nodeKey, []);
+        for (const [nodeKey, behavior] of behaviors) {
+          (behavior as StubNodeBehavior).onRequest = ({ path }) => { stages.get(nodeKey)!.push(path); };
+        }
+        harness.kernel.controller.measureDelay = async (proxyName, request) => {
+          const binding = harness.manager.activeBindings.find((item) => item.proxyName === proxyName);
+          assert.ok(binding);
+          const row = rows[candidates.findIndex((candidate) => candidate.nodeKey === binding.nodeId)]!;
+          stages.get(binding.nodeId)!.push('latency');
+          requestTimeouts.push(request.timeoutMs);
+          if (row.error === 'timeout') {
+            timeoutSignal = request.signal;
+            return new Promise(() => {});
+          }
+          if (row.delay_ms === null) return { state: 'failed', httpStatus: 200, reason: row.error! };
+          return { state: 'measured', ms: row.delay_ms };
+        };
+        const samples: SanitizedProbeSample[] = [];
+        const executor = createExecutor(temp.storage, harness, {
+          samples,
+          targets: { ...STUB_TARGETS, latency: { ...STUB_TARGETS.latency, timeoutMs: 5000, prefilterMaxMs: threshold } },
+          resolveRegion: async () => 'jp',
+        });
+        const run = await runFullTask(temp.storage, executor);
+        assert.equal(run.endReason, 'normal');
+        const records = probeRecordsByKey(temp.storage, run.taskId);
+        const result = new PublishingService({ storage: temp.storage }).publishTaskResult(run.taskId);
+        assert.equal(result.decision, 'published_new');
+        const outcomes = temp.storage.publishRecords.listTaskCandidateOutcomes(run.taskId);
+        for (const [index, row] of rows.entries()) {
+          const { nodeKey } = candidates[index]!;
+          const record = records.get(nodeKey)!;
+          const sample = samples.find((item) => item.nodeKey === nodeKey)!;
+          const expected = threshold > 0 ? row.outcome : 'published';
+          const outcome = outcomes.find((item) => item.nodeKey === nodeKey)!;
+          assert.equal(outcome.outcome, expected);
+          assert.equal(sample.requestCounts.latency, 1);
+          assert.equal(sample.retryCount, 0);
+          if (expected === 'published') {
+            const webSteps = ['/stub/ip', '/stub/gemini', '/stub/ip'];
+            assert.deepEqual(stages.get(nodeKey), threshold > 0 ? ['latency', ...webSteps] : [...webSteps, 'latency']);
+            assert.equal(record.eligibility.state, 'eligible');
+            assert.equal(record.web?.kind, 'accessible');
+            assert.deepEqual(record.latency, { state: 'measured', ms: row.delay_ms });
+          } else {
+            assert.deepEqual(stages.get(nodeKey), ['latency']);
+            assert.deepEqual(sample.requestCounts, { egress: 0, web: 0, latency: 1, total: 1 });
+            assert.equal(record.web, null);
+            assert.equal(outcome.regionCode, null);
+            assert.deepEqual(record.egress, { state: 'not_observed' });
+            assert.equal(sample.nonSelectedReason, expected);
+            assert.equal(record.nonSelectedReason, expected);
+            assert.deepEqual(record.eligibility, {
+              state: expected === 'latency_failed' ? 'unconfirmed' : 'ineligible',
+              reason: expected,
+            });
+            assert.deepEqual(record.latency, row.delay_ms === null
+              ? { state: 'failed' } : { state: 'measured', ms: row.delay_ms });
+            if (row.error === 'timeout') {
+              assert.ok(timeoutSignal?.aborted);
+              assert.ok(sample.timing!.latencyWallMs! < 2_000);
+            }
+          }
+        }
+        assert.deepEqual(requestTimeouts, rows.map(() => threshold > 0 ? threshold : 5000));
+        assert.equal(harness.manager.activeBindings.length, 0);
+        const snapshot = buildHomeSnapshot(temp.storage);
+        assert.deepEqual(snapshot.regions[0]?.nodes.map((node) => node.latencyMs),
+          threshold > 0 ? [120, 1000] : [120, 1000, 1001]);
+        assert.equal(executor.stats.browser.totalAcquired, threshold > 0 ? 2 : 3);
+        assert.equal(snapshot.regions[0]?.rejected.latencyOverThreshold, 0);
+        const expectedStats = threshold > 0 ? fixture.expected_stats : {
+          checkedCount: 3, webAccessibleCount: 3, webRestrictedCount: 0, webUnknownCount: 0,
+          latencyOverThresholdCount: 0, latencyFailedCount: 0,
+        };
+        for (const [key, count] of Object.entries(expectedStats)) {
+          assert.equal(snapshot.stats[key as keyof typeof snapshot.stats], count, key);
+        }
+      } finally {
+        await harness.cleanup();
+        temp.dispose();
+      }
+    });
+  }
+});
+
+test('运行配置：延迟预筛开关及预算，复测仅允许 0 或 1 次', () => {
   const config = (env: NodeJS.ProcessEnv = {}) => loadProbeRuntimeConfig(env, '/data');
   assert.equal(config().unknownRetries, 1);
   assert.equal(config().browserConcurrency, 3);
+  assert.equal(config().prefilterMaxLatencyMs, 1000);
   assert.equal(config().itemTimeoutMs, 60_000);
-  assert.equal(config({ PROXYHUB_ITEM_TIMEOUT_MS: '30000' }).itemTimeoutMs, 60_000);
+  assert.equal(config({ PROXYHUB_ITEM_TIMEOUT_MS: '30000' }).itemTimeoutMs, 56_000);
   assert.equal(config({
     PROXYHUB_PAGE_TIMEOUT_MS: '40000', PROXYHUB_EGRESS_TIMEOUT_MS: '12000',
     PROXYHUB_LATENCY_TIMEOUT_MS: '7000', PROXYHUB_GEOIP_TIMEOUT_MS: '6000',
-  }).itemTimeoutMs, 83_000);
+  }).itemTimeoutMs, 77_000);
+  const disabled = config({ PROXYHUB_ITEM_TIMEOUT_MS: '1', PROXYHUB_PREFILTER_MAX_LATENCY_MS: '0' });
+  assert.equal(disabled.prefilterMaxLatencyMs, 0);
+  assert.equal(disabled.itemTimeoutMs, 60_000);
+  assert.equal(config({ PROXYHUB_ITEM_TIMEOUT_MS: '1', PROXYHUB_PREFILTER_MAX_LATENCY_MS: '8000' }).itemTimeoutMs, 60_000);
+  for (const raw of ['-1', '1.5', 'true', '2147483648']) {
+    assert.throws(() => config({ PROXYHUB_PREFILTER_MAX_LATENCY_MS: raw }), /PREFILTER_MAX_LATENCY_MS/);
+  }
   const custom = config({
     PROXYHUB_ITEM_TIMEOUT_MS: '95000', PROXYHUB_UNKNOWN_RETRIES: '0',
     PROXYHUB_BROWSER_CONCURRENCY: '2', PROXYHUB_ROUND_TIMEOUT_MS: '5000',
@@ -939,7 +1055,7 @@ test('单页 30 秒试运行超时：归暂时无法确认 timeout，迟到结�
   }
 });
 
-test('单项超时归为暂时无法确认且整轮正常结束，其他候选照常入库', async () => {
+test('开启预筛后单项超时仍复测一次，最终超时归为暂时无法确认', async () => {
   const temp = createTempStorage();
   try {
     const sourceId = 'src-item-timeout';
@@ -951,9 +1067,7 @@ test('单项超时归为暂时无法确认且整轮正常结束，其他候选�
       [slow.nodeKey, { exitIp: '203.0.113.211', pageKind: 'accessible' }],
     ]);
     const harness = createFakeProbeHarness(behaviors);
-    for (const behavior of behaviors.values()) {
-      bindNodeLatency(harness, behavior, { state: 'measured', ms: 40 });
-    }
+    harness.kernel.controller.measureDelay = async () => ({ state: 'measured', ms: 40 });
     try {
       let slowAborted = false;
       let slowLateResolved = false;
@@ -991,6 +1105,7 @@ test('单项超时归为暂时无法确认且整轮正常结束，其他候选�
         });
       };
       const executor = createExecutor(temp.storage, harness, {
+        targets: { ...STUB_TARGETS, latency: { ...STUB_TARGETS.latency, prefilterMaxMs: 1000 } },
         pageProbe,
         pageTimeoutMs: 5_000,
         abortGraceMs: 60,

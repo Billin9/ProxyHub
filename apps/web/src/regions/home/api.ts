@@ -35,6 +35,7 @@ export interface HomeRegionRejections {
   egressUnverifiable?: number;
   egressChanged: number;
   latencyFailed: number;
+  latencyOverThreshold: number;
   /** 转换器异常（可选，缺省按 0 计）。 */
   conversionError?: number;
   duplicate: number;
@@ -69,6 +70,7 @@ export interface HomeRoundStats {
   egressUnverifiableCount?: number;
   egressChangedCount: number;
   latencyFailedCount: number;
+  latencyOverThresholdCount: number;
   /** 可访问但转换器异常（可选，缺省按 0 计）。 */
   conversionErrorCount?: number;
   /** 静态不兼容（明确落选，可选，缺省按 0 计）。 */

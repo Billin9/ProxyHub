@@ -1771,6 +1771,27 @@ def build_gemini_matrix() -> None:
 # ---------------------------------------------------------------------------
 
 def build_misc_datasets() -> None:
+    write_json("datasets/latency-prefilter.json", {
+        "schema_version": SCHEMA_VERSION,
+        "fixture_id": "latency-prefilter",
+        "threshold_ms": 1000,
+        "candidates": [
+            {"delay_ms": 1000, "error": None, "outcome": "published"},
+            {"delay_ms": 1001, "error": None, "outcome": "latency_over_threshold"},
+            {"delay_ms": None, "error": "invalid_delay", "outcome": "latency_failed"},
+            {"delay_ms": None, "error": "timeout", "outcome": "latency_failed"},
+            {"delay_ms": 120, "error": None, "outcome": "published"},
+        ],
+        "expected_stats": {
+            "checkedCount": 5,
+            "webAccessibleCount": 2,
+            "webRestrictedCount": 0,
+            "webUnknownCount": 0,
+            "latencyOverThresholdCount": 1,
+            "latencyFailedCount": 2,
+        },
+    })
+
     write_json("datasets/boundary-inputs.json", {
         "schema_version": SCHEMA_VERSION,
         "fixture_id": "11-input-boundaries",
