@@ -10,6 +10,8 @@ import {
   type ApiHomeSuspension,
   type RegionLimit,
 } from '@proxyhub/contracts';
+import { computeProbeStats } from '../publishing/decision.ts';
+import { summarizeDiagnostics } from '../pipeline/sanitized-sample.ts';
 import { buildDistributionView, nodeIdentityKey } from '../links/snapshot.ts';
 import { buildShadowrocketSingleNodeExport } from '../nodes/index.ts';
 import { rawNodeToCandidate } from '../links/rendering.ts';
@@ -211,14 +213,35 @@ export function buildHomeSnapshot(storage: ProxyHubStorage): ApiHomeSnapshot {
     const status = distribution.status;
     const batch = view.activeBatch;
     const sourceById = view.sourceById;
-    let outcomes =
-      batch === null ? [] : tx.publishRecords.listTaskCandidateOutcomes(batch.taskId);
+    // 首轮全部未知或未知与明确落选混合时没有可发布的批次。只读发布处理已收尾、
+    // 来源清单仍匹配的任务统计，不改变分发状态，也不展示运行中或中断的部分结果。
+    const completion = batch === null && status.state === 'unpublished'
+      ? tx.publishRecords.getLatestTaskPublishCompletion()
+      : null;
+    const task = completion?.batchId === null &&
+      (completion.decision === 'all_unknown' || completion.decision === 'pruned_and_carried')
+      ? tx.tasks.getTask(completion.taskId)
+      : null;
+    const unpublishedTask = task?.endReason === 'normal' && task.sourceSnapshots.every((snapshot) => {
+      const current = sourceById.get(snapshot.sourceId);
+      return !snapshot.enabled || (current?.enabled && current.listVersion === snapshot.listVersion);
+    }) ? task : null;
+    const taskId = batch?.taskId ?? unpublishedTask?.id;
+    let counts: HomeStatsBase | undefined = batch?.stats;
+    let outcomes = taskId ? tx.publishRecords.listTaskCandidateOutcomes(taskId) : [];
     // 统计与地区未入选明细只计本轮任务实际探测的候选；沿用/撤下的旧发布节点不混入本轮检测数。
-    if (batch !== null && outcomes.length > 0) {
+    let probeSummary: ApiHomeRoundStats['probe'];
+    if (taskId && counts?.checkedCount !== 0) {
       let probeKeys: Set<string> | null = null;
       try {
-        const probes = tx.tasks.getProbeRecords(batch.taskId);
+        const probes = tx.tasks.getProbeRecords(taskId);
         if (probes.length > 0) {
+          counts ??= { ...computeProbeStats(probes), rankedNodeCount: 0 };
+          const measured = probes.flatMap(({ web, diagnostics }) =>
+            diagnostics ? [{ web, diagnostics }] : [],
+          );
+          // 历史批次不补造耗时；部分记录缺失时不展示容易误解的分项。
+          if (measured.length === counts.checkedCount) probeSummary = summarizeDiagnostics(measured);
           probeKeys = new Set(
             probes.map(
               (probe) =>
@@ -277,40 +300,13 @@ export function buildHomeSnapshot(storage: ProxyHubStorage): ApiHomeSnapshot {
       }
     }
 
-    let stats: ApiHomeRoundStats;
-    if (batch !== null && batch.stats.checkedCount === 0) {
-      stats = {
-        ...emptyStats(),
-        rankedNodeCount: batch.stats.rankedNodeCount,
-        regionCount: regions.length,
-      };
-    } else if (batch !== null && outcomes.length > 0) {
-      stats = statsFromOutcomes(
-        outcomes,
-        {
-          checkedCount: batch.stats.checkedCount,
-          webAccessibleCount: batch.stats.webAccessibleCount,
-          webRestrictedCount: batch.stats.webRestrictedCount,
-          webUnknownCount: batch.stats.webUnknownCount,
-          rankedNodeCount: batch.stats.rankedNodeCount,
-        },
-        regions.length,
-      );
-    } else if (batch !== null) {
-      stats = {
-        ...emptyStats(),
-        checkedCount: batch.stats.checkedCount,
-        webAccessibleCount: batch.stats.webAccessibleCount,
-        webRestrictedCount: batch.stats.webRestrictedCount,
-        webUnknownCount: batch.stats.webUnknownCount,
-        rankedNodeCount: batch.stats.rankedNodeCount,
-        regionCount: regions.length,
-      };
-    } else {
-      stats = emptyStats();
-    }
+    const stats = counts
+      ? statsFromOutcomes(counts.checkedCount > 0 ? outcomes : [], counts, regions.length)
+      : emptyStats();
 
-    let scope: ApiHomeRoundScope = batch?.scope ?? { kind: 'full' };
+    if (probeSummary) stats.probe = probeSummary;
+
+    let scope: ApiHomeRoundScope = batch?.scope ?? unpublishedTask?.scope ?? { kind: 'full' };
     if (scope.kind === 'sources') {
       scope = {
         kind: 'sources',

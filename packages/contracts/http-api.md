@@ -189,7 +189,7 @@
 - `statusLabel` 取 `TASK_STATUS_LABELS`：`queued` 等待、`running` 检测中、`completed` 完成。
 - `interrupted`：`status === 'completed' && endReason !== 'normal'`；`endReasonLabel` 取 `TASK_END_REASON_LABELS`（`normal` 正常完成、`timeout` 超过整轮时限、`cancelled` 已取消、`engine_exit` 内核异常退出）。
 - `TaskRequestStatusView = { request: TaskRequest, taskId, status, statusLabel, displayLabel, mergedIntoFull, interrupted, endReason, endReasonLabel }`；`displayLabel` 在排队且被全量覆盖时为「已并入全量检测」，其余与 `statusLabel` 相同。
-- 单项超时由执行器按 `itemTimeoutMs` 归为该节点「暂时无法确认」，整轮仍可为 `normal`；整轮截止由调度器以 `roundTimeoutMs` 判定为 `timeout` 中断。两者不混用。
+- `itemTimeoutMs` 只计单次有效执行时间，等待浏览器槽位时暂停。暂时性未知最多复测一次，最终超时的节点仍为「暂时无法确认」，整轮可为 `normal`。整轮截止 `roundTimeoutMs` 覆盖排队和复测，到期按 `timeout` 中断。
 - 管理鉴权：任务路由注册在 `/api/*` 下，由 PH13 统一守卫保护：除公开接口外均要求有效管理会话 Cookie，写请求（提交、取消）还需通过同源来源校验（`Origin`/`Referer`），否则返回 `401 UNAUTHORIZED` / `403 CSRF_REJECTED`。
 - 来源模块（PH12）接入：`SourceService` 的 `onDetectionRequest` 可使用 `createSourceDetectionHandler(app.scheduler)`，将来源添加/刷新/换链/重新启用产生的 `SourceDetectionRequest` 提交为单源任务。
 
@@ -426,5 +426,9 @@
 
 - `GET /api/home/snapshot` 返回 `ApiHomeSnapshot`：只读取最近发布批次、来源、偏好与落选证据，不触发任何拉取或探测，也不按首页上限截断完整排名。包含 `limit`、`state`、`regions`（完整排名与各地区未入选原因）、`stats`（只统计本轮实际探测候选）、`scope`、`carryOver`、`suspension`、`cacheRetest`、`unpublishedReason`、`publishedAt`。
 - `PUT /api/preferences/home-limit` 请求体 `{ "limit": number }`（兼容 `regionLimit`）；只写首页个人偏好单行，返回 `{ "limit": number }`。非正安全整数返回 `400 INVALID_LIMIT` 且保持原值；不修改配置订阅列表，也不触发检测。
+- `stats.probe` 是上述快照对应批次的探测汇总。首次检测全未知或混合落选且未产生批次时，仅展示已正常完成发布处理、来源仍启用且版本匹配的最近任务统计，分发状态仍为 `unpublished`。未检测、旧数据或诊断不完整时省略。它只包含脱敏计数和毫秒数，不包含节点名称、请求标识、IP 或错误原文。
+  - `retryCount` 是完整节点复测次数，每个候选最多一次。`retryAccessibleCount` 是复测后网页可访问数，仍需单独核实排名资格。
+  - `unknownReasonCounts` 按 `PROBE_UNKNOWN_LABELS` 的键统计最终网页未知原因，合计等于 `webUnknownCount`，零值可省略。转换异常计入未知，协议不兼容单列。排队中断不生成单项超时原因。
+  - `averageMs` 含 `queueWaitMs`、`egressBeforeMs`、`webMs`、`egressAfterMs`、`latencyWallMs`、`cleanupMs`、`totalMs`。每项按参与该步骤的候选求平均，先合计候选首测及复测，再四舍五入到毫秒。页面不含排队，清理指释放绑定，总耗时含排队及绑定等开销。`maxQueueWaitMs` 为单候选最长累计排队。没有样本的耗时为 `null`。
 - 首页统计与地区未入选明细仅计本轮任务实际探测的候选；沿用旧版或撤回的旧发布节点只计入 `carryOver` / 节点来源标记，不混入本轮检测数。
 - 快捷地址、小火箭链接、完整配置与专属节点读取分别使用 PH21 / PH22 接口，不新增检测任务或探测请求。

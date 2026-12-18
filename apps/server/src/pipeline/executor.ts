@@ -1,7 +1,8 @@
-import type { DetectionTask } from '@proxyhub/contracts';
+import type { DetectionTask, WebVerdict } from '@proxyhub/contracts';
 import { createProbeNodeFromCandidate, type MihomoProbeIsolator } from '../probe/isolation.ts';
 import type { NodeBindingManager } from '../probe/node-binding-manager.ts';
 import {
+  isTransientPageFailure,
   probeNodeIsolated,
   type IsolatedProbeRequest,
   type IsolatedProbeResult,
@@ -15,9 +16,10 @@ import type {
   TaskExecutorContext,
 } from '../scheduling/types.ts';
 import { isStorageError, type ProxyHubStorage, type RawNode } from '../storage/index.ts';
-import { BrowserPageGate, type BrowserPageGateStats } from './concurrency.ts';
+import { BrowserPageGate, ItemBudget, type BrowserPageGateStats } from './concurrency.ts';
 import {
   ExitLabeler,
+  includeFirstAttempt,
   summarizeSamples,
   type SampleSummary,
   type SanitizedProbeSample,
@@ -28,13 +30,13 @@ import {
   defaultPageProbe,
   detectNodeCandidate,
   resolveWebTarget,
-  type DetectedCandidate,
 } from './single-node.ts';
 import {
   DEFAULT_BROWSER_CONCURRENCY,
   DEFAULT_LIGHTWEIGHT_CONCURRENCY,
   DEFAULT_MAX_PAGES_PER_NODE,
   DEFAULT_PAGE_TIMEOUT_MS,
+  DEFAULT_UNKNOWN_RETRIES,
   type NodeCandidateProber,
   type PageProbe,
   type PipelineTargets,
@@ -47,7 +49,9 @@ export interface DetectionPipelineExecutorOptions {
   resolveRegion?: (exitIp: string) => Promise<string | null>;
   /** 轻量并发（同时进行的候选探测流水线数量），默认 12。 */
   lightweightConcurrency?: number;
-  /** 浏览器页面并发，默认 2。 */
+  /** 整个候选最多复测一次，0 关闭。 */
+  unknownRetries?: 0 | 1;
+  /** 浏览器页面并发，默认 3。 */
   browserConcurrency?: number;
   /** 同一节点同时最多页面数，默认 1。 */
   maxPagesPerNode?: number;
@@ -102,6 +106,7 @@ export interface PipelineExecutorStats {
 }
 
 interface Job {
+  firstAttempt?: SanitizedProbeSample;
   sourceId: string;
   listVersion: number;
   nodeKey: string;
@@ -109,6 +114,34 @@ interface Job {
   /** 能从原始节点还原时预先解析，页面步骤直接使用；还原失败走静态未知路径。 */
   candidate: CandidateNode | null;
   nodeLabel: string;
+}
+
+interface AttemptState {
+  budget: ItemBudget;
+  webMs: number | null;
+  verifiedWeb: WebVerdict | null;
+  retrySafe: boolean;
+}
+
+/** 新绑定复测白名单。归属异常、策略丢失、回显不符及未确认清理时一律停止。 */
+function retryable(sample: SanitizedProbeSample, result: IsolatedProbeResult | null): boolean {
+  if (sample.web?.kind !== 'unknown' || !result || result.error || result.releaseError) return false;
+  if (result.binding && (!result.release?.released || result.release.portQuarantined)) return false;
+  const reasons = result.unknownReasons;
+  switch (sample.unknownReason) {
+    case 'item_timeout':
+      return reasons.every((reason) => reason === 'external_abort');
+    case 'page_timeout':
+    case 'page_network':
+      return result.attribution === 'verified' && reasons.length === 0;
+    case 'egress_timeout':
+    case 'egress_network':
+      return reasons.every((reason) => [
+        'egress_before_unverified', 'request_timeout', 'request_network', 'http_502', 'http_503', 'http_504',
+      ].includes(reason));
+    default:
+      return false;
+  }
 }
 
 interface RunState {
@@ -140,21 +173,18 @@ function delay(ms: number): Promise<void> {
   });
 }
 
-async function waitBounded(promise: Promise<unknown>, ms: number): Promise<void> {
-  let timer: NodeJS.Timeout | null = null;
+async function waitBounded<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
+  let timer: NodeJS.Timeout | undefined;
   try {
-    await Promise.race([
-      promise.then(
-        () => undefined,
-        () => undefined,
-      ),
-      new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, Math.max(1, ms));
-        timer.unref?.();
+    return await Promise.race([
+      promise.catch(() => undefined),
+      new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), Math.max(1, ms));
+        timer.unref();
       }),
     ]);
   } finally {
-    if (timer !== null) clearTimeout(timer);
+    clearTimeout(timer);
   }
 }
 
@@ -195,7 +225,7 @@ export function createManagerProber(
  * - 读取任务启动时快照中的来源清单版本，逐候选绑定来源/节点/版本；
  * - 静态不兼容与转换异常不进入探测，直接产出未观测记录；
  * - 兼容候选经单节点流程（出口前 → 匿名页面 → 出口后 → Mihomo 延迟）探测；
- * - 轻量并发默认 12、浏览器并发默认 2、同节点最多 1 页、单页默认 30 秒超时；
+ * - 轻量并发默认 12、浏览器并发默认 3、同节点最多 1 页、单页默认 30 秒超时；
  * - 通过 `context.recordProbeResults` 即时入库，任务中止后与配置已替换的迟到结果不入库；
  * - 每条入库结果产出脱敏采样记录。
  */
@@ -205,6 +235,7 @@ export class DetectionPipelineExecutor implements TaskExecutor {
   private readonly targets: PipelineTargets;
   private readonly resolveRegion: ((exitIp: string) => Promise<string | null>) | undefined;
   private readonly lightweightConcurrency: number;
+  private readonly unknownRetries: 0 | 1;
   private readonly browserGate: BrowserPageGate;
   private readonly pageTimeoutMs: number;
   private readonly formatAdapters: FormatAdapters | undefined;
@@ -249,17 +280,18 @@ export class DetectionPipelineExecutor implements TaskExecutor {
       DEFAULT_LIGHTWEIGHT_CONCURRENCY,
       '轻量并发',
     );
+    this.unknownRetries = options.unknownRetries ?? DEFAULT_UNKNOWN_RETRIES;
+    if (this.unknownRetries !== 0 && this.unknownRetries !== 1) throw new RangeError('复测次数仅支持 0 或 1');
+    if (options.maxPagesPerNode !== undefined && options.maxPagesPerNode !== 1) {
+      throw new RangeError('单节点同时仅允许 1 页');
+    }
     this.browserGate = new BrowserPageGate({
       maxPages: positiveInteger(
         options.browserConcurrency,
         DEFAULT_BROWSER_CONCURRENCY,
         '浏览器并发',
       ),
-      maxPagesPerNode: positiveInteger(
-        options.maxPagesPerNode,
-        DEFAULT_MAX_PAGES_PER_NODE,
-        '单节点页面并发',
-      ),
+      maxPagesPerNode: DEFAULT_MAX_PAGES_PER_NODE,
     });
     this.pageTimeoutMs = positiveTimeout(
       options.pageTimeoutMs ?? options.targets.web?.timeoutMs,
@@ -332,12 +364,12 @@ export class DetectionPipelineExecutor implements TaskExecutor {
             if (controller.signal.aborted || state.kernelFailed || state.fatalError !== null) {
               return;
             }
-            const index = nextIndex;
-            nextIndex += 1;
-            if (index >= jobs.length) return;
-            const job = jobs[index]!;
+            if (nextIndex >= jobs.length) return;
+            const job = jobs[nextIndex++]!;
             try {
-              await this.processJob(job, context, controller.signal, labeler, samples, state);
+              const firstAttempt = await this.processJob(job, context, controller.signal, labeler, samples, state);
+              // 复测放在所有首测之后，继续共用同一组 worker 和页面槽位。
+              if (firstAttempt) jobs.push({ ...job, firstAttempt });
             } catch (error) {
               state.fatalError = error;
               controller.abort();
@@ -423,11 +455,18 @@ export class DetectionPipelineExecutor implements TaskExecutor {
     labeler: ExitLabeler,
     samples: SanitizedProbeSample[],
     state: RunState,
-  ): Promise<void> {
+  ): Promise<SanitizedProbeSample | void> {
     if (!this.isRunActive(context, runSignal)) return;
     if (this.isProberFailed()) {
       state.kernelFailed = true;
       return;
+    }
+    if (job.firstAttempt) {
+      const source = this.storage.sources.getSource(job.sourceId);
+      if (!source?.enabled || source.listVersion !== job.listVersion) {
+        this.droppedStaleResults += 1;
+        return;
+      }
     }
     this.activeJobs += 1;
     if (this.activeJobs > this.maxActiveJobsObserved) {
@@ -436,39 +475,26 @@ export class DetectionPipelineExecutor implements TaskExecutor {
     if (this.activeJobs > state.maxActiveJobs) {
       state.maxActiveJobs = this.activeJobs;
     }
-    const startedAt = Date.now();
+    const startedAt = performance.now();
     const itemController = new AbortController();
-    const itemTimeoutMs =
-      Number.isFinite(context.itemTimeoutMs) && context.itemTimeoutMs > 0
-        ? context.itemTimeoutMs
-        : this.pageTimeoutMs;
-    let itemTimedOut = false;
-    let resolveTimeout: (() => void) | null = null;
-    const timeoutPromise = new Promise<'timeout'>((resolve) => {
-      resolveTimeout = () => resolve('timeout');
-    });
-    let resolveRunAbort: (() => void) | null = null;
-    const abortPromise = new Promise<'aborted'>((resolve) => {
-      resolveRunAbort = () => resolve('aborted');
-    });
-    const onRunAbort = (): void => {
+    const stopped = Promise.withResolvers<'aborted' | 'timeout'>();
+    const stop = (reason: 'aborted' | 'timeout'): void => {
+      if (itemController.signal.aborted) return;
+      if (reason === 'timeout') this.itemTimeouts += 1;
+      stopped.resolve(reason);
       itemController.abort();
-      resolveRunAbort?.();
     };
-    if (runSignal.aborted) onRunAbort();
-    else runSignal.addEventListener('abort', onRunAbort, { once: true });
-    const itemTimer = setTimeout(() => {
-      itemTimedOut = true;
-      this.itemTimeouts += 1;
-      itemController.abort();
-      resolveTimeout?.();
-    }, itemTimeoutMs);
-    itemTimer.unref?.();
-
-    let detectionPromise: Promise<DetectedCandidate> | null = null;
+    const onRunAbort = (): void => stop('aborted');
+    runSignal.addEventListener('abort', onRunAbort, { once: true });
+    const attempt: AttemptState = {
+      budget: new ItemBudget(context.itemTimeoutMs, () => stop('timeout')),
+      webMs: null,
+      verifiedWeb: null,
+      retrySafe: true,
+    };
     try {
-      const webRun = this.createWebRun(job, itemController.signal);
-      detectionPromise = detectNodeCandidate({
+      const webRun = this.createWebRun(job, itemController.signal, attempt);
+      const detectionPromise = detectNodeCandidate({
         taskId: context.task.id,
         sourceId: job.sourceId,
         listVersion: job.listVersion,
@@ -480,6 +506,14 @@ export class DetectionPipelineExecutor implements TaskExecutor {
         ...(this.resolveRegion !== undefined ? { resolveRegion: this.resolveRegion } : {}),
         ...(this.formatAdapters !== undefined ? { formatAdapters: this.formatAdapters } : {}),
         webRun,
+        onRecord: (record) => {
+          if (record.kind !== 'web' || record.attribution !== 'verified' || !record.verifiedWeb) return;
+          if (itemController.signal.aborted || attempt.budget.exhausted) return;
+          // 只保存截止前已确认的网页结论。页面超时或短暂网络故障仍由有界复测策略处理。
+          if (record.verifiedWeb.reason !== 'timeout' && !record.transientPageFailure) {
+            attempt.verifiedWeb = { ...record.verifiedWeb };
+          }
+        },
         signal: itemController.signal,
         pageTimeoutMs: this.pageTimeoutMs,
         now: this.now,
@@ -488,58 +522,52 @@ export class DetectionPipelineExecutor implements TaskExecutor {
           : {}),
         exitLabeler: labeler,
       });
-      detectionPromise.catch(() => undefined);
-
-      const outcome = await Promise.race([
-        detectionPromise.then((result) => ({ kind: 'result' as const, result })),
-        timeoutPromise.then(() => ({ kind: 'timeout' as const })),
-        abortPromise.then(() => ({ kind: 'aborted' as const })),
-      ]);
-      clearTimeout(itemTimer);
-      runSignal.removeEventListener('abort', onRunAbort);
-
-      if (outcome.kind === 'aborted') {
-        await waitBounded(detectionPromise, this.cleanupGraceMs);
-        return;
-      }
-      if (!this.isRunActive(context, runSignal)) {
-        await waitBounded(detectionPromise, this.cleanupGraceMs);
-        return;
-      }
-      if (this.isProberFailed()) {
-        state.kernelFailed = true;
+      const outcome = await Promise.race([detectionPromise, stopped.promise]);
+      attempt.budget.close();
+      if (outcome === 'aborted' || !this.isRunActive(context, runSignal)) {
         await waitBounded(detectionPromise, this.cleanupGraceMs);
         return;
       }
 
-      let detection: DetectedCandidate;
-      if (outcome.kind === 'timeout' || itemTimedOut) {
-        // 单项超时：等待探测清理释放绑定/页面，但迟到的探测结果不入库，只记为未知超时。
-        await waitBounded(detectionPromise, this.cleanupGraceMs);
-        if (!this.isRunActive(context, runSignal)) return;
-        if (this.isProberFailed()) {
-          state.kernelFailed = true;
-          return;
-        }
-        detection = createTimedOutDetection({
-          taskId: context.task.id,
-          sourceId: job.sourceId,
-          listVersion: job.listVersion,
-          rawNode: job.rawNode,
-          nodeLabel: job.nodeLabel,
-          exitLabeler: labeler,
-          now: this.now,
-          elapsedMs: Date.now() - startedAt,
-        });
-      } else {
-        detection = outcome.result;
-      }
-
+      // 即使事件循环繁忙、计时器尚未触发，也拒收超过有效预算的结果。
+      const timedOut = outcome === 'timeout' || attempt.budget.exhausted;
+      if (timedOut) stop('timeout');
+      const settled = timedOut ? await waitBounded(detectionPromise, this.cleanupGraceMs) : outcome;
       if (!this.isRunActive(context, runSignal)) return;
       if (this.isProberFailed()) {
         state.kernelFailed = true;
         return;
       }
+      const elapsedMs = Math.round(performance.now() - startedAt);
+      const detection = timedOut ? createTimedOutDetection({
+        taskId: context.task.id,
+        sourceId: job.sourceId,
+        listVersion: job.listVersion,
+        rawNode: job.rawNode,
+        nodeLabel: job.nodeLabel,
+        now: this.now,
+        elapsedMs,
+        verifiedWeb: attempt.verifiedWeb,
+      }) : outcome;
+      const { sample } = detection;
+      if (sample.timing) {
+        // 超时后仅接收清理完成的成本，不接收迟到的网页、出口或延迟观测。
+        if (timedOut && settled?.sample.timing) {
+          sample.requestCounts = settled.sample.requestCounts;
+          sample.timing = { ...settled.sample.timing, mihomoLatencyMs: null };
+        }
+        if (attempt.webMs !== null) {
+          sample.timing.queueWaitMs = attempt.budget.queueWaitMs;
+          sample.timing.webMs = attempt.webMs;
+        }
+        sample.timing.totalMs = elapsedMs;
+      }
+      if (job.firstAttempt) {
+        includeFirstAttempt(sample, job.firstAttempt);
+      } else if (this.unknownRetries && attempt.retrySafe && retryable(sample, settled?.probeResult ?? null)) {
+        return sample;
+      }
+
       try {
         context.recordProbeResults({
           sourceId: job.sourceId,
@@ -547,6 +575,7 @@ export class DetectionPipelineExecutor implements TaskExecutor {
           records: [
             {
               assessment: detection.assessment,
+              diagnostics: { retryCount: sample.retryCount, unknownReason: sample.unknownReason, timing: sample.timing },
               observedAt: detection.observedAt,
               nonSelectedReason: detection.nonSelectedReason,
             },
@@ -577,7 +606,7 @@ export class DetectionPipelineExecutor implements TaskExecutor {
         // 采样回调异常不影响入库。
       }
     } finally {
-      clearTimeout(itemTimer);
+      attempt.budget.close();
       runSignal.removeEventListener('abort', onRunAbort);
       this.activeJobs -= 1;
     }
@@ -586,15 +615,26 @@ export class DetectionPipelineExecutor implements TaskExecutor {
   private createWebRun(
     job: Job,
     itemSignal: AbortSignal,
+    attempt: AttemptState,
   ): (context: WebProbeContext) => Promise<WebProbeResultLike> {
     return async (context) => {
-      const release = await this.browserGate.acquire(job.nodeKey, context.signal);
-      if (release === null) {
-        return this.abortedPageResult();
-      }
+      attempt.budget.pause();
+      const release = await this.browserGate.acquire(job.nodeKey, AbortSignal.any([context.signal, itemSignal]));
+      attempt.budget.resume();
+      if (release === null) return this.abortedPageResult();
+      const start = performance.now();
       try {
-        return await this.executePageWithTimeout(job, context, itemSignal);
+        const page = await this.executePageWithTimeout(job, context, itemSignal, attempt);
+        // 确定性结论不能因后续清理耗尽单项预算而触发复测。
+        if (!itemSignal.aborted && (
+          page.verdict.kind === 'restricted' ||
+          (page.verdict.kind === 'unknown' && page.verdict.reason !== 'timeout' && !isTransientPageFailure(page))
+        )) {
+          attempt.retrySafe = false;
+        }
+        return page;
       } finally {
+        attempt.webMs = (attempt.webMs ?? 0) + Math.round(performance.now() - start);
         release();
       }
     };
@@ -611,6 +651,7 @@ export class DetectionPipelineExecutor implements TaskExecutor {
     job: Job,
     context: WebProbeContext,
     itemSignal: AbortSignal,
+    attempt: AttemptState,
   ): Promise<WebProbeResultLike> {
     const target = resolveWebTarget(this.targets, this.pageTimeoutMs);
     const timeoutMs = target.timeoutMs;
@@ -660,7 +701,6 @@ export class DetectionPipelineExecutor implements TaskExecutor {
     const timeoutPromise = new Promise<WebProbeResultLike>((resolve) => {
       timer = setTimeout(() => {
         timedOut = true;
-        this.pageTimeouts += 1;
         inner.abort();
         resolve({
           verdict: { kind: 'unknown', reason: 'timeout', observedAt: nowIso() },
@@ -686,9 +726,11 @@ export class DetectionPipelineExecutor implements TaskExecutor {
     });
     try {
       const result = await Promise.race([pagePromise, timeoutPromise, abortPromise]);
+      if (timer !== null) clearTimeout(timer);
+      if (!aborted && result.verdict.reason === 'timeout') this.pageTimeouts += 1;
       if (timedOut || aborted) {
-        // 超时或取消后等待底层页面探测关闭浏览器/连接（有宽限），迟到结果不再使用。
-        await waitBounded(pagePromise, this.abortGraceMs);
+        // 宽限结束仍未确认页面关闭时，拒绝复测，避免同时打开第二页。
+        if (!await waitBounded(pagePromise, this.abortGraceMs)) attempt.retrySafe = false;
       }
       return result;
     } finally {

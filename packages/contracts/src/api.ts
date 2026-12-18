@@ -8,6 +8,7 @@ import type {
   SuspensionScope,
 } from './publish.ts';
 import type { SourceFetchState } from './source.ts';
+import type { ProbeSummary } from './verdict.ts';
 import type { TaskStatus } from './task.ts';
 
 export const API_ERROR_CODES = [
@@ -428,6 +429,8 @@ export interface ApiHomeRegionData {
 }
 
 export interface ApiHomeRoundStats {
+  /** 历史批次没有耗时和复测记录时省略。 */
+  probe?: ProbeSummary;
   checkedCount: number;
   webAccessibleCount: number;
   webRestrictedCount: number;

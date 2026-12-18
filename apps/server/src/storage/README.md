@@ -25,7 +25,8 @@ const storage = openStorage(dataDir);       // 自动创建目录、应用迁移
 const result = migrateStorage(dataDir);     // 仅建库/升级并关闭，不启动服务
 ```
 
-- 迁移定义在 `migrations.ts` 的 `MIGRATIONS` 数组；每次迁移在一个事务中执行并记录到 `schema_migrations` 与 `PRAGMA user_version`。当前版本为 5：`2:admin-session-remember` 为 `admin_sessions` 增加 `remember` 标记；`3:scheduling-task-requests` 为 PH15 调度器新增 `task_requests` 表；`4:publishing-records` 为 PH20 发布增加来源去重前合格记录、逐任务落选结果与任务发布处理记录三张表；`5:recovery-isolation` 为 PH24 旧备份恢复新增 `recovery_state` 单行表（隔离状态、最近恢复动作与摘要）。
+- 迁移定义在 `migrations.ts` 的 `MIGRATIONS` 数组；每次迁移在一个事务中执行并记录到 `schema_migrations` 与 `PRAGMA user_version`。当前版本为 6。`2:admin-session-remember` 为 `admin_sessions` 增加 `remember` 标记；`3:scheduling-task-requests` 为 PH15 调度器新增 `task_requests` 表；`4:publishing-records` 为 PH20 发布增加来源去重前合格记录、逐任务落选结果与任务发布处理记录三张表；`5:recovery-isolation` 为 PH24 旧备份恢复新增 `recovery_state` 单行表（隔离状态、最近恢复动作与摘要）。
+- `6:probe-diagnostics` 在 `probe_records` 增加可空 `diagnostics_json`，与最终记录同事务写入复测次数、未知原因枚举和累计耗时。历史记录保持空值，排名、资格与发布表结构不变。升级前备份完整数据卷，旧版程序不能直接打开升级后的库。
 - 数据库版本高于 `CURRENT_SCHEMA_VERSION` 时抛出 `SCHEMA_TOO_NEW`，禁止降级启动。
 - `storage.meta.getInstanceId()` 提供数据卷实例标识，可用于旧备份恢复核对（实际隔离/换发策略由认证任务实现）。
 

@@ -62,5 +62,5 @@ uv run apps/server/verification/load/run.py --platform linux/arm64 \
 
 - **matrix**：每个用例使用全新应用容器与数据卷；先用单节点 bootstrap 建立基线，再切换为 200/2,000 规模清单提交全量任务。校验规模夹具预期计数（可访问/受限/未知/重复出口/延迟失败/排名出口/上限 5、10 入选数）、每个候选至少且最多 2 次页面文档请求、检测请求不随订阅数增加、配置专属节点地址读取一致、1 GiB 内存下无 OOM。基线用例在检测进行中并发读取快照/来源/订阅并撤销一条独立快捷地址。
 - **faults**：两个来源 A/B 各 3 个节点；对 B 依次注入 `bad-gzip`、`entries-over`（5,001 条）、`bytes-over`（>4 MiB）、`decompressed-over`（解压 >8 MiB）、`corrupt`、`slow`（35 秒延迟，超时 30 秒）。每个模式校验：整源拒收、`failed_using_cache`、`listVersion/nodeCount/lastSuccessAt` 不变、错误消息匹配、旧缓存节点被逐轮复测、其他来源不受影响、整轮正常完成。慢源期间并发读取快照/来源/订阅全部 200 且旧发布状态一致；最后撤销快捷与小火箭链接均立即 404 且历史标记 `revoked`。
-- **timeout30**：3 个受控节点（快速通过、页面延迟 35 秒、明确受限），使用默认 `PROXYHUB_PAGE_TIMEOUT_MS=30000` 与 `PROXYHUB_ITEM_TIMEOUT_MS=30000`；核对慢节点在 30 秒左右（<35 秒）归为 `unknown/timeout`、整轮正常并只发布快速节点。
-- **early**：2,000 候选清单中仅早到节点快速通过，其余节点出口延迟触发单项超时；正常结束轮只发布早到节点并撤下旧版未通过节点及其小火箭链接。另测整轮截止（`timeout`）、取消（`cancelled`）、内核异常（杀死 Mihomo 进程，`engine_exit`）：不发布部分新通过项，保留仍有资格旧版与原发布时间，撤下明确落选旧节点并撤销其链接，等待迟到响应后快照不变；取消场景再以原数据卷重启容器核对旧资格、时间与链接状态。
+- **timeout30**：3 个受控节点（快速通过、页面延迟 35 秒、明确受限），使用 `PROXYHUB_PAGE_TIMEOUT_MS=30000`、`PROXYHUB_ITEM_TIMEOUT_MS=60000` 和 `PROXYHUB_UNKNOWN_RETRIES=0` 隔离单页超时，核对慢节点在 30 秒左右（<35 秒）归为 `unknown/timeout`、整轮正常并只发布快速节点。
+- **early**：2,000 候选清单中仅早到节点快速通过，其余节点出口延迟 3 秒，设置 `PROXYHUB_EGRESS_TIMEOUT_MS=1000` 触发一次复测，最终只计 1,999 个出口超时。正常结束轮只发布早到节点并撤下旧版未通过节点及其小火箭链接。另测整轮截止（`timeout`）、取消（`cancelled`）、内核异常（杀死 Mihomo 进程，`engine_exit`）：不发布部分新通过项，保留仍有资格旧版与原发布时间，撤下明确落选旧节点并撤销其链接，等待迟到响应后快照不变；取消场景再以原数据卷重启容器核对旧资格、时间与链接状态。

@@ -128,7 +128,8 @@ def run_timeout_suite(
             "PROXYHUB_BROWSER_CONCURRENCY": "2",
             "PROXYHUB_MAX_PAGES_PER_NODE": "1",
             "PROXYHUB_PAGE_TIMEOUT_MS": "30000",
-            "PROXYHUB_ITEM_TIMEOUT_MS": "30000",
+            "PROXYHUB_ITEM_TIMEOUT_MS": "60000",
+            "PROXYHUB_UNKNOWN_RETRIES": "0",
         },
     )
     checks: list[dict[str, Any]] = []
@@ -221,6 +222,8 @@ def run_timeout_suite(
             and snapshot["stats"]["webAccessibleCount"] == 1
             and snapshot["stats"]["webRestrictedCount"] == 1
             and snapshot["stats"]["webUnknownCount"] == 1
+            and snapshot["stats"]["probe"]["retryCount"] == 0
+            and snapshot["stats"]["probe"]["unknownReasonCounts"] == {"page_timeout": 1}
             and snapshot["stats"]["rankedNodeCount"] == 1
             and sorted(
                 node["name"] for region in snapshot["regions"] for node in region["nodes"]
@@ -246,7 +249,7 @@ def run_timeout_suite(
             "durationMs": duration_ms,
             "wallMs": wall_ms,
             "pageTimeoutMs": 30000,
-            "itemTimeoutMs": 30000,
+            "itemTimeoutMs": 60000,
             "probeLogStats": probe_stats,
             "probingSummary": {
                 "slow": slow,

@@ -39,6 +39,12 @@ services:
       # PROXYHUB_LATENCY_URL: "https://www.google.com/generate_204"
       # PROXYHUB_GEMINI_URL: "https://gemini.google.com/"
       # PROXYHUB_GEOIP_URL_TEMPLATE: "https://ipapi.co/{ip}/country/"
+      # 浏览器并发默认 3，2 GiB 容器先监测峰值，内存吃紧时降至 2。
+      # PROXYHUB_BROWSER_CONCURRENCY: "3"
+      # PROXYHUB_UNKNOWN_RETRIES: "1"  # 设为 0 关闭暂时性未知复测
+      # PROXYHUB_PAGE_TIMEOUT_MS: "30000"
+      # PROXYHUB_ITEM_TIMEOUT_MS: "60000"  # 不计浏览器排队，自动满足各阶段预算
+      # PROXYHUB_ROUND_TIMEOUT_MS: "1800000"
       # 如需把出口查询结果直接携带地区字段，可将 PROXYHUB_EGRESS_URL 指向兼容接口。
     volumes:
       - proxyhub-data:/data
@@ -51,7 +57,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1g
+          memory: 2g
 
 volumes:
   proxyhub-data: {}

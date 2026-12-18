@@ -149,6 +149,10 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 - **监听范围**：应用对外监听 `0.0.0.0:8787`（`PROXYHUB_HOST` / `PROXYHUB_PORT` 可覆盖），同端口提供页面、`/api/*` 与订阅地址；默认明文 HTTP，可选内置 HTTPS（`PROXYHUB_TLS_CERT_PATH`/`PROXYHUB_TLS_KEY_PATH`）或外部反向代理终止 TLS。Mihomo 控制端口与探测监听器仅绑定容器内 `127.0.0.1`，不得向宿主机发布。
 - **持久化目录**：容器内约定 `PROXYHUB_DATA_DIR=/data` 并挂载数据卷；目录下约定 `proxyhub.sqlite`、`sources/`、`templates/`、`mihomo/`。
 
+## 检测用时与复测
+
+默认轻量并发 12、浏览器并发 3、同节点 1 页，示例容器内存上限 2 GiB。单页 30 秒，单项有效执行时间默认 60 秒，浏览器排队只计入 30 分钟整轮时限。暂时性未知默认最多复测一次，设置 `PROXYHUB_UNKNOWN_RETRIES=0` 可关闭。“本轮检测结果”展示最终未知原因、复测恢复数及平均耗时。参数与升级注意事项见[部署说明](delivery/deployment-and-recovery.md)，本地对照数据见[检测性能验证](apps/server/verification/pipeline/PERF.md)。
+
 ## 后续接续
 
 - 数据与状态模型（来源与版本、任务范围、网页判定、排名资格、发布批次、上限、短编号、请求标识，以及未发布 / 已发布空结果 / 沿用旧版 / 暂停分发示例）：[`packages/contracts/README.md`](packages/contracts/README.md)
@@ -159,7 +163,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 
 - 前端已接入真实 HTTP 接口（`apps/web/src/api/http.ts`），覆盖认证、订阅源管理、首页快照/偏好/快捷地址/小火箭/管理链接与配置订阅；`?mock=` 仅用于离线演示场景。
 - 单容器应用镜像位于 `docker/Dockerfile`（Node 24 运行时 + 应用 + Mihomo v1.19.34 + Playwright 1.66.0 无头 Chromium），入口默认启动应用；镜像保留 `admin-cli.js` 与 `recovery-cli.js` 构建产物，部署、环境变量、反向代理参考配置与自检见 [`docker/README.md`](docker/README.md)，受控网络端到端验证见 [`apps/server/verification/e2e/RECORD.md`](apps/server/verification/e2e/RECORD.md)。
-- 数据库迁移、持久化建库与短事务接口已由 PH04 实现（当前 schema 版本 5）；旧备份隔离恢复与链接换发流程已由 PH24 实现（`apps/server/src/recovery/`，迁移 `5:recovery-isolation`），宿主机入口为 `pnpm recovery` 与 `docker/recovery.sh`，隔离期间全部 HTTP 请求返回 `503 RECOVERY_ISOLATED`。
+- 数据库迁移、持久化建库与短事务接口已由 PH04 实现（当前 schema 版本 6，新增可空探测诊断列，升级前请备份完整数据卷）；旧备份隔离恢复与链接换发流程已由 PH24 实现（`apps/server/src/recovery/`，迁移 `5:recovery-isolation`），宿主机入口为 `pnpm recovery` 与 `docker/recovery.sh`，隔离期间全部 HTTP 请求返回 `503 RECOVERY_ISOLATED`。
 - PH25 故障验收脚本、发布版本与令牌对照表、脱敏日志与复现矩阵位于 `apps/server/verification/faults/`（入口 `run.ts`，报告 `RECORD.md`，原始记录 `record.json`），覆盖缓存回退、发布一致性、断电与旧卷恢复、撤销与分发权限及 13-B 早到通过/中断；运行前需 `pnpm build`。
 - PH27 受控环境下的单容器压测（200/2,000 候选、1/10/100 份订阅、浏览器并发 1/2/4、慢源/超限/异常压缩、10,000 行渲染、早到通过与整轮中断）已完成，脚本与 arm64/amd64 记录见 [`apps/server/verification/load/`](apps/server/verification/load/RECORD.md)。
 - 真实第三方线路：B-02 修复后复测（2026-12-17，分支 `Billin9/anytls-compat`）已支持 Clash/QX/Shadowrocket 的 AnyTLS 协议、字符串端口规范化与同源重复连接身份保留最后一条去重；使用只读真实 provider（39 条 AnyTLS 去重为 36）经产品链路完成真实 Gemini 判定/排名/发布与四种导出逐字段校验（32 可访问、0 受限、4 未知，31 节点/14 地区，`published_new`；真实受限/验证码/登录拦截反例**未遇到/未验证**）。第 12 组真机客户端已验证（受控 fixtures），真实设备真实线路缓存、真实长时间高负载、真实第三方订阅服务端过期/403、真实 amd64 原生硬件（R-01）、真实屏幕阅读器/字体放大（R-02）与真实宿主机断电/写满仍未验证；按 2026-12-18 维护者决定，上述剩余真实验证由维护者私有部署体验中自行验证（保留未验证标注），详见 [`delivery/acceptance-matrix.md`](delivery/acceptance-matrix.md)、[`delivery/release-readiness.md`](delivery/release-readiness.md) 与 [`apps/server/verification/real-line/RECORD.md`](apps/server/verification/real-line/RECORD.md)。

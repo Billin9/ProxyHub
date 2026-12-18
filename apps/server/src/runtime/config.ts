@@ -10,7 +10,9 @@ import {
   DEFAULT_LIGHTWEIGHT_CONCURRENCY,
   DEFAULT_BROWSER_CONCURRENCY,
   DEFAULT_MAX_PAGES_PER_NODE,
+  DEFAULT_UNKNOWN_RETRIES,
 } from '../pipeline/types.ts';
+import { DEFAULT_ITEM_TIMEOUT_MS, ITEM_CLEANUP_MARGIN_MS } from '../scheduling/schedule.ts';
 import { resolveSubscriptionUserAgent } from '../subscription/fetch.ts';
 
 /** 真实探测与订阅拉取运行时配置；全部可由部署环境变量覆盖，管理界面不暴露这些参数。 */
@@ -34,7 +36,8 @@ export interface ProbeRuntimeConfig {
   browserConcurrency: number;
   maxPagesPerNode: number;
   roundTimeoutMs: number | null;
-  itemTimeoutMs: number | null;
+  itemTimeoutMs: number;
+  unknownRetries: 0 | 1;
   ipv6: boolean;
   /** 仅隔离验证环境显式开启时，放行受控实验地址（生产保持为空）。 */
   allowedAddresses: string[];
@@ -63,8 +66,8 @@ function positiveOptional(
 ): number | null {
   if (raw === undefined || raw.trim() === '') return null;
   const value = Number(raw);
-  if (!Number.isFinite(value) || value <= 0) {
-    throw new Error(`${label} 必须为正的毫秒数：${raw}`);
+  if (!Number.isSafeInteger(value) || value <= 0 || value > 2_147_483_647) {
+    throw new Error(`${label} 必须为 1–2147483647 的整数毫秒数：${raw}`);
   }
   return value;
 }
@@ -102,24 +105,34 @@ export function loadProbeRuntimeConfig(
           .filter((item) => item.length > 0)
       : [];
   const chromiumExecutable = env.PROXYHUB_CHROMIUM_EXECUTABLE?.trim() ?? '';
+  const egressTimeoutMs = positiveInteger(env.PROXYHUB_EGRESS_TIMEOUT_MS, 8_000, '出口查询超时');
+  const latencyTimeoutMs = positiveInteger(env.PROXYHUB_LATENCY_TIMEOUT_MS, 5_000, '延迟目标超时');
+  const geoipTimeoutMs = positiveInteger(env.PROXYHUB_GEOIP_TIMEOUT_MS, 3_000, 'GeoIP 查询超时');
+  const pageTimeoutMs = positiveInteger(env.PROXYHUB_PAGE_TIMEOUT_MS, DEFAULT_GEMINI_PAGE_TIMEOUT_MS, '单页超时');
+  // 兼容旧部署显式指定的 30 秒。升高任一阶段预算时同步抬高单项下限。
+  const itemTimeoutMs = Math.max(
+    positiveOptional(env.PROXYHUB_ITEM_TIMEOUT_MS, '单项超时') ?? DEFAULT_ITEM_TIMEOUT_MS,
+    pageTimeoutMs + 2 * egressTimeoutMs + latencyTimeoutMs + Math.max(100, geoipTimeoutMs) + ITEM_CLEANUP_MARGIN_MS,
+  );
+  if (itemTimeoutMs > 2_147_483_647) throw new Error('探测阶段超时合计超出定时器范围');
+  const retries = env.PROXYHUB_UNKNOWN_RETRIES?.trim() || String(DEFAULT_UNKNOWN_RETRIES);
+  if (retries !== '0' && retries !== '1') throw new Error('PROXYHUB_UNKNOWN_RETRIES 仅支持 0 或 1');
+  const maxPagesPerNode = positiveInteger(env.PROXYHUB_MAX_PAGES_PER_NODE, DEFAULT_MAX_PAGES_PER_NODE, '单节点页面并发');
+  if (maxPagesPerNode !== 1) throw new Error('单节点同时仅允许 1 页');
   return {
     mihomoBinaryPath: env.PROXYHUB_MIHOMO_BINARY?.trim() || '/usr/local/bin/mihomo',
     mihomoWorkDir: path.join(dataDir, 'mihomo', 'runtime'),
     mihomoLogLevel: logLevelRaw as ProbeRuntimeConfig['mihomoLogLevel'],
     subscriptionUserAgent: parseSubscriptionUserAgent(env[ENV_KEYS.subscriptionUserAgent]),
     egressUrl: env.PROXYHUB_EGRESS_URL?.trim() || DEFAULT_EGRESS_TARGET_URL,
-    egressTimeoutMs: positiveInteger(env.PROXYHUB_EGRESS_TIMEOUT_MS, 8_000, '出口查询超时'),
+    egressTimeoutMs,
     egressRequireProbeIdEcho: flag(env.PROXYHUB_EGRESS_REQUIRE_PROBE_ID),
     latencyUrl: env.PROXYHUB_LATENCY_URL?.trim() || DEFAULT_LATENCY_TARGET_URL,
-    latencyTimeoutMs: positiveInteger(env.PROXYHUB_LATENCY_TIMEOUT_MS, 5_000, '延迟目标超时'),
+    latencyTimeoutMs,
     geminiUrl: env.PROXYHUB_GEMINI_URL?.trim() || DEFAULT_GEMINI_TARGET_URL,
-    pageTimeoutMs: positiveInteger(
-      env.PROXYHUB_PAGE_TIMEOUT_MS,
-      DEFAULT_GEMINI_PAGE_TIMEOUT_MS,
-      '单页超时',
-    ),
+    pageTimeoutMs,
     geoipUrlTemplate: geoipTemplateRaw === '' ? null : geoipTemplateRaw,
-    geoipTimeoutMs: positiveInteger(env.PROXYHUB_GEOIP_TIMEOUT_MS, 3_000, 'GeoIP 查询超时'),
+    geoipTimeoutMs,
     chromiumExecutablePath: chromiumExecutable === '' ? null : chromiumExecutable,
     lightweightConcurrency: positiveInteger(
       env.PROXYHUB_LIGHTWEIGHT_CONCURRENCY,
@@ -131,13 +144,10 @@ export function loadProbeRuntimeConfig(
       DEFAULT_BROWSER_CONCURRENCY,
       '浏览器探测并发',
     ),
-    maxPagesPerNode: positiveInteger(
-      env.PROXYHUB_MAX_PAGES_PER_NODE,
-      DEFAULT_MAX_PAGES_PER_NODE,
-      '单节点页面并发',
-    ),
+    maxPagesPerNode,
     roundTimeoutMs: positiveOptional(env.PROXYHUB_ROUND_TIMEOUT_MS, '整轮超时'),
-    itemTimeoutMs: positiveOptional(env.PROXYHUB_ITEM_TIMEOUT_MS, '单项超时'),
+    itemTimeoutMs,
+    unknownRetries: retries === '1' ? 1 : 0,
     ipv6: flag(env.PROXYHUB_PROBE_IPV6),
     allowedAddresses,
     chromiumIgnoreCertificateErrors:

@@ -13,6 +13,7 @@ import type {
   NodeKey,
   NodeRef,
   NonSelectedReason,
+  ProbeDiagnostics,
   PublishBatch,
   PublishBatchDecision,
   PublishedNode,
@@ -182,6 +183,7 @@ export interface DeleteSourceResult {
 }
 
 export interface RecordProbeInput {
+  diagnostics?: ProbeDiagnostics;
   assessment: NodeAssessment;
   observedAt?: string;
   nonSelectedReason?: NonSelectedReason | null;
@@ -201,6 +203,7 @@ export interface RecordProbeResultsResult {
 }
 
 export interface StoredProbeRecord {
+  diagnostics?: ProbeDiagnostics;
   taskId: TaskId;
   sourceId: SourceId;
   listVersion: SourceListVersion;

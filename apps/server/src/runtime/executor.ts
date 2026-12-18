@@ -181,6 +181,7 @@ export function createRuntimeExecutor(options: RuntimeExecutorOptions): RuntimeE
     ...(resolveRegion === undefined ? {} : { resolveRegion }),
     lightweightConcurrency: config.lightweightConcurrency,
     browserConcurrency: config.browserConcurrency,
+    unknownRetries: config.unknownRetries,
     maxPagesPerNode: config.maxPagesPerNode,
     pageTimeoutMs: config.pageTimeoutMs,
     ...(options.pageProbe === undefined ? {} : { pageProbe: options.pageProbe }),

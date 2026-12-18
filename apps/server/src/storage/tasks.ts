@@ -1,3 +1,4 @@
+import { PROBE_UNKNOWN_LABELS, type ProbeDiagnostics, type ProbeUnknownReason } from '@proxyhub/contracts';
 import type {
   DetectionTask,
   DetectionTrigger,
@@ -347,7 +348,39 @@ function validateEligibility(
   throw validationError('排名资格状态无效');
 }
 
+/** 只持久化固定枚举和非负整数，拒绝将底层请求、凭据或错误详情写入诊断。 */
+function validateDiagnostics(value: unknown): ProbeDiagnostics {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw validationError('探测诊断格式无效');
+  }
+  const { retryCount, unknownReason, timing } = value as Record<string, unknown>;
+  if (retryCount !== 0 && retryCount !== 1) throw validationError('复测次数无效');
+  if (unknownReason !== null && !isOneOf(Object.keys(PROBE_UNKNOWN_LABELS) as ProbeUnknownReason[], unknownReason)) {
+    throw validationError('无法确认的细分原因无效');
+  }
+  if (timing === null) return { retryCount, unknownReason, timing };
+  if (typeof timing !== 'object' || Array.isArray(timing)) throw validationError('探测耗时格式无效');
+  const ms = (key: string): number | null => {
+    const time = (timing as Record<string, unknown>)[key];
+    return time === null ? null : assertInteger(time, '探测耗时', { min: 0 });
+  };
+  return {
+    retryCount,
+    unknownReason,
+    timing: {
+      queueWaitMs: ms('queueWaitMs'),
+      egressBeforeMs: ms('egressBeforeMs'),
+      webMs: ms('webMs'),
+      egressAfterMs: ms('egressAfterMs'),
+      latencyWallMs: ms('latencyWallMs'),
+      cleanupMs: ms('cleanupMs'),
+      totalMs: ms('totalMs'),
+    },
+  };
+}
+
 interface PreparedProbe {
+  diagnosticsJson: string | null;
   assessment: NodeAssessment;
   web: WebVerdict | null;
   egress: EgressObservation;
@@ -440,6 +473,9 @@ function prepareProbeRecords(
     }
 
     prepared.push({
+      diagnosticsJson: record.diagnostics === undefined
+        ? null
+        : JSON.stringify(validateDiagnostics(record.diagnostics)),
       assessment: normalizedAssessment,
       web,
       egress,
@@ -521,6 +557,15 @@ function parseStoredEligibility(row: Row): RankingEligibility {
 }
 
 function mapProbeRow(row: Row): StoredProbeRecord {
+  const json = rowNullableString(row, 'diagnostics_json');
+  let diagnostics: ProbeDiagnostics | undefined;
+  if (json !== null) {
+    try {
+      diagnostics = validateDiagnostics(parseJson(json, '探测诊断'));
+    } catch (error) {
+      throw corruptError('探测诊断记录损坏', error);
+    }
+  }
   const nonSelectedRaw = rowNullableString(row, 'non_selected_reason');
   if (nonSelectedRaw !== null && !isOneOf(NON_SELECTED_REASONS, nonSelectedRaw)) {
     throw corruptError('探测记录未入选原因损坏');
@@ -531,6 +576,7 @@ function mapProbeRow(row: Row): StoredProbeRecord {
     listVersion: rowInt(row, 'list_version'),
     nodeKey: rowString(row, 'node_key'),
     nodeName: rowString(row, 'node_name'),
+    ...(diagnostics === undefined ? {} : { diagnostics }),
     web: parseStoredWeb(row),
     egress: parseStoredEgress(row),
     latency: parseStoredLatency(row),
@@ -819,8 +865,8 @@ export class TaskRepository {
            egress_state, egress_before_ip, egress_after_ip, egress_region_code,
            latency_state, latency_ms,
            eligibility_state, eligibility_reason,
-           non_selected_reason, observed_at, created_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           non_selected_reason, observed_at, created_at, diagnostics_json
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       );
       const insertCandidate = this.core.db.prepare(
         `INSERT INTO task_candidates (
@@ -852,6 +898,7 @@ export class TaskRepository {
           item.nonSelectedReason,
           item.observedAt,
           item.createdAt,
+          item.diagnosticsJson,
         );
         if (
           item.egressIp !== null &&

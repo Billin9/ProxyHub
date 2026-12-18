@@ -69,6 +69,7 @@ test('建库、升级入口、版本检查与实例标识', () => {
       '3:scheduling-task-requests',
       '4:publishing-records',
       '5:recovery-isolation',
+      '6:probe-diagnostics',
     ]);
     assert.equal(temp.storage.migration.fromVersion, 0);
     assert.equal(temp.storage.migration.toVersion, CURRENT_SCHEMA_VERSION);
@@ -103,6 +104,7 @@ test('建库、升级入口、版本检查与实例标识', () => {
         '3:scheduling-task-requests',
         '4:publishing-records',
         '5:recovery-isolation',
+        '6:probe-diagnostics',
       ],
     });
     const freshStorage = openStorage(freshDir);
@@ -579,6 +581,41 @@ test('模拟文件写入失败与数据库写入失败时保留旧清单', () =>
       createNodeStorageFs().listFilesRecursive(path.join(dataDir, 'templates')).length,
       0,
     );
+  } finally {
+    temp.dispose();
+  }
+});
+
+test('v5 已有探测记录升级后保留网页判定与排名，不补造诊断数据', () => {
+  const temp = createTempStorage();
+  const { storage } = temp;
+  try {
+    storage.sources.createSource({ id: 'src-old', name: '旧来源', url: 'https://old.example.com/sub', createdAt: T0 });
+    storage.sources.replaceSourceList({
+      sourceId: 'src-old', expectedListVersion: 0, fetchedAt: T0, nodes: sampleNodes(1, 1),
+    });
+    storage.tasks.createTask(makeDetectionTask({ id: 'old', sourceId: 'src-old', listVersion: 1, requestedAt: T0 }));
+    storage.tasks.startTask({ taskId: 'old', startedAt: T1 });
+    storage.tasks.recordProbeResults({
+      taskId: 'old', sourceId: 'src-old', listVersion: 1, records: [eligibleProbe('src-old', 1, 'node-1-0')],
+    });
+    const probes = storage.tasks.getProbeRecords('old');
+    const candidates = storage.tasks.getTaskCandidates('old');
+    storage.close();
+    // 仅在临时夹具中还原没有诊断列的旧库。
+    withRawDb(temp.dataDir, (db) => db.exec(`
+      ALTER TABLE probe_records DROP COLUMN diagnostics_json;
+      DELETE FROM schema_migrations WHERE version = 6;
+      PRAGMA user_version = 5;
+    `));
+    const upgraded = openStorage(temp.dataDir);
+    try {
+      assert.deepEqual(upgraded.migration.applied, ['6:probe-diagnostics']);
+      assert.deepEqual(upgraded.tasks.getProbeRecords('old'), probes);
+      assert.deepEqual(upgraded.tasks.getTaskCandidates('old'), candidates);
+    } finally {
+      upgraded.close();
+    }
   } finally {
     temp.dispose();
   }

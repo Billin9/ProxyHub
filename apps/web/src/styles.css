@@ -2034,6 +2034,12 @@ button.remove:hover {
   font-weight: 620;
 }
 
+.result-timing summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-weight: 530;
+}
+
 .result-list {
   margin: 2px 0 0;
 }

@@ -86,7 +86,8 @@ type TaskScope =
 - 每日 03:00（UTC+8）自动全量与首页「重新检测」覆盖任务启动时的全部启用来源；手动操作不改变自动计划。添加来源后触发该来源首轮检测（单源任务）。
 - 同一来源同一 `listVersion` 的等待/运行请求去重；多个待执行单源请求取并集；待执行全量请求覆盖排队单源请求（`TaskRequest.mergedIntoTaskId` 指向全量任务，界面显示 `MERGED_INTO_FULL_LABEL`）。
 - 状态视图（`TaskStatusView`、`TaskRequestStatusView`，定义见 `src/task.ts`）可反复读取：`status` 取等待/检测中/完成；`completed` 且 `endReason !== 'normal'` 为整轮中断；`TASK_END_REASON_LABELS` 提供结束原因标签。
-- 调度器整轮截止记为 `endReason: 'timeout'` 并中止执行；单项超时由执行器按 `itemTimeoutMs` 归为单项「暂时无法确认」，整轮可正常结束（`normal`）。过期清单版本结果与任务结束后的迟到回包均被拒收。
+- 调度器整轮截止 30 分钟，记为 `endReason: 'timeout'` 并中止执行。单项有效预算默认 60 秒，浏览器排队不计入。仅暂时性未知可整项复测一次，超时且没有已核实网页结论的节点记为「暂时无法确认」。后续步骤超时保留截止前已核实的明确网页结论，拒收迟到的排名证据，整轮可正常结束（`normal`）。过期清单版本结果与任务结束后的迟到回包均被拒收。
+- `ProbeDiagnostics` 保存每个候选的最终未知原因、复测次数与耗时。首页可选字段 `ApiHomeRoundStats.probe` 使用 `ProbeSummary`，详见 [首页接口](./http-api.md#首页快照与偏好接口)。
 - HTTP 接口见 [`http-api.md`](./http-api.md)「任务接口（PH15）」。
 
 ---

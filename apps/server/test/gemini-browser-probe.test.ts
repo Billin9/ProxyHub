@@ -55,6 +55,12 @@ const SYNTHETIC_PAGES: Record<string, string> = {
   '/synthetic/service-unavailable': `<!doctype html>
 <html lang="en-US"><head><meta charset="utf-8"><title>Google Gemini</title></head>
 <body><main><h1>Gemini is currently unavailable</h1><p>Please try again later.</p></main></body></html>`,
+  '/synthetic/late-block': `<!doctype html>
+<html><head><title>Google Gemini</title></head>
+<body><textarea aria-label="Enter a prompt"></textarea>
+<script>
+setTimeout(() => { document.body.innerHTML = "<h1>Gemini isn't available in your country</h1>"; }, 130);
+</script></body></html>`,
   '/synthetic/http-500': 'mock upstream error (fixture)',
   '/synthetic/main-thread-hang': `<!doctype html>
 <html lang="en-US"><head><meta charset="utf-8"><title>Google Gemini</title>
@@ -418,6 +424,23 @@ test('Gemini 判定矩阵：离线模拟页（可访问、受限、未知）', {
   }
 });
 
+test('稳定窗口：无脚本静态页可提前收尾，瞬时提问框后出现阻断仍按受限处理', async () => {
+  const server = await startFixtureServer();
+  try {
+    const [blank, transient] = await Promise.all([
+      probeGeminiPrompt({ targetUrl: server.baseUrl + '/pages/blank.html', timeoutMs: 1_900 }),
+      probeGeminiPrompt({ targetUrl: server.baseUrl + '/synthetic/late-block' }),
+    ]);
+    assert.equal(blank.verdict.reason, 'blank_page');
+    assert.equal(transient.verdict.kind, 'restricted');
+    assert.equal(transient.verdict.reason, 'region_unsupported');
+    assert.equal(transient.evidence.sent, false);
+    assert.equal(transient.evidence.prompt, null);
+  } finally {
+    await server.close();
+  }
+});
+
 test('加载失败、服务不可用、延迟渲染与页面识别补充', { timeout: 60_000 }, async () => {
   const server = await startFixtureServer();
   try {
@@ -447,6 +470,7 @@ test('加载失败、服务不可用、延迟渲染与页面识别补充', { tim
 
     assert.equal(emptyResponse.verdict.kind, 'unknown');
     assert.equal(emptyResponse.verdict.reason, 'load_failed');
+    assert.equal(emptyResponse.evidence.networkError, true);
     assert.match(emptyResponse.evidence.error ?? '', /ERR_EMPTY_RESPONSE|empty/i);
 
     assert.equal(renderedError.verdict.kind, 'unknown');

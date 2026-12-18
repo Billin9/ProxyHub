@@ -145,6 +145,16 @@ describe('首页上限与检测明细', () => {
 });
 
 describe('首页发布与回退状态', () => {
+  it('首次全未知可查看超时原因，仍不提供复制入口', async () => {
+    const { user } = await renderLoggedInApp({ home: { scenario: 'unpublished_unknown' } });
+    expect(screen.getByRole('heading', { name: '本轮没有节点入选' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '复制 Clash Provider' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '查看检测结果' }));
+    const dialog = await screen.findByRole('dialog', { name: '本轮检测结果' });
+    expect(dialog).toHaveTextContent('页面超时 1 个');
+    expect(dialog).toHaveTextContent('共检测 1 个节点，0 个入选');
+  });
+
   it.each([
     ['unpublished_no_sources', '还没有订阅源', /添加订阅源后/, '添加订阅源'],
     ['unpublished_all_disabled', '所有订阅源已停用', /启用来源/, '管理订阅源'],

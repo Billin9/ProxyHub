@@ -1,6 +1,6 @@
 /**
  * 浏览器页面并发闸门：
- * - 全局最多 maxPages 个页面同时执行（首版默认 2）；
+ * - 全局最多 maxPages 个页面同时执行（默认 3）；
  * - 同一节点同时最多 maxPagesPerNode 个页面（首版默认 1）；
  * - 等待槽位期间收到取消信号会立即退出队列并返回 null，不占用槽位。
  */
@@ -18,6 +18,57 @@ export interface BrowserPageGateStats {
   maxActivePerNodeObserved: number;
   maxQueuedWaitersObserved: number;
   totalAcquired: number;
+}
+
+/** 单次探测的有效执行预算。每次等待页面槽位都暂停，恢复时只补回实际等待时间。 */
+export class ItemBudget {
+  private readonly startedAt = performance.now();
+  private readonly limitMs: number;
+  private readonly expire: () => void;
+  private timer: NodeJS.Timeout | undefined;
+  private queuedSince: number | null = null;
+  private queuedMs = 0;
+  private closed = false;
+
+  constructor(limitMs: number, expire: () => void) {
+    this.limitMs = limitMs;
+    this.expire = expire;
+    this.resume();
+  }
+
+  get queueWaitMs(): number {
+    return Math.round(this.queuedMs);
+  }
+
+  get exhausted(): boolean {
+    return (this.queuedSince ?? performance.now()) - this.startedAt - this.queuedMs >= this.limitMs;
+  }
+
+  pause(): void {
+    clearTimeout(this.timer);
+    this.queuedSince = performance.now();
+    if (!this.closed && this.exhausted) this.expire();
+  }
+
+  resume(): void {
+    const now = performance.now();
+    if (this.queuedSince !== null) {
+      this.queuedMs += now - this.queuedSince;
+      this.queuedSince = null;
+    }
+    if (this.closed) return;
+    const remaining = this.limitMs - (now - this.startedAt - this.queuedMs);
+    if (remaining <= 0) this.expire();
+    else {
+      this.timer = setTimeout(this.expire, Math.ceil(remaining));
+      this.timer.unref();
+    }
+  }
+
+  close(): void {
+    this.closed = true;
+    clearTimeout(this.timer);
+  }
 }
 
 interface PageWaiter {
