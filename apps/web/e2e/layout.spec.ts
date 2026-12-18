@@ -104,7 +104,7 @@ test.describe('响应式布局与可访问交互', () => {
     await page.keyboard.press('Tab');
     await expect(details).toBeFocused();
     await page.keyboard.press('Enter');
-    const results = page.getByRole('dialog', { name: '本轮检测结果' });
+    const results = page.getByRole('dialog', { name: '订阅源检测概览' });
     await expect(results).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(results).toBeHidden();
@@ -120,6 +120,23 @@ test.describe('响应式布局与可访问交互', () => {
     await page.getByRole('button', { name: '登录' }).click();
     await expect(page.getByRole('heading', { name: /优选节点/ })).toBeVisible();
     await expectNoHorizontalOverflow(page);
+
+    const overviewTrigger = page.getByRole('button', { name: /已检测 246 个节点/ });
+    await overviewTrigger.click();
+    const overview = page.getByRole('dialog', { name: '订阅源检测概览' });
+    const sourceToggle = overview.getByRole('button', { name: /常用线路.*最终合格 32/ });
+    await expect(sourceToggle).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Tab');
+    await expect(sourceToggle).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(sourceToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(overview.getByText('延迟超过 1000 ms').filter({ visible: true })).toBeVisible();
+    expect(await overview.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+      await overview.evaluate((element) => element.clientWidth),
+    );
+    await expectNoHorizontalOverflow(page);
+    await page.keyboard.press('Escape');
+    await expect(overviewTrigger).toBeFocused();
 
     // 页头入口在 320 宽度下可见且可点击
     const sourceTrigger = page.getByRole('button', { name: /订阅源/ });

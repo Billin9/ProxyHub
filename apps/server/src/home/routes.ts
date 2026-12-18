@@ -13,9 +13,13 @@ import { buildHomeSnapshot } from './service.ts';
  * - GET /api/home/snapshot：当前分发状态、完整排名、统计与固定排名（不触发检测）
  * - PUT /api/preferences/home-limit：只写首页个人偏好单行，不影响配置订阅
  */
-export function registerHomeRoutes(app: FastifyInstance, storage: ProxyHubStorage): void {
+export function registerHomeRoutes(
+  app: FastifyInstance,
+  storage: ProxyHubStorage,
+  options: { prefilterMaxLatencyMs?: number } = {},
+): void {
   app.get(ROUTES.homeSnapshot, async (request) => {
-    return ok(request, buildHomeSnapshot(storage));
+    return ok(request, buildHomeSnapshot(storage, options.prefilterMaxLatencyMs));
   });
 
   app.put(ROUTES.homeLimit, async (request, reply) => {

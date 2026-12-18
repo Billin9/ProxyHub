@@ -7,6 +7,7 @@ import {
   type ApiHomeRoundScope,
   type ApiHomeRoundStats,
   type ApiHomeSnapshot,
+  type ApiHomeSourceSummary,
   type ApiHomeSuspension,
   type RegionLimit,
 } from '@proxyhub/contracts';
@@ -209,11 +210,98 @@ function shadowrocketInfo(
   }
 }
 
+function buildSourceSummaries(
+  storage: ProxyHubStorage,
+  sources: readonly SourceRecord[],
+  prefilterMaxLatencyMs: number,
+): ApiHomeSourceSummary[] {
+  const summaries = sources.map<ApiHomeSourceSummary>((source) => ({
+    sourceId: source.id,
+    sourceName: source.name,
+    enabled: source.enabled,
+    nodeCount: storage.sources.getSourceListMetadata(source.id)?.nodeCount ?? 0,
+    checkedAt: null,
+    checkedCount: 0,
+    qualifiedCount: 0,
+    latencyFailedCount: 0,
+    latencyOverThresholdCount: 0,
+    geminiFailedCount: 0,
+    otherUnqualifiedCount: 0,
+  }));
+  const pending = new Map(sources.map((source, index) => [
+    source.id, { listVersion: source.listVersion, summary: summaries[index]! },
+  ]));
+  if (pending.size === 0) return summaries;
+
+  const tasks = storage.tasks.listTasks()
+    .filter((task) => task.status === 'completed' && task.endReason === 'normal')
+    .sort((a, b) =>
+      (b.finishedAt ?? '').localeCompare(a.finishedAt ?? '') ||
+      b.requestedAt.localeCompare(a.requestedAt) ||
+      b.id.localeCompare(a.id),
+    );
+  for (const task of tasks) {
+    if (task.finishedAt === null) continue;
+    const scope = task.scope.kind === 'sources' ? new Set(task.scope.sourceIds) : null;
+    const matches = new Map<string, { listVersion: number; summary: ApiHomeSourceSummary }>();
+    for (const snapshot of task.sourceSnapshots) {
+      if (!snapshot.enabled || snapshot.listVersion === 0 || (scope && !scope.has(snapshot.sourceId))) continue;
+      const match = pending.get(snapshot.sourceId);
+      if (match?.listVersion !== snapshot.listVersion) continue;
+      matches.set(snapshot.sourceId, match);
+      match.summary.checkedAt = task.finishedAt;
+      pending.delete(snapshot.sourceId);
+    }
+    if (matches.size === 0) continue;
+
+    let probed: Set<string> | undefined;
+    for (const item of storage.publishRecords.listTaskCandidateOutcomes(task.id)) {
+      const match = matches.get(item.sourceId);
+      if (match?.listVersion !== item.listVersion) continue;
+      if (item.outcome === 'carried_over' || item.outcome === 'withdrawn') {
+        // 这两种结果也可能来自旧发布节点，只计本轮有探测记录的候选。
+        probed ??= new Set(storage.tasks.getProbeRecords(task.id).map(
+          (probe) => `${probe.sourceId}\u0000${probe.listVersion}\u0000${probe.nodeKey}`,
+        ));
+        if (!probed.has(`${item.sourceId}\u0000${item.listVersion}\u0000${item.nodeKey}`)) continue;
+      }
+      // 存储保证每个任务内的来源、版本与候选键组合唯一。
+      const { summary } = match;
+      summary.checkedCount += 1;
+      switch (item.outcome) {
+        case 'published':
+          summary.qualifiedCount += 1;
+          break;
+        case 'latency_failed':
+          summary.latencyFailedCount += 1;
+          break;
+        case 'latency_over_threshold':
+          // 当前关闭预筛时，将历史超阈值结果归入其他，保持检测数可对账。
+          if (prefilterMaxLatencyMs === 0) summary.otherUnqualifiedCount += 1;
+          else summary.latencyOverThresholdCount += 1;
+          break;
+        case 'web_restricted':
+        case 'web_unknown':
+          summary.geminiFailedCount += 1;
+          break;
+        default:
+          summary.otherUnqualifiedCount += 1;
+          break;
+      }
+    }
+    if (pending.size === 0) break;
+  }
+  return summaries;
+}
+
 /**
  * 构建首页快照：只读取已持久化的发布批次、来源与偏好，不触发任何拉取或探测。
  * 完整排名不按首页上限截断；上限仅影响前端展示数量。
  */
-export function buildHomeSnapshot(storage: ProxyHubStorage): ApiHomeSnapshot {
+export function buildHomeSnapshot(
+  storage: ProxyHubStorage,
+  prefilterMaxLatencyMs = 1000,
+): ApiHomeSnapshot {
   const limit: RegionLimit = storage.preferences.getHomePreferences().regionLimit;
   return storage.read((tx) => {
     const view = buildDistributionView(tx);
@@ -221,6 +309,7 @@ export function buildHomeSnapshot(storage: ProxyHubStorage): ApiHomeSnapshot {
     const status = distribution.status;
     const batch = view.activeBatch;
     const sourceById = view.sourceById;
+    const allSources = tx.sources.listSources();
     // 首轮全部未知或未知与明确落选混合时没有可发布的批次。只读发布处理已收尾、
     // 来源清单仍匹配的任务统计，不改变分发状态，也不展示运行中或中断的部分结果。
     const completion = batch === null && status.state === 'unpublished'
@@ -353,7 +442,7 @@ export function buildHomeSnapshot(storage: ProxyHubStorage): ApiHomeSnapshot {
     let cacheRetest: ApiHomeCacheRetest | null = null;
     if (batch !== null) {
       const task = tx.tasks.getTask(batch.taskId);
-      const failedSources = tx.sources.listSources().filter((source) => {
+      const failedSources = allSources.filter((source) => {
         if (!source.enabled || source.fetchStatus.state !== 'failed_using_cache') return false;
         if (task === null) return false;
         const lastAttempt = source.fetchStatus.lastAttemptAt;
@@ -381,7 +470,6 @@ export function buildHomeSnapshot(storage: ProxyHubStorage): ApiHomeSnapshot {
 
     // 删除最后一源、全部停用或仅剩无缓存的启用来源时，即使此前发布过空批次，
     // 首页也应回到未发布引导状态（不显示旧节点作为当前结果）。
-    const allSources = tx.sources.listSources();
     const allDisabled =
       allSources.length > 0 && allSources.every((source) => !source.enabled);
     const enabledWithoutCache =
@@ -408,6 +496,8 @@ export function buildHomeSnapshot(storage: ProxyHubStorage): ApiHomeSnapshot {
       limit,
       state,
       resultTaskId: stats.checkedCount > 0 ? taskId ?? null : null,
+      sourceSummaries: buildSourceSummaries(tx, allSources, prefilterMaxLatencyMs),
+      prefilterMaxLatencyMs,
       regions,
       stats,
       scope,

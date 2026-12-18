@@ -46,8 +46,8 @@ describe('首页上限与检测明细', () => {
     expect(snapshotSpy).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: /已检测 246 个节点/ }));
-    let dialog = await screen.findByRole('dialog', { name: '本轮检测结果' });
-    expect(within(dialog).getByText('超出地区上限').nextElementSibling).toHaveTextContent('54');
+    let dialog = await screen.findByRole('dialog', { name: '订阅源检测概览' });
+    expect(within(dialog).getByRole('button', { name: /常用线路.*最终合格 32/ })).toBeVisible();
     await user.keyboard('{Escape}');
 
     await chooseLimit(user, 1, '每个地区 10 个');
@@ -55,8 +55,8 @@ describe('首页上限与检测明细', () => {
     expect(screen.getAllByText('10 个出口')).toHaveLength(2);
     expect(screen.getAllByText('4 个出口')).toHaveLength(2);
     await user.click(screen.getByRole('button', { name: /已检测 246 个节点/ }));
-    dialog = await screen.findByRole('dialog', { name: '本轮检测结果' });
-    expect(within(dialog).getByText('超出地区上限').nextElementSibling).toHaveTextContent('30');
+    dialog = await screen.findByRole('dialog', { name: '订阅源检测概览' });
+    expect(within(dialog).getByRole('button', { name: /常用线路.*最终合格 32/ })).toBeVisible();
     await user.keyboard('{Escape}');
 
     await chooseLimit(user, 10, '每个地区 5 个');
@@ -101,19 +101,8 @@ describe('首页上限与检测明细', () => {
     ).toBeInTheDocument();
   });
 
-  it('检测明细汇总网页判定、排名资格与去重上限；地区明细默认收起', async () => {
+  it('地区明细保持独立并默认收起', async () => {
     const { user } = await renderLoggedInApp();
-    await user.click(screen.getByRole('button', { name: /已检测 246 个节点/ }));
-    const dialog = await screen.findByRole('dialog', { name: '本轮检测结果' });
-    expect(within(dialog).getByText('154 个可访问')).toBeInTheDocument();
-    expect(within(dialog).getByText(/去重后 58 个可排名出口/)).toBeInTheDocument();
-    expect(within(dialog).getByText('出口地区未知').nextElementSibling).toHaveTextContent('1');
-    expect(within(dialog).getByText('出口 IP 发生变化').nextElementSibling).toHaveTextContent('6');
-    expect(within(dialog).getByText('延迟检测失败').nextElementSibling).toHaveTextContent('4');
-    expect(within(dialog).getByText('出口重复').nextElementSibling).toHaveTextContent('85');
-    expect(within(dialog).getByText('超出地区上限').nextElementSibling).toHaveTextContent('40');
-    await user.keyboard('{Escape}');
-
     const cards = screen.getAllByRole('article');
     const jpCard = cards[0]!;
     const details = jpCard.querySelector('details');
@@ -142,34 +131,35 @@ describe('首页上限与检测明细', () => {
     expect(screen.queryByRole('button', { name: '管理链接' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '查看检测结果' }));
-    const dialog = await screen.findByRole('dialog', { name: '本轮检测结果' });
-    expect(within(dialog).getByText('0 个可访问')).toBeInTheDocument();
-    expect(within(dialog).getByText('Gemini 访问受限').nextElementSibling).toHaveTextContent('246');
-    expect(within(dialog).getByText('暂时无法确认').nextElementSibling).toHaveTextContent('0');
-    expect(within(dialog).queryByText('出口与延迟')).not.toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: '订阅源检测概览' });
+    const main = within(dialog).getByRole('button', { name: /常用线路.*最终合格 0/ });
+    await user.click(main);
+    const details = within(document.getElementById(main.getAttribute('aria-controls')!)!);
+    expect(details.getByText('没过 Gemini 检测').nextElementSibling).toHaveTextContent('132');
+    expect(details.queryByText('其他未入选')).not.toBeInTheDocument();
   });
 
-  it('延迟超阈值时显示预筛原因，Gemini 判定三项均为零', async () => {
+  it('延迟超阈值与 Gemini 未通过分别计数', async () => {
     const { user } = await renderLoggedInApp({ home: { scenario: 'empty_latency_prefilter' } });
     expect(screen.getByText('2 个节点延迟均超过阈值。')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '查看检测结果' }));
-    const dialog = within(await screen.findByRole('dialog', { name: '本轮检测结果' }));
-    expect(dialog.getByText('延迟超过阈值').nextElementSibling).toHaveTextContent('2');
-    expect(dialog.getByText('0 个可访问')).toBeInTheDocument();
-    expect(dialog.getByText('Gemini 访问受限').nextElementSibling).toHaveTextContent('0');
-    expect(dialog.getByText('暂时无法确认').nextElementSibling).toHaveTextContent('0');
+    const dialog = within(await screen.findByRole('dialog', { name: '订阅源检测概览' }));
+    await user.click(dialog.getByRole('button', { name: /常用线路/ }));
+    expect(dialog.getByText('延迟超过 1000 ms').nextElementSibling).toHaveTextContent('2');
+    expect(dialog.getByText('没过 Gemini 检测').nextElementSibling).toHaveTextContent('0');
   });
 });
 
 describe('首页发布与回退状态', () => {
-  it('首次全未知可查看超时原因，仍不提供复制入口', async () => {
+  it('首次全未知计入 Gemini 未通过，仍不提供复制入口', async () => {
     const { user } = await renderLoggedInApp({ home: { scenario: 'unpublished_unknown' } });
     expect(screen.getByRole('heading', { name: '本轮没有节点入选' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '复制 Clash Provider' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '查看检测结果' }));
-    const dialog = await screen.findByRole('dialog', { name: '本轮检测结果' });
-    expect(dialog).toHaveTextContent('页面超时 1 个');
-    expect(dialog).toHaveTextContent('共检测 1 个节点，0 个入选');
+    const dialog = await screen.findByRole('dialog', { name: '订阅源检测概览' });
+    const result = within(dialog).getByRole('button', { name: /常用线路.*最终合格 0/ });
+    await user.click(result);
+    expect(within(dialog).getByText('没过 Gemini 检测').nextElementSibling).toHaveTextContent('1');
   });
 
   it.each([
@@ -179,17 +169,31 @@ describe('首页发布与回退状态', () => {
   ] as const)(
     '%s 分别引导添加、启用或更换来源，不显示复制入口',
     async (scenario, title, description, action) => {
-      await renderLoggedInApp({ home: { scenario } });
+      const { user } = await renderLoggedInApp({ home: { scenario } });
       expect(screen.getByRole('heading', { name: /优选节点 0/ })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
       expect(screen.getByText(description)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: action })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: '复制 Clash Provider' })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /已检测 0 个节点/ })).toBeDisabled();
+      const trigger = screen.getByRole('button', { name: /已检测 0 个节点/ });
+      if (scenario === 'unpublished_no_sources') {
+        expect(trigger).toBeDisabled();
+      } else {
+        await user.click(trigger);
+        const dialog = within(await screen.findByRole('dialog', { name: '订阅源检测概览' }));
+        expect(dialog.getByText('共 3 个订阅源')).toBeVisible();
+        expect(dialog.getAllByText('尚未检测')).toHaveLength(3);
+        expect(dialog.getAllByText('—')).toHaveLength(3);
+        expect(dialog.queryByRole('button', { name: /常用线路/ })).not.toBeInTheDocument();
+        if (scenario === 'unpublished_all_disabled') {
+          expect(dialog.getAllByText('已停用')).toHaveLength(3);
+          expect(dialog.getByText('132')).toBeVisible();
+        }
+      }
     },
   );
 
-  it('缓存复测提示可关闭，结果明细仍展示复测原因', async () => {
+  it('缓存复测提示可关闭，检测概览仍保留状态', async () => {
     const { user } = await renderLoggedInApp({ home: { scenario: 'cache_retest' } });
     const note = noteByClass('toast-info');
     expect(note).toHaveTextContent('缓存复测通过');
@@ -203,9 +207,30 @@ describe('首页发布与回退状态', () => {
     await user.click(within(note).getByRole('button', { name: '关闭提示' }));
     expect(note).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '已检测 246 个节点 · 查看明细' }));
-    const dialog = await screen.findByRole('dialog', { name: '本轮检测结果' });
-    const resultNote = dialog.querySelector('.result-cache-note');
-    expect(resultNote).toHaveTextContent('缓存复测通过：来源「旅行线路」拉取失败（拉取超时）');
+    const dialog = await screen.findByRole('dialog', { name: '订阅源检测概览' });
+    expect(within(dialog).getByRole('status')).toHaveTextContent('缓存复测通过：旅行线路');
+  });
+
+  it.each([
+    [750, '延迟超过 750 ms'],
+    [0, '延迟超过阈值'],
+  ] as const)('概览使用运行阈值 %s，并保留缓存复测失败提示', async (threshold, label) => {
+    const user = userEvent.setup();
+    const api = createMockHomeApi({ scenario: 'cache_retest' });
+    const snapshot = await api.getSnapshot();
+    vi.spyOn(api, 'getSnapshot').mockResolvedValue({
+      ...snapshot,
+      prefilterMaxLatencyMs: threshold,
+      cacheRetest: { ...snapshot.cacheRetest!, passed: false },
+    });
+    render(<FeedbackProvider><HomeRegion api={api} onOpenSources={() => {}} /></FeedbackProvider>);
+    await user.click(await screen.findByRole('button', { name: /已检测 246 个节点/ }));
+    const overview = within(await screen.findByRole('dialog', { name: '订阅源检测概览' }));
+    expect(overview.getByRole('status')).toHaveTextContent('缓存复测失败：旅行线路');
+    const main = overview.getByRole('button', { name: /常用线路/ });
+    await user.click(main);
+    const details = within(document.getElementById(main.getAttribute('aria-controls')!)!);
+    expect(details.getByText(label).nextElementSibling).toHaveTextContent('0');
   });
 
   it('同轮的范围和缓存复测合并为一条提示，新任务可再次提示', async () => {
@@ -264,17 +289,13 @@ describe('首页发布与回退状态', () => {
     expect(within(jpTable).queryByText('Gemini 可访问')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /已检测 8 个节点/ }));
-    const dialog = await screen.findByRole('dialog', { name: '本轮检测结果' });
-    expect(within(dialog).getByText('本轮检测 8 个节点；当前分发 4 个节点。')).toBeInTheDocument();
-    expect(within(dialog).getByText('0 个可访问')).toBeInTheDocument();
-    expect(within(dialog).getByText('暂时无法确认').nextElementSibling).toHaveTextContent('8');
-    expect(within(dialog).getByRole('heading', { name: '沿用旧结果' })).toBeInTheDocument();
-    expect(within(dialog).getByText('上次通过（沿用旧结果）').nextElementSibling).toHaveTextContent('4');
-    expect(within(dialog).getByText('沿用来源').nextElementSibling).toHaveTextContent('常用线路、备用线路');
-    expect(within(dialog).getByText('沿用原因').nextElementSibling).toHaveTextContent(
-      '本次范围内全部无法确认、未纳入本轮检测范围',
-    );
-    expect(within(dialog).getByText(/最早确认/)).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: '订阅源检测概览' });
+    const overview = within(dialog);
+    const main = overview.getByRole('button', { name: /常用线路.*最终合格 0/ });
+    await user.click(main);
+    const details = within(document.getElementById(main.getAttribute('aria-controls')!)!);
+    expect(details.getByText('没过 Gemini 检测').nextElementSibling).toHaveTextContent('8');
+    expect(overview.queryByText(/沿用旧结果/)).not.toBeInTheDocument();
   });
 
   it('暂停分发优先显示范围与原因，不推荐复制受影响链接', async () => {
@@ -290,11 +311,8 @@ describe('首页发布与回退状态', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '查看检测结果' }));
-    const dialog = await screen.findByRole('dialog', { name: '本轮检测结果' });
-    expect(
-      within(dialog).getByText('本轮检测 10 个节点；分发已暂停，当前 0 个可分发节点。'),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByText(/分发已暂停：/)).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: '订阅源检测概览' });
+    expect(within(dialog).getByRole('status')).toHaveTextContent('分发已暂停');
   });
 
   it('单源更新分列本轮检测数与当前分发数，混合地区分别标明新旧结果', async () => {
@@ -322,19 +340,10 @@ describe('首页发布与回退状态', () => {
     expect(within(usCard).getByText('上次通过')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /已检测 2 个节点/ }));
-    const dialog = await screen.findByRole('dialog', { name: '本轮检测结果' });
-    expect(within(dialog).getByText('本轮检测 2 个节点；当前分发 6 个节点。')).toBeInTheDocument();
-    expect(dialog.querySelector('.result-scope-note')).toHaveTextContent('本轮仅更新来源：常用线路');
-    expect(dialog).toHaveTextContent('当前排名 6 个出口');
-    expect(within(dialog).getByText('上次通过（沿用旧结果）').nextElementSibling).toHaveTextContent('4');
-    expect(within(dialog).getByText('沿用原因').nextElementSibling).toHaveTextContent('未纳入本轮检测范围');
-    await user.keyboard('{Escape}');
-
-    await chooseLimit(user, 5, '每个地区 1 个');
-    expect(screen.getByRole('heading', { name: /优选节点 2/ })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '已检测 2 个节点 · 查看明细' }));
-    expect(await screen.findByRole('dialog', { name: '本轮检测结果' })).toHaveTextContent(
-      '本轮检测 2 个节点；当前分发 2 个节点。',
-    );
+    const dialog = await screen.findByRole('dialog', { name: '订阅源检测概览' });
+    const overview = within(dialog);
+    expect(overview.getByRole('button', { name: /常用线路.*最终合格 2/ })).toBeVisible();
+    expect(overview.getByRole('button', { name: /备用线路.*最终合格 4/ })).toBeVisible();
+    expect(overview.getByText('尚未检测')).toBeVisible();
   });
 });

@@ -425,6 +425,10 @@
 ### 首页快照与偏好接口
 
 - `GET /api/home/snapshot` 返回 `ApiHomeSnapshot`：只读取最近发布批次、来源、偏好与落选证据，不触发任何拉取或探测，也不按首页上限截断完整排名。包含 `limit`、`state`、`resultTaskId`（当前检测统计所属任务，无结果任务时为 `null`）、`regions`（完整排名与各地区未入选原因）、`stats`（检测总数含延迟预筛未通过的候选，`latencyOverThresholdCount` 单列，Gemini 三类计数只按网页判定与既有静态转换异常口径）、`scope`、`carryOver`、`suspension`、`cacheRetest`、`unpublishedReason`、`publishedAt`。
+- `sourceSummaries` 按订阅源列表顺序返回所有已配置来源，含已停用项。`nodeCount` 是当前缓存的节点数。每个来源独立选取清单版本匹配、`status=completed` 且 `endReason=normal` 的任务，按结束时间取最新，同一结束时间按请求时间及任务标识决出先后。`checkedAt` 是该任务的结束时间。暂无匹配任务时为 `null`，结果计数为零。
+  - `checkedCount` 是该来源、该版本的本轮候选结果数。每个候选仅计一次，旧分发的沿用或撤回记录须有同轮探测证据才计入。
+  - `qualifiedCount` 统计 `published`，已执行出口去重，独立于首页每地区上限。`latencyFailedCount` 统计 `latency_failed`，`latencyOverThresholdCount` 统计 `latency_over_threshold`，`geminiFailedCount` 合计 `web_restricted` 与 `web_unknown`。`otherUnqualifiedCount` 归集其余原因，使各类合计等于 `checkedCount`。
+  - `prefilterMaxLatencyMs` 是当前运行配置 `PROXYHUB_PREFILTER_MAX_LATENCY_MS`，默认 1000 毫秒。设置为 0 时关闭预筛，概览的超阈值计数为零，历史超阈值结果归入 `otherUnqualifiedCount`。
 - `PUT /api/preferences/home-limit` 请求体 `{ "limit": number }`（兼容 `regionLimit`）；只写首页个人偏好单行，返回 `{ "limit": number }`。非正安全整数返回 `400 INVALID_LIMIT` 且保持原值；不修改配置订阅列表，也不触发检测。
 - `stats.probe` 是上述快照对应批次的探测汇总。首次检测全未知或混合落选且未产生批次时，仅展示已正常完成发布处理、来源仍启用且版本匹配的最近任务统计，分发状态仍为 `unpublished`。未检测、旧数据或诊断不完整时省略。它只包含脱敏计数和毫秒数，不包含节点名称、请求标识、IP 或错误原文。
   - `retryCount` 是完整节点复测次数，每个候选最多一次。`retryAccessibleCount` 是复测后网页可访问数，仍需单独核实排名资格。

@@ -165,7 +165,7 @@ test.describe('PH28 回归：登录、状态、隐藏链接与窄屏键盘', () 
     await expect(otherTab.getByRole('status').filter({ hasText: '缓存复测通过' })).toBeVisible();
     await otherTab.close();
     await page.getByRole('button', { name: '已检测 246 个节点 · 查看明细' }).click();
-    await expect(page.getByRole('dialog', { name: '本轮检测结果' })).toContainText('缓存复测通过');
+    await expect(page.getByRole('dialog', { name: '订阅源检测概览' })).toContainText('缓存复测通过');
 
     await page.goto('/?mock=authenticated,single-source');
     await expect(page.getByRole('heading', { name: /优选节点 6/ })).toBeVisible();
@@ -182,63 +182,42 @@ test.describe('PH28 回归：登录、状态、隐藏链接与窄屏键盘', () 
     await expect(page.getByRole('heading', { name: '本轮没有节点入选' })).toBeVisible();
     await expect(page.getByText('246 个节点均提示 Gemini 访问受限。')).toBeVisible();
     await page.getByRole('button', { name: '查看检测结果' }).click();
-    const results = page.getByRole('dialog', { name: '本轮检测结果' });
-    await expect(results.getByText('0 个可访问')).toBeVisible();
-    await expect(results.locator('dt', { hasText: 'Gemini 访问受限' }).locator('xpath=following-sibling::dd')).toHaveText('246');
+    const results = page.getByRole('dialog', { name: '订阅源检测概览' });
+    await results.getByRole('button', { name: /常用线路.*最终合格 0/ }).click();
+    await expect(results.locator('dl:visible dt', { hasText: '没过 Gemini 检测' }).locator('xpath=following-sibling::dd')).toHaveText('132');
     await expect(results.getByText('出口与延迟')).toHaveCount(0);
   });
 
-  test('草图计数与原因核对：246/154/58、上限 4/18/28、原因独立计数与筛选不重测', async ({ page }) => {
+  test('检测概览按来源对账，合格数独立于首页地区上限', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await mockLogin(page, 'authenticated');
     await expect(page.getByRole('heading', { name: /优选节点 18/ })).toBeVisible();
     await expect(page.locator('.summary')).toContainText('已检测 246 个节点');
     await expect(page.locator('.summary')).toContainText('4 个国家和地区');
 
-    const readResults = async () => {
+    const verifyOverview = async () => {
       await page.getByRole('button', { name: /已检测 246 个节点/ }).click();
-      const dialog = page.getByRole('dialog', { name: '本轮检测结果' });
-      await expect(dialog).toBeVisible();
-      const valueOf = async (label: string) =>
-        (await dialog.locator('dt', { hasText: label }).locator('xpath=following-sibling::dd').innerText()).trim();
-      const data = {
-        accessible: await dialog.locator('.result-heading').first().innerText(),
-        ranked: await dialog.locator('.result-heading').nth(1).innerText(),
-        restricted: await valueOf('Gemini 访问受限'),
-        unknown: await valueOf('暂时无法确认'),
-        unlocated: await valueOf('出口地区未知'),
-        egressChanged: await valueOf('出口 IP 发生变化'),
-        latencyFailed: await valueOf('延迟检测失败'),
-        duplicate: await valueOf('出口重复'),
-        overLimit: await valueOf('超出地区上限'),
-      };
+      const dialog = page.getByRole('dialog', { name: '订阅源检测概览' });
+      await expect(dialog).toContainText('共 3 个订阅源');
+      const main = dialog.getByRole('button', { name: /常用线路.*总 IP 132.*最终合格 32/ });
+      await expect(main).toHaveAttribute('aria-expanded', 'false');
+      await expect(dialog.getByRole('button', { name: /备用线路.*总 IP 76.*最终合格 18/ })).toBeVisible();
+      await expect(dialog.getByRole('button', { name: /旅行线路.*总 IP 38.*最终合格 8/ })).toBeVisible();
+      await main.click();
+      await expect(dialog.locator('dl:visible dt', { hasText: '其他未入选' }).locator('xpath=following-sibling::dd')).toHaveText('46');
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
-      return data;
     };
 
-    const at5 = await readResults();
-    expect(at5.accessible).toContain('154 个可访问');
-    expect(at5.ranked).toContain('去重后 58 个可排名出口');
-    expect(at5).toMatchObject({
-      restricted: '59',
-      unknown: '33',
-      unlocated: '1',
-      egressChanged: '6',
-      latencyFailed: '4',
-      duplicate: '85',
-      overLimit: '40',
-    });
+    await verifyOverview();
 
     await chooseLimit(page, 5, '每个地区 1 个');
     await expect(page.getByRole('heading', { name: /优选节点 4/ })).toBeVisible();
-    const at1 = await readResults();
-    expect(at1.overLimit).toBe('54');
+    await verifyOverview();
 
     await chooseLimit(page, 1, '每个地区 10 个');
     await expect(page.getByRole('heading', { name: /优选节点 28/ })).toBeVisible();
-    const at10 = await readResults();
-    expect(at10.overLimit).toBe('30');
+    await verifyOverview();
 
     await chooseLimit(page, 10, '每个地区 5 个');
     await expect(page.getByRole('heading', { name: /优选节点 18/ })).toBeVisible();

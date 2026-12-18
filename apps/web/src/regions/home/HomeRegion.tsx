@@ -69,10 +69,6 @@ function countSelected(regions: readonly HomeRegionData[], limit: RegionLimit): 
   return regions.reduce((total, region) => total + Math.min(limit, region.nodes.length), 0);
 }
 
-function countOverLimit(regions: readonly HomeRegionData[], limit: RegionLimit): number {
-  return regions.reduce((total, region) => total + Math.max(0, region.nodes.length - limit), 0);
-}
-
 function formatSourceNames(ids: readonly string[], names?: readonly string[]): string {
   if (names && names.length === ids.length) return names.join('、');
   return ids.length > 0 ? ids.join('、') : '未知来源';
@@ -237,7 +233,7 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
     nodes: region.nodes.slice(0, limit),
   }));
   const selectedCount = suspended ? 0 : countSelected(snapshot.regions, limit);
-  const overLimit = suspended ? 0 : countOverLimit(snapshot.regions, limit);
+  const hasResultsOverview = stats.checkedCount > 0 || snapshot.sourceSummaries.length > 0;
   const hasNodes = !suspended && selectedCount > 0;
 
   const limitMenu = (
@@ -300,7 +296,7 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
               type="button"
               className="summary-button"
               onClick={() => setResultsOpen(true)}
-              disabled={stats.checkedCount === 0}
+              disabled={!hasResultsOverview}
               aria-haspopup="dialog"
             >
               <span>已检测 {stats.checkedCount} 个节点 · 查看明细</span>
@@ -359,7 +355,7 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
             暂停期间不推荐复制受影响链接，原始节点缓存已保留；请核对管理状态后再恢复分发。
           </p>
           <div className="empty-actions">
-            {stats.checkedCount > 0 ? (
+            {hasResultsOverview ? (
               <button type="button" onClick={() => setResultsOpen(true)}>
                 查看检测结果
               </button>
@@ -563,9 +559,6 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
       {resultsOpen ? (
         <ResultsDialog
           snapshot={snapshot}
-          limit={limit}
-          overLimit={overLimit}
-          selectedCount={selectedCount}
           onClose={() => setResultsOpen(false)}
         />
       ) : null}

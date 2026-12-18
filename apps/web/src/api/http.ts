@@ -191,6 +191,8 @@ function toHomeSnapshot(snapshot: ApiHomeSnapshot): HomeSnapshot {
     limit: snapshot.limit,
     state,
     resultTaskId: snapshot.resultTaskId ?? null,
+    sourceSummaries: snapshot.sourceSummaries,
+    prefilterMaxLatencyMs: snapshot.prefilterMaxLatencyMs,
     regions,
     stats,
     scope,
