@@ -76,6 +76,7 @@ const NON_SELECTED_REASONS: readonly NonSelectedReason[] = [
   'egress_changed',
   'region_unknown',
   'latency_failed',
+  'latency_over_threshold',
   'duplicate_egress',
   'over_limit',
 ];
@@ -334,6 +335,10 @@ function validateEligibility(
     return { state: 'eligible' };
   }
   if (record.state === 'ineligible') {
+    if (record.reason === 'latency_over_threshold' && web === null &&
+        egress.state === 'not_observed' && latency.state === 'measured') {
+      return { state: 'ineligible', reason: record.reason };
+    }
     if (record.reason !== 'protocol_incompatible') {
       throw validationError('失去排名资格的原因无效');
     }
@@ -546,6 +551,7 @@ function parseStoredEligibility(row: Row): RankingEligibility {
   const reason = rowNullableString(row, 'eligibility_reason');
   if (state === 'eligible') return { state: 'eligible' };
   if (state === 'ineligible') {
+    if (reason === 'latency_over_threshold') return { state: 'ineligible', reason };
     if (reason !== 'protocol_incompatible') throw corruptError('排名资格原因损坏');
     return { state: 'ineligible', reason: 'protocol_incompatible' };
   }

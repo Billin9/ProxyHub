@@ -132,6 +132,7 @@ function toHomeSnapshot(snapshot: ApiHomeSnapshot): HomeSnapshot {
       egressUnverifiable: region.rejected.egressUnverifiable,
       egressChanged: region.rejected.egressChanged,
       latencyFailed: region.rejected.latencyFailed,
+      latencyOverThreshold: region.rejected.latencyOverThreshold,
       conversionError: region.rejected.conversionError,
       duplicate: region.rejected.duplicate,
     },

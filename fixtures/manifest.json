@@ -3,13 +3,13 @@
   "fixture_set": "proxyhub-v1-ph02",
   "description": "ProxyHub 首版脱敏样例、结果对照表、验收记录模板与 13 组验收用例输入/预期/环境声明",
   "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
-  "file_count": 84,
+  "file_count": 85,
   "files": [
     {
       "path": "README.md",
       "kind": "readme",
-      "size_bytes": 11426,
-      "sha256": "445bc69a9070aaec2e89084412aa8982b22719abb545550c777e46b418dbfd5b"
+      "size_bytes": 11560,
+      "sha256": "587c3fc63621948d0a62582831da2fded4cae81d4bd6b4337ca615ca756def3d"
     },
     {
       "path": "acceptance/README.md",
@@ -52,6 +52,12 @@
       "kind": "dataset",
       "size_bytes": 6556,
       "sha256": "c3743d88d9428b6d3602d953f9d88f3c227de37f09efc16ec36c31ce04584a49"
+    },
+    {
+      "path": "datasets/latency-prefilter.json",
+      "kind": "dataset",
+      "size_bytes": 780,
+      "sha256": "41f3004caacf796cb7c7a989fcacaaa4a7425f3afdac4a43f13c4c8a28c1b8ce"
     },
     {
       "path": "datasets/long-ipv6.json",
@@ -532,14 +538,14 @@
     {
       "path": "tools/build_fixtures.py",
       "kind": "tool",
-      "size_bytes": 123848,
-      "sha256": "d786da835816f2d93757abaff741a52b17f8345368fdc5b1e32d3ae78c47fb33"
+      "size_bytes": 124710,
+      "sha256": "bdf0762d51ccdc128b6035c119ffebcf92d8396d92647b4765200ff5b7329521"
     },
     {
       "path": "tools/validate_fixtures.py",
       "kind": "tool",
-      "size_bytes": 40146,
-      "sha256": "d8bb9e7403f14589a07e544bc1749d31e66e4742a4c118aa5c908d413faec9b0"
+      "size_bytes": 41239,
+      "sha256": "693144eb211f56ba778da923c7a61dd38cbeb53f7fa51197c9a848854b95266a"
     }
   ]
 }

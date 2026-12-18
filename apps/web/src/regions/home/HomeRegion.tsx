@@ -279,6 +279,10 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
     emptyTitle = '本轮没有节点入选';
     if (stats.checkedCount > 0 && stats.webRestrictedCount === stats.checkedCount) {
       emptyDescription = `${stats.checkedCount} 个节点均提示 Gemini 访问受限。`;
+    } else if (stats.checkedCount > 0 && stats.latencyOverThresholdCount === stats.checkedCount) {
+      emptyDescription = `${stats.checkedCount} 个节点延迟均超过阈值。`;
+    } else if (stats.latencyOverThresholdCount > 0) {
+      emptyDescription = `本轮检测的 ${stats.checkedCount} 个节点均未通过延迟预筛、Gemini 访问检测或排名资格检查。`;
     } else {
       emptyDescription = `本轮检测的 ${stats.checkedCount} 个节点均未通过 Gemini 访问检测或排名资格检查。`;
     }
@@ -427,6 +431,7 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
                 ['出口 IP 无法确认', region.rejected.egressUnverifiable ?? 0],
                 ['出口 IP 发生变化', region.rejected.egressChanged],
                 ['延迟检测失败', region.rejected.latencyFailed],
+                ['延迟超过阈值', region.rejected.latencyOverThreshold ?? 0],
                 ['转换异常', region.rejected.conversionError ?? 0],
                 ['出口重复', region.rejected.duplicate],
                 ['超出地区上限', excess],

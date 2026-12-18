@@ -70,6 +70,7 @@ test('建库、升级入口、版本检查与实例标识', () => {
       '4:publishing-records',
       '5:recovery-isolation',
       '6:probe-diagnostics',
+      '7:latency-prefilter-outcome',
     ]);
     assert.equal(temp.storage.migration.fromVersion, 0);
     assert.equal(temp.storage.migration.toVersion, CURRENT_SCHEMA_VERSION);
@@ -105,6 +106,7 @@ test('建库、升级入口、版本检查与实例标识', () => {
         '4:publishing-records',
         '5:recovery-isolation',
         '6:probe-diagnostics',
+        '7:latency-prefilter-outcome',
       ],
     });
     const freshStorage = openStorage(freshDir);
@@ -586,7 +588,7 @@ test('模拟文件写入失败与数据库写入失败时保留旧清单', () =>
   }
 });
 
-test('v5 已有探测记录升级后保留网页判定与排名，不补造诊断数据', () => {
+test('已有探测与发布结果升级后保留原记录，历史诊断保持为空', () => {
   const temp = createTempStorage();
   const { storage } = temp;
   try {
@@ -601,18 +603,25 @@ test('v5 已有探测记录升级后保留网页判定与排名，不补造诊�
     });
     const probes = storage.tasks.getProbeRecords('old');
     const candidates = storage.tasks.getTaskCandidates('old');
+    storage.publishRecords.replaceTaskCandidateOutcomes('old', [{
+      taskId: 'old', sourceId: 'src-old', listVersion: 1, nodeKey: 'node-1-0',
+      nodeName: '旧节点', outcome: 'published', egressIp: '203.0.113.40',
+      regionCode: 'jp', latencyMs: 200, confirmedAt: T1, origin: 'current_round', recordedAt: T1,
+    }]);
+    const outcomes = storage.publishRecords.listTaskCandidateOutcomes('old');
     storage.close();
     // 仅在临时夹具中还原没有诊断列的旧库。
     withRawDb(temp.dataDir, (db) => db.exec(`
       ALTER TABLE probe_records DROP COLUMN diagnostics_json;
-      DELETE FROM schema_migrations WHERE version = 6;
+      DELETE FROM schema_migrations WHERE version >= 6;
       PRAGMA user_version = 5;
     `));
     const upgraded = openStorage(temp.dataDir);
     try {
-      assert.deepEqual(upgraded.migration.applied, ['6:probe-diagnostics']);
+      assert.deepEqual(upgraded.migration.applied, ['6:probe-diagnostics', '7:latency-prefilter-outcome']);
       assert.deepEqual(upgraded.tasks.getProbeRecords('old'), probes);
       assert.deepEqual(upgraded.tasks.getTaskCandidates('old'), candidates);
+      assert.deepEqual(upgraded.publishRecords.listTaskCandidateOutcomes('old'), outcomes);
     } finally {
       upgraded.close();
     }

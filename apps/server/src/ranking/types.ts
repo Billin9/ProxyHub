@@ -49,6 +49,8 @@ export interface RankingCandidateInput {
   latency: LatencyObservation;
   /** 双格式兼容性；省略时视为 Clash 与 QX 均可表达。 */
   compatibility?: NodeCompatibility;
+  /** 预筛未通过时记录原因，网页与出口均未执行。 */
+  prefilterRejection?: 'latency_over_threshold' | 'latency_failed' | undefined;
 }
 
 /** 网页状态（未探测单独区分，不混入暂时无法确认）。 */

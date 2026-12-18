@@ -50,6 +50,7 @@ const FULL_OUTCOMES: readonly FullOutcome[] = [
   'egress_changed',
   'region_unknown',
   'latency_failed',
+  'latency_over_threshold',
   'duplicate_egress',
 ];
 
@@ -61,6 +62,7 @@ const NON_SELECTED_REASONS: readonly NonSelectedReason[] = [
   'egress_changed',
   'region_unknown',
   'latency_failed',
+  'latency_over_threshold',
   'duplicate_egress',
   'over_limit',
 ];
@@ -84,6 +86,7 @@ function emptyOutcomeCounts(): OutcomeCounts {
     egress_changed: 0,
     region_unknown: 0,
     latency_failed: 0,
+    latency_over_threshold: 0,
     duplicate_egress: 0,
   };
 }
@@ -97,6 +100,7 @@ function emptyNonSelectedCounts(): Record<NonSelectedReason, number> {
     egress_changed: 0,
     region_unknown: 0,
     latency_failed: 0,
+    latency_over_threshold: 0,
     duplicate_egress: 0,
     over_limit: 0,
   };
@@ -296,7 +300,7 @@ function compareRankableNodes(a: WorkingCandidate, b: WorkingCandidate): number 
 
 function outcomeFromEligibility(eligibility: RankingEligibility): FullOutcome | null {
   if (eligibility.state === 'eligible') return null;
-  if (eligibility.state === 'ineligible') return 'protocol_incompatible';
+  if (eligibility.state === 'ineligible') return eligibility.reason;
   switch (eligibility.reason) {
     case 'egress_unverifiable':
       return 'egress_unverifiable';
@@ -320,7 +324,7 @@ function determineFullOutcome(
 ): FullOutcome | null {
   if (compatibilityCheck.state === 'incompatible') return 'protocol_incompatible';
   if (compatibilityCheck.state === 'conversion_error') return 'web_unknown';
-  if (web === null) return 'web_unknown';
+  if (web === null) return input.prefilterRejection ?? 'web_unknown';
   if (web.kind === 'restricted') return 'web_restricted';
   if (web.kind === 'unknown') return 'web_unknown';
   if (eligibility === null) {
@@ -347,7 +351,9 @@ export function rankRound(candidates: readonly RankingCandidateInput[]): RoundRa
     const compatibilityCheck = checkCompatibility(input.compatibility);
     const compatibility = cloneCompatibility(input.compatibility);
     const webState = determineWebState({ web, compatibility });
-    const eligibility = evaluateRankingEligibility({ web, egress, latency, compatibility });
+    const eligibility = evaluateRankingEligibility({
+      web, egress, latency, compatibility, prefilterRejection: input.prefilterRejection,
+    });
     const egressIp = observedEgressIp(egress);
     const outcome = determineFullOutcome(input, web, compatibilityCheck, eligibility);
     return {

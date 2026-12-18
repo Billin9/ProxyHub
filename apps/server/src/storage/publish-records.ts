@@ -51,6 +51,7 @@ export const PUBLISH_CANDIDATE_OUTCOMES = [
   'egress_changed',
   'region_unknown',
   'latency_failed',
+  'latency_over_threshold',
   'conversion_error',
   'not_probed',
   'interrupted',
@@ -107,6 +108,7 @@ const NON_SELECTED_REASONS: readonly NonSelectedReason[] = [
   'egress_changed',
   'region_unknown',
   'latency_failed',
+  'latency_over_threshold',
   'duplicate_egress',
   'over_limit',
 ];

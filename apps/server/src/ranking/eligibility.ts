@@ -99,6 +99,7 @@ export interface EligibilityInput {
   egress: EgressObservation;
   latency: LatencyObservation;
   compatibility?: NodeCompatibility;
+  prefilterRejection?: RankingCandidateInput['prefilterRejection'];
 }
 
 /**
@@ -116,6 +117,14 @@ export function evaluateRankingEligibility(input: EligibilityInput): RankingElig
   }
   if (compatibility.state === 'conversion_error') {
     return { state: 'unconfirmed', reason: 'conversion_error' };
+  }
+  if (input.web === null) {
+    if (input.prefilterRejection === 'latency_over_threshold') {
+      return { state: 'ineligible', reason: input.prefilterRejection };
+    }
+    if (input.prefilterRejection === 'latency_failed') {
+      return { state: 'unconfirmed', reason: input.prefilterRejection };
+    }
   }
   if (input.web === null || input.web.kind !== 'accessible') return null;
 

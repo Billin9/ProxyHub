@@ -25,6 +25,7 @@ import type {
 export type MockHomeScenario =
   | 'default'
   | 'empty'
+  | 'empty_latency_prefilter'
   | 'unpublished_unknown'
   | 'unpublished_no_sources'
   | 'unpublished_all_disabled'
@@ -69,7 +70,7 @@ const REGION_SEEDS: RegionSeed[] = [
     name: '日本',
     sourceId: 'src-1',
     sourceName: '常用线路',
-    rejected: { restricted: 9, unknown: 4, egressChanged: 2, latencyFailed: 1, duplicate: 12 },
+    rejected: { restricted: 9, unknown: 4, egressChanged: 2, latencyFailed: 1, latencyOverThreshold: 0, duplicate: 12 },
     nodes: [
       ['东京 01', '192.0.••.18', 41],
       ['大阪 02', '198.51.••.7', 53],
@@ -83,7 +84,7 @@ const REGION_SEEDS: RegionSeed[] = [
     name: '新加坡',
     sourceId: 'src-1',
     sourceName: '常用线路',
-    rejected: { restricted: 12, unknown: 10, egressChanged: 1, latencyFailed: 1, duplicate: 30 },
+    rejected: { restricted: 12, unknown: 10, egressChanged: 1, latencyFailed: 1, latencyOverThreshold: 0, duplicate: 30 },
     nodes: [
       ['狮城 01', '203.0.••.68', 62],
       ['狮城 02', '192.0.••.21', 65],
@@ -97,7 +98,7 @@ const REGION_SEEDS: RegionSeed[] = [
     name: '美国',
     sourceId: 'src-2',
     sourceName: '备用线路',
-    rejected: { restricted: 26, unknown: 11, egressChanged: 2, latencyFailed: 1, duplicate: 32 },
+    rejected: { restricted: 26, unknown: 11, egressChanged: 2, latencyFailed: 1, latencyOverThreshold: 0, duplicate: 32 },
     nodes: [
       ['西雅图 01', '198.51.••.6', 135],
       ['圣何塞 02', '203.0.••.59', 149],
@@ -110,7 +111,7 @@ const REGION_SEEDS: RegionSeed[] = [
     name: '德国',
     sourceId: 'src-3',
     sourceName: '旅行线路',
-    rejected: { restricted: 12, unknown: 8, egressChanged: 1, latencyFailed: 1, duplicate: 11 },
+    rejected: { restricted: 12, unknown: 8, egressChanged: 1, latencyFailed: 1, latencyOverThreshold: 0, duplicate: 11 },
     nodes: [
       ['法兰克福 01', '192.0.••.19', 178],
       ['柏林 02', '198.51.••.68', 186],
@@ -125,6 +126,7 @@ const EMPTY_REJECTIONS = {
   unknown: 0,
   egressUnverifiable: 0,
   egressChanged: 0,
+  latencyOverThreshold: 0,
   latencyFailed: 0,
   conversionError: 0,
   duplicate: 0,
@@ -209,6 +211,7 @@ function emptyStats(overrides: Partial<HomeRoundStats> = {}): HomeRoundStats {
     unlocatedCount: 0,
     egressUnverifiableCount: 0,
     egressChangedCount: 0,
+    latencyOverThresholdCount: 0,
     latencyFailedCount: 0,
     conversionErrorCount: 0,
     protocolIncompatibleCount: 0,
@@ -237,6 +240,7 @@ function defaultStats(): HomeRoundStats {
     },
     unlocatedCount: 1,
     egressChangedCount: 6,
+    latencyOverThresholdCount: 0,
     latencyFailedCount: 4,
     duplicateEgressCount: 85,
     rankedNodeCount: 58,
@@ -365,6 +369,14 @@ export function createMockHomeApi(options: MockHomeOptions = {}): MockHomeApi {
             webRestrictedCount: 246,
             webUnknownCount: 0,
           }),
+          publishedAt,
+        };
+      case 'empty_latency_prefilter':
+        return {
+          ...base,
+          state: 'published_empty',
+          regions: [],
+          stats: emptyStats({ checkedCount: 2, latencyOverThresholdCount: 2 }),
           publishedAt,
         };
       case 'unpublished_unknown':

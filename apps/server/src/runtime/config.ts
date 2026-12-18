@@ -27,6 +27,7 @@ export interface ProbeRuntimeConfig {
   egressRequireProbeIdEcho: boolean;
   latencyUrl: string;
   latencyTimeoutMs: number;
+  prefilterMaxLatencyMs: number;
   geminiUrl: string;
   pageTimeoutMs: number;
   geoipUrlTemplate: string | null;
@@ -107,12 +108,19 @@ export function loadProbeRuntimeConfig(
   const chromiumExecutable = env.PROXYHUB_CHROMIUM_EXECUTABLE?.trim() ?? '';
   const egressTimeoutMs = positiveInteger(env.PROXYHUB_EGRESS_TIMEOUT_MS, 8_000, '出口查询超时');
   const latencyTimeoutMs = positiveInteger(env.PROXYHUB_LATENCY_TIMEOUT_MS, 5_000, '延迟目标超时');
+  const prefilterMaxLatencyMs = Number(env.PROXYHUB_PREFILTER_MAX_LATENCY_MS?.trim() || '1000');
+  if (!Number.isSafeInteger(prefilterMaxLatencyMs) || prefilterMaxLatencyMs < 0 || prefilterMaxLatencyMs > 2_147_483_647) {
+    throw new Error('PROXYHUB_PREFILTER_MAX_LATENCY_MS 必须为 0–2147483647 的整数毫秒数');
+  }
+  const delayBudgetMs = prefilterMaxLatencyMs === 0
+    ? latencyTimeoutMs
+    : Math.min(prefilterMaxLatencyMs, latencyTimeoutMs);
   const geoipTimeoutMs = positiveInteger(env.PROXYHUB_GEOIP_TIMEOUT_MS, 3_000, 'GeoIP 查询超时');
   const pageTimeoutMs = positiveInteger(env.PROXYHUB_PAGE_TIMEOUT_MS, DEFAULT_GEMINI_PAGE_TIMEOUT_MS, '单页超时');
   // 兼容旧部署显式指定的 30 秒。升高任一阶段预算时同步抬高单项下限。
   const itemTimeoutMs = Math.max(
     positiveOptional(env.PROXYHUB_ITEM_TIMEOUT_MS, '单项超时') ?? DEFAULT_ITEM_TIMEOUT_MS,
-    pageTimeoutMs + 2 * egressTimeoutMs + latencyTimeoutMs + Math.max(100, geoipTimeoutMs) + ITEM_CLEANUP_MARGIN_MS,
+    pageTimeoutMs + 2 * egressTimeoutMs + delayBudgetMs + Math.max(100, geoipTimeoutMs) + ITEM_CLEANUP_MARGIN_MS,
   );
   if (itemTimeoutMs > 2_147_483_647) throw new Error('探测阶段超时合计超出定时器范围');
   const retries = env.PROXYHUB_UNKNOWN_RETRIES?.trim() || String(DEFAULT_UNKNOWN_RETRIES);
@@ -129,6 +137,7 @@ export function loadProbeRuntimeConfig(
     egressRequireProbeIdEcho: flag(env.PROXYHUB_EGRESS_REQUIRE_PROBE_ID),
     latencyUrl: env.PROXYHUB_LATENCY_URL?.trim() || DEFAULT_LATENCY_TARGET_URL,
     latencyTimeoutMs,
+    prefilterMaxLatencyMs,
     geminiUrl: env.PROXYHUB_GEMINI_URL?.trim() || DEFAULT_GEMINI_TARGET_URL,
     pageTimeoutMs,
     geoipUrlTemplate: geoipTemplateRaw === '' ? null : geoipTemplateRaw,

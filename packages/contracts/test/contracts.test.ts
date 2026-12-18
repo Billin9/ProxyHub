@@ -228,6 +228,7 @@ test('展示标签覆盖全部枚举值', () => {
   assert.equal(UNCONFIRMED_REASON_LABELS.latency_failed, '延迟检测失败');
   assert.deepEqual(Object.keys(TASK_STATUS_LABELS), ['queued', 'running', 'completed']);
   assert.equal(NON_SELECTED_REASON_LABELS.duplicate_egress, '出口重复');
+  assert.equal(NON_SELECTED_REASON_LABELS.latency_over_threshold, '延迟超过阈值');
   assert.equal(NON_SELECTED_REASON_LABELS.over_limit, '超出地区上限');
 
   const regions: PublishedRegion[] = [];

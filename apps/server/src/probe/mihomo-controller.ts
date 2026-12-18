@@ -89,6 +89,7 @@ export interface MihomoDelayRequest {
   url: string;
   timeoutMs: number;
   expected?: string;
+  signal?: AbortSignal;
 }
 
 export interface MihomoControllerOptions {
@@ -375,11 +376,15 @@ export class MihomoController implements MihomoControllerApi {
         `/proxies/${encodeURIComponent(name)}/delay?${params.toString()}`,
         {
           // Mihomo 在达到 timeout 后才返回 504，额外留出本地网络开销。
-          timeoutMs: Math.trunc(request.timeoutMs) + 2_000,
+          timeoutMs: Math.min(Math.trunc(request.timeoutMs) + 2_000, 2_147_483_647),
           authenticate: true,
+          ...(request.signal ? { signal: request.signal } : {}),
         },
       );
     } catch (error) {
+      if (request.signal?.aborted) {
+        return { state: 'failed', httpStatus: null, reason: 'aborted' };
+      }
       if (error instanceof MihomoControllerError) {
         if (error.code === 'timeout') {
           return { state: 'failed', httpStatus: null, reason: 'timeout' };
@@ -494,6 +499,7 @@ export class MihomoController implements MihomoControllerApi {
       authenticate: boolean;
       body?: string;
       contentType?: string;
+      signal?: AbortSignal;
     },
   ): Promise<RawResponse> {
     const headers: Record<string, string> = { Accept: 'application/json' };
@@ -503,6 +509,8 @@ export class MihomoController implements MihomoControllerApi {
     if (options.body !== undefined) {
       headers['Content-Type'] = options.contentType ?? 'application/json';
     }
+    const timeout = AbortSignal.timeout(options.timeoutMs);
+    const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
     let response: Response;
     try {
       response = await this.fetchImpl(`${this.baseUrl}${path}`, {
@@ -510,7 +518,7 @@ export class MihomoController implements MihomoControllerApi {
         headers,
         body: options.body,
         redirect: 'error',
-        signal: AbortSignal.timeout(options.timeoutMs),
+        signal,
       });
     } catch (error) {
       const name = error instanceof Error ? error.name : '';

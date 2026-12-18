@@ -35,7 +35,7 @@ export interface ProbeClassification {
 export function compatibilityFromEligibility(
   eligibility: RankingEligibility,
 ): NodeCompatibility {
-  if (eligibility.state === 'ineligible') {
+  if (eligibility.state === 'ineligible' && eligibility.reason === 'protocol_incompatible') {
     return { clash: 'incompatible', qx: 'incompatible' };
   }
   if (eligibility.state === 'unconfirmed' && eligibility.reason === 'conversion_error') {
@@ -47,7 +47,7 @@ export function compatibilityFromEligibility(
 /**
  * 按设计方案与发布回退规则归类单个探测记录：
  * - passed：排名资格通过（网页可访问、出口一致可核实、地区已知、延迟有效且双格式兼容）；
- * - rejected：明确落选（静态协议不兼容或网页明确访问受限）；
+ * - rejected：明确落选（静态协议不兼容、延迟超过阈值或网页明确访问受限）；
  * - unknown：暂时无法确认（网页未知、出口/地区/延迟无法确认、转换异常或未探测）。
  * 静态不兼容的判定顺序与排名模块一致，优先于网页判定。
  */
@@ -56,8 +56,8 @@ export function classifyProbe(probe: StoredProbeRecord): ProbeClassification {
   if (eligibility.state === 'ineligible') {
     return {
       kind: 'rejected',
-      outcome: 'protocol_incompatible',
-      nonSelectedReason: 'protocol_incompatible',
+      outcome: eligibility.reason,
+      nonSelectedReason: eligibility.reason,
     };
   }
   if (eligibility.state === 'unconfirmed' && eligibility.reason === 'conversion_error') {
@@ -78,6 +78,9 @@ export function classifyProbe(probe: StoredProbeRecord): ProbeClassification {
     return { kind: 'passed', outcome: 'published', nonSelectedReason: null };
   }
   if (web === null) {
+    if (eligibility.reason === 'latency_failed') {
+      return { kind: 'unknown', outcome: 'latency_failed', nonSelectedReason: 'latency_failed' };
+    }
     // 与排名模块一致：兼容节点未完成网页探测时归为暂时无法确认。
     return { kind: 'unknown', outcome: 'web_unknown', nonSelectedReason: 'web_unknown' };
   }

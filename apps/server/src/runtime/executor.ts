@@ -161,6 +161,7 @@ export function createRuntimeExecutor(options: RuntimeExecutorOptions): RuntimeE
     latency: {
       url: config.latencyUrl,
       timeoutMs: config.latencyTimeoutMs,
+      prefilterMaxMs: config.prefilterMaxLatencyMs,
     },
     web: {
       targetUrl: config.geminiUrl,

@@ -13,7 +13,7 @@
 持久化证据位于迁移 v4 的三张新表（`storage/publish-records.ts`）：
 
 - `source_eligible_records`：每个来源去重前的全部合格记录（含同出口落选重复项），用于来源变更时重选胜者；不按首页上限截断。
-- `publish_candidate_outcomes`：逐任务逐候选的最终结果（published / duplicate_egress / web_restricted / web_unknown / protocol_incompatible / egress_* / region_unknown / latency_failed / conversion_error / not_probed / interrupted / carried_over / withdrawn），每条候选只记一个。
+- `publish_candidate_outcomes`：逐任务逐候选的最终结果（published / duplicate_egress / web_restricted / web_unknown / protocol_incompatible / egress_* / region_unknown / latency_failed / latency_over_threshold / conversion_error / not_probed / interrupted / carried_over / withdrawn），每条候选只记一个。
 - `task_publish_completions`：任务发布处理记录，保证幂等与重启核对。
 
 `publishTaskResult` 同时把最终未入选原因写回本轮 `probe_records.non_selected_reason`（含 `duplicate_egress`）。
@@ -22,7 +22,7 @@
 
 对每个已完成任务（`status=completed`、`endReason` 已记录）：
 
-1. **整轮中断**（`endReason !== 'normal'`）：`interrupted`。不发布本轮任何部分新通过项；撤下本轮明确落选（`web_restricted` / `protocol_incompatible`）或来源已失效的旧项，其余仍有资格的旧项沿用原确认时间。首次无旧结果时不生成批次，保持 `unpublished`。
+1. **整轮中断**（`endReason !== 'normal'`）：`interrupted`。不发布本轮任何部分新通过项；撤下本轮明确落选（`web_restricted` / `protocol_incompatible` / `latency_over_threshold`）或来源已失效的旧项，其余仍有资格的旧项沿用原确认时间。首次无旧结果时不生成批次，保持 `unpublished`。
 2. **正常完成且范围内至少一条通过**：`published_new`。`publishedAt` 更新为本轮发布时间。
    - `full` 范围只发布本轮全部启用来源范围内的通过项（去重后完整排名）；范围内全未知来源的旧结果不沿用（A 全未知、B 通过时全量只发 B，A 旧单节点链接撤销）。
    - `sources` 范围先逐源判定：通过来源发布新记录；全未知/拒绝与未知混合来源沿用剩余旧项；全部明确拒绝来源清空旧项；范围外来源沿用旧记录（`out_of_scope`）。随后与旧记录一起全局按出口去重、分组排序。
