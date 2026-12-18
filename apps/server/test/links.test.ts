@@ -15,6 +15,7 @@ import {
   isUsableLinkToken,
   normalizeTrustedBaseUrl,
   reconcileShadowrocketLinksWithEligibility,
+  subscriptionBasePath,
   redactSensitiveText,
   redactSensitiveUrl,
   revokeShadowrocketLinksForNodes,
@@ -81,7 +82,7 @@ function templateWithFrontUrl(text: string, url: string) {
   };
 }
 
-test('随机令牌、独立短编号与可信 HTTPS 基址', () => {
+test('随机令牌、独立短编号与访问基址', () => {
   const token = generateLinkToken();
   assert.equal(token.length, 43);
   assert.equal(isGeneratedLinkToken(token), true);
@@ -104,16 +105,34 @@ test('随机令牌、独立短编号与可信 HTTPS 基址', () => {
     normalizeTrustedBaseUrl('https://ProxyHub.Example.com:443/proxyhub/'),
     'https://proxyhub.example.com/proxyhub',
   );
-  for (const bad of [
+  // 默认 HTTP 部署：接受 http://（含端口与路径前缀），同样执行规范化。
+  assert.equal(
+    normalizeTrustedBaseUrl('http://proxyhub.example.com/'),
     'http://proxyhub.example.com',
+  );
+  assert.equal(
+    normalizeTrustedBaseUrl('http://ProxyHub.Example.com:80/proxyhub/'),
+    'http://proxyhub.example.com/proxyhub',
+  );
+  assert.equal(
+    normalizeTrustedBaseUrl('http://192.168.1.10:8080/proxyhub/'),
+    'http://192.168.1.10:8080/proxyhub',
+  );
+  for (const bad of [
     'https://user:pass@proxyhub.example.com',
+    'http://user:pass@proxyhub.example.com',
     'https://proxyhub.example.com/?token=1',
+    'http://proxyhub.example.com/?token=1',
     'https://proxyhub.example.com/#frag',
     '',
     '   ',
     'https://proxyhub.example.com/a b',
+    'http://proxyhub.example.com/a b',
     'ftp://proxyhub.example.com',
+    'javascript:alert(1)',
+    'ws://proxyhub.example.com',
     'https://proxyhub.example.com//a',
+    'http://proxyhub.example.com//a',
     'not a url',
   ]) {
     expectLinkError(() => normalizeTrustedBaseUrl(bad), 'INVALID_BASE_URL');
@@ -140,6 +159,18 @@ test('随机令牌、独立短编号与可信 HTTPS 基址', () => {
     buildSubscriptionUrl(base, 'quick_provider', token),
     `${base}/sub/clash/${token}`,
   );
+  // HTTP 基址（含端口与路径前缀）同样正常生成订阅链接与路径前缀。
+  assert.equal(
+    buildSubscriptionUrl('http://192.168.1.10:8080/proxyhub/', 'quick_provider', token),
+    `http://192.168.1.10:8080/proxyhub/sub/clash/${token}`,
+  );
+  assert.equal(
+    buildSubscriptionUrl('http://proxyhub.local:8080', 'config_subscription', token),
+    `http://proxyhub.local:8080/sub/config/${token}`,
+  );
+  assert.equal(subscriptionBasePath('http://192.168.1.10:8080/proxyhub/'), '/proxyhub');
+  assert.equal(subscriptionBasePath('http://192.168.1.10:8080'), '');
+  assert.equal(isSubscriptionPath('/proxyhub/sub/clash/x', '/proxyhub'), true);
   assert.equal(buildSubscriptionPath('shadowrocket_node', token), `/sub/rocket/${token}`);
   expectLinkError(() => buildSubscriptionPath('quick_provider', ''), 'INVALID_REQUEST');
 
@@ -165,15 +196,28 @@ test('随机令牌、独立短编号与可信 HTTPS 基址', () => {
     loadConfig({ PROXYHUB_PUBLIC_BASE_URL: 'https://hub.example.com/prefix/' }).publicBaseUrl,
     'https://hub.example.com/prefix',
   );
-  // PH13 兼容：回环地址允许 http 用于本地来源校验，但链接服务自身仍要求 HTTPS 基址。
+  // 默认 HTTP 部署：任意主机与端口均可作为访问基址。
+  assert.equal(
+    loadConfig({ PROXYHUB_PUBLIC_BASE_URL: 'http://hub.example.com/prefix/' }).publicBaseUrl,
+    'http://hub.example.com/prefix',
+  );
   assert.equal(
     loadConfig({ PROXYHUB_PUBLIC_BASE_URL: 'http://127.0.0.1:8787' }).publicBaseUrl,
     'http://127.0.0.1:8787',
   );
-  assert.throws(
-    () => loadConfig({ PROXYHUB_PUBLIC_BASE_URL: 'http://hub.example.com' }),
-    /PROXYHUB_PUBLIC_BASE_URL/,
-  );
+  for (const invalid of [
+    'ftp://hub.example.com',
+    'javascript:alert(1)',
+    'http://user:pass@hub.example.com',
+    'http://hub.example.com/?token=1',
+    'http://hub.example.com/#frag',
+  ]) {
+    assert.throws(
+      () => loadConfig({ PROXYHUB_PUBLIC_BASE_URL: invalid }),
+      /PROXYHUB_PUBLIC_BASE_URL/,
+      invalid,
+    );
+  }
 });
 
 test('快捷地址按客户端与上限复用、独立、幂等，撤销立即生效且重启后可再复制', () => {
@@ -327,9 +371,14 @@ test('快捷地址按客户端与上限复用、独立、幂等，撤销立即�
       'BASE_URL_REQUIRED',
     );
     expectLinkError(
-      () => new LinkService(storage, { baseUrl: 'http://insecure.example.com' }),
+      () => new LinkService(storage, { baseUrl: 'ftp://insecure.example.com' }),
       'INVALID_BASE_URL',
     );
+    // HTTP 基址可用于生成订阅链接（默认 HTTP 部署）。
+    const httpService = new LinkService(storage, {
+      baseUrl: 'http://192.168.1.10:8080/prefix/',
+    });
+    assert.equal(httpService.trustedBaseUrl, 'http://192.168.1.10:8080/prefix');
 
     // 重启后有效地址可再次复制，撤销记录与幂等记录保留。
     storage.close();

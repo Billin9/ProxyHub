@@ -22,7 +22,7 @@ export interface IdempotencyKey {
 }
 
 export interface LinkServiceOptions {
-  /** 部署者指定的可信 HTTPS 基址（由 PROXYHUB_PUBLIC_BASE_URL 规范化得到）；未配置时不能签发/复制链接地址。 */
+  /** 部署者指定的访问基址（http:// 或 https://，由 PROXYHUB_PUBLIC_BASE_URL 规范化得到）；未配置时不能签发/复制链接地址。 */
   baseUrl?: string;
   /** 仅测试或扩展使用：覆盖默认的令牌、短编号与内部标识生成器。 */
   ids?: Partial<{
@@ -141,7 +141,7 @@ export interface LinkNodeSummary {
 
 export interface LinkView {
   link: IssuedLinkRecord;
-  /** 可信 HTTPS 地址；未配置基址时为 null。 */
+  /** 基于访问基址的订阅地址；未配置基址时为 null。 */
   url: string | null;
   valid: boolean;
   status: LinkViewStatus;

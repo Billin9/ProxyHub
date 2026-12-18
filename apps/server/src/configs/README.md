@@ -14,7 +14,7 @@
 
 ## 行为要点
 
-- **模板版本不可变**：`POST /api/templates/preview` 上传内容只做解析与脱敏预览，不落盘；`POST /api/config-subscriptions` 使用 `template.kind = "upload"` 时，在同一事务内通过 `storage.templates.createTemplateVersion` 追加保存原始字节与配置记录、两枚令牌、幂等记录。任一步失败（含模板写入失败、缺少可信基址、短编号冲突）整体回滚，回滚钩子清理已写出的模板文件。
+- **模板版本不可变**：`POST /api/templates/preview` 上传内容只做解析与脱敏预览，不落盘；`POST /api/config-subscriptions` 使用 `template.kind = "upload"` 时，在同一事务内通过 `storage.templates.createTemplateVersion` 追加保存原始字节与配置记录、两枚令牌、幂等记录。任一步失败（含模板写入失败、缺少访问基址、短编号冲突）整体回滚，回滚钩子清理已写出的模板文件。
 - **按客户端复用模板**：`GET /api/templates` 按 `clash` / `qx` 分组返回最近的模板版本与脱敏预览；配置列表最近创建在前。创建请求省略 `template` 时，复用该客户端最近一份未删除配置的模板和 `targetId`；若没有配置则使用该客户端最近保存的模板。
 - **校验**：名称去首尾空格后非空且最长 60 个字符、不含控制字符；`regionLimit` 为正安全整数；模板文件名去空格后非空且最长 255 个字符；`targetId` 必须存在于模板（单项可省略自动选中，多项必须单选）。校验失败返回统一中文错误；模板错误在 `details.reason` 中给出 PH08 错误码，不回显模板 URL、凭据或原文。
 - **保存与幂等**：`createSubscription` 使用 `(requestId, POST, /api/config-subscriptions)` 幂等记录；请求摘要同时覆盖上传模板内容摘要与解析后的 `targetId`，相同请求标识重试返回同一配置、短编号、两枚令牌与地址，且不会重复创建模板版本；不同内容返回 `409 REQUEST_ID_CONFLICT`；删除后迟到重试返回 `410 RESOURCE_REVOKED`，不重建记录或令牌。改名与删除也各自保存幂等记录。

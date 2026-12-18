@@ -2,7 +2,7 @@
 
 本目录为快捷节点订阅、完整配置、配置专属节点订阅与 Shadowrocket 单节点四类地址提供独立、可撤销的读取权限，并实现令牌签发、有效记录批量查询、订阅读取 HTTP 路由、管理端分发 HTTP 接口（PH21）与供 PH20 使用的资格联动事务撤销接口。实现复用 PH04 的 `issued_links`、`revoked_tokens`、`revocation_records`、`idempotency_records` 与 `config_subscriptions` 数据表，未新增数据库表。
 
-## 地址路径与可信基址
+## 地址路径与访问基址
 
 | 类型（`IssuedLinkKind`） | 客户端 | 路径 |
 | --- | --- | --- |
@@ -14,7 +14,7 @@
 
 - 订阅路径均位于管理接口 `/api/*` 之外，只接受 `GET`/`HEAD`。
 - **令牌**：`generateLinkToken()` 用 32 字节密码学随机数生成 base64url 令牌（43 字符、256 位熵）；短编号 `generateShortId()` 由独立随机数生成（6 位、32 字符集），与令牌无关，不能用于鉴权或查找。
-- **可信 HTTPS 基址**：复用部署者的 `PROXYHUB_PUBLIC_BASE_URL`（`ENV_KEYS.publicBaseUrl`，`ServerConfig.publicBaseUrl`；PH13 已用于管理写入来源校验）。服务端生成订阅地址时只接受可信 HTTPS 形式（不得含凭据、查询参数、片段或空白；允许路径前缀并规范化末尾斜杠）；回环 HTTP 基址仅用于管理写入来源校验，不用于生成链接。未配置 HTTPS 基址时服务仍可启动与提供已有订阅读取，但签发/复制地址返回 `BASE_URL_REQUIRED`（HTTP 503）。
+- **访问基址**：复用部署者的 `PROXYHUB_PUBLIC_BASE_URL`（`ENV_KEYS.publicBaseUrl`，`ServerConfig.publicBaseUrl`；PH13 已用于管理写入来源校验）。服务端生成订阅地址时接受 `http://` 与 `https://`（默认 HTTP 部署直接可用；不得含凭据、查询参数、片段或空白；允许路径前缀并规范化末尾斜杠），拒绝其他 scheme。未配置访问基址时服务仍可启动与提供已有订阅读取，但签发/复制地址返回 `BASE_URL_REQUIRED`（HTTP 503）。启用内置 HTTPS（`PROXYHUB_TLS_CERT_PATH`/`PROXYHUB_TLS_KEY_PATH`）时访问基址若配置必须为 `https://`。纯 HTTP 下订阅令牌明文传输，仅建议在受信任内网/私有网络/本机使用。
 - 服务端按令牌记录绑定资源、客户端和地区上限；读取路由完全忽略查询参数，修改 `?limit=`、`?client=`、`?token=` 等无法改变输出。生成地址时若基址带路径前缀，路由同时接受保留前缀与反向代理剥离前缀后的路径。
 - 生成的地址与令牌不得写入日志。`app.ts` 的请求日志序列化器调用 `redactSensitiveUrl` / `redactSensitiveText`，把订阅路径令牌、`token=` 等查询参数与 `Bearer` 值替换为 `[REDACTED]`；错误处理日志同样脱敏。
 

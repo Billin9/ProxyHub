@@ -123,7 +123,7 @@
 
 - `reason` 取 `initial`（未登录）、`expired`（Cookie 对应会话已过期）；`logged_out`、`password_changed` 供前端在主动退出/改密后本地展示。
 - 登录成功：`remember=false` 发放**会话 Cookie**（不带 `Max-Age`/`Expires`，服务端 12 小时后到期）；`remember=true` 从登录起固定保留 **30 天**（`Max-Age=2592000`，不随访问续期；服务端到期时间与登录时间一致，不会超过 30 天）。
-- 会话 Cookie 属性固定为 `Path=/; HttpOnly; Secure; SameSite=Strict`；退出、改密成功时返回 `Max-Age=0` 与过期时间清除 Cookie。
+- 会话 Cookie 属性固定为 `Path=/; HttpOnly; SameSite=Strict`，`Secure` 随访问 scheme 设置：内置 TLS 或 `https://` 访问基址时带 `Secure`，纯 HTTP 部署不带（否则浏览器不会回传 Cookie）；退出、改密成功时返回 `Max-Age=0` 与过期时间清除 Cookie。
 - 密码长度 8–128 个字符（与前端一致）；服务端使用 Argon2id 加盐哈希存储（PHC 格式），数据库只保存会话令牌的 SHA-256 摘要。
 - 登录失败限流：默认连续失败 3 次后锁定 30 秒；限流期间即使密码正确也返回 `429 RATE_LIMITED`，带 `Retry-After` 响应头与 `error.details.retryAfterSeconds`，消息为中文提示。成功登录清零该客户端计数；改密或宿主机重置后清除进程内限流状态。
 - 错误响应不包含提交的密码、哈希、令牌或 Cookie 值；日志同样不记录密码、令牌与 Cookie（启用 Fastify 日志时对 `req.headers.cookie`、`req.headers.authorization`、`res.headers["set-cookie"]` 做脱敏）。
@@ -133,7 +133,7 @@
 - 公开接口白名单：`GET /api/health`、`GET /api/sample`、`GET /api/session`、`POST /api/sessions`。其余已匹配的 `/api/*` 路由（含后续任务新增的管理接口）统一要求有效管理会话 Cookie；未初始化、缺失、过期、已撤销或无效会话返回 `401 UNAUTHORIZED`，`error.details.reason` 为 `uninitialized` / `missing` / `expired` / `invalid`。
 - 服务端**只**从名为 `proxyhub_session` 的 Cookie 读取管理会话令牌；查询参数、`Authorization` 头或其他 Cookie 中的令牌（含订阅令牌）不会被视为管理会话，也不能访问管理接口。订阅地址与令牌不得放在 `/api/*` 下，订阅路由位于 `/sub/*`（`/api/*` 之外），不受管理守卫拦截。
 - **管理写入来源校验**：所有非 `GET`/`HEAD`/`OPTIONS` 的 `/api/*` 请求（包括登录、退出、改密及后续管理写接口）必须提供 `Origin`（缺失时回退 `Referer`），且其 origin 与以下之一完全一致：
-  - 配置了 `PROXYHUB_PUBLIC_BASE_URL` 时：该可信基址的 origin；
+  - 配置了 `PROXYHUB_PUBLIC_BASE_URL` 时：该访问基址（`http://` 或 `https://`）的 origin；
   - 未配置时：由 `X-Forwarded-Proto`（缺省取请求协议）+ `X-Forwarded-Host`（缺省取 `Host`）推导的同源 origin。
 - 缺失 `Origin` 与 `Referer`、`Origin: null`、跨站 origin、`Sec-Fetch-Site: cross-site` 一律返回 `403 CSRF_REJECTED`（消息“请求来源校验失败，已拒绝跨站写入”）。浏览器同源 `fetch` 会自动携带 `Origin`；命令行与自动化测试在写请求中需显式带上匹配的 `Origin` 头。
 - 鉴权与跨站检查发生在处理请求体之前；被拒绝的写请求不改变会话、密码或任何业务数据。未匹配的 `/api/*` 路径仍按既有约定返回 `404 NOT_FOUND`（由 SPA 回退/静态通配路由命中的请求不会被误判为管理接口）。
@@ -210,7 +210,7 @@
 - `client` 必须为 `clash` 或 `qx`；`regionLimit` 可省略，省略时使用已保存的首页地区上限（默认 5）。无效上限返回 `400 INVALID_LIMIT`。
 - 相同客户端与地区上限重复调用复用仍有效的地址（`reused: true`）；切换上限不撤销旧地址，`1 → 5 → 1` 再次得到最初地址。撤销后不再复用，重新调用生成新令牌与新短编号。
 - 写操作支持 `Idempotency-Key`：相同请求标识与相同 `client`/`regionLimit` 重放返回原记录（`replayed: true`）；不同内容返回 `409 REQUEST_ID_CONFLICT`；撤销后迟到重试返回原记录状态（`link.status: "revoked"`），不重建地址。
-- 未配置可信 HTTPS 基址（`PROXYHUB_PUBLIC_BASE_URL`）时返回 `503 BASE_URL_REQUIRED`。
+- 未配置访问基址（`PROXYHUB_PUBLIC_BASE_URL`）时返回 `503 BASE_URL_REQUIRED`。
 
 成功 `data`（`QuickLinkIssueData`）：
 
@@ -291,7 +291,7 @@
 
 ## 模板与命名配置订阅接口（PH22）
 
-管理端模板与命名配置订阅接口均位于 `/api/*` 下，由 PH13 统一守卫保护（管理员会话 Cookie；写操作需通过同源来源校验）。响应类型见 `packages/contracts/src/api.ts`（`ApiTemplateCatalog`、`ApiTemplatePreview`、`ApiConfigTemplateSummary`、`ConfigSubscriptionApiView`、`ConfigSubscriptionMutationData`、`ConfigSubscriptionDeleteData`）。管理响应不包含内部令牌字段，可复制地址在 `subscriptionUrl` / `providerUrl`（及 `links`）中；未配置可信 HTTPS 基址时为 `null`。路径常量：`ROUTES.templates`（`/api/templates`）、`ROUTES.templatesPreview`（`/api/templates/preview`）、`ROUTES.configSubscriptions`（`/api/config-subscriptions`）。
+管理端模板与命名配置订阅接口均位于 `/api/*` 下，由 PH13 统一守卫保护（管理员会话 Cookie；写操作需通过同源来源校验）。响应类型见 `packages/contracts/src/api.ts`（`ApiTemplateCatalog`、`ApiTemplatePreview`、`ApiConfigTemplateSummary`、`ConfigSubscriptionApiView`、`ConfigSubscriptionMutationData`、`ConfigSubscriptionDeleteData`）。管理响应不包含内部令牌字段，可复制地址在 `subscriptionUrl` / `providerUrl`（及 `links`）中；未配置访问基址时为 `null`。路径常量：`ROUTES.templates`（`/api/templates`）、`ROUTES.templatesPreview`（`/api/templates/preview`）、`ROUTES.configSubscriptions`（`/api/config-subscriptions`）。
 
 上传模板的预览与创建请求体上限为 16 MiB（模板本身仍按 PH08 限制 4 MiB）；模板解析只解析文本，不执行模板脚本、不访问模板中的外部资源。
 
@@ -317,7 +317,7 @@
 
 - 仅一个可替换目标时 `selectionMode: "auto_select"` 且自动选中；多个目标时必须传 `targetId` 才能得到 `selectedTarget`（单选）；省略 `targetId` 时返回全部 `targets` 且 `selectedTargetId` / `selectedTarget` 为 `null`，不自动选中任何项。
 - 阻止保存或解析失败返回 `400 INVALID_REQUEST`，`error.details.reason` 取 PH08 错误码（`no_target`、`duplicate_key`、`shared_reference_ambiguity`、`sensitive_headers`、`target_required`、`unknown_target`、`invalid_template`、`invalid_encoding`、`too_large` 等）；错误消息与 `details` 不回显模板 URL、参数或凭据。
-- 已保存模板不存在返回 `404 NOT_FOUND`；请求客户端与模板版本客户端不一致返回 `400 INVALID_REQUEST`。未配置可信基址也可预览。
+- 已保存模板不存在返回 `404 NOT_FOUND`；请求客户端与模板版本客户端不一致返回 `400 INVALID_REQUEST`。未配置访问基址也可预览。
 
 ### `POST /api/config-subscriptions`
 
@@ -339,7 +339,7 @@
 - 模板只有一个目标时可省略 `targetId` 自动选中；多个目标未选返回 `400 INVALID_REQUEST`（`details.reason: "target_required"`）；未知目标 `unknown_target`。上传模板解析失败时阻止保存，不留下模板版本、配置或链接。
 - 保存的 `replacements` 至少包含不可变的 `targetId`；模板版本只追加不覆盖，已有配置始终引用原模板版本。
 - 写操作按 `(Idempotency-Key, POST, /api/config-subscriptions)` 幂等：相同请求标识与相同内容重试返回同一配置、短编号、两枚令牌与地址（`replayed: true`），不新增记录或模板版本；不同内容返回 `409 REQUEST_ID_CONFLICT`。配置及其链接被删除后，迟到的相同重试返回 `410 RESOURCE_REVOKED`，不重建配置或令牌。
-- 未配置可信 HTTPS 基址时返回 `503 BASE_URL_REQUIRED`，事务整体回滚（不保存模板版本或配置）。成功返回 `ConfigSubscriptionMutationData`：`{ config: ConfigSubscriptionApiView, replayed: boolean }`。
+- 未配置访问基址时返回 `503 BASE_URL_REQUIRED`，事务整体回滚（不保存模板版本或配置）。成功返回 `ConfigSubscriptionMutationData`：`{ config: ConfigSubscriptionApiView, replayed: boolean }`。
 
 ### `GET /api/config-subscriptions`
 

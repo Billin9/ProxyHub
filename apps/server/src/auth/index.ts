@@ -6,11 +6,13 @@ export type {
   LoginResult,
   LogoutResult,
   ResolvedAdminSession,
+  SessionCookieOptions,
   SessionResolution,
 } from './service.ts';
 export { registerAuthGuard } from './guard.ts';
 export type { AuthGuardOptions } from './guard.ts';
 export { registerAuthRoutes } from './routes.ts';
+export type { AuthRouteOptions } from './routes.ts';
 export {
   DEFAULT_ARGON2ID_PARAMETERS,
   hashPassword,
@@ -24,8 +26,10 @@ export {
   buildSessionCookie,
   generateSessionToken,
   hashSessionToken,
+  isSessionCookieSecure,
   parseSessionToken,
 } from './session.ts';
+export type { SessionCookieSecurityOptions } from './session.ts';
 export { LoginRateLimiter } from './rate-limit.ts';
 export type { LoginRateLimiterOptions, RateLimitStatus } from './rate-limit.ts';
 export {

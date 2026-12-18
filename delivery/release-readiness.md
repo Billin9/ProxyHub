@@ -1,7 +1,9 @@
 # ProxyHub V1 维护者发布前检查结果与待解决问题（PH29 + 验收口径核对）
 
-更新日期：2026-12-18（维护者决定与交付文档收尾：分支 `Billin9/final-wrapup`，基线 `5fb0c15`）；此前验证记录日期 2026-12-17（验收口径核对：分支 `Billin9/qa-clarify`，基线 `f937e68`；项目许可 Apache-2.0 落地：分支 `Billin9/license-land`，基线 `a00bbe9`；第 12 组真机验证记录：分支 `Billin9/device-record`，基线 `2d11d7c`；B-02 真实线路首次验证：分支 `Billin9/real-line-verify`，基线 `498fc79`；AnyTLS/字符串端口/重复连接身份修复与 B-02 真实复测 Round 2：分支 `Billin9/anytls-compat`，基线 `861473f`）
+更新日期：2026-12-18（默认 HTTP / 可选 HTTPS 部署调整：分支 `Billin9/http-default`，基线 `1146a6a`；维护者决定与交付文档收尾：分支 `Billin9/final-wrapup`，基线 `5fb0c15`）；此前验证记录日期 2026-12-17（验收口径核对：分支 `Billin9/qa-clarify`，基线 `f937e68`；项目许可 Apache-2.0 落地：分支 `Billin9/license-land`，基线 `a00bbe9`；第 12 组真机验证记录：分支 `Billin9/device-record`，基线 `2d11d7c`；B-02 真实线路首次验证：分支 `Billin9/real-line-verify`，基线 `498fc79`；AnyTLS/字符串端口/重复连接身份修复与 B-02 真实复测 Round 2：分支 `Billin9/anytls-compat`，基线 `861473f`）
 范围：ProxyHub 首版开源交付核对（含项目许可证 Apache-2.0 落地核对）。本任务只整理证据、文档与检查入口。**2026-12-18 维护者决定：暂缓/不公开发布，进入私有仓库（`Billin9/ProxyHub`）部署测试期；当前全部改动已合并 `master` 并推送至私有仓库，未公开仓库、未公开发布版本、未打 tag、未发布公开镜像**；本任务未修改滴答清单看板。
+
+**2026-12-18 部署体验调整（分支 `Billin9/http-default`，基线 `1146a6a`）**：维护者自托管试用发现原「必须 HTTPS + 自签 CA/反向代理」前提门槛过高，明确要求默认 HTTP 部署、仅在指定使用 HTTPS 时要求/允许挂载证书路径。已落地：① 默认明文 HTTP 直接部署，`PROXYHUB_PUBLIC_BASE_URL` 接受 `http://` 与 `https://`（保留规范化与非法 scheme/凭据/查询/片段/双斜杠校验，未配置仍 `503 BASE_URL_REQUIRED`）；② 新增可选内置 HTTPS：成对设置 `PROXYHUB_TLS_CERT_PATH`/`PROXYHUB_TLS_KEY_PATH` 读取 PEM 证书链与私钥并以 HTTPS 监听，仅设一个/文件缺失/格式或配对非法时启动失败（fail-closed），启用内置 HTTPS 时访问基址若配置必须为 `https://`，未启用 TLS 时仍允许 `https://` 基址（外部反向代理）；③ 会话 Cookie `Secure` 按访问 scheme 设置（内置 TLS 或 `https://` 基址带 `Secure`，`http://` 不带；未配置基址时按请求协议，Fastify `trustProxy: 'loopback'` 仅信任本机回环代理头）；④ `docker/compose.example.yml` 默认改为 HTTP 直接部署（`8080:8080` + `http://<主机或IP>:8080`），注释给出内置 TLS 与外部反向代理两种可选 HTTPS 方式；⑤ 部署/交付/环境变量与契约文档同步，Docker 健康检查按是否设置 TLS 变量选择 `http`/`https`。主工作区 `docs/designs/` 未修改，这是维护者 2026-12-18 的部署体验决定（原设计 HTTPS 前提已调整）。HTTP 下密码、Cookie 与订阅令牌明文传输，仅建议受信任内网/私有网络/本机使用，公网仍建议 HTTPS。
 
 ## 1. 维护者结论建议
 
@@ -25,6 +27,7 @@
 | --- | --- | --- | --- |
 | 交付综合对照 | 基线 `1d000c7` + PH29 工作树；口径核对分支 `Billin9/qa-clarify`（基线 `f937e68`）；真机验证分支 `Billin9/device-record`（基线 `2d11d7c`）；真实线路首次分支 `Billin9/real-line-verify`（基线 `498fc79`）；AnyTLS/端口/去重修复与 B-02 复测分支 `Billin9/anytls-compat`（基线 `861473f`） | 人工汇总（见 [`acceptance-matrix.md`](./acceptance-matrix.md)） | 01、03–11、13 组模拟/受控项通过；02 模拟通过/真实反例未验证（产品链路 Round 2 已执行真实 Gemini 判定 32 可访问/0 受限/4 未知，真实反例未遇到）；12 真机验证通过（受控 fixtures + 纯 HTTP 测试台；无截图、QX/SR 版本未记录）且真实线路导出抽样逐字段通过（真实设备真实线路缓存未验证）；B-02 产品链路阻塞已关闭并保留真实反例/长时间负载等未验证项；7 项验收口径已关闭，详见对照表 |
 | 类型检查 + 全量自动化测试 | Node v24.22.1（宿主），macOS 27.0.1 arm64 | `pnpm check` | **通过**：契约/后端 275 项（274 通过、1 skipped 按需慢探测；含 O-1 新增回归 1 项）、前端 Vitest 10 文件 70 通过 |
+| 默认 HTTP / 可选 HTTPS 部署调整验证 | 分支 `Billin9/http-default`（基线 `1146a6a`），Node v24.22.1、macOS 27.0.1 arm64、Docker 29.8.2 linux/arm64 | `pnpm check`、`pnpm check:public`、构建 arm64 镜像并临时容器验证默认 HTTP 与内置 HTTPS | **通过**：契约/后端 285 项（284 通过、1 skipped）、前端 70 通过、公开内容检查通过；临时容器验证 HTTP 健康检查/登录（Cookie 无 Secure）/HTTP 链接签发与 HTTPS 健康检查/登录（Cookie 带 Secure）/HTTPS 链接签发/Docker HEALTHCHECK 均通过；fail-closed 启动报错符合预期；临时容器/卷/证书目录已清理 |
 | 筛选、模板、导入核心专项 | 同上 | `pnpm test:core`（新增脚本） | **通过**：80 项，0 失败 |
 | 浏览器 e2e 回归 | Playwright 1.66.0 / Chromium Headless，宿主 | `pnpm --filter @proxyhub/web run test:e2e` | **通过**：18/18（10.1s） |
 | 脱敏 fixtures 校验 | uv + pyyaml | `uv run fixtures/tools/validate_fixtures.py` | **通过**：7290 项检查全部通过 |
@@ -91,6 +94,7 @@
 - **第 12 组真机验证记录（2026-12-17，分支 `Billin9/device-record`）**：新增 `apps/server/verification/devices/REAL-CLIENT-RECORD.md` 并在 `devices/RECORD.md` 顶部加引用；同步更新 `delivery/acceptance-matrix.md`、`delivery/release-readiness.md`、`delivery/README.md` 等文档，仅记录结果与更新引用，未改产品运行时逻辑。
 - **B-02 真实线路首次验证（2026-12-17，分支 `Billin9/real-line-verify`，基线 `498fc79`）**：新增 `apps/server/verification/real-line/{run.py,sidecar.mjs,direct-probe.mjs,README.md,RECORD.md,record.json}`，在隔离容器/网络/临时卷中用只读真实 provider（39 条 anytls）与真实 `https://gemini.google.com/` 执行产品链路与旁路组件基线；产品链路发现 3 项真实输入/协议兼容阻塞（`port` 字符串、重复连接身份、`anytls` 不支持），旁路基线完成 15 次真实 Gemini 页面探测与真实出口归属/漂移观测（未遇真实反例）；同步更新 `delivery/*` 文档。未修改产品运行时代码。
 - **AnyTLS/字符串端口/同源重复连接去重修复与 B-02 真实复测 Round 2（2026-12-17，分支 `Billin9/anytls-compat`，基线 `861473f`）**：`apps/server/src/nodes/` 新增 AnyTLS 兼容表与 Clash/QX/Shadowrocket 转换及身份参数白名单；`subscription/parse.ts` 接受纯数字字符串端口并规范化；`sources/convert.ts` 改为同源重复连接身份保留最后一条去重（不再整源拒收）；同步更新实现/文档/测试（`nodes.test.ts`、`subscription-parse.test.ts`、`sources-cache.test.ts`）。验证脚本 `real-line/run.py` 增加临时容器 DNS 校验/`--dns`、产品链路真实探测与数据库脱敏聚合、AnyTLS 导出逐字段校验；复测 23/23 检查通过并清理全部临时资源。
+- **默认 HTTP / 可选 HTTPS 部署调整（2026-12-18，分支 `Billin9/http-default`，基线 `1146a6a`）**：`apps/server/src/links/base-url.ts` 与 `config.ts` 接受并规范化 `http://`/`https://` 访问基址（仍拒绝凭据、查询/片段、空白/控制字符、`//` 路径与其他 scheme；未配置保持 `503 BASE_URL_REQUIRED`，错误文案改为「尚未配置访问基址（PROXYHUB_PUBLIC_BASE_URL）」）；`config.ts` 新增 `PROXYHUB_TLS_CERT_PATH`/`PROXYHUB_TLS_KEY_PATH` 成对校验、文件读取与 `createSecureContext` 格式/配对校验，fail-closed，启用内置 HTTPS 时拒绝 `http://` 访问基址；`app.ts` 按配置创建 HTTPS 监听并设置 `trustProxy: 'loopback'`，`index.ts` 启动日志按 scheme 输出且不打印敏感信息；`auth/{session,service,routes,index}.ts` 的会话与清除 Cookie 按访问 scheme 传入 `Secure`，`http.ts` 更新未配置基址文案；`docker/Dockerfile` 健康检查兼容可选 TLS。测试新增 `apps/server/test/tls.test.ts`（TLS 环境变量成对/缺文件/非法格式/证书私钥不匹配、默认 HTTP 启动 + 非 Secure Cookie + HTTP 链接签发、HTTPS 启动 + Secure Cookie），并更新 `links.test.ts`、`auth.test.ts`、`links-http.test.ts` 等既有断言。验证：`pnpm check` 通过（契约/后端 285 项：284 通过、1 按需跳过；前端 Vitest 70 通过），`pnpm check:public` 通过；本地构建 arm64 镜像 `proxyhub/app:http-default-check` 并用临时容器/卷验证：默认 HTTP 下 `/api/health` 200、管理员初始化与登录 200（`Set-Cookie` 无 `Secure`，保留 `HttpOnly; SameSite=Strict`）、`POST /api/links/quick` 返回 `http://.../sub/clash/<token>` 且 `/api/links` 可列出、退出清除 Cookie 无 `Secure`；挂载临时自签证书后 HTTPS 启动成功、`https` 健康检查 200、登录 Cookie 带 `Secure`、`/api/session` 已认证、快捷链接为 `https://`、Docker HEALTHCHECK 为 `healthy`，启动日志无密码/私钥；只设一个 TLS 变量、TLS + `http://` 基址、证书文件缺失均以退出码 1 明确报错。主工作区 `docs/designs/` 未修改；文档同步 `docker/compose.example.yml`、`docker/nginx-proxy.conf.example`、`docker/README.md`、根 `README.md`、`delivery/*`、`packages/contracts/{runtime.md,http-api.md}` 与相关源码 README。
 
 ### 3.2 未修改的既有行为 / 缺陷状态
 
@@ -130,6 +134,7 @@
 4. B-02 真实线路：① 已修复并关闭产品链路阻塞——AnyTLS 三格式支持、字符串端口规范化与同源重复连接身份保留最后一条去重已在分支 `Billin9/anytls-compat` 落地并通过 Round 2 真实复测（23/23 检查通过，真实 Gemini 判定/排名发布/四种导出通过，10 分钟低频完成）；② **剩余真实验证不再集中安排补测，由维护者私有部署体验中自行验证（2026-12-18 决定）**：真实受限/验证码/登录拦截反例、真实长时间高负载、真实设备真实线路缓存、真实第三方订阅服务端过期/403、真实宿主机断电/写满、真实 amd64 原生硬件（R-01）、真实屏幕阅读器/字体放大（R-02）与 QX/小火箭 AnyTLS 真机等均保持未验证标注；如遇到真实反例按 02-E 与模拟样例分开记录。
 5. PH27 默认并发/超时值：**暂保持现状，待私有部署测试后由维护者再决定是否调整**（当前镜像与服务端已按此配置：轻量 12、浏览器 2、单节点 1 页、单页/单项 30s、整轮 30min、订阅 30s/4MiB/8MiB/5,000 条/深度 32；内存建议 1 GiB 起、浏览器并发 2）。
 6. 是否还有其它待办：当前无新增阻塞私有部署测试期的待办；正式公开发布前由维护者按 §4 阻塞表与第 2 项许可收尾事项逐项确认，并决定是否及何时公开发布。
+7. 默认 HTTP / 可选 HTTPS 部署体验（2026-12-18 维护者反馈）：已调整为默认明文 HTTP、可选内置 HTTPS（挂载证书路径）并保留外部反向代理，配置/测试/文档已同步；HTTP 仅建议受信任内网/私有网络/本机使用，公网仍建议 HTTPS。
 
 ## 6. 本任务边界声明
 
@@ -140,4 +145,5 @@
   - 2026-12-17 第 12 组真机验证记录（分支 `Billin9/device-record`，基线 `2d11d7c`：新增 `apps/server/verification/devices/REAL-CLIENT-RECORD.md`，更新 `devices/RECORD.md` 与 `delivery/*` 文档）当时同属本地提交；仅文档与记录变更，未改产品运行时逻辑；真机测试在临时测试台上进行，测试令牌随测试台停止失效，无脱敏截图（主人口头确认）。
   - 2026-12-17 B-02 真实线路首次验证（分支 `Billin9/real-line-verify`，基线 `498fc79`）与修复后复测（分支 `Billin9/anytls-compat`，基线 `861473f`）当时同属本地提交，未发布镜像；首次验证未改产品运行时逻辑；复测修改 AnyTLS/字符串端口/同源去重产品逻辑与测试/文档，并小修 `real-line` 验证脚本。真实 provider 文件仅只读经环境变量传入，节点内容仅在内存与验证容器内 `0600` 临时文件，未写入仓库/记录；临时容器、网络、卷、镜像与临时目录已清理；DNS 仅在临时容器使用 `--dns` 宿主机网关，未修改宿主机系统 DNS/Clash 配置/路由；未修改真实 provider 文件、真实订阅或既有数据卷；记录仅含脱敏聚合与 `N1–N6`/`E1–E8`/`D1`，无节点凭据、真实出口 IP、DNS 地址或真实订阅 URL。
 - 未修改主工作区、其他 worktree、滴答清单看板或任何真实数据卷/客户端配置；所有 Docker 验证使用独立临时命名卷、临时网络与本地受控模拟服务，结束后清理。
+- 2026-12-18 默认 HTTP/可选 HTTPS 调整（分支 `Billin9/http-default`，基线 `1146a6a`）仅修改产品代码、测试、Docker 示例/健康检查与文档；未修改主工作区 `docs/designs/`、其他 worktree、真实数据卷或运行中服务。Docker 验证使用独立临时容器、命名卷与临时自签证书目录，结束后已清理；验证镜像 `proxyhub/app:http-default-check` 仅在本机构建，未推送镜像仓库。
 - 未修改真实第三方订阅、真实 provider 文件、真实节点或真实管理员密码；B-02 验证仅按授权在隔离临时容器/网络/卷中只读使用真实 provider 文件探测真实 `https://gemini.google.com/`（未登录、未提交问题、请求有界），并已在结束后清理全部临时资源；示例与记录均已脱敏。

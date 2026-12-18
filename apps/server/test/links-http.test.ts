@@ -620,40 +620,52 @@ test('未配置基址时服务仍可启动，已有订阅地址可读取且不�
   }
 });
 
-test('回环 HTTP 基址仅用于 PH13 来源校验，不用于生成订阅链接', async () => {
-  const context = await createAppContext({ baseUrl: 'http://127.0.0.1:8787' });
+test('默认 HTTP 基址（含端口与路径前缀）正常生成并分发订阅链接', async () => {
+  const context = await createAppContext({ baseUrl: 'http://192.168.1.10:8080/proxyhub/' });
   try {
     const { app } = context;
     seedFixture(app);
+    assert.equal(app.linkService.trustedBaseUrl, 'http://192.168.1.10:8080/proxyhub');
     app.storage.links.issueIssuedLink({
-      id: 'loopback-legacy-link',
+      id: 'http-legacy-link',
       kind: 'quick_provider',
       client: 'clash',
-      token: 'loopback-token-value',
+      token: 'http-token-value',
       shortId: 'M8N3RZ',
       regionLimit: 1,
       createdAt: T0,
     });
-    assert.equal(app.linkService.trustedBaseUrl, null);
     const response = await app.inject({
       method: 'GET',
-      url: '/sub/clash/loopback-token-value',
+      url: '/proxyhub/sub/clash/http-token-value',
     });
     assert.equal(response.statusCode, 200);
     expectNoStore(response);
-    assert.throws(
-      () => app.linkService.issueQuickLink({ client: 'clash', regionLimit: 1 }),
-      (error: unknown) =>
-        error instanceof Error && (error as { code?: unknown }).code === 'BASE_URL_REQUIRED',
-    );
-    // PH13 写入来源校验仍接受该回环基址：使用匹配 Origin 的公开登录请求进入业务处理（未初始化返回 401）。
+    assert.equal(response.body.includes('东京 01'), true);
+
+    const issued = app.linkService.issueQuickLink({ client: 'clash', regionLimit: 1 });
+    assert.equal(issued.url, `http://192.168.1.10:8080/proxyhub/sub/clash/${issued.link.token}`);
+    for (const url of [issued.url, issued.url.replace('/proxyhub', '')]) {
+      const served = await app.inject({ method: 'GET', url: requestPath(url) });
+      assert.equal(served.statusCode, 200);
+      expectNoStore(served);
+    }
+
+    // 管理写入来源校验接受该 HTTP 基址：匹配 Origin 的公开登录请求进入业务处理（未初始化返回 401）。
     const login = await app.inject({
       method: 'POST',
       url: '/api/sessions',
-      headers: { origin: 'http://127.0.0.1:8787', 'content-type': 'application/json' },
+      headers: { origin: 'http://192.168.1.10:8080', 'content-type': 'application/json' },
       payload: { password: 'test-password-1', remember: false },
     });
-    assert.notEqual(login.statusCode, 403);
+    assert.equal(login.statusCode, 401);
+    const crossSite = await app.inject({
+      method: 'POST',
+      url: '/api/sessions',
+      headers: { origin: 'https://evil.example', 'content-type': 'application/json' },
+      payload: { password: 'test-password-1', remember: false },
+    });
+    assert.equal(crossSite.statusCode, 403);
   } finally {
     await disposeAppContext(context);
   }

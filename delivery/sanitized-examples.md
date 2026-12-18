@@ -1,6 +1,6 @@
 # ProxyHub V1 脱敏示例索引与检查
 
-更新日期：2026-12-17
+更新日期：2026-12-18
 
 本仓库的示例、fixtures 与验证记录全部为合成/脱敏内容，用于自托管部署演示、自动化测试与验收复核；**不包含真实订阅地址、真实节点凭据、真实管理员密码或真实设备配置**。不要在示例文件里填入真实凭据。
 
@@ -18,8 +18,8 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [`docker/compose.example.yml`](../docker/compose.example.yml) | 单容器 Compose 示例：仅暴露应用服务、数据卷 `/data`、可信 HTTPS 基址、内存限制与安全选项 |
-| [`docker/nginx-proxy.conf.example`](../docker/nginx-proxy.conf.example) | HTTPS 反向代理参考配置：日志脱敏 `/sub/` 令牌、禁用代理缓存、仅转发应用端口 |
+| [`docker/compose.example.yml`](../docker/compose.example.yml) | 单容器 Compose 示例：默认 HTTP 直接部署（发布 `8080:8080`、访问基址与数据卷 `/data`；注释含内置 TLS 挂载证书与外部反向代理两种可选 HTTPS 方式）、内存限制与安全选项 |
+| [`docker/nginx-proxy.conf.example`](../docker/nginx-proxy.conf.example) | 可选 HTTPS 反向代理参考配置（默认 HTTP 部署不需要）：日志脱敏 `/sub/` 令牌、禁用代理缓存、仅转发应用端口 |
 | [`docker/Dockerfile`](../docker/Dockerfile) | 固定版本/摘要的单容器多阶段构建（Node 应用 + Mihomo + Playwright 无头 Chromium） |
 | [`docker/mihomo-selfcheck.yaml.template`](../docker/mihomo-selfcheck.yaml.template) | 容器运行环境自检专用最小 Mihomo 配置模板（回环绑定、占位节点、`MATCH,REJECT`、密钥占位符） |
 | [`docker/test_page.html`](../docker/test_page.html) | 自检用本地测试页（`contenteditable` 输入框、无外部资源） |

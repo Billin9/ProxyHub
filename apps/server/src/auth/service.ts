@@ -62,6 +62,11 @@ export interface AuthServiceOptions extends AuthTuningOptions {
   storage: ProxyHubStorage;
 }
 
+export interface SessionCookieOptions {
+  /** 是否设置 Cookie Secure 属性；默认 true，由路由按访问基址/请求协议显式传入。 */
+  secure?: boolean;
+}
+
 export interface ResolvedAdminSession {
   session: AdminSessionRecord;
   tokenHash: string;
@@ -217,7 +222,11 @@ export class AuthService {
     return { ok: false, reason: 'invalid' };
   }
 
-  async login(input: unknown, clientIp: string): Promise<LoginResult> {
+  async login(
+    input: unknown,
+    clientIp: string,
+    cookieOptions: SessionCookieOptions = {},
+  ): Promise<LoginResult> {
     const credential = this.storage.auth.getAdminCredential();
     this.syncCredentialEpoch(credential);
     if (credential === null) {
@@ -265,21 +274,28 @@ export class AuthService {
         remember: created.remember,
         expiresAt: created.expiresAt,
       },
-      cookie: buildSessionCookie(token, created.remember),
+      cookie: buildSessionCookie(token, created.remember, cookieOptions.secure !== false),
     };
   }
 
-  logout(resolved: ResolvedAdminSession): LogoutResult {
+  logout(
+    resolved: ResolvedAdminSession,
+    cookieOptions: SessionCookieOptions = {},
+  ): LogoutResult {
     this.storage.auth.revokeAdminSession({
       sessionId: resolved.session.id,
       revokedAt: this.nowIso(),
     });
-    return { data: { loggedOut: true }, cookie: buildClearSessionCookie() };
+    return {
+      data: { loggedOut: true },
+      cookie: buildClearSessionCookie(cookieOptions.secure !== false),
+    };
   }
 
   async changePassword(
     input: unknown,
     resolved: ResolvedAdminSession,
+    cookieOptions: SessionCookieOptions = {},
   ): Promise<ChangePasswordResult> {
     const parsed = parseChangePasswordInput(input);
     const credential = this.storage.auth.getAdminCredential();
@@ -325,7 +341,7 @@ export class AuthService {
     this.credentialEpoch = `${nowIso}:${newHash}`;
     return {
       data: { changed: true, revokedSessionCount: outcome.revokedSessionCount },
-      cookie: buildClearSessionCookie(),
+      cookie: buildClearSessionCookie(cookieOptions.secure !== false),
     };
   }
 }

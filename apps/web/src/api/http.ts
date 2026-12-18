@@ -545,7 +545,7 @@ export function createHttpApi(options: HttpApiOptions = {}): HttpProxyHubApi {
         protectedRequest: true,
       });
       if (!data.url) {
-        throw new ApiRequestError('BASE_URL_REQUIRED', '尚未配置可信 HTTPS 基址，无法生成链接', {
+        throw new ApiRequestError('BASE_URL_REQUIRED', '尚未配置访问基址，无法生成链接', {
           status: 503,
         });
       }
@@ -562,7 +562,7 @@ export function createHttpApi(options: HttpApiOptions = {}): HttpProxyHubApi {
         protectedRequest: true,
       });
       if (!data.url) {
-        throw new ApiRequestError('BASE_URL_REQUIRED', '尚未配置可信 HTTPS 基址，无法生成链接', {
+        throw new ApiRequestError('BASE_URL_REQUIRED', '尚未配置访问基址，无法生成链接', {
           status: 503,
         });
       }

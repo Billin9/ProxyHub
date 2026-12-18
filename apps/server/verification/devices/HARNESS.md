@@ -351,7 +351,7 @@ curl -sS -X POST http://127.0.0.1:<controlPort>/command \
 - **iPhone 打不开地址**：确认同一 Wi-Fi、LAN IP 为当前接口地址（启动输出与 `/__harness/info` 可核对）、AP 隔离关闭、macOS 防火墙允许入站连接；必要时用 `--lan-ip <IPv4>` 显式指定。LAN IP 变化后需重启测试台；默认 HTTPS 模式还需在 iPhone 重新安装新 CA（证书 SAN 与基址会变），纯 HTTP 模式无需 CA，直接用新 `http://<LAN-IP>:<http-port>/` 地址即可。
 - **纯 HTTP 模式是否需要装 CA/改钥匙串？** 不需要。`--plain-http` 不生成/不需要测试 CA、不启动 HTTPS、不提供 `.mobileconfig`（访问 `/__harness/ca.mobileconfig` 返回 404）；iPhone/Mac 直接使用 `http://` 地址，请勿修改钥匙串或证书信任设置。
 - **纯 HTTP 模式为什么完整配置里是 http 地址？** 产品内部仍以可信 HTTPS 基址 `https://<LAN-IP>:<https-port>` 生成链接（代码与校验未改），仅测试台 HTTP 代理层对 `/sub/config/*` 的 200 响应与 `/api/*` 的 2xx JSON 响应做精确前缀改写为 `http://<LAN-IP>:<http-port>`，其余 `/sub/*` 响应逐字节透传；规则见 §3.1.1 与 `state.json.urlRewrite`。
-- **纯 HTTP 模式能用于正式部署吗？** 不能。纯 HTTP 测试模式仅为主人要求的临时真机验证提供便利（免装 CA、免改钥匙串），无传输加密；正式部署必须使用 HTTPS 与可信证书，不得使用测试台或本模式。
+- **纯 HTTP 模式能用于正式部署吗？** 测试台本身只用于临时真机验证，不得用于正式部署。产品自 2026-12-18 起默认支持明文 HTTP 直接部署（可选内置 HTTPS 挂载证书路径）；纯 HTTP 无传输加密，仅建议在受信任内网/私有网络/本机使用，公网仍建议使用 HTTPS（内置 TLS 或反向代理）与可信证书。
 - **iPhone 安装描述文件后仍报证书错误（仅默认 HTTPS 模式）**：必须完成「关于本机 → 证书信任设置」的完全信任；删除重装描述文件后需重新开启信任。
 - **Clash 拉取报证书错误（仅默认 HTTPS 模式）**：确认已按 4.2 在系统钥匙串信任测试 CA（或客户端支持的测试信任方式），并在信任后重启客户端或重新拉取；仍失败时记录客户端/核心版本与错误信息，不要关闭系统校验。纯 HTTP 模式不使用证书，无需此步骤。
 - **描述文件未出现（仅默认 HTTPS 模式）**：iOS 较新版本在“设置 → 通用 → VPN 与设备管理 → 已下载描述文件”中手动安装；尝试重新用 Safari 下载或通过 AirDrop 打开 `.mobileconfig`。

@@ -23,7 +23,7 @@ export const ROUTES = {
   homeLimit: '/api/preferences/home-limit',
 } as const;
 
-/** 对外监听默认值：容器内监听所有接口，由反向代理提供 HTTPS。 */
+/** 对外监听默认值：容器内监听所有接口；默认明文 HTTP，可选内置 HTTPS 或外部反向代理。 */
 export const DEFAULT_HOST = '0.0.0.0';
 export const DEFAULT_PORT = 8787;
 export const DEFAULT_DATA_DIR = './data';
@@ -44,10 +44,16 @@ export const ENV_KEYS = {
   dataDir: 'PROXYHUB_DATA_DIR',
   webDir: 'PROXYHUB_WEB_DIR',
   /**
-   * 部署者指定的可信基址：管理写入来源校验使用该 origin；订阅地址生成使用其可信 HTTPS 形式
-   * （仅回环地址允许 http，仅用于本地来源校验；未配置 HTTPS 基址时无法签发/复制订阅链接）。
+   * 部署者指定的访问基址（默认 HTTP，可选 HTTPS）：管理写入来源校验使用该 origin，
+   * 订阅地址生成与路径前缀使用其规范化形式；未配置时无法签发/复制订阅链接。
    */
   publicBaseUrl: 'PROXYHUB_PUBLIC_BASE_URL',
+  /**
+   * 可选内置 HTTPS：证书链（PEM）与私钥（PEM）路径必须同时设置；两者均未设置时默认明文 HTTP。
+   * 只设置其中一个、文件不存在/不可读或格式非法时启动失败（不降级回落 HTTP）。
+   */
+  tlsCertPath: 'PROXYHUB_TLS_CERT_PATH',
+  tlsKeyPath: 'PROXYHUB_TLS_KEY_PATH',
   /**
    * 宿主机强制恢复隔离开关：设置为 1/true 时，无论数据卷内状态如何，服务都拒绝全部外部请求，
    * 直到宿主机完成恢复核对并移除该变量后重启。用于挂载旧备份卷前从宿主机隔离服务。

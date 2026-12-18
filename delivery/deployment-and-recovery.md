@@ -8,11 +8,17 @@
 
 ## 1. 部署形态与前置要求
 
+> 2026-12-18 维护者部署体验调整：根据维护者自托管试用反馈（自签 CA/强制 HTTPS 门槛过高），默认部署改为**明文 HTTP 直接使用**，仅在指定使用 HTTPS 时要求/允许挂载证书路径或由反向代理终止 TLS。主工作区 `docs/designs/` 未修改，原设计中「必须可信 HTTPS 基址 + 外部反向代理」的前提已按此决定调整。
+
 - 单个 Docker 容器同时运行：管理页面/API、订阅分发、调度、Mihomo（仅绑定容器内回环）、无头 Chromium（Playwright）。
 - 应用只监听一个对外端口（默认容器内 `8080`，镜像仅 `EXPOSE 8080/tcp`）；**不要发布** Mihomo 控制端口或探测监听器（它们只在容器内 `127.0.0.1` 绑定）。
-- 由部署者的 HTTPS 反向代理终止 TLS，并把 `PROXYHUB_PUBLIC_BASE_URL` 设为客户端实际访问的可信 HTTPS 基址（例如 `https://proxyhub.example.com`，可带路径前缀）。未配置可信 HTTPS 基址时，管理登录来源校验回退同源规则，但**不能签发/复制订阅链接**（返回 `503 BASE_URL_REQUIRED`）。
-- 持久化数据放在 `/data` 命名卷或绑定目录；容器以非 root 用户 `proxyhub`（uid/gid `10001`）运行，挂载目录需对该用户可写。
-- 部署前准备：Docker（含 buildx）或已构建镜像、可被客户端信任的 HTTPS 证书、反向代理（参考 [`docker/nginx-proxy.conf.example`](../docker/nginx-proxy.conf.example)）；没有默认管理密码。
+- **默认明文 HTTP 直接部署（无需证书或反向代理）**：直接发布应用端口（如 `8080:8080`），把 `PROXYHUB_PUBLIC_BASE_URL` 设为客户端实际访问的地址（例如 `http://192.168.1.10:8080` 或 `http://proxyhub.local:8080`，可带路径前缀）。配置后管理写入只接受该来源、订阅链接使用该基址生成；未配置时管理登录来源校验回退同源规则，但**不能签发/复制订阅链接**（返回 `503 BASE_URL_REQUIRED`）。
+- **可选 HTTPS（按需启用，两种方式）**：
+  1. **内置 TLS（挂载证书路径）**：同时设置 `PROXYHUB_TLS_CERT_PATH` 与 `PROXYHUB_TLS_KEY_PATH` 为容器内 PEM 证书链与私钥路径并只读挂载文件（例如 `/certs/fullchain.pem`、`/certs/privkey.pem`），应用直接以 HTTPS 监听；`PROXYHUB_PUBLIC_BASE_URL` 若配置必须为 `https://…`（配置为 `http://` 时启动报错）。仅设置其中一个、文件不存在/不可读、PEM 格式或证书/私钥配对非法时启动失败（fail-closed，不会静默回落 HTTP）。
+  2. **外部 HTTPS 反向代理**：应用仍以 HTTP 监听，由部署者的反向代理终止 TLS（参考 [`docker/nginx-proxy.conf.example`](../docker/nginx-proxy.conf.example)），`PROXYHUB_PUBLIC_BASE_URL` 设为外部 `https://…` 访问基址。
+- **HTTP 安全边界**：纯 HTTP 下管理密码、会话 Cookie 与订阅令牌均明文传输，**仅建议在受信任内网/私有网络/本机使用**；公网或不可信网络请启用上述任一 HTTPS 方式。会话 Cookie 的 `Secure` 属性随访问 scheme 自动设置：HTTPS（内置 TLS 或 `https://` 访问基址）带 `Secure`，纯 HTTP 部署不带 `Secure`（否则浏览器不会回传 Cookie），同时保持 `HttpOnly; SameSite=Strict`；管理写入来源校验、敏感响应禁缓存头与日志脱敏在有/无 HTTPS 时均保留。
+- 持久化数据放在 `/data` 命名卷或绑定目录；容器以非 root 用户 `proxyhub`（uid/gid `10001`）运行，挂载目录需对该用户可写；内置 TLS 挂载的证书/私钥文件也需对该用户可读。
+- 部署前准备：Docker（含 buildx）或已构建镜像；默认 HTTP 无需其他前提；仅在选择 HTTPS 时准备 PEM 证书链/私钥（内置 TLS）或反向代理（参考 nginx 示例）；没有默认管理密码。
 - 本仓库当前处于**私有仓库测试期**（2026-12-18 维护者决定暂缓/不公开发布），**未公开发布镜像**（未打 tag、未发布公开镜像）；项目自身采用 Apache-2.0 许可（根 `LICENSE`/`NOTICE`），镜像已随 `/licenses/` 分发项目许可证副本、第三方许可证、第三方声明与 Mihomo 源码获取说明（详见第 8 节与 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)），正式公开发布前还需维护者确认源码要约渠道、保存源码归档并与上游沟通元数据问题（当前私有测试期不阻塞）。
 
 ## 2. 构建镜像
@@ -27,19 +33,52 @@ docker buildx build --load --platform linux/arm64 \
 
 需要无缓存复建时追加 `--no-cache`。已验证构建结果：`linux/arm64` 859.6 MiB（PH23/PH27/PH29 记录），`linux/amd64` 为 arm64 引擎模拟验证（842.1–859.6 MiB，非原生 amd64 硬件性能）。2026-12-17 项目许可 Apache-2.0 落地后的本地校验镜像（`proxyhub/app:license-land-check`，linux/arm64）为 901,755,564 字节（约 860.0 MiB）。
 
-## 3. 启动容器、数据卷与可信 HTTPS 基址
+## 3. 启动容器、数据卷与访问基址（默认 HTTP，可选 HTTPS）
 
-推荐使用 [`docker/compose.example.yml`](../docker/compose.example.yml)（把 `PROXYHUB_PUBLIC_BASE_URL` 改为自己的可信 HTTPS 基址）：
+推荐使用 [`docker/compose.example.yml`](../docker/compose.example.yml)（默认 HTTP 直接部署；把 `PROXYHUB_PUBLIC_BASE_URL` 改为自己的实际访问地址，如 `http://192.168.1.10:8080`）：
 
 ```sh
 # 编辑 compose 示例中的 PROXYHUB_PUBLIC_BASE_URL / 镜像/卷配置后：
 docker compose -f docker/compose.example.yml up -d
 ```
 
-等价的 `docker run` 命令（仅发布应用端口到宿主回环，由反向代理转发）：
+等价的 `docker run` 命令（默认明文 HTTP，直接发布应用端口到宿主机）：
 
 ```sh
 docker volume create proxyhub-data
+docker run -d --name proxyhub \
+  -p 8080:8080 \
+  -e PROXYHUB_PUBLIC_BASE_URL=http://<主机或IP>:8080 \
+  -v proxyhub-data:/data \
+  --security-opt no-new-privileges:true \
+  proxyhub/app:local
+```
+
+### 3.1 可选 HTTPS 方式 ①：内置 TLS（挂载证书路径）
+
+准备 PEM 证书链与私钥（如 `./certs/fullchain.pem`、`./certs/privkey.pem`，需对容器内 `proxyhub` uid 10001 可读），只读挂载到容器并同时设置两个 TLS 环境变量；把 `PROXYHUB_PUBLIC_BASE_URL` 改为 `https://…`：
+
+```sh
+docker run -d --name proxyhub \
+  -p 8080:8080 \
+  -e PROXYHUB_PUBLIC_BASE_URL=https://<主机或域名>:8080 \
+  -e PROXYHUB_TLS_CERT_PATH=/certs/fullchain.pem \
+  -e PROXYHUB_TLS_KEY_PATH=/certs/privkey.pem \
+  -v "$PWD/certs:/certs:ro" \
+  -v proxyhub-data:/data \
+  --security-opt no-new-privileges:true \
+  proxyhub/app:local
+```
+
+- 两个变量必须同时设置；只设置一个、文件不存在/不可读、PEM 格式或证书/私钥不匹配时启动失败（明确报错，不会回落 HTTP）。
+- 启用内置 TLS 时 `PROXYHUB_PUBLIC_BASE_URL` 必须为 `https://…`（若配置为 `http://…` 会启动报错；未配置时可启动，但签发/复制链接仍返回 `503 BASE_URL_REQUIRED`）。
+- 启动日志会打印 `https://…` 监听地址但不打印证书或私钥内容；容器健康检查会在设置 TLS 变量时改用 `https` 探活 `/api/health`。
+
+### 3.2 可选 HTTPS 方式 ②：外部反向代理终止 TLS
+
+需要独立反向代理（例如 nginx）对外提供 HTTPS 时，应用保持默认 HTTP 监听，建议仅绑定回环或不直接对公网发布，并把 `PROXYHUB_PUBLIC_BASE_URL` 设为外部 `https://` 访问基址（参考 [`docker/nginx-proxy.conf.example`](../docker/nginx-proxy.conf.example)）：
+
+```sh
 docker run -d --name proxyhub \
   -p 127.0.0.1:8080:8080 \
   -e PROXYHUB_PUBLIC_BASE_URL=https://proxyhub.example.com \
@@ -59,9 +98,10 @@ docker run -d --name proxyhub \
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的可信 HTTPS 基址；生产必须设置 |
+| `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的访问基址（`http://` 或 `https://`，可带路径前缀）；默认 HTTP 部署建议设为实际访问地址，未配置时不能签发/复制链接（`503 BASE_URL_REQUIRED`）；启用内置 HTTPS 时若配置必须为 `https://` |
+| `PROXYHUB_TLS_CERT_PATH` / `PROXYHUB_TLS_KEY_PATH` | 未设置 | 可选内置 HTTPS：两者同时设置为 PEM 证书链与私钥路径时以 HTTPS 监听（只读挂载并确保 uid 10001 可读）；仅设置其一、文件缺失/不可读或格式非法时启动失败，不回落 HTTP |
 | `PROXYHUB_DATA_DIR` | `/data`（镜像内） | 持久化目录，挂载数据卷 |
-| `PROXYHUB_HOST` / `PROXYHUB_PORT` | `0.0.0.0` / `8080`（镜像内） | 容器内监听；对宿主机仅经反向代理 |
+| `PROXYHUB_HOST` / `PROXYHUB_PORT` | `0.0.0.0` / `8080`（镜像内） | 容器内监听；默认直接发布 8080 或仅经反向代理 |
 | `PROXYHUB_MIHOMO_BINARY` | `/usr/local/bin/mihomo` | 镜像内固定 Mihomo |
 | `PROXYHUB_EGRESS_URL` | `https://api.ipify.org?format=json` | 经节点查询出口 IP 的 HTTPS 接口 |
 | `PROXYHUB_LATENCY_URL` | `https://www.google.com/generate_204` | 统一延迟目标（Mihomo 延迟 API，毫秒用于排名） |
@@ -91,11 +131,11 @@ PROXYHUB_CONTAINER=proxyhub docker/admin-password.sh reset
 
 服务停止时也可挂载同一数据卷启动一次性容器执行 `node /app/apps/server/dist/admin-cli.js init|reset`。本地开发等价命令：`pnpm admin init|reset`。
 
-初始化后打开管理页面登录（单个管理员，仅管理密码；可勾选「保持登录 30 天」）。登录失败有限流；退出登录只失效当前会话；修改密码（页面）或宿主机重置后全部旧管理会话失效，需要重新登录。
+初始化后打开管理页面登录（默认 `http://<主机或IP>:8080/`；单个管理员，仅管理密码；可勾选「保持登录 30 天」）。登录失败有限流；退出登录只失效当前会话；修改密码（页面）或宿主机重置后全部旧管理会话失效，需要重新登录。
 
 ### 4.2 订阅导入与发布
 
-1. 登录后打开「订阅源」→「添加订阅」，填写名称与完整 HTTPS 订阅链接。添加时立即拉取并保存完整原始节点清单，然后开始检测；之后每天 03:00（UTC+8）自动全量更新，也可在首页点「重新检测」或对单行点「立即更新」。
+1. 登录后打开「订阅源」→「添加订阅」，填写名称与完整 HTTPS 订阅链接（订阅源拉取仍仅允许 HTTPS，与访问 ProxyHub 本身使用 HTTP/HTTPS 无关）。添加时立即拉取并保存完整原始节点清单，然后开始检测；之后每天 03:00（UTC+8）自动全量更新，也可在首页点「重新检测」或对单行点「立即更新」。
 2. 检测完成后首页展示排名、各地区的入选数与未入选原因；「已检测 … 个节点」可查看分项统计。每地区默认上限 5，可切换 1/3/5/10 或自定义正整数；首页与每份命名配置各自保存上限。
 3. 分发入口：首页「复制 Clash Provider」/「复制 QX Server Remote」快捷节点地址；「配置订阅」创建固定完整配置链接（每份引用独立专属节点地址）；节点行「小火箭」生成 Shadowrocket 单节点订阅/二维码。所有地址均以 `PROXYHUB_PUBLIC_BASE_URL` 为前缀，令牌独立、可撤销，查询参数不能改变上限。
 4. 订阅源链接失效、超时、返回空/不完整/超限清单时保留上次缓存并继续复测；「订阅源」中显示失败原因、上次成功拉取时间与「正在使用缓存」。首次拉取失败且无缓存时提示「暂无可用缓存」并跳过该源。
@@ -194,6 +234,8 @@ PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover
   - **确认换发路径**：同样隔离并验证首次请求全部 503；`recover` 输入确认与新密码后退出码 0；旧密码 401、新密码 200、旧会话 401、旧地址 404；换发后的快捷地址为新 URL/新短编号且 200（2 节点）；来源缓存 3/2、快照 `published`。
 - 容器日志不包含管理员密码或订阅令牌，订阅路径以 `[REDACTED]` 脱敏。
 
+> 注：该次 PH29 复验采用外部反向代理 + 测试 CA 的 HTTPS 路径；2026-12-18 调整为默认 HTTP / 可选内置 HTTPS 后，默认 HTTP 与内置 TLS 启动（含 Cookie `Secure` 差异）的本地验证记录见 [`release-readiness.md`](./release-readiness.md) §3.1。
+
 ## 6. 数据卷备份建议
 
 - 数据卷包含 SQLite 数据库（`proxyhub.sqlite`）、来源原始清单（`sources/`）、模板（`templates/`）等；备份前先停止写入或停止容器（避免 SQLite 热拷贝不一致），保留卷的整体快照。
@@ -263,7 +305,9 @@ docker run --rm --entrypoint sh proxyhub/app:local -c \
 | --- | --- |
 | 镜像内许可证、第三方声明与 Mihomo 源码获取说明在哪里 | 见 `/licenses/README.md`、`/licenses/Mihomo-NOTICE.md`、`/licenses/ProxyHub-LICENSE.txt`（项目 Apache-2.0 全文）、`/licenses/ProxyHub-NOTICE.txt` 与 `/licenses/` 下其他声明文件（第 8 节）；Chromium 自带 `LICENSE.headless_shell` 在 `/ms-playwright/` 下。 |
 | 打开页面只看到未初始化引导 | 尚未初始化管理员：执行 `docker/admin-password.sh init`。 |
-| 无法复制/签发订阅地址（`503 BASE_URL_REQUIRED`） | 未设置合规的 `PROXYHUB_PUBLIC_BASE_URL`（必须是可信 HTTPS，不能仅回环 HTTP）。 |
+| 无法复制/签发订阅地址（`503 BASE_URL_REQUIRED`） | 未设置或未正确设置 `PROXYHUB_PUBLIC_BASE_URL`；需填写实际访问基址（`http://host:port` 或 `https://host`，可带路径前缀，不能含凭据/查询参数/片段/空白）。 |
+| 启用内置 HTTPS 后启动失败 | `PROXYHUB_TLS_CERT_PATH` 与 `PROXYHUB_TLS_KEY_PATH` 必须同时设置；确认容器内路径存在、`proxyhub` 用户（uid 10001）可读、文件为有效 PEM 且私钥与证书匹配；启用内置 HTTPS 时 `PROXYHUB_PUBLIC_BASE_URL` 若配置必须为 `https://`。 |
+| 纯 HTTP 下登录后仍提示未登录 / HTTPS 反代下 Cookie 未带 `Secure` | 核对浏览器访问地址的 scheme 与 `PROXYHUB_PUBLIC_BASE_URL` 一致；纯 HTTP 部署 Cookie 不带 `Secure`，`https://` 基址或内置 TLS 下带 `Secure`；未配置基址时按请求协议判断，仅直接 TLS 或本机回环可信代理转发的 `X-Forwarded-Proto` 会被信任。 |
 | 管理写请求 403 `CSRF_REJECTED` | 浏览器地址与 `PROXYHUB_PUBLIC_BASE_URL` 的 origin 不一致，或反向代理未传 `Host`/协议；核对反向代理与基址完全一致。 |
 | 所有请求 503 `RECOVERY_ISOLATED` | 数据卷处于恢复隔离或设置了 `PROXYHUB_RECOVERY_ISOLATED=1`；按第 5 节在宿主机完成 `recover`（环境变量方式还需移除变量并重启）。 |
 | 重启后链接仍然失效 | 撤销记录与地址永久有效，重启/重建不会恢复已撤销地址；确认是否在另一个实例/旧卷上操作。 |

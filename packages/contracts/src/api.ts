@@ -230,7 +230,7 @@ export interface ApiConfigTemplateSummary {
   createdAt: string;
 }
 
-/** 命名配置订阅管理视图：不包含内部令牌字段，地址在 url 中（未配置可信基址时为 null）。 */
+/** 命名配置订阅管理视图：不包含内部令牌字段，地址在 url 中（未配置访问基址时为 null）。 */
 export interface ConfigSubscriptionApiView {
   id: string;
   shortId: ShortId;
