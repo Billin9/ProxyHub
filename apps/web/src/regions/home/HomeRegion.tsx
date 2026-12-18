@@ -85,9 +85,78 @@ function suspensionScopeText(suspension: HomeSuspension): string {
   return `已发链接：${labels.join('、')}`;
 }
 
+function RegionNodesTable({
+  label,
+  nodes,
+  showCurrentOrigin,
+  onExport,
+}: {
+  label: string;
+  nodes: readonly HomeNode[];
+  showCurrentOrigin: boolean;
+  onExport: (node: HomeNode) => void;
+}) {
+  return (
+    <table aria-label={label}>
+      <thead>
+        <tr>
+          <th scope="col">节点</th>
+          <th scope="col">出口 IP</th>
+          <th scope="col" aria-sort="ascending">
+            延迟 ↑
+          </th>
+          <th scope="col" aria-label="导出"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {nodes.map((node) => (
+          <tr
+            key={node.id}
+            className={node.origin === 'carried_over' ? 'carried-row' : undefined}
+          >
+            <td className="node-name" title={node.name}>
+              <span className="node-name-text">{node.name}</span>
+              {node.origin === 'carried_over' ? (
+                <small className="node-origin carried">
+                  上次通过 {formatUtc8Time(node.confirmedAt)}
+                </small>
+              ) : showCurrentOrigin ? (
+                <small className="node-origin current">Gemini 可访问</small>
+              ) : null}
+            </td>
+            <td className="node-ip" title={node.egressIp}>
+              {node.egressIp}
+            </td>
+            <td className="node-latency">
+              <span>{node.latencyMs}</span> <small>ms</small>
+            </td>
+            <td className="node-action">
+              <button
+                type="button"
+                className="plain rocket"
+                title={
+                  node.shadowrocketAvailable
+                    ? '用 Shadowrocket 导入此节点'
+                    : node.shadowrocketDisabledReason ?? '该节点不支持导出到 Shadowrocket'
+                }
+                aria-label={`将${node.name}导入 Shadowrocket`}
+                disabled={!node.shadowrocketAvailable}
+                onClick={() => onExport(node)}
+              >
+                <RocketIcon />
+                小火箭
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 /**
  * 首页/优选节点业务区域（PH17）。
- * 展示完整地区排名、检测明细与未入选原因；首页上限只更新个人偏好并结合当前排名刷新视图，
+ * 展示完整合格地区排名与订阅源检测概览；首页上限只更新个人偏好并结合当前排名刷新视图，
  * 不触发重新检测；提供快捷订阅复制、小火箭导出与二维码、管理链接弹窗。
  */
 export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProps) {
@@ -415,18 +484,6 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
           <div className="groups">
             {selectedRegions.map(({ region, nodes }) => {
               const excess = region.nodes.length - nodes.length;
-              const reasons: Array<[string, number]> = [
-                ['Gemini 访问受限', region.rejected.restricted],
-                ['暂时无法确认', region.rejected.unknown],
-                ['出口 IP 无法确认', region.rejected.egressUnverifiable ?? 0],
-                ['出口 IP 发生变化', region.rejected.egressChanged],
-                ['延迟检测失败', region.rejected.latencyFailed],
-                ['延迟超过阈值', region.rejected.latencyOverThreshold ?? 0],
-                ['转换异常', region.rejected.conversionError ?? 0],
-                ['出口重复', region.rejected.duplicate],
-                ['超出地区上限', excess],
-              ];
-              const rejectedTotal = reasons.reduce((sum, [, count]) => sum + count, 0);
               const currentCount = nodes.filter((node) => node.origin === 'current_round').length;
               const carriedCount = nodes.length - currentCount;
               const mixed = currentCount > 0 && carriedCount > 0;
@@ -451,79 +508,26 @@ export function HomeRegion({ api, onOpenSources, onLimitChange }: HomeRegionProp
                       ) : null}
                     </span>
                   </div>
-                  <table aria-label={`${region.regionName}入选节点`}>
-                    <thead>
-                      <tr>
-                        <th scope="col">节点</th>
-                        <th scope="col">出口 IP</th>
-                        <th scope="col" aria-sort="ascending">
-                          延迟 ↑
-                        </th>
-                        <th scope="col" aria-label="导出"></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {nodes.map((node) => (
-                        <tr
-                          key={node.id}
-                          className={node.origin === 'carried_over' ? 'carried-row' : undefined}
-                        >
-                          <td className="node-name" title={node.name}>
-                            <span className="node-name-text">{node.name}</span>
-                            {node.origin === 'carried_over' ? (
-                              <small className="node-origin carried">
-                                上次通过 {formatUtc8Time(node.confirmedAt)}
-                              </small>
-                            ) : mixed ? (
-                              <small className="node-origin current">Gemini 可访问</small>
-                            ) : null}
-                          </td>
-                          <td className="node-ip" title={node.egressIp}>
-                            {node.egressIp}
-                          </td>
-                          <td className="node-latency">
-                            <span>{node.latencyMs}</span> <small>ms</small>
-                          </td>
-                          <td className="node-action">
-                            <button
-                              type="button"
-                              className="plain rocket"
-                              title={
-                                node.shadowrocketAvailable
-                                  ? '用 Shadowrocket 导入此节点'
-                                  : node.shadowrocketDisabledReason ?? '该节点不支持导出到 Shadowrocket'
-                              }
-                              aria-label={`将${node.name}导入 Shadowrocket`}
-                              disabled={!node.shadowrocketAvailable}
-                              onClick={() => setExportNode(node)}
-                            >
-                              <RocketIcon />
-                              小火箭
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <details className="region-details">
-                    <summary>
-                      <span>查看 {rejectedTotal} 个未入选节点的原因</span>
-                      <ChevronDownIcon />
-                    </summary>
-                    <p>
-                      {rejectedTotal === 0 ? (
-                        <span>本地区没有未入选节点</span>
-                      ) : (
-                        reasons
-                          .filter(([, count]) => count > 0)
-                          .map(([name, count]) => (
-                            <span key={name}>
-                              {name} {count} 个
-                            </span>
-                          ))
-                      )}
-                    </p>
-                  </details>
+                  <RegionNodesTable
+                    label={`${region.regionName}入选节点`}
+                    nodes={nodes}
+                    showCurrentOrigin={mixed}
+                    onExport={setExportNode}
+                  />
+                  {excess > 0 ? (
+                    <details className="region-details">
+                      <summary>
+                        <span>超出地区上限 {excess} 个</span>
+                        <ChevronDownIcon />
+                      </summary>
+                      <RegionNodesTable
+                        label={`${region.regionName}超出地区上限节点`}
+                        nodes={region.nodes.slice(limit)}
+                        showCurrentOrigin={region.nodes.some((node) => node.origin === 'carried_over')}
+                        onExport={setExportNode}
+                      />
+                    </details>
+                  ) : null}
                 </article>
               );
             })}

@@ -764,16 +764,6 @@ td:last-child {
   transform: rotate(180deg);
 }
 
-.region-details p {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px 10px;
-  padding: 0 21px 14px;
-  color: #51617a;
-  font-size: 13px;
-  line-height: 1.85;
-}
-
 .empty-state {
   padding: 44px 20px;
   text-align: center;
@@ -2504,8 +2494,7 @@ button.source-result-summary:focus-visible {
   }
 
   .region,
-  .region-details summary,
-  .region-details p {
+  .region-details summary {
     padding-inline: 16px;
   }
 
@@ -2697,8 +2686,7 @@ button.source-result-summary:focus-visible {
   }
 
   .region,
-  .region-details summary,
-  .region-details p {
+  .region-details summary {
     padding-inline: 14px;
   }
 
@@ -3013,13 +3001,8 @@ button.source-result-summary:focus-visible {
   }
 
   .region,
-  .region-details summary,
-  .region-details p {
+  .region-details summary {
     padding-inline: 10px;
-  }
-
-  .region-details p {
-    font-size: 12px;
   }
 
   th:first-child,

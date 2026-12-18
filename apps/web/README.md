@@ -25,7 +25,7 @@ apps/web/src/
 
 | 业务区域 | 目录（公共出口 `index.ts`） | 独立组件与 Props | 模拟接口边界 | 当前模拟范围 |
 | --- | --- | --- | --- | --- |
-| 首页 / 优选节点（PH17） | `src/regions/home/` | `HomeRegion`：`api: HomeApi`、`onOpenSources`、`onLimitChange` | `HomeApi`：`getSnapshot`、`setLimit`、`getQuickLink(client)`、`getNodeExport(nodeId)`、`listLinks()`、`revokeLink(id)`、`requestRefresh`；模拟实现 `createMockHomeApi` | 草图中的 246 检测 / 154 可访问 / 58 可排名出口示例；上限 1/3/5/10 与自定义切换、检测明细与未入选原因、缓存复测通过 / 沿用旧结果 / 暂停分发 / 单源混合、小火箭链接与二维码、管理链接按短编号复制与撤销 |
+| 首页 / 优选节点（PH17） | `src/regions/home/` | `HomeRegion`：`api: HomeApi`、`onOpenSources`、`onLimitChange` | `HomeApi`：`getSnapshot`、`setLimit`、`getQuickLink(client)`、`getNodeExport(nodeId)`、`listLinks()`、`revokeLink(id)`、`requestRefresh`；模拟实现 `createMockHomeApi` | 草图中的 246 检测 / 154 可访问 / 58 可排名出口示例；上限 1/3/5/10 与自定义切换、订阅源检测概览、展开地区上限之外的合格节点、缓存复测通过 / 沿用旧结果 / 暂停分发 / 单源混合、小火箭链接与二维码、管理链接按短编号复制与撤销 |
 | 订阅源（PH16） | `src/regions/sources/` | `SourcesRegion`：`open`、`onClose`、`api: SourcesApi`、`onSourceCountChange` | `SourcesApi`：`list`、`create`、`update`、`remove`、`requestUpdate`；模拟实现 `createMockSourcesApi` | 3 条示例线路；列表、添加/编辑校验、删除确认、立即更新状态、同步状态可读播报 |
 | 配置订阅（PH18） | `src/regions/subscriptions/` | `SubscriptionsRegion`：`open`、`onClose`、`api: SubscriptionsApi`、`defaultLimit` | `SubscriptionsApi`：`getTemplateCatalog`、`list`、`create(input, requestId)`、`rename`、`remove`；模拟实现 `createMockSubscriptionsApi` | 空列表直接进入表单、Clash/QX 切换、模板与替换项单选、表单内独立上限、保存并复制（含失败重试）、重命名、删除确认、幂等请求标识（内存模拟） |
 

@@ -87,7 +87,7 @@ test.describe('响应式布局与可访问交互', () => {
     if (clashBox) expect(clashBox.y + clashBox.height).toBeLessThanOrEqual(844);
     if (qxBox) expect(qxBox.y + qxBox.height).toBeLessThanOrEqual(844);
 
-    const rows = page.locator('.region-card').first().locator('tbody tr');
+    const rows = page.getByRole('table', { name: '日本入选节点' }).locator('tbody tr');
     await expect(rows).toHaveCount(5);
     const lastRow = await rows.nth(4).boundingBox();
     expect(lastRow).not.toBeNull();
@@ -109,6 +109,32 @@ test.describe('响应式布局与可访问交互', () => {
     await page.keyboard.press('Escape');
     await expect(results).toBeHidden();
     await expect(details).toBeFocused();
+  });
+
+  test('320 像素宽：键盘可展开超出上限的节点，导出按钮保持可触控', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await login(page, '/?mock=long-ipv6');
+
+    const card = page.getByRole('article', { name: /日本/ });
+    const summary = card.locator('summary');
+    const excess = card.getByRole('table', { name: '日本超出地区上限节点', includeHidden: true });
+    await expect(summary).toHaveText('超出地区上限 20 个');
+    await expect(excess).toBeHidden();
+
+    await card.getByRole('button', { name: '将大阪 05导入 Shadowrocket' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(summary).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(excess).toBeVisible();
+    await expect(excess.getByRole('row')).toHaveCount(21);
+    const rocket = excess.getByRole('button', { name: '将大阪 06导入 Shadowrocket' });
+    await page.keyboard.press('Tab');
+    await expect(rocket).toBeFocused();
+    expect((await rocket.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expectNoHorizontalOverflow(page);
+
+    await summary.press('Space');
+    await expect(excess).toBeHidden();
   });
 
   test('320 像素宽：登录页、首页、弹窗与长 IPv6 均无横向溢出，操作按钮保持可达', async ({ page }) => {

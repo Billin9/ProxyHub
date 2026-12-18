@@ -300,7 +300,7 @@ test.describe('PH28 回归：登录、状态、隐藏链接与窄屏键盘', () 
         const r = el.getBoundingClientRect();
         return { bottom: Math.round(r.bottom) };
       };
-      const rows = Array.from(document.querySelectorAll('.region-card:first-of-type tbody tr'));
+      const rows = Array.from(document.querySelectorAll('.region-card:first-of-type > table tbody tr'));
       return {
         clash: box('.feedactions .copy-button:nth-of-type(1)'),
         qx: box('.feedactions .copy-button:nth-of-type(2)'),
@@ -418,7 +418,7 @@ test.describe('PH28 回归：登录、状态、隐藏链接与窄屏键盘', () 
     await page.goto('/?mock=authenticated,long-ipv6');
     await expect(page.getByRole('heading', { name: /优选节点 18/ })).toBeVisible();
     await expectNoHorizontalOverflow(page);
-    const row = page.locator('.region-card').first().locator('tbody tr').first();
+    const row = page.getByRole('table', { name: '日本入选节点' }).locator('tbody tr').first();
     await expect(row.locator('td.node-ip')).toContainText('2001:db8:');
     const rowBox = await row.boundingBox();
     expect(rowBox?.height ?? 0).toBeGreaterThan(46);

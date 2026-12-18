@@ -223,7 +223,7 @@ describe('小火箭导出与管理链接', () => {
     expect(nodeLink?.shortId).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
     if (!nodeLink) throw new Error('缺少小火箭链接');
 
-    // 上限 5 改 1：第 3 名从首页隐藏，但仍有效并在管理链接中保留
+    // 上限 5 改 1：第 3 名移到折叠区，链接仍有效并在管理链接中保留
     await user.click(screen.getByRole('button', { name: '每个地区最多 5 个' }));
     await user.click(
       within(await screen.findByRole('group', { name: '每个地区最多保留的出口数' })).getByRole(
@@ -233,8 +233,22 @@ describe('小火箭导出与管理链接', () => {
     );
     expect(screen.getByRole('heading', { name: /优选节点 4/ })).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: '将东京 03导入 Shadowrocket' }),
+      within(screen.getByRole('table', { name: '日本入选节点' }))
+        .queryByRole('button', { name: '将东京 03导入 Shadowrocket' }),
     ).not.toBeInTheDocument();
+    const jpCard = within(screen.getByRole('article', { name: /日本/ }));
+    await user.click(jpCard.getByText('超出地区上限 24 个'));
+    const overflowTable = jpCard.getByRole('table', { name: '日本超出地区上限节点' });
+    const overflowRocket = within(overflowTable).getByRole('button', { name: '将东京 03导入 Shadowrocket' });
+    await user.click(overflowRocket);
+    const overflowDialog = await screen.findByRole('dialog', { name: '导出到 Shadowrocket' });
+    expect(await within(overflowDialog).findByText(`短编号 #${nodeLink.shortId}`, { exact: false })).toBeInTheDocument();
+    const overflowQr = within(overflowDialog).getByRole('button', { name: '显示二维码' });
+    await waitFor(() => expect(overflowQr).toBeEnabled());
+    await user.click(overflowQr);
+    expect(await within(overflowDialog).findByRole('img', { name: '「东京 03」的导入二维码' })).toBeVisible();
+    await user.keyboard('{Escape}');
+    expect(overflowRocket).toHaveFocus();
     expect(api.home.mock.linkStatus(nodeLink.url)).toBe('active');
 
     const dialog = await openManageLinks(user);
