@@ -138,10 +138,7 @@ function buildDraft(
     if (matched) return draftFromStored(matched, last.targetId);
   }
   const first = templates[0];
-  return first ? draftFromStored(first, null) : {
-    ...emptyDraft(),
-    error: '暂无可用模板文件',
-  };
+  return first ? draftFromStored(first, null) : emptyDraft();
 }
 
 function buildDrafts(
@@ -220,6 +217,7 @@ function SubscriptionsDialog({
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const fileSelectRef = useRef<HTMLSelectElement>(null);
+  const fileUploadRef = useRef<HTMLInputElement>(null);
   const targetGroupRef = useRef<HTMLDivElement>(null);
   const saveButtonRef = useRef<HTMLButtonElement>(null);
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
@@ -234,6 +232,7 @@ function SubscriptionsDialog({
   const renameErrorId = `${baseId}-rename-error`;
   const targetErrorId = `${baseId}-target-error`;
   const templateErrorId = `${baseId}-template-error`;
+  const emptyTemplateId = `${baseId}-template-empty`;
 
   useEffect(() => {
     aliveRef.current = true;
@@ -359,6 +358,8 @@ function SubscriptionsDialog({
   const selectedPreview = draft?.preview ? applyTargetSelection(draft.preview, draft.targetId) : null;
   const selectedTarget = selectedPreview?.selectedTarget ?? null;
   const templateError = draft?.error ?? formErrors.template ?? '';
+  const showEmptyTemplateHint =
+    entry?.templates.length === 0 && draft?.kind === 'stored' && !templateError;
   const locked = pendingAction !== null || confirming;
 
   const refreshList = useCallback(async () => {
@@ -557,7 +558,7 @@ function SubscriptionsDialog({
     if (!isValidRegionLimit(limitValue)) errors.form = '每地区上限必须为正整数';
     if (draft.loading) errors.template = '正在解析模板，请稍候';
     else if (draft.error) errors.template = draft.error;
-    else if (!draft.preview) errors.template = '请选择有效的模板文件';
+    else if (!draft.preview) errors.template = '请先上传有效的模板文件';
     else if (
       !draft.targetId ||
       !draft.preview.targets.some((target) => target.targetId === draft.targetId)
@@ -570,7 +571,9 @@ function SubscriptionsDialog({
       if (errors.name) nameInputRef.current?.focus();
       else if (errors.target) {
         targetGroupRef.current?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus();
-      } else if (errors.template) fileSelectRef.current?.focus();
+      } else if (errors.template) {
+        (fileSelectRef.current ?? fileUploadRef.current)?.focus();
+      }
       return;
     }
     if (!draft.preview || !draft.targetId) return;
@@ -960,31 +963,37 @@ function SubscriptionsDialog({
                   ) : null}
                 </div>
                 <div className="doc-actions">
-                  <label className="file-picker">
-                    更换文件
-                    <select
-                      ref={fileSelectRef}
-                      aria-label="选择模板文件"
-                      value={draft.kind === 'stored' ? draft.templateVersionId ?? '' : ''}
-                      onChange={(event) => handleStoredTemplateChange(event.target.value)}
-                      disabled={locked}
-                      aria-describedby={templateError ? templateErrorId : undefined}
-                    >
-                      {draft.kind === 'upload' ? (
-                        <option value="">当前上传：{draft.filename}</option>
-                      ) : null}
-                      {entry.templates.map((template) => (
-                        <option key={template.templateVersionId} value={template.templateVersionId}>
-                          {template.filename}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  {entry.templates.length > 0 ? (
+                    <label className="file-picker">
+                      更换文件
+                      <select
+                        ref={fileSelectRef}
+                        aria-label="选择模板文件"
+                        value={draft.kind === 'stored' ? draft.templateVersionId ?? '' : ''}
+                        onChange={(event) => handleStoredTemplateChange(event.target.value)}
+                        disabled={locked}
+                        aria-describedby={templateError ? templateErrorId : undefined}
+                      >
+                        {draft.kind === 'upload' ? (
+                          <option value="">当前上传：{draft.filename}</option>
+                        ) : null}
+                        {entry.templates.map((template) => (
+                          <option key={template.templateVersionId} value={template.templateVersionId}>
+                            {template.filename}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
                   <label className="file-picker upload-picker">
                     上传新文件
                     <input
+                      ref={fileUploadRef}
                       type="file"
                       aria-label="上传模板文件"
+                      aria-describedby={
+                        templateError ? templateErrorId : showEmptyTemplateHint ? emptyTemplateId : undefined
+                      }
                       onChange={(event) => {
                         const file = event.target.files?.[0];
                         event.target.value = '';
@@ -996,8 +1005,13 @@ function SubscriptionsDialog({
                 </div>
               </div>
 
+              {showEmptyTemplateHint ? (
+                <p id={emptyTemplateId} className="template-status">
+                  暂无已保存模板，请上传模板文件
+                </p>
+              ) : null}
               {draft.loading ? (
-                <p className="preview-loading" role="status">
+                <p className="template-status" role="status">
                   正在解析模板…
                 </p>
               ) : null}
@@ -1101,7 +1115,7 @@ function SubscriptionsDialog({
 
               <div className="template-notes">
                 <p>
-                  更换文件仅用于当前新订阅，已保存的订阅继续使用原模板版本；客户端要使用新版模板需重新导入新的配置链接，导入前请先备份。
+                  此处选择的模板仅用于当前新订阅。已保存的订阅继续使用原模板版本，客户端要使用新版模板需重新导入新的配置链接，导入前请先备份。
                 </p>
                 {client === 'qx' ? (
                   <p className="qx-note">QX 使用新模板时可能需要手动重新下载配置。</p>

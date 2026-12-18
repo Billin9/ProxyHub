@@ -1698,7 +1698,7 @@ button.remove:hover {
   font-weight: 400;
 }
 
-.preview-loading {
+.template-status {
   margin: -12px 0 14px;
   color: var(--muted);
   font-size: 13px;

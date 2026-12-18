@@ -346,13 +346,13 @@ test('模板目录、脱敏预览与四类阻止保存原因（验收 03 / 11）
     );
     assert.equal((unknownTarget.details as { reason?: string }).reason, 'unknown_target');
 
-    // 单项自动选中。
+    // DNS 共享引用不影响单项自动选中。
     const auto = expectSuccess<ApiTemplatePreview>(
       await postJson(context, ROUTES.templatesPreview, {
         kind: 'upload',
         client: 'clash',
-        filename: 'single-provider.yaml',
-        content: fixtureBytes('clash/single-provider.yaml').toString('utf8'),
+        filename: 'dns-shared-reference.yaml',
+        content: fixtureBytes('clash/dns-shared-reference.yaml').toString('utf8'),
       }),
     );
     assert.equal(auto.selectionMode, 'auto_select');
@@ -1517,7 +1517,8 @@ test('名称、上限、模板参数校验与错误不泄露敏感内容（验�
       linksBefore,
     );
 
-    // 单项模板省略 targetId 自动选中。
+    // DNS 共享引用模板可保存，省略 targetId 时自动选中唯一 HTTP 集合。
+    const dnsTemplate = fixtureBytes('clash/dns-shared-reference.yaml').toString('utf8');
     const autoCreated = expectSuccess<ConfigSubscriptionMutationData>(
       await postJson(
         context,
@@ -1527,8 +1528,8 @@ test('名称、上限、模板参数校验与错误不泄露敏感内容（验�
           client: 'clash',
           template: {
             kind: 'upload',
-            filename: 'single-provider.yaml',
-            content: fixtureBytes('clash/single-provider.yaml').toString('utf8'),
+            filename: 'dns-shared-reference.yaml',
+            content: dnsTemplate,
           },
           regionLimit: 1,
         },
@@ -1537,6 +1538,17 @@ test('名称、上限、模板参数校验与错误不泄露敏感内容（验�
     );
     assert.equal(autoCreated.config.target?.targetId, 'main');
     assert.deepEqual(autoCreated.config.replacements, { targetId: 'main' });
+    assert.ok(autoCreated.config.subscriptionUrl);
+    assert.ok(autoCreated.config.providerUrl);
+    const rendered = await fetchSubscription(context, autoCreated.config.subscriptionUrl);
+    assert.equal(rendered.statusCode, 200);
+    assert.equal(
+      rendered.body,
+      dnsTemplate.replace(
+        'https://subs.proxyhub-fixture.invalid/clash/dns-fixture.yaml',
+        autoCreated.config.providerUrl,
+      ),
+    );
   } finally {
     await context.dispose();
   }

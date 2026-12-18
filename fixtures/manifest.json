@@ -3,13 +3,13 @@
   "fixture_set": "proxyhub-v1-ph02",
   "description": "ProxyHub 首版脱敏样例、结果对照表、验收记录模板与 13 组验收用例输入/预期/环境声明",
   "credential_policy": "全部域名使用 .invalid 或 example.com 保留域，IP 使用 RFC 5737/3849 文档地址或 RFC 2544 基准测试保留地址；密码、令牌、UUID 均为虚构占位值，不对应任何真实服务或凭据。",
-  "file_count": 83,
+  "file_count": 84,
   "files": [
     {
       "path": "README.md",
       "kind": "readme",
-      "size_bytes": 11333,
-      "sha256": "98e734c02987253cd495d53ebe436810e5377a1ce9be8188da691790190ca410"
+      "size_bytes": 11426,
+      "sha256": "445bc69a9070aaec2e89084412aa8982b22719abb545550c777e46b418dbfd5b"
     },
     {
       "path": "acceptance/README.md",
@@ -20,8 +20,8 @@
     {
       "path": "acceptance/cases.json",
       "kind": "acceptance_doc",
-      "size_bytes": 79458,
-      "sha256": "7c1515124c0b05e56492651e62ba146e90fffdba8045916c1c7c30f95e86a660"
+      "size_bytes": 79711,
+      "sha256": "6be6dfdcee059fe6f804cf1414fe6fab65975ab79766bf7f935901d4f6742288"
     },
     {
       "path": "acceptance/environments.md",
@@ -38,8 +38,8 @@
     {
       "path": "acceptance/results-table.md",
       "kind": "acceptance_doc",
-      "size_bytes": 22680,
-      "sha256": "bb8012afc89842b2d5040aa4c543d638f9ba8fcc472d95383e8433bd6f287fc7"
+      "size_bytes": 22856,
+      "sha256": "96052701699bd9da58bbca81f4be402c8ff9b43929129e3d531bfd2c34af9946"
     },
     {
       "path": "datasets/boundary-inputs.json",
@@ -396,6 +396,14 @@
       "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
     },
     {
+      "path": "templates/clash/dns-shared-reference.yaml",
+      "kind": "template",
+      "size_bytes": 354,
+      "sha256": "2aa131170585aa5bbd2347d19856964a6ffcd1e7bf78a5ba08e44a944dfd3bb2",
+      "bom": false,
+      "line_endings": "lf"
+    },
+    {
       "path": "templates/clash/fidelity-bom-crlf.yaml",
       "kind": "template",
       "size_bytes": 1021,
@@ -478,8 +486,8 @@
     {
       "path": "templates/index.json",
       "kind": "template",
-      "size_bytes": 16507,
-      "sha256": "cf2a643ac9b10769ac29c1d85157a5a31d3d4cfeb503136e18da8c35ef837f14"
+      "size_bytes": 17316,
+      "sha256": "d0f3e26237fdb44e25923edb13e68061aa4979effa20e36ad62ef646941be5a6"
     },
     {
       "path": "templates/qx/fidelity-bom-crlf.conf",
@@ -524,14 +532,14 @@
     {
       "path": "tools/build_fixtures.py",
       "kind": "tool",
-      "size_bytes": 123747,
-      "sha256": "60abfc4dabe37c2ff93d5da5385728d9eb7190a08fa757d7f5cdea1fa08f85a1"
+      "size_bytes": 123848,
+      "sha256": "d786da835816f2d93757abaff741a52b17f8345368fdc5b1e32d3ae78c47fb33"
     },
     {
       "path": "tools/validate_fixtures.py",
       "kind": "tool",
-      "size_bytes": 39920,
-      "sha256": "85b59404697b0e2bb11f4ccbde1a51a86b390ea585624ce74baec5e006e1071e"
+      "size_bytes": 40146,
+      "sha256": "d8bb9e7403f14589a07e544bc1749d31e66e4742a4c118aa5c908d413faec9b0"
     }
   ]
 }

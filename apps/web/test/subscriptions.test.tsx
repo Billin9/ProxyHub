@@ -63,6 +63,48 @@ async function fillValidForm(
 }
 
 describe('配置订阅 · 新建表单与模板预览', () => {
+  it('当前客户端无已保存模板时只提供上传，保存校验聚焦上传控件', async () => {
+    const { api, user } = await renderLoggedInApp({
+      subscriptions: { startWithoutTemplates: true },
+    });
+    const dialog = await openSubscriptions(user, 'form');
+    const form = within(dialog);
+    const upload = await form.findByLabelText('上传模板文件');
+    const save = form.getByRole('button', { name: '保存并复制链接' });
+    expect(form.queryByText('更换文件')).not.toBeInTheDocument();
+    expect(form.queryByLabelText('选择模板文件')).not.toBeInTheDocument();
+    expect(form.queryByRole('alert')).not.toBeInTheDocument();
+    expect(upload).toHaveAccessibleDescription('暂无已保存模板，请上传模板文件');
+
+    await user.type(form.getByLabelText('订阅名称'), '首份模板');
+    await user.click(save);
+    expect(form.getByRole('alert')).toHaveTextContent('请先上传有效的模板文件');
+    expect(upload).toHaveAccessibleDescription('请先上传有效的模板文件');
+    expect(upload).toHaveFocus();
+    expect(await api.subscriptions.list()).toEqual([]);
+
+    await user.upload(upload, new File(['mode: rule'], '无效.yaml'));
+    await form.findByText(/模板中没有可替换的地址/);
+    await user.click(save);
+    expect(upload).toHaveFocus();
+
+    const template = 'proxy-providers:\n  main:\n    type: http\n    url: https://subs.proxyhub-fixture.invalid/fixture.yaml\n';
+    await user.upload(upload, new File([template], '首份.yaml'));
+    expect(await form.findByRole('radio', { name: /main/ })).toBeChecked();
+    expect(form.getByText('首份.yaml', { selector: 'strong' })).toBeInTheDocument();
+    expect(form.queryByText('暂无已保存模板，请上传模板文件')).not.toBeInTheDocument();
+    expect(form.queryByLabelText('选择模板文件')).not.toBeInTheDocument();
+    expect(form.queryByRole('alert')).not.toBeInTheDocument();
+
+    await user.click(save);
+    expect(await form.findByText('Clash · 首份.yaml · main')).toBeInTheDocument();
+    await user.click(form.getByRole('button', { name: /新建订阅/ }));
+    expect(await form.findByLabelText('选择模板文件')).toHaveDisplayValue('首份.yaml');
+    await user.click(form.getByRole('radio', { name: 'Quantumult X' }));
+    expect(form.queryByLabelText('选择模板文件')).not.toBeInTheDocument();
+    expect(form.getByText('暂无已保存模板，请上传模板文件')).toBeInTheDocument();
+  });
+
   it('多来源须单选、单来源自动选；展示 Clash 集合名/QX 标签行号、脱敏预览与提示，且无 path 提示', async () => {
     const { api, user } = await renderLoggedInApp();
     const dialog = await openSubscriptions(user, 'form');
@@ -176,6 +218,7 @@ rules:
     );
 
     expect(await within(dialog).findByText('自定义.yaml', { selector: 'strong' })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('选择模板文件')).toHaveDisplayValue('当前上传：自定义.yaml');
     const uploadedGroup = await within(dialog).findByRole('radiogroup', { name: '替换项' });
     expect(within(uploadedGroup).getByText('新线路A')).toBeInTheDocument();
     expect(within(uploadedGroup).getByText('新线路B')).toBeInTheDocument();

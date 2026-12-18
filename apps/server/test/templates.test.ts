@@ -150,6 +150,37 @@ test('两格式模板解析与夹具索引逐项一致（目标、标签、行�
   }
 });
 
+test('Clash 仅拒绝涉及集合或其祖先的锚点、别名，并检查其他区域的别名有效性', () => {
+  const validProvider = '    type: http\n    url: https://subs.proxyhub-fixture.invalid/fixture.yaml\n';
+  const providers = `proxy-providers:\n  main:\n${validProvider}`;
+  const cases = {
+    '整个集合由别名定义': `defaults: &shared\n  main:\n${validProvider}proxy-providers: *shared\n`,
+    '单个集合由别名定义': `defaults: &shared\n${validProvider}proxy-providers:\n  main: *shared\n`,
+    '外部区域引用集合': `proxy-providers:\n  main: &shared\n${validProvider}other: [*shared]\n`,
+    '外部区域引用 URL': `${providers.replace('url: ', 'url: &shared ')}other: *shared\n`,
+    '外部区域引用 URL 的祖先': `${providers.replace('proxy-providers:', 'proxy-providers: &shared')}other: *shared\n`,
+    '根映射被引用': `&shared\n${providers}other: *shared\n`,
+    '集合子树内引用外部值': `other: &shared 3600\n${providers}    interval: *shared\n`,
+    '集合子树内未被引用的锚点': `${providers}    interval: &shared 3600\n`,
+  };
+  for (const [label, yaml] of Object.entries(cases)) {
+    const result = parseTemplate('clash', yaml);
+    assert.equal(result.ok, false, label);
+    expectError(result, 'shared_reference_ambiguity');
+  }
+
+  const unreferenced = providers.replace('proxy-providers:', 'proxy-providers: &shared');
+  expectOk(parseTemplate('clash', unreferenced));
+  expectOk(parseTemplate('clash', `${unreferenced}dns: { fallback: &shared [], policy: *shared }\n`));
+  expectError(parseTemplate('clash', `${providers}dns: { fallback: *missing }\n`), 'invalid_template');
+  expectError(
+    parseTemplate('clash', `${providers}dns: { fallback: &shared [], policy: [*shared, [[deep]]] }\n`, {
+      limits: { maxParseDepth: 5 },
+    }),
+    'parse_depth_exceeded',
+  );
+});
+
 test('阻止保存的四类原因与夹具一致，错误信息不泄露模板内容', () => {
   const expectedByFile: Record<string, string> = {
     'templates/clash/reject-no-target.yaml': 'no_target',

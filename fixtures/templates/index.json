@@ -22,7 +22,7 @@
   "format_specific_rejections": {
     "duplicate_key": "Clash 重复键 + QX 同一 server_remote 行内重复键",
     "no_target": "Clash + QX",
-    "shared_reference_ambiguity": "仅 Clash（YAML 锚点/别名共享）",
+    "shared_reference_ambiguity": "仅 Clash（涉及 proxy-providers 的 YAML 共享引用）",
     "sensitive_headers": "仅 Clash（HTTP provider headers）；QX 当前支持语法无请求头字段"
   },
   "preview_rules": {
@@ -61,6 +61,32 @@
           "byte_span": {
             "start": 415,
             "length": 84
+          }
+        }
+      ]
+    },
+    {
+      "file": "templates/clash/dns-shared-reference.yaml",
+      "format": "clash",
+      "mode": "auto_select",
+      "reject_reason": null,
+      "bom": false,
+      "line_endings": "lf",
+      "size_bytes": 354,
+      "sha256": "2aa131170585aa5bbd2347d19856964a6ffcd1e7bf78a5ba08e44a944dfd3bb2",
+      "target_count": 1,
+      "targets": [
+        {
+          "target_id": "main",
+          "label": "main",
+          "provider": "main",
+          "url": "https://subs.proxyhub-fixture.invalid/clash/dns-fixture.yaml",
+          "url_host": "subs.proxyhub-fixture.invalid",
+          "preview_masked_domain": "subs.proxyhub-fixture.invalid/***",
+          "line": 8,
+          "byte_span": {
+            "start": 273,
+            "length": 60
           }
         }
       ]

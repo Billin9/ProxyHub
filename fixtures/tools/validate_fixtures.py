@@ -288,7 +288,7 @@ QX_REQUIRED_SECTIONS = (
 def validate_templates() -> None:
     index = load_json("templates/index.json")
     by_file = {t["file"]: t for t in index["templates"]}
-    check(len(by_file) == 15, "03: 模板索引条目数不是 15")
+    check(len(by_file) == 16, "03: 模板索引条目数不是 16")
     for entry in index["templates"]:
         path = FIXTURES / entry["file"]
         raw = path.read_bytes()
@@ -326,6 +326,8 @@ def validate_templates() -> None:
     check(by_file["templates/clash/reject-no-target.yaml"]["reject_reason"] == "no_target", "03: Clash 无目标模板")
     check(by_file["templates/clash/reject-duplicate-key.yaml"]["reject_reason"] == "duplicate_key", "03: Clash 重复键模板")
     check(by_file["templates/clash/reject-shared-reference.yaml"]["reject_reason"] == "shared_reference_ambiguity", "03: Clash 共享引用模板")
+    dns_shared = by_file["templates/clash/dns-shared-reference.yaml"]
+    check(dns_shared["mode"] == "auto_select" and dns_shared["targets"][0]["target_id"] == "main", "03: Clash DNS 共享引用应允许替换 HTTP 集合")
     check(by_file["templates/clash/reject-sensitive-headers.yaml"]["reject_reason"] == "sensitive_headers", "03: Clash 敏感请求头模板")
     check("path:" in (FIXTURES / "templates/clash/path-explicit.yaml").read_text(encoding="utf-8"), "03: 显式 path 模板缺少 path")
     check("path: provider/shared-provider.yaml" in (FIXTURES / "templates/clash/path-repeated.yaml").read_text(encoding="utf-8"), "03: 重复 path 模板缺少共享 path")

@@ -30,10 +30,12 @@
 | --- | --- |
 | `no_target` | 没有可替换目标：Clash 无 HTTP 集合 `url`；QX 的 `[server_remote]` 无有效 URL 行 |
 | `duplicate_key` | Clash YAML 任意位置存在重复键；或 QX 同一 `server_remote` 行内重复参数键（不同行重复 `tag` 允许） |
-| `shared_reference_ambiguity` | Clash 使用 YAML 别名/锚点共享引用（如 `mirror: *shared`），替换可能影响其他位置 |
+| `shared_reference_ambiguity` | Clash 的 `proxy-providers` 或其条目由 YAML 别名定义、条目子树含锚点或别名，或者别名引用集合映射或根映射 |
 | `sensitive_headers` | Clash HTTP 集合的 `headers` 含可能转发凭据的请求头（Authorization、Cookie、Token、Secret、Password、Session、API Key 等，或以 `Bearer`/`Basic` 等认证方案开头的值） |
 
 其他解析/操作错误码：`invalid_encoding`（非 UTF-8）、`invalid_template`（YAML/结构无效、缺失或非法 URL 等，`details.reason` 为固定原因码）、`too_large`、`too_many_targets`、`parse_depth_exceeded`、`target_required`、`unknown_target`、`invalid_replacement_url`、`verification_failed`。
+
+DNS 等独立区域中的有效锚点和别名可以保存，生成配置时逐字保留。解析器按文档顺序检查引用位置和定义，未定义的别名返回 `invalid_template`。
 
 所有错误消息为固定中文提示；`details` 只含行号、上限、键名、头部名称等非敏感元数据，不回显完整 URL、路径、查询参数、令牌、凭据或模板原文片段。
 
@@ -153,9 +155,9 @@ const configBytes = rendered.value.bytes;
 
 ## 验收覆盖（第 03 组）
 
-`apps/server/test/templates.test.ts` 读取 `fixtures/templates/index.json` 与全部 15 个模板夹具，覆盖：
+`apps/server/test/templates.test.ts` 读取 `fixtures/templates/index.json` 中的模板夹具，覆盖：
 
-- 15 个模板的解析结果逐项核对：目标列表、标签、行号、脱敏域名、精确 `byte_span`（含 BOM 偏移）、SHA-256、BOM/换行风格、单项自动选/多项单选；
+- 模板解析结果逐项核对：目标列表、标签、行号、脱敏域名、精确 `byte_span`（含 BOM 偏移）、SHA-256、BOM/换行风格、单项自动选/多项单选；
 - 四类阻止保存原因（`no_target`、`duplicate_key`、`shared_reference_ambiguity`、`sensitive_headers`）与错误不泄露模板内容；
 - 预览只含脱敏信息、不访问外部资源（替换 `globalThis.fetch` 断言 0 次调用）；
 - 全部有效模板、全部目标的逐字节替换对照（前缀/后缀一致、仅 URL 字节变化、BOM/CRLF/引号/注释/参数/备用源保留、重解析核对）；
