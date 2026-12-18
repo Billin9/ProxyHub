@@ -2,7 +2,7 @@
  * 订阅源拉取与解析的统一定义。
  *
  * 失败分类：
- * - 拉取阶段：链接非法、非 HTTPS、出站目标被拦截、DNS 失败、重定向、HTTP 错误、
+ * - 拉取阶段：链接非法、非 HTTPS、出站目标被拦截、DNS 失败、重定向被拒、HTTP 错误、
  *   超时、响应截断、网络/TLS 失败、编码或解压失败、体积超限。
  * - 解析阶段：YAML 结构损坏、清单结构无效、缺少 proxies、空列表、必填字段缺失、
  *   嵌套层级或条目数超限。
@@ -42,7 +42,7 @@ export const SUBSCRIPTION_ERROR_MESSAGES: Readonly<Record<SubscriptionErrorCode,
   insecure_scheme: '订阅链接必须使用 HTTPS',
   outbound_target_blocked: '订阅地址指向不允许访问的网络地址',
   dns_resolution_failed: '订阅地址域名解析失败',
-  redirect_rejected: '订阅源返回了重定向，已拒绝跟随',
+  redirect_rejected: '订阅源重定向不符合拉取规则，已拒绝跟随',
   http_error: '订阅源返回了错误状态',
   unsupported_encoding: '订阅源使用了不支持的压缩编码',
   decompression_failed: '订阅内容解压失败',
