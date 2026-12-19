@@ -115,7 +115,7 @@ COPY --chown=proxyhub:proxyhub NOTICE /licenses/ProxyHub-NOTICE.txt
 RUN chmod 0644 /licenses/ProxyHub-LICENSE.txt /licenses/ProxyHub-NOTICE.txt
 
 LABEL org.opencontainers.image.title="ProxyHub V1 single-container application" \
-      org.opencontainers.image.description="ProxyHub V1 single-container application. ProxyHub is licensed under Apache-2.0 (see /licenses/ProxyHub-LICENSE.txt and /licenses/ProxyHub-NOTICE.txt). Includes Mihomo (GPL-3.0-only), Node.js (MIT), Playwright (Apache-2.0), Python (PSF-2.0), Chromium Headless Shell (BSD-3-Clause and third-party licenses) and Debian runtime libraries. See /licenses for license texts, third-party notices and the Mihomo source offer." \
+      org.opencontainers.image.description="ProxyHub V1 single-container application. ProxyHub is licensed under Apache-2.0 (see /licenses/ProxyHub-LICENSE.txt and /licenses/ProxyHub-NOTICE.txt). Includes Mihomo (GPL-3.0-only), Node.js (MIT), Playwright (Apache-2.0), Python (PSF-2.0), Chromium Headless Shell (BSD-3-Clause and third-party licenses) and Debian runtime libraries. See /licenses for license texts, third-party notices and Mihomo source information." \
       org.opencontainers.image.licenses="${PROJECT_LICENSE} AND GPL-3.0-only AND MIT AND PSF-2.0 AND BSD-3-Clause" \
       proxyhub.project.license="${PROJECT_LICENSE}" \
       proxyhub.mihomo.version="${MIHOMO_VERSION}" \

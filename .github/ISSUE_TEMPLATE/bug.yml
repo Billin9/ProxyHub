@@ -1,0 +1,30 @@
+name: 问题反馈
+description: 报告可以复现的异常行为
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先阅读 [部署与恢复](https://github.com/Billin9/ProxyHub/blob/master/delivery/deployment-and-recovery.md) 并搜索已有 Issue。
+        漏洞请按 [安全政策](https://github.com/Billin9/ProxyHub/blob/master/SECURITY.md) 私下报告。
+        请勿在正文、截图或日志中粘贴真实订阅链接、节点、服务器 IP、密码、Cookie、令牌或二维码。
+  - type: input
+    id: environment
+    attributes:
+      label: 版本与环境
+      description: 请注明提交 SHA、部署方式、系统架构和相关客户端版本。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 最小复现步骤
+      description: 请使用虚构数据说明操作顺序。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期结果与实际结果
+      description: 可附脱敏后的错误码或最少量日志。
+    validations:
+      required: true

@@ -1,11 +1,11 @@
 # ProxyHub 项目许可证选项与建议
 
-更新日期：2026-12-17
-状态：**已决策：项目自身采用 `Apache-2.0`**（2026-12-17 维护者拍板）。仓库已添加根 `LICENSE`（Apache-2.0 官方标准全文）与 `NOTICE`，根与各 workspace `package.json` 均声明 `"license": "Apache-2.0"`，Dockerfile 与文档同步更新；本文件保留选型分析并记录落地状态。2026-12-18 维护者决定暂缓/不公开发布，进入私有仓库（`Billin9/ProxyHub`）部署测试期；本文件第 6 节剩余许可收尾事项为正式公开发布前待维护者完成事项，当前私有测试期不阻塞。本文件不构成法律意见，正式对外发布前如需更高确定性请咨询专业律师。
+更新日期：2026-12-20
+状态：2026-12-17 选定 Apache-2.0。项目仅公开源码与构建说明，不发布预构建镜像。本文记录工程选型，不构成法律意见。
 
 ## 1. 结论与决策
 
-**已决策：项目自身采用 `Apache-2.0`。** 该选择兼顾采用面与专利确定性，并与镜像内 GPL-3.0-only 的 Mihomo 及全部生产依赖相容（仍须独立履行 Mihomo 的 GPL-3.0 义务）。当时比较的备选方案中，若更看重极简与社区熟悉度，`MIT` 是可接受备选；若希望以强 copyleft 与 Mihomo 生态保持一致、要求分发衍生版本时公开源码，则选 `GPL-3.0-only`。
+ProxyHub 自有代码采用 `Apache-2.0`，详见 [LICENSE](../LICENSE) 与 [NOTICE](../NOTICE)。第三方组件保留各自许可。
 
 选择 `Apache-2.0` 的理由：
 
@@ -17,14 +17,14 @@
 
 ## 2. 项目结构与分发事实（许可证分析的输入）
 
-- **单容器镜像内容**：Node.js 应用（`/app`）、构建后的前端静态文件（`/app/apps/web/dist`，打包了 React 19.3.1 / React DOM 19.3.1 / scheduler 0.28.0）、未修改的 Mihomo `v1.19.34` 静态二进制（`/usr/local/bin/mihomo`）、Python 3.12.16 + Playwright 1.66.0 + Chromium Headless Shell（`/ms-playwright`）、Debian 12 运行库，以及服务端生产 `node_modules`（72 个第三方包）。
+- **用户自建的单容器镜像内容**：Node.js 应用（`/app`）、构建后的前端静态文件（`/app/apps/web/dist`，打包了 React 19.3.1 / React DOM 19.3.1 / scheduler 0.28.0）、未修改的 Mihomo `v1.19.34` 静态二进制（`/usr/local/bin/mihomo`）、Python 3.12.16 + Playwright 1.66.0 + Chromium Headless Shell（`/ms-playwright`）、Debian 12 运行库，以及服务端生产 `node_modules`（72 个第三方包）。
 - **Mihomo 的调用方式**：
   - 应用以独立子进程方式启动 Mihomo：`spawn(binaryPath, ['-d', workDir, '-f', configPath])`（`apps/server/src/probe/mihomo-kernel.ts:253`），可执行文件路径由 `PROXYHUB_MIHOMO_BINARY` 配置（默认 `/usr/local/bin/mihomo`，`apps/server/src/runtime/config.ts:93`）。
   - 应用生成 Mihomo 配置 YAML（`apps/server/src/probe/mihomo-config.ts`），通过回环 HTTP 控制接口（`127.0.0.1` + 独立密钥，`apps/server/src/probe/mihomo-controller.ts`）读取版本/规则/代理、测量延迟、重载配置与关闭连接；不加载 Mihomo 源码、不链接其库、不共享内存或内部数据结构。
   - 仓库不包含 Mihomo 源码，也未对二进制打补丁；`docker/Dockerfile` 仅从官方镜像复制静态二进制 `/mihomo`，不引入其基础层。
 - **GPL-3.0 组件**：Mihomo 上游 tag `v1.19.34`（commit `0455d0d28c4526937380505153e65a843d8612e8`）的 `LICENSE` 为 GPLv3 全文、`README.md` 声明 GPL-3.0（未声明 "or later"，按 `GPL-3.0-only` 处理），并要求非 MetaCubeX 关联下游项目名称不得包含 `mihomo`。
-- **上游元数据冲突**：官方镜像 `metacubex/mihomo:v1.19.34` 的 `org.opencontainers.image.licenses` 标签错误写为 `MIT`，`description` 为无关文本，镜像内未附 `LICENSE`。ProxyHub 以源码仓库的 `LICENSE` / `README` 为准，不依赖该错误标签；需与上游沟通修正。
-- **已准备的合规材料**：`licenses/`（Mihomo GPL-3.0 全文与源码获取说明/书面要约模板、Node.js MIT 全文、Playwright Apache-2.0 全文、Python PSF-2.0 全文、Chromium Headless Shell 许可说明、Debian 运行库说明、生产 JS 依赖逐包许可文本）已复制进镜像 `/licenses/`，Chromium 自带 `LICENSE.headless_shell` 保留在 `/ms-playwright/`。
+- **上游元数据冲突**：官方镜像 `metacubex/mihomo:v1.19.34` 的 `org.opencontainers.image.licenses` 标签错误写为 `MIT`，`description` 为无关文本，镜像内未附 `LICENSE`。ProxyHub 以源码仓库的 `LICENSE` / `README` 为准，不依赖该错误标签；可向上游反馈。
+- **已准备的合规材料**：`licenses/`（Mihomo GPL-3.0 全文与源码获取说明及再分发说明、Node.js MIT 全文、Playwright Apache-2.0 全文、Python PSF-2.0 全文、Chromium Headless Shell 许可说明、Debian 运行库说明、生产 JS 依赖逐包许可文本）已复制进镜像 `/licenses/`，Chromium 自带 `LICENSE.headless_shell` 保留在 `/ms-playwright/`。
 
 ## 3. 许可证选项对比
 
@@ -45,17 +45,16 @@
 
 ## 4. 独立进程调用 + 同镜像分发 GPL-3.0 组件的分析
 
-### 4.1 Mihomo 的 GPL-3.0 义务独立存在
+### 4.1 源码公开和二进制再分发
 
-无论 ProxyHub 自身选什么许可，只要对外分发包含未修改 Mihomo 二进制的镜像或发布物，就需要按 GPL-3.0 履行：
+本仓库不提供 Mihomo 二进制。仅发布 ProxyHub 源码和 Dockerfile 不涉及该二进制的 GPLv3 第 6 节对应源码提供义务。若向他人分发含 Mihomo 的自建镜像或二进制，分发者需核对以下事项。
 
 1. 随分发提供 GPLv3 许可证全文与版权声明（`licenses/Mihomo-COPYING.txt`、`licenses/Mihomo-NOTICE.md`，镜像内 `/licenses/`）。
-2. 提供对应源码或有效书面要约（上游 commit `0455d0d2…`；模板见 `licenses/Mihomo-NOTICE.md` 第 4 节，发布前必须填写联系渠道并保持源码可得）。
+2. 按分发方式提供完整对应源码。网络下载可依据 GPLv3 第 6(d) 节提供无需额外付费的等效源码访问，详见 [Mihomo 源码信息](../licenses/Mihomo-NOTICE.md)。
 3. 不对接收方施加 GPLv3 之外的额外限制；未修改二进制，如未来修改须标明并发布修改后的对应源码与构建脚本。
 4. 遵守上游 README 的名称要求：ProxyHub 项目、镜像与分发物名称不含 `mihomo`（当前符合）。该名称限制是否构成 GPLv3 第 7 条允许的附加条款存在解释空间，维护者可向 MetaCubeX 一并确认。
-5. 记录并推动修正上游镜像的 `MIT` 标签与错误 `description`；保留核对证据，不因上游元数据错误而降低自身合规标准。
 
-### 4.2 ProxyHub 代码是否会被 GPL-3.0 “传染”
+### 4.2 ProxyHub 与 Mihomo 的程序边界
 
 - **支持“独立程序/聚合分发”（mere aggregation）的因素**：ProxyHub 与 Mihomo 是独立进程，不链接、不共享地址空间或内部数据结构；交互限于生成的 YAML 配置文件和 Mihomo 公开的回环 HTTP 控制 API；Mihomo 二进制来自上游官方镜像且未修改；二进制路径可由 `PROXYHUB_MIHOMO_BINARY` 替换；仓库不含 Mihomo 源码。
 - **可能增加“组合作品/衍生作品”主张的因素**：ProxyHub 的核心探测功能专为驱动 Mihomo 而设计，并生成 Mihomo 特定配置、依赖其控制接口；若未来改为进程内库调用、嵌入 Mihomo 源码、修改其二进制或与其共享复杂内部结构，单一组合作品的认定风险会上升。
@@ -66,9 +65,9 @@
 
 ### 4.3 上游镜像元数据冲突的处理建议
 
-1. 在发布前通过上游仓库 issue/讨论渠道反馈：`metacubex/mihomo:v1.19.34` 镜像的 `org.opencontainers.image.licenses=MIT` 与源码 `LICENSE`/`README` 的 GPL-3.0 不一致，`description` 文本错误，且镜像内缺少 `LICENSE`；建议上游修正标签并随镜像附带许可证。
+1. 可通过上游仓库 issue/讨论渠道反馈：`metacubex/mihomo:v1.19.34` 镜像的 `org.opencontainers.image.licenses=MIT` 与源码 `LICENSE`/`README` 的 GPL-3.0 不一致，`description` 文本错误，且镜像内缺少 `LICENSE`；建议上游修正标签并随镜像附带许可证。
 2. ProxyHub 自身已做正确标注：`org.opencontainers.image.licenses` 包含 `GPL-3.0-only`，`proxyhub.mihomo.license="GPL-3.0-only"`，`proxyhub.mihomo.commit` 固定为上游 commit，镜像内 `/licenses/` 附全文与源码获取说明。
-3. 另需注意：Mihomo 官方镜像可能还有未公开的构建细节；当前来源镜像 `org.opencontainers.image.revision` 与 tag commit 一致，`mihomo -v` 输出版本一致，基本可确认对应关系；对外分发前可保存官方源码归档（tag 压缩包）作为对应源码副本，以降低上游 tag 变更/删除风险。
+3. 上游版本和 revision 可用于追溯。若再分发镜像，建议留存匹配的源码归档，并核实完整构建脚本等对应源码材料。
 
 ## 5. 双许可与说明
 
@@ -76,19 +75,18 @@
 - **`GPL-3.0-only OR 商业许可`**：只有维护者拥有全部代码版权（或与贡献者签订 CLA/授权协议）时才能提供商业双许可；当前项目未建立 CLA，且历史贡献者权利未梳理，不建议以此作为首版方案。
 - **镜像组合许可表达式与项目许可证是两个层面**：项目许可证（根 `LICENSE`、`package.json` 的 `license`）只约束 ProxyHub 自身代码；镜像 `org.opencontainers.image.licenses` 表达镜像内各组件的许可组合，始终需要包含 Mihomo 的 `GPL-3.0-only`，不能只写项目许可证或写成单一 MIT。项目许可证已选定为 `Apache-2.0`：根 `LICENSE`/`NOTICE` 与各 `package.json` 已声明；Dockerfile 中 `ARG PROJECT_LICENSE` 与 `proxyhub.project.license` 已设为 `Apache-2.0`；镜像组合标签保留 `GPL-3.0-only` 与第三方许可说明。
 
-## 6. 落地清单与完成状态（2026-12-17）
+## 6. 许可落地记录（原构建验证于 2026-12-17 完成）
 
 1. [x] **添加根 `LICENSE` 与 `NOTICE`**：`LICENSE` 为 Apache License 2.0 官方标准全文（202 行、11,358 字节，SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`，未改动条文）；`NOTICE` 声明项目名 ProxyHub、`Copyright 2026 ProxyHub maintainers`、仓库 `https://github.com/Billin9/ProxyHub` 与第三方组件指引（未写入个人真实姓名或邮箱）。
 2. [x] **同步项目字段与文档**：根与 `packages/contracts`、`apps/server`、`apps/web` 的 `package.json` 均已声明 `"license": "Apache-2.0"`；已更新 `README.md`、`THIRD_PARTY_NOTICES.md` §1/§4、`licenses/README.md`、`licenses/JavaScript-Dependencies-NOTICE.md`、`delivery/release-readiness.md`（B-03、§5 等）、`delivery/README.md`、`docker/README.md`、`delivery/deployment-and-recovery.md` 与本文件。
 3. [x] **更新镜像标签与打包**：`docker/Dockerfile` 的 `ARG PROJECT_LICENSE=Apache-2.0`，`proxyhub.project.license="${PROJECT_LICENSE}"`，`org.opencontainers.image.licenses="Apache-2.0 AND GPL-3.0-only AND MIT AND PSF-2.0 AND BSD-3-Clause"`；根 `LICENSE`/`NOTICE` 复制为镜像内 `/licenses/ProxyHub-LICENSE.txt`、`/licenses/ProxyHub-NOTICE.txt` 并 `chmod 0644`。
-4. [~] **Mihomo 源码要约**：`licenses/Mihomo-NOTICE.md` 第 3/4 节已填入上游 tag/commit 链接、官方源码归档 URL 与摘要（2026-12-17 下载核对，归档 SHA-256 见该文件）以及「通过项目仓库 Issue 联系维护者（`https://github.com/Billin9/ProxyHub`）」；**正式公开发布前仍需维护者确认该 Issue 渠道可用并会持续响应，并保存固定源码归档（至少三年，不提交大体积归档进仓库）；当前私有仓库测试期不阻塞**。
-5. [ ] **与上游沟通**：向 MetaCubeX 反馈官方镜像 `org.opencontainers.image.licenses=MIT`、错误 `description` 与缺少 `LICENSE` 的元数据问题并保存沟通记录，确认名称限制的理解。**仍待维护者完成（正式公开发布前；当前私有仓库测试期不阻塞）**。
-6. [x] **更新检查与验证**：`scripts/check-public-content.mjs` 已更新为校验根 `LICENSE`/`NOTICE` 存在与 Apache-2.0 指纹、各 `package.json` 的 `license`、Dockerfile `PROJECT_LICENSE`/`proxyhub.project.license`/镜像描述为 Apache-2.0、组合标签保留 `GPL-3.0-only` 与第三方许可、镜像内项目 LICENSE/NOTICE 复制；已运行 `pnpm check`、`pnpm check:public` 并完成本地 `linux/arm64` 镜像构建核对（见 `delivery/release-readiness.md` §2.4）。
+4. [x] **Mihomo 源码信息**：保留上游 tag、commit、源码归档 URL 与核对摘要，说明再分发者的责任。
+5. [x] **更新检查与验证**：`scripts/check-public-content.mjs` 已更新为校验根 `LICENSE`/`NOTICE` 存在与 Apache-2.0 指纹、各 `package.json` 的 `license`、Dockerfile `PROJECT_LICENSE`/`proxyhub.project.license`/镜像描述为 Apache-2.0、组合标签保留 `GPL-3.0-only` 与第三方许可、镜像内项目 LICENSE/NOTICE 复制；已运行 `pnpm check`、`pnpm check:public` 并完成本地 `linux/arm64` 镜像构建核对（见 `delivery/release-readiness.md` §2.4）。
 
 ## 7. 风险与未决事项
 
 - 本文件是工程合规建议而非法律意见；正式商业发布或涉及大额责任/专利/品牌场景时，建议由律师复核。
-- 项目许可已定为 Apache-2.0；**正式公开发布前**待维护者确认的事项：Mihomo 书面要约中的项目仓库 Issue 联系渠道与源码归档保存、与 MetaCubeX 沟通镜像元数据问题（2026-12-18 维护者决定当前处于私有仓库部署测试期，暂缓/不公开发布，上述事项不阻塞私有测试）。
+- 如未来发布预构建镜像，发布者须按第 4 节复核再分发条件。
 - Mihomo 上游镜像的 `MIT` 元数据与错误 `description` 仍待上游修正；在修正前不得把来源镜像的标签当作许可依据。
 - Mihomo README 的名称限制条款与 GPLv3 的相互关系尚未获得上游解释；ProxyHub 当前名称符合要求，后续命名（含镜像仓库名、发行版名）应继续避免包含 `mihomo`。
 - ProxyHub 与 Mihomo 的独立程序关系依赖当前架构；若未来将 Mihomo 作为库链接、修改其二进制或大幅耦合内部结构，须重新评估许可证与分发义务。

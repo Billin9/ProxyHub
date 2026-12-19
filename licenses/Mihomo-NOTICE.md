@@ -1,8 +1,8 @@
 # Mihomo 许可与源码获取说明（GPL-3.0）
 
-更新日期：2026-12-17
+更新日期：2026-12-20
 
-本文件随 ProxyHub 镜像与发布物分发，说明镜像内 Mihomo 组件的许可、来源、版权与对应源码获取方式。本文件不构成法律意见；正式对外发布前请维护者按第 5 节完成检查。
+ProxyHub 仅公开源码和构建说明，不发布预构建镜像，也不随仓库分发 Mihomo 二进制。用户在本地构建镜像时，Dockerfile 从下列上游镜像复制 Mihomo。本文件说明其来源、许可和再分发注意事项，不构成法律意见。
 
 ## 1. 组件与分发事实
 
@@ -29,7 +29,7 @@
 - 标签 `org.opencontainers.image.description` 为无关文本（`A simple Python Pydantic model for Honkai: Star Rail parsed data from the Mihomo API.`）；
 - 镜像内未附带 `LICENSE` 文本。
 
-而上游 tag `v1.19.34` 的 `LICENSE` 为 GNU GPL v3 全文、`README.md` 声明 GPL-3.0。ProxyHub 以上游仓库的 `LICENSE` 与 `README` 为准，按 GPL-3.0 履行分发义务，不依赖来源镜像的错误 `MIT` 标签。维护者应与上游沟通修正元数据并保存沟通记录。
+而上游 tag `v1.19.34` 的 `LICENSE` 为 GNU GPL v3 全文、`README.md` 声明 GPL-3.0。ProxyHub 以上游仓库的 `LICENSE` 与 `README` 为准，按 GPL-3.0 履行分发义务，不依赖来源镜像的错误 `MIT` 标签。可向上游反馈元数据差异。
 
 ## 2. 许可文本
 
@@ -37,58 +37,23 @@ GNU General Public License 第 3 版全文随本目录提供于 `Mihomo-COPYING.
 
 ## 3. 对应源码获取方式
 
-所分发二进制对应上游提交 `0455d0d28c4526937380505153e65a843d8612e8`（tag `v1.19.34`）。获取对应源码的方式：
+本地构建使用的二进制对应上游提交 `0455d0d28c4526937380505153e65a843d8612e8`（tag `v1.19.34`）。获取对应源码的方式：
 
-- Git：`git clone https://github.com/MetaCubeX/mihomo.git && git checkout 0455d0d28c4526937380505153e65a843d8612e8`
+- Git：`git clone https://github.com/MetaCubeX/mihomo.git && git -C mihomo checkout 0455d0d28c4526937380505153e65a843d8612e8`
 - 上游提交页：<https://github.com/MetaCubeX/mihomo/tree/0455d0d28c4526937380505153e65a843d8612e8>
 - 上游标签页：<https://github.com/MetaCubeX/mihomo/tree/v1.19.34>
-- 源码归档（GitHub 官方按 commit 打包）：<https://github.com/MetaCubeX/mihomo/archive/0455d0d28c4526937380505153e65a843d8612e8.tar.gz>（2026-12-17 下载核对：1,299,392 字节，SHA-256 `db0cc4145fe4024e9c2386bd4768bf23a69c8789610d56d7243819e2f77c0cfe`；GitHub 按需生成的归档字节可能随时间变化，维护者发布前应保存一份固定源码归档）
+- 源码归档（GitHub 官方按 commit 打包）：<https://github.com/MetaCubeX/mihomo/archive/0455d0d28c4526937380505153e65a843d8612e8.tar.gz>（2026-12-17 下载核对：1,299,392 字节，SHA-256 `db0cc4145fe4024e9c2386bd4768bf23a69c8789610d56d7243819e2f77c0cfe`；GitHub 按需生成的归档字节可能随时间变化，若再分发二进制，建议保留经核对的源码副本）
 - 构建信息：来源镜像 `revision` 标签指向上述 commit；`mihomo -v` 输出 Go 版本 `go1.26.11` 与构建时间 `Wed Nov 11 06:48:46 UTC 2026`。上游仓库内的构建脚本与容器文件可用于复现构建环境。
 
-ProxyHub 未修改该二进制，上述源码即所分发二进制对应的上游源码。若未来 ProxyHub 对 Mihomo 打补丁、重新编译或改变构建参数，必须在分发时提供修改后的完整对应源码与构建脚本，并重新核对本说明。
+## 4. 源码信息 / Source information
 
-## 4. 书面要约（已填入源码链接与联系渠道）
+上述链接标明构建所用的上游版本。ProxyHub 仅提供源码，未向接收者提供 Mihomo 二进制，因此此次源码公开不涉及该二进制的 GPLv3 第 6 节对应源码提供义务。普通 Issue 用于项目反馈。
 
-> 说明：GPLv3 第 6 节允许以书面要约（有效期至少三年）或指定网络位置提供对应源码。Docker 镜像通常通过网络分发；发布者应至少提供可访问的对应源码归档链接，并保留书面索取渠道。以下中英文书面要约已于 2026-12-17 填入上游 tag/commit 源码链接与项目仓库 Issue 联系渠道，**正式对外发布前仍需维护者确认该 Issue 渠道可用并会持续响应，并保存固定源码归档（至少保留三年）**；不要提交大体积源码归档进仓库，可保存至长期可用的发布页或发布物。
+ProxyHub publishes source code only. The local image build copies the unmodified Mihomo v1.19.34 binary from the upstream image. Section 3 identifies its upstream source. Anyone redistributing the binary or an image containing it is responsible for providing the complete Corresponding Source under GPLv3.
 
-中文书面要约：
+## 5. 再分发镜像或二进制时
 
-```text
-ProxyHub 镜像包含未修改的 Mihomo v1.19.34（上游提交 0455d0d28c4526937380505153e65a843d8612e8），
-该组件依据 GNU General Public License 第 3 版（GPL-3.0-only）分发。
-对应源码可从以下位置获取：
-  https://github.com/MetaCubeX/mihomo/tree/0455d0d28c4526937380505153e65a843d8612e8
-  （标签页 https://github.com/MetaCubeX/mihomo/tree/v1.19.34；
-    源码归档 https://github.com/MetaCubeX/mihomo/archive/0455d0d28c4526937380505153e65a843d8612e8.tar.gz）。
-如需要，可自本声明发布之日起至少三年内通过项目仓库 Issue
-（https://github.com/Billin9/ProxyHub）联系维护者书面索取对应源码；
-如适用，将仅收取不高于物理分发成本的费用。
-```
-
-English notice:
-
-```text
-This ProxyHub image includes the unmodified Mihomo v1.19.34 binary
-(upstream commit 0455d0d28c4526937380505153e65a843d8612e8), licensed under the
-GNU General Public License version 3 (GPL-3.0-only). Corresponding source is
-available at:
-  https://github.com/MetaCubeX/mihomo/tree/0455d0d28c4526937380505153e65a843d8612e8
-  (tag https://github.com/MetaCubeX/mihomo/tree/v1.19.34;
-   archive https://github.com/MetaCubeX/mihomo/archive/0455d0d28c4526937380505153e65a843d8612e8.tar.gz).
-You may also request a copy in writing for at least three years from the date
-of distribution by opening an issue on the project repository
-(https://github.com/Billin9/ProxyHub). If applicable, a charge no greater than
-the cost of physically performing source distribution may apply.
-```
-
-建议维护者发布前确认项目仓库 `https://github.com/Billin9/ProxyHub` 的 Issue 渠道正常可用，并保留一份固定源码归档（例如随发布物保存的源码压缩包或长期可用的发布页；2026-12-17 下载的官方归档 SHA-256 见第 3 节），避免上游 tag 变更或删除导致源码不可得；书面要约与源码链接的有效期应覆盖分发后的法定期限（至少三年）。
-
-## 5. 对外分发前检查清单
-
-- [x] 维护者已选定 ProxyHub 项目自身许可证为 Apache-2.0 并添加根 `LICENSE`/`NOTICE`（见 [`../delivery/license-options.md`](../delivery/license-options.md)），已同步更新 README、`package.json`、`THIRD_PARTY_NOTICES.md` 与 Dockerfile 的 `PROJECT_LICENSE` / 镜像标签（2026-12-17）。
-- [ ] 维护者确认第 4 节项目仓库 Issue 联系渠道长期可用并会持续响应，并保存固定源码归档至少三年。
-- [x] `/licenses/Mihomo-COPYING.txt` 与 `/licenses/Mihomo-NOTICE.md` 随镜像及发布物分发，构建后镜像内可见（本地镜像已核对）。
-- [x] 当前分发的 Mihomo 为上游未修改二进制；如未来修改，必须发布修改后的对应源码与构建脚本。
-- [x] ProxyHub 项目、镜像、仓库与分发物名称不包含 `mihomo`。
-- [ ] 与上游沟通 `org.opencontainers.image.licenses=MIT` 与错误 `description` 的元数据差异，并保存记录。
-- [ ] 升级 Mihomo 版本时同步更新 `Dockerfile` 的 `MIHOMO_VERSION` / `MIHOMO_COMMIT` / `MIHOMO_IMAGE` 摘要、`Mihomo-COPYING.txt`、本文件与 `scripts/check-public-content.mjs` 中的版本/摘要校验，并运行 `pnpm check:public`。
+- 保留 GPLv3 全文、版权及许可声明（镜像内 `/licenses/Mihomo-COPYING.txt` 与 `/licenses/Mihomo-NOTICE.md`），不得对接收者增设限制。核对上游的项目命名说明。
+- 按 [GPLv3 第 1、6 节](./Mihomo-COPYING.txt)核实完整对应源码，包括适用的构建、安装脚本及实际修改。仅凭上游版本号、归档或链接无法确认全部材料齐备。
+- 网络下载可按第 6(d) 节在二进制下载处明确提供无需额外付费的等效源码访问。源码可放在另一服务器，分发者仍需确保在规定期间内持续可得。第 6(b) 节的书面要约适用条件与实物产品相关，不能以项目 Issues 替代网络分发所需的源码访问。
+- 版本变更时同步核对 Dockerfile 的 `MIHOMO_VERSION`、`MIHOMO_COMMIT` 和 `MIHOMO_IMAGE` 摘要、许可全文、源码链接及本说明，运行 `pnpm check:public`。

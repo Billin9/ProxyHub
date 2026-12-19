@@ -304,7 +304,9 @@ if (!existsSync(NOTICE_PATH)) {
     report('license-file', 'licenses/README.md', 0, '缺少镜像内项目 LICENSE/NOTICE 副本位置说明');
   }
   const mihomoNotice = licenseTexts['licenses/Mihomo-NOTICE.md'] ?? '';
-  if (mihomoNotice) {
+  if (!mihomoNotice.trim()) {
+    report('license-file', 'licenses/Mihomo-NOTICE.md', 0, '缺少 Mihomo 许可与源码信息');
+  } else {
     if (expected.mihomoVersion && !mihomoNotice.includes(expected.mihomoVersion)) {
       report('license-file', 'licenses/Mihomo-NOTICE.md', 0, `未包含 Dockerfile 中的 Mihomo 版本 ${expected.mihomoVersion}`);
     }
@@ -314,18 +316,19 @@ if (!existsSync(NOTICE_PATH)) {
     if (expected.mihomoDigest && !mihomoNotice.includes(expected.mihomoDigest)) {
       report('license-file', 'licenses/Mihomo-NOTICE.md', 0, `未包含 Dockerfile 中的 Mihomo 镜像摘要 ${expected.mihomoDigest}`);
     }
+    const upstream = 'https://github.com/MetaCubeX/mihomo';
     if (
-      !/GPL-3\.0/.test(mihomoNotice) ||
-      !/github\.com\/MetaCubeX\/mihomo/.test(mihomoNotice) ||
-      !/书面要约/.test(mihomoNotice)
+      !mihomoNotice.includes('GPL-3.0-only') ||
+      !mihomoNotice.includes(`${upstream}/tree/${expected.mihomoCommit}`) ||
+      !mihomoNotice.includes(`${upstream}/archive/${expected.mihomoCommit}.tar.gz`)
     ) {
-      report('license-file', 'licenses/Mihomo-NOTICE.md', 0, '缺少 GPL-3.0、上游源码获取途径或书面要约说明');
+      report('license-file', 'licenses/Mihomo-NOTICE.md', 0, '缺少 GPL-3.0-only 或与固定提交对应的上游源码、归档链接');
+    }
+    if (!mihomoNotice.includes('不发布预构建镜像') || !/再分发[\s\S]*完整对应源码/.test(mihomoNotice)) {
+      report('license-file', 'licenses/Mihomo-NOTICE.md', 0, '缺少仅源码发布范围或再分发时的对应源码说明');
     }
     if (/<源码归档或上游链接>|<维护者联系渠道>|<source archive or upstream URL>|<maintainer contact>/.test(mihomoNotice)) {
-      report('license-file', 'licenses/Mihomo-NOTICE.md', 0, '书面要约模板仍保留待填占位符');
-    }
-    if (!/Billin9\/ProxyHub/.test(mihomoNotice)) {
-      report('license-file', 'licenses/Mihomo-NOTICE.md', 0, '缺少项目仓库维护者联系渠道说明');
+      report('license-file', 'licenses/Mihomo-NOTICE.md', 0, '源码信息仍保留待填占位符');
     }
   }
   const chromiumNotice = licenseTexts['licenses/Chromium-Headless-Shell-NOTICE.md'] ?? '';
