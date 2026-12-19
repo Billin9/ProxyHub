@@ -59,9 +59,9 @@ PROXYHUB_HOST=127.0.0.1 PROXYHUB_PUBLIC_BASE_URL=http://127.0.0.1:8787 pnpm star
 
 ## 验证范围
 
-维护者在私有部署中实测了 2 个真实订阅源，其中一个返回 HTTP 403 后使用缓存并继续执行后续任务。完成 8 轮真实检测，含定时全量检测。最新一轮有 164 个候选，31 个可访问、0 个受限、6 个未知，耗时约 122 秒。累计真实 Gemini 页面探测记录为 120 次可访问、0 次受限。容器在原生 amd64（x86_64）主机上连续运行超过 23 小时。
+维护者在私有部署中实测了 2 个真实订阅源，其中一个返回 HTTP 403 后使用缓存并继续执行后续任务。完成 8 轮真实检测，含定时全量检测。最新一轮有 164 个候选，31 个可访问、0 个受限、6 个未知，耗时约 122 秒。累计真实 Gemini 页面探测记录为 120 次可访问、0 次受限。容器在原生 amd64（x86_64）主机上连续运行超过 23 小时。维护者已在手机上实测 Quantumult X 和 Shadowrocket 的 AnyTLS 配置，目前仍在使用这些配置。
 
-尚未遇到真实 Gemini 受限页、验证码和登录拦截反例。仍待验证的场景包括第三方订阅实际过期、限流等其他异常，数小时级真实高负载，原生 amd64 正式压测，真实断电或磁盘写满，真机使用真实线路时的订阅缓存，Quantumult X 和 Shadowrocket 的 AnyTLS 真机兼容性，以及 VoiceOver 和真机 200% 字体。详见[验收对照表](delivery/acceptance-matrix.md)。
+尚未遇到真实 Gemini 受限页、验证码和登录拦截反例。仍待验证的场景包括第三方订阅实际过期、限流等其他异常，数小时级真实高负载，原生 amd64 正式压测，真实断电或磁盘写满，真机使用真实线路时的订阅缓存，以及 VoiceOver 和真机 200% 字体。详见[验收对照表](delivery/acceptance-matrix.md)。
 
 ## 文档
 
@@ -78,6 +78,8 @@ ProxyHub is an open-source, self-hosted tool for people with multiple proxy subs
 
 **Quick start.** Clone the repository and build the image locally with the [Docker Compose steps](#docker-compose) above. Set `PROXYHUB_PUBLIC_BASE_URL` to the URL your browser and subscription clients use, then run the interactive admin setup command. The base URL is required to issue or copy subscription links. For a [local development setup](#本地开发), use Node.js 24 or later and pnpm 10.
 
-HTTP is the default and transmits passwords, session cookies, and subscription tokens in cleartext. Bind to loopback for local testing and enable built-in HTTPS or an HTTPS reverse proxy on public or untrusted networks. If your egress lookup returns only an IP, configure a trusted GeoIP template or use an endpoint that returns a region. A third-party GeoIP service may receive the node's egress IP. See the [deployment guide](delivery/deployment-and-recovery.md) and [test coverage](delivery/acceptance-matrix.md).
+HTTP is the default and transmits passwords, session cookies, and subscription tokens in cleartext. Bind to loopback for local testing and enable built-in HTTPS or an HTTPS reverse proxy on public or untrusted networks. If your egress lookup returns only an IP, configure a trusted GeoIP template or use an endpoint that returns a region. A third-party GeoIP service may receive the node's egress IP. See the [deployment guide](delivery/deployment-and-recovery.md).
+
+The maintainer tested AnyTLS configurations for Quantumult X and Shadowrocket on a phone and continues to use them. Subscription cache behavior on a physical device using live proxy connections remains unverified. See the [test coverage](delivery/acceptance-matrix.md).
 
 This repository releases source code only and provides no prebuilt images. ProxyHub source is Apache-2.0. Locally built images include GPL-3.0-only Mihomo and other third-party components. If you redistribute an image, comply with the applicable licenses. See the [third-party notices](THIRD_PARTY_NOTICES.md) and [license files](licenses/README.md).
