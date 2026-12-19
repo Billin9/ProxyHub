@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 部署与恢复
+    url: https://github.com/Billin9/ProxyHub/blob/master/delivery/deployment-and-recovery.md
+    about: 查看安装、配置、备份和排障步骤。
+  - name: 私下报告安全问题
+    url: https://github.com/Billin9/ProxyHub/blob/master/SECURITY.md
+    about: 请先查看私密报告渠道，勿公开漏洞细节。

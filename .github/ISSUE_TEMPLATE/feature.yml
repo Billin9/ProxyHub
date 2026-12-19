@@ -1,0 +1,25 @@
+name: 功能建议
+description: 说明自托管场景中希望解决的问题
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先阅读 [README](https://github.com/Billin9/ProxyHub#readme) 并搜索已有 Issue。
+        漏洞请按 [安全政策](https://github.com/Billin9/ProxyHub/blob/master/SECURITY.md) 私下报告。
+        请勿在正文、截图或日志中粘贴真实订阅链接、节点、服务器 IP、密码、Cookie、令牌或二维码。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 使用场景与困难
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 希望达到的效果
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 已尝试的替代方案

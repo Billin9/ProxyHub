@@ -1,6 +1,6 @@
 # ProxyHub 单容器应用镜像与自检入口（PH03 / PH23）
 
-本目录维护 **ProxyHub 单容器应用镜像**：同一容器内运行管理页面与管理 API、订阅分发、任务调度、Mihomo 探测内核、无头 Chromium（Playwright）与安全订阅拉取。PH03 的运行环境自检仍以 `selfcheck` 子命令保留。
+ProxyHub 仅公开源码和构建说明，不发布预构建镜像。按下文自行构建后，管理页面与 API、订阅分发、调度、Mihomo 和无头 Chromium 在同一容器运行，`selfcheck` 子命令可用于运行环境自检。
 
 既有双容器 ARM 实验只作为背景参考，**不能替代**本次单容器验证；`records/` 下的记录全部来自本目录的单容器实现。
 
@@ -42,7 +42,7 @@
 
 ## 构建、运行与自检命令
 
-在仓库根目录执行（构建上下文为仓库根目录 `.`；`docker/` 仅存放 Dockerfile 与容器脚本）：
+在仓库根目录执行。以下 HTTP 示例仅绑定本机。公网或不可信网络请启用 HTTPS，勿直接暴露 HTTP 端口。订阅客户端需要能访问所填基址。
 
 ```bash
 # 构建应用镜像（以 arm64 为例，amd64 改 --platform linux/amd64）
@@ -50,13 +50,13 @@ docker buildx build --load --platform linux/arm64 -f docker/Dockerfile -t proxyh
 
 # 运行真实应用（默认明文 HTTP；空数据卷；把访问基址改为实际访问地址）
 docker volume create proxyhub-data
-docker run -d --name proxyhub -p 8080:8080 \
-  -e PROXYHUB_PUBLIC_BASE_URL=http://<主机或IP>:8080 \
+docker run -d --name proxyhub -p 127.0.0.1:8080:8080 \
+  -e PROXYHUB_PUBLIC_BASE_URL=http://127.0.0.1:8080 \
   -v proxyhub-data:/data proxyhub/app:local-arm64
 
-# 可选：内置 HTTPS（只读挂载 PEM 证书链与私钥，访问基址必须为 https://；证书需对 uid 10001 可读）
+# 与上面 HTTP 示例二选一：内置 HTTPS（只读挂载 PEM 证书链与私钥，访问基址必须为 https://；证书需对 uid 10001 可读）
 docker run -d --name proxyhub -p 8080:8080 \
-  -e PROXYHUB_PUBLIC_BASE_URL=https://<主机或域名>:8080 \
+  -e PROXYHUB_PUBLIC_BASE_URL=https://proxyhub.example.com:8080 \
   -e PROXYHUB_TLS_CERT_PATH=/certs/fullchain.pem \
   -e PROXYHUB_TLS_KEY_PATH=/certs/privkey.pem \
   -v "$PWD/certs:/certs:ro" \
@@ -65,7 +65,7 @@ docker run -d --name proxyhub -p 8080:8080 \
 # 首次初始化管理员密码（宿主机交互；密码不回显、不经命令行参数）
 PROXYHUB_CONTAINER=proxyhub docker/admin-password.sh init
 
-# 健康检查
+# HTTP 示例的健康检查
 docker exec proxyhub node -e "fetch('http://127.0.0.1:8080/api/health').then(r=>r.text()).then(console.log)"
 
 # 仍可运行 PH03 运行环境自检（显式传入 selfcheck 子命令）
@@ -90,9 +90,11 @@ docker run --rm --entrypoint sh proxyhub/app:local-arm64 -c \
   'find /ms-playwright -name LICENSE.headless_shell -ls; sha256sum /licenses/Mihomo-COPYING.txt /licenses/ProxyHub-LICENSE.txt /licenses/ProxyHub-NOTICE.txt'
 ```
 
-- 正式对外分发前，维护者需确认 `licenses/Mihomo-NOTICE.md` 源码要约中的项目仓库 Issue 联系渠道并保存固定源码归档；上游官方 Mihomo 镜像的 `org.opencontainers.image.licenses` 误标为 `MIT` 且未附许可证文本，ProxyHub 已按上游源码 LICENSE/README 的 GPL-3.0 处理并记录，仍需与上游沟通修正。`pnpm check:public` 会持续核对项目 `LICENSE`/`NOTICE`、各 `package.json` 许可字段、许可证文件、版本/摘要与 Dockerfile 一致性。
+- 本地构建会从上游复制 Mihomo。上游镜像的 MIT 标签与源码许可不符，本项目按 GPL-3.0-only 处理。如将镜像或二进制提供给他人，分发者须保留适用声明并按 GPLv3 提供完整对应源码。见[第三方声明](../THIRD_PARTY_NOTICES.md)和 [Mihomo 源码信息](../licenses/Mihomo-NOTICE.md)。
 
 ### 应用入口与真实探测运行时环境变量
+
+**首次检测前请配置地区识别。** 若出口接口只返回 IP，请配置含 `{ip}` 的可信 `PROXYHUB_GEOIP_URL_TEMPLATE`，或使用同时返回地区的 `PROXYHUB_EGRESS_URL`。地区未知的节点无法入榜。使用外部 GeoIP 服务会向其发送出口 IP。
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -150,7 +152,7 @@ python3 docker/verify.py --platform linux/amd64 --build-only --output docker/rec
 ## 原生、模拟与只构建
 
 - `native`：目标架构与宿主/Docker 引擎架构一致。当前 `linux/arm64` 记录在 macOS arm64 上的 OrbStack Linux arm64 引擎中执行，属于原生指令集运行，但仍是虚拟化 Linux 引擎，不是裸机 Linux。
-- `emulated`：目标架构与 Docker 引擎架构不同。当前 `linux/amd64` 记录在 arm64 引擎上模拟执行，耗时与内存包含模拟开销，不代表真实 amd64 硬件表现；**真实 amd64 原生环境运行待测**。
+- `emulated`：目标架构与 Docker 引擎架构不同。当前 `linux/amd64` 记录在 arm64 引擎上模拟执行，耗时与内存包含模拟开销，不代表真实 amd64 硬件表现。原生 amd64 实例的日常运行已另行验证，未复跑该架构的专项压测。
 - `build-only`：`verify.py --build-only` 只构建镜像并记录元数据，状态为 `built-only`，不视为运行验证通过；`notes.pending` 列出待运行项。本机已能模拟运行 amd64，因此两条运行记录均为实际运行结果，而非只构建。
 
 ## 与 PH23 的衔接约定（已接入）
@@ -199,7 +201,7 @@ PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover [--trusted-record /secure
 ## 范围边界与未覆盖项
 
 - PH23 已将前端、管理接口、调度、Mihomo、无头 Chromium 与分发服务接入同一镜像，并用受控网络完成端到端验证（见 `apps/server/verification/e2e/RECORD.md`）。
-- PH27 已在受控网络与合成数据下完成单容器压测与资源上限验证（200/2,000 候选、1/10/100 份订阅、浏览器并发 1/2/4、慢源/超限/异常压缩、10,000 行渲染、早到通过与整轮中断），脚本与 arm64/amd64 记录见 [`apps/server/verification/load/RECORD.md`](../apps/server/verification/load/RECORD.md)。第 12 组真机客户端（ClashX Meta / Quantumult X / Shadowrocket）已通过受控 fixtures + 纯 HTTP 测试台验证，B-02 真实线路产品链路阻塞已修复并完成真实复测；真实 Gemini 反例、真实设备真实线路缓存、真实第三方订阅服务端过期/403、真实长时间负载、真实宿主机断电/写满与真实 amd64 原生硬件仍未验证，按 2026-12-18 维护者决定由私有部署体验中自行验证（保留未验证标注，详见 [`delivery/acceptance-matrix.md`](../delivery/acceptance-matrix.md)）。
+- PH27 已在受控网络与合成数据下完成单容器压测与资源上限验证（200/2,000 候选、1/10/100 份订阅、浏览器并发 1/2/4、慢源/超限/异常压缩、10,000 行渲染、早到通过与整轮中断），脚本与 arm64/amd64 记录见 [`apps/server/verification/load/RECORD.md`](../apps/server/verification/load/RECORD.md)。
 - 浏览器自检仍只验证本地测试页；自检配置不含任何真实节点或凭据。
-- 镜像未公开发布（当前私有仓库测试期，未打 tag、未发布公开镜像）；项目自身采用 Apache-2.0 许可（根 `LICENSE`/`NOTICE`）；Mihomo 为 GPL-3.0-only 许可（已核对上游 LICENSE），官方 Mihomo 镜像标签却写为 MIT 且未附带许可证文本；ProxyHub 已在镜像内 `/licenses/` 分发项目许可证副本、GPL-3.0 全文、源码获取说明与第三方声明并修正自身组合许可标签，正式公开发布前事项（源码要约渠道确认/源码归档与上游元数据沟通）详见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) 与 [`delivery/license-options.md`](../delivery/license-options.md)。
+- [自托管实例记录](../delivery/acceptance-matrix.md#22-自托管实例运行记录)覆盖原生 amd64 日常运行、真实 Gemini 检测、真实订阅拉取和 HTTP 403 缓存回退。原生 amd64 专项压测、故障演练与数小时高负载尚未验证。其他未验证项见验收对照表 §4.2。
 - 干净环境 Docker 启动、访问基址（该次复验经测试 CA 的 HTTPS 反向代理）、数据卷、管理员初始化、订阅导入、重启/重建与旧备份恢复的复验记录见 [`apps/server/verification/delivery/RECORD.md`](../apps/server/verification/delivery/RECORD.md)；面向自托管部署者的可公开说明（含能力边界）见 [`delivery/deployment-and-recovery.md`](../delivery/deployment-and-recovery.md)。

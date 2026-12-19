@@ -16,10 +16,10 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-ProxyHub and its container image include third-party components distributed
+Locally built ProxyHub images include third-party components distributed
 under their own licenses, including Mihomo (GPL-3.0-only), Node.js (MIT),
 Playwright (Apache-2.0), Python (PSF-2.0), Chromium Headless Shell
 (BSD-3-Clause and third-party licenses), Debian runtime libraries and
 production JavaScript dependencies. See THIRD_PARTY_NOTICES.md and the
 licenses/ directory (in the container image: /licenses/) for license texts,
-attribution notices and the Mihomo corresponding-source offer.
+attribution notices and Mihomo source information.

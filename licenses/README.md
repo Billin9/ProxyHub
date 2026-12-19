@@ -1,8 +1,8 @@
 # ProxyHub 分发许可证与第三方声明
 
-更新日期：2026-12-17
+更新日期：2026-12-20
 
-本目录存放随 ProxyHub 仓库、单容器镜像与发布物分发的第三方许可证全文和声明文件。`docker/Dockerfile` 将整个 `licenses/` 目录复制到镜像内 `/licenses/`；Chromium Headless Shell 自带的 `LICENSE.headless_shell` 保留在镜像内 `/ms-playwright/` 目录（见下文）。
+本目录收录仓库及自建镜像所用的第三方许可证与声明。ProxyHub 仅公开源码，不发布预构建镜像。`docker/Dockerfile` 将整个 `licenses/` 目录复制到镜像内 `/licenses/`；Chromium Headless Shell 自带的 `LICENSE.headless_shell` 保留在镜像内 `/ms-playwright/` 目录（见下文）。
 
 > **项目自身许可证**：ProxyHub 项目采用 **Apache-2.0** 许可，根目录 [`LICENSE`](../LICENSE) 为 Apache License 2.0 标准全文、[`NOTICE`](../NOTICE) 为项目 NOTICE（选择记录见 [`../delivery/license-options.md`](../delivery/license-options.md)）。本目录存放随镜像分发的第三方许可证全文与声明；项目 `LICENSE` 与 `NOTICE` 由 `docker/Dockerfile` 复制为镜像内 `/licenses/ProxyHub-LICENSE.txt` 与 `/licenses/ProxyHub-NOTICE.txt`。
 
@@ -11,7 +11,7 @@
 | 文件 | 组件 | 版本 / 标识 | 许可 | 上游核对记录 |
 | --- | --- | --- | --- | --- |
 | [`Mihomo-COPYING.txt`](./Mihomo-COPYING.txt) | Mihomo（MetaCubeX/mihomo） | `v1.19.34`，commit `0455d0d28c4526937380505153e65a843d8612e8` | `GPL-3.0-only` | 上游 tag `v1.19.34` 的 `LICENSE`（674 行，GNU GPL v3 全文），SHA-256 `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986` |
-| [`Mihomo-NOTICE.md`](./Mihomo-NOTICE.md) | Mihomo | 同上 | 同上 | 版权与源码获取说明、上游镜像元数据差异记录、书面要约模板、发布前检查清单 |
+| [`Mihomo-NOTICE.md`](./Mihomo-NOTICE.md) | Mihomo | 同上 | 同上 | 版权与源码获取说明、上游镜像元数据差异记录、再分发时的对应源码要求 |
 | [`Node.js-LICENSE.txt`](./Node.js-LICENSE.txt) | Node.js 运行时 | `v24.24.0`，commit `5ce7963b998f5e944b6f18def1dbe23e7e2e164d` | MIT（含内置第三方组件声明） | 上游 tag `v24.24.0` 的 `LICENSE`（2,946 行），SHA-256 `0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b` |
 | [`Playwright-LICENSE.txt`](./Playwright-LICENSE.txt) | Playwright（Python wheel 与 `playwright-core`） | `v1.66.0`，commit `3c14ce782706e0a5c474a7034e5eafbd4fe0b7a4` | `Apache-2.0` | 上游 tag `v1.66.0` 的 `LICENSE`（202 行），SHA-256 `45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb`；wheel 元数据 `License-Expression: Apache-2.0` |
 | [`Chromium-Headless-Shell-NOTICE.md`](./Chromium-Headless-Shell-NOTICE.md) | Chromium Headless Shell | `chromium_headless_shell-1259`（Chrome Headless Shell `160.0.8195.19`） | Chromium BSD 风格主许可 + 内置第三方组件许可 | 完整许可文本随镜像保留于 `/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux-*/LICENSE.headless_shell`；说明文件记录路径、主许可摘录与核对摘要 |
@@ -31,7 +31,7 @@
 ## 2. 许可事实核对记录（2026-12-17）
 
 - **ProxyHub 项目自身（Apache-2.0）**：根 `LICENSE` 取自 Apache 官方标准全文 `https://www.apache.org/licenses/LICENSE-2.0.txt`（202 行、11,358 字节，SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`，未改动条文）；根 `NOTICE` 声明项目名 ProxyHub、`Copyright 2026 ProxyHub maintainers`、仓库 `https://github.com/Billin9/ProxyHub` 与第三方组件指引（不含个人真实姓名或邮箱）；根与各 workspace `package.json` 均声明 `"license": "Apache-2.0"`。镜像 `org.opencontainers.image.licenses` 组合表达式为 `Apache-2.0 AND GPL-3.0-only AND MIT AND PSF-2.0 AND BSD-3-Clause`，`proxyhub.project.license="Apache-2.0"`，不把包含 Mihomo 的整体镜像标为单一 Apache-2.0。
-- **Mihomo `v1.19.34`**：上游 tag `v1.19.34` 解析到 commit `0455d0d28c4526937380505153e65a843d8612e8`；该 commit 的 `LICENSE`（SHA-256 `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`）与 `README.md`「License」节均声明 GPL-3.0，README 另要求非 MetaCubeX 关联下游项目名称不得包含 `mihomo`。来源镜像 `metacubex/mihomo:v1.19.34@sha256:4c2495d705f152897a58eac410350f243835fd01ce2fe44949a571faa824d532` 的 `org.opencontainers.image.revision` 同样为 `0455d0d28c4526937380505153e65a843d8612e8`，`mihomo -v` 输出 `Mihomo Meta v1.19.34`（Go 1.26.11，构建时间 2026-11-11）。该镜像的 `org.opencontainers.image.licenses` 标签错误标为 `MIT`、`description` 为无关文本且镜像内未附带 `LICENSE`；ProxyHub 在自身镜像标签中如实标注 `GPL-3.0-only` 组件并随镜像分发许可证全文与源码获取说明，维护者仍需与上游沟通修正元数据。
+- **Mihomo `v1.19.34`**：上游 tag `v1.19.34` 解析到 commit `0455d0d28c4526937380505153e65a843d8612e8`；该 commit 的 `LICENSE`（SHA-256 `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`）与 `README.md`「License」节均声明 GPL-3.0，README 另要求非 MetaCubeX 关联下游项目名称不得包含 `mihomo`。来源镜像 `metacubex/mihomo:v1.19.34@sha256:4c2495d705f152897a58eac410350f243835fd01ce2fe44949a571faa824d532` 的 `org.opencontainers.image.revision` 同样为 `0455d0d28c4526937380505153e65a843d8612e8`，`mihomo -v` 输出 `Mihomo Meta v1.19.34`（Go 1.26.11，构建时间 2026-11-11）。该镜像的 `org.opencontainers.image.licenses` 标签错误标为 `MIT`、`description` 为无关文本且镜像内未附带 `LICENSE`；ProxyHub 在自身镜像标签中如实标注 `GPL-3.0-only` 组件并随镜像分发许可证全文与源码获取说明，可向上游反馈元数据差异。
 - **Node.js `v24.24.0`**：上游 tag `v24.24.0` 指向 commit `5ce7963b998f5e944b6f18def1dbe23e7e2e164d`（annotated tag 对象 `e7b6cdd8fb6247ca395ced01144e34bc4072bb65`）；`LICENSE` 全文与来源镜像 `node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8` 内 `/usr/local/bin/node` 一致（`node -v` 输出 `v24.24.0`）。Node 的 `LICENSE` 含 MIT 主许可及内置第三方组件声明。
 - **Playwright `v1.66.0`**：上游 tag 指向 commit `3c14ce782706e0a5c474a7034e5eafbd4fe0b7a4`；`LICENSE` 为 Apache License 2.0；镜像内 `playwright-1.66.0.dist-info/METADATA` 声明 `License-Expression: Apache-2.0`。
 - **Python `3.12.16`**：上游 tag `v3.12.16` 指向 commit `0faab99157caf193e238b566bb207aeda2b47afa`；`LICENSE` 与镜像内 `/usr/local/lib/python3.12/LICENSE.txt` SHA-256 一致（`3b2f81fe…`）。

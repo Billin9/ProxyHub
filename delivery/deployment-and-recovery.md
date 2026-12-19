@@ -8,18 +8,18 @@
 
 ## 1. 部署形态与前置要求
 
-> 2026-12-18 维护者部署体验调整：根据维护者自托管试用反馈（自签 CA/强制 HTTPS 门槛过高），默认部署改为**明文 HTTP 直接使用**，仅在指定使用 HTTPS 时要求/允许挂载证书路径或由反向代理终止 TLS。主工作区 `docs/designs/` 未修改，原设计中「必须可信 HTTPS 基址 + 外部反向代理」的前提已按此决定调整。
+> 仅公开源码，不发布预构建镜像。请自行构建。项目面向单管理员、单实例自托管，默认使用 HTTP，支持内置 HTTPS 或由反向代理终止 TLS。
 
 - 单个 Docker 容器同时运行：管理页面/API、订阅分发、调度、Mihomo（仅绑定容器内回环）、无头 Chromium（Playwright）。
 - 应用只监听一个对外端口（默认容器内 `8080`，镜像仅 `EXPOSE 8080/tcp`）；**不要发布** Mihomo 控制端口或探测监听器（它们只在容器内 `127.0.0.1` 绑定）。
-- **默认明文 HTTP 直接部署（无需证书或反向代理）**：直接发布应用端口（如 `8080:8080`），把 `PROXYHUB_PUBLIC_BASE_URL` 设为客户端实际访问的地址（例如 `http://192.168.1.10:8080` 或 `http://proxyhub.local:8080`，可带路径前缀）。配置后管理写入只接受该来源、订阅链接使用该基址生成；未配置时管理登录来源校验回退同源规则，但**不能签发/复制订阅链接**（返回 `503 BASE_URL_REQUIRED`）。
+- **默认明文 HTTP 直接部署（无需证书或反向代理）**：直接发布应用端口（本机试用可选 `127.0.0.1:8080:8080`），把 `PROXYHUB_PUBLIC_BASE_URL` 设为客户端实际访问的地址（例如 `http://127.0.0.1:8080` 或 `http://proxyhub.local:8080`，可带路径前缀）。配置后管理写入只接受该来源、订阅链接使用该基址生成；未配置时管理登录来源校验回退同源规则，但**不能签发/复制订阅链接**（返回 `503 BASE_URL_REQUIRED`）。
 - **可选 HTTPS（按需启用，两种方式）**：
   1. **内置 TLS（挂载证书路径）**：同时设置 `PROXYHUB_TLS_CERT_PATH` 与 `PROXYHUB_TLS_KEY_PATH` 为容器内 PEM 证书链与私钥路径并只读挂载文件（例如 `/certs/fullchain.pem`、`/certs/privkey.pem`），应用直接以 HTTPS 监听；`PROXYHUB_PUBLIC_BASE_URL` 若配置必须为 `https://…`（配置为 `http://` 时启动报错）。仅设置其中一个、文件不存在/不可读、PEM 格式或证书/私钥配对非法时启动失败（fail-closed，不会静默回落 HTTP）。
   2. **外部 HTTPS 反向代理**：应用仍以 HTTP 监听，由部署者的反向代理终止 TLS（参考 [`docker/nginx-proxy.conf.example`](../docker/nginx-proxy.conf.example)），`PROXYHUB_PUBLIC_BASE_URL` 设为外部 `https://…` 访问基址。
 - **HTTP 安全边界**：纯 HTTP 下管理密码、会话 Cookie 与订阅令牌均明文传输，**仅建议在受信任内网/私有网络/本机使用**；公网或不可信网络请启用上述任一 HTTPS 方式。会话 Cookie 的 `Secure` 属性随访问 scheme 自动设置：HTTPS（内置 TLS 或 `https://` 访问基址）带 `Secure`，纯 HTTP 部署不带 `Secure`（否则浏览器不会回传 Cookie），同时保持 `HttpOnly; SameSite=Strict`；管理写入来源校验、敏感响应禁缓存头与日志脱敏在有/无 HTTPS 时均保留。
 - 持久化数据放在 `/data` 命名卷或绑定目录；容器以非 root 用户 `proxyhub`（uid/gid `10001`）运行，挂载目录需对该用户可写；内置 TLS 挂载的证书/私钥文件也需对该用户可读。
-- 部署前准备：Docker（含 buildx）或已构建镜像；默认 HTTP 无需其他前提；仅在选择 HTTPS 时准备 PEM 证书链/私钥（内置 TLS）或反向代理（参考 nginx 示例）；没有默认管理密码。
-- 本仓库当前处于**私有仓库测试期**（2026-12-18 维护者决定暂缓/不公开发布），**未公开发布镜像**（未打 tag、未发布公开镜像）；项目自身采用 Apache-2.0 许可（根 `LICENSE`/`NOTICE`），镜像已随 `/licenses/` 分发项目许可证副本、第三方许可证、第三方声明与 Mihomo 源码获取说明（详见第 8 节与 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)），正式公开发布前还需维护者确认源码要约渠道、保存源码归档并与上游沟通元数据问题（当前私有测试期不阻塞）。
+- 准备 Docker 和 Compose 插件（单独构建可使用 buildx）。构建会获取上游组件。内置 HTTPS 需另备证书链与私钥。单独填写 `https://` 基址不会启用 TLS。
+- **地区识别**：默认不配置 `PROXYHUB_GEOIP_URL_TEMPLATE`。当出口查询只返回 IP 时，请配置含 `{ip}` 的可信 GeoIP 服务，或将 `PROXYHUB_EGRESS_URL` 指向同时返回地区的兼容接口。地区未知的节点即使网页可访问也不会入榜。探测会访问第三方目标，外部 GeoIP 服务会收到出口 IP。
 
 ## 2. 构建镜像
 
@@ -35,20 +35,20 @@ docker buildx build --load --platform linux/arm64 \
 
 ## 3. 启动容器、数据卷与访问基址（默认 HTTP，可选 HTTPS）
 
-推荐使用 [`docker/compose.example.yml`](../docker/compose.example.yml)（默认 HTTP 直接部署；把 `PROXYHUB_PUBLIC_BASE_URL` 改为自己的实际访问地址，如 `http://192.168.1.10:8080`）：
+使用 [Compose 示例](../docker/compose.example.yml)前，先将 `PROXYHUB_PUBLIC_BASE_URL` 设为客户端实际访问地址。示例的 `8080:8080` 默认[发布到宿主机所有接口](https://docs.docker.com/engine/network/port-publishing/)。本机试用请改为 `127.0.0.1:8080:8080`，基址设为 `http://127.0.0.1:8080`。
 
 ```sh
 # 编辑 compose 示例中的 PROXYHUB_PUBLIC_BASE_URL / 镜像/卷配置后：
-docker compose -f docker/compose.example.yml up -d
+docker compose -f docker/compose.example.yml up -d --build
 ```
 
-等价的 `docker run` 命令（默认明文 HTTP，直接发布应用端口到宿主机）：
+也可使用第 2 节构建的本地镜像直接启动（以下仅供本机访问）：
 
 ```sh
 docker volume create proxyhub-data
 docker run -d --name proxyhub \
-  -p 8080:8080 \
-  -e PROXYHUB_PUBLIC_BASE_URL=http://<主机或IP>:8080 \
+  -p 127.0.0.1:8080:8080 \
+  -e PROXYHUB_PUBLIC_BASE_URL=http://127.0.0.1:8080 \
   -v proxyhub-data:/data \
   --security-opt no-new-privileges:true \
   proxyhub/app:local
@@ -61,7 +61,7 @@ docker run -d --name proxyhub \
 ```sh
 docker run -d --name proxyhub \
   -p 8080:8080 \
-  -e PROXYHUB_PUBLIC_BASE_URL=https://<主机或域名>:8080 \
+  -e PROXYHUB_PUBLIC_BASE_URL=https://proxyhub.example.com:8080 \
   -e PROXYHUB_TLS_CERT_PATH=/certs/fullchain.pem \
   -e PROXYHUB_TLS_KEY_PATH=/certs/privkey.pem \
   -v "$PWD/certs:/certs:ro" \
@@ -127,7 +127,9 @@ docker run -d --name proxyhub \
 
 ### 4.1 首次初始化管理员密码
 
-空数据卷启动后处于未初始化状态，不开放管理功能，也没有默认密码。在宿主机通过 Docker 交互入口设置（密码只在容器内终端输入，不回显、不经过宿主机参数或日志）：
+空数据卷没有默认密码。首次启动后请在宿主机交互设置密码，输入不回显。Compose 部署可直接运行 `docker compose -f docker/compose.example.yml exec proxyhub node /app/apps/server/dist/admin-cli.js init`。
+
+以下示例以 `docker run` 的容器名 `proxyhub`、卷名 `proxyhub-data` 为例。使用 Compose 时先通过 `docker compose -f docker/compose.example.yml ps -q proxyhub` 获取实际容器 ID，核对该容器的 `/data` 挂载，将下文脚本、停启命令和恢复步骤中的容器名与卷名换成实际值。
 
 ```sh
 PROXYHUB_CONTAINER=proxyhub docker/admin-password.sh init
@@ -141,7 +143,7 @@ PROXYHUB_CONTAINER=proxyhub docker/admin-password.sh reset
 
 服务停止时也可挂载同一数据卷启动一次性容器执行 `node /app/apps/server/dist/admin-cli.js init|reset`。本地开发等价命令：`pnpm admin init|reset`。
 
-初始化后打开管理页面登录（默认 `http://<主机或IP>:8080/`；单个管理员，仅管理密码；可勾选「保持登录 30 天」）。登录失败有限流；退出登录只失效当前会话；修改密码（页面）或宿主机重置后全部旧管理会话失效，需要重新登录。
+初始化后打开管理页面登录（默认 `http://<主机或IP>:8080/`；单个管理员，仅管理密码；可勾选「保持登录 30 天」）。登录失败有限流；退出登录只失效当前会话；修改密码（页面）或宿主机重置后全部旧管理会话失效，需要重新登录。 订阅链接是访问凭据。改密不会撤销链接。若链接泄露，请撤销并重新签发，必要时轮换上游凭据，清理设备旧副本。
 
 ### 4.2 订阅导入与发布
 
@@ -165,17 +167,16 @@ docker restart proxyhub
 
 ## 5. 旧备份恢复（数据卷回滚）
 
-> 直接覆盖原数据卷时，卷内密码、会话与撤销记录可能一起回滚，系统无法仅凭卷内数据识别。恢复历史备份必须先在宿主机隔离服务并停止对外端口，再挂载旧卷；恢复确认只能在宿主机完成，管理页面/旧会话/HTTP 接口没有恢复确认入口。
+> 直接覆盖原数据卷时，卷内密码、会话与撤销记录可能一起回滚，系统无法仅凭卷内数据识别。恢复历史备份必须先在宿主机隔离服务并停止对外端口，再挂载旧卷；恢复确认只能在宿主机完成，管理页面/旧会话/HTTP 接口没有恢复确认入口。 非容器部署可在构建后通过 `pnpm recovery` 执行同名子命令，详见[恢复 CLI](../apps/server/src/recovery/README.md)。
 
 ### 5.1 恢复前隔离
 
 ```sh
-# 1) 停止原服务（确保端口不再对外）
-docker stop proxyhub
-
-# 2) 在宿主机导出/备份可信状态记录（仅健康实例可导出；文件 0600，含敏感摘要，不要与备份卷放在一起）
-#    注意：应在较早的健康实例上提前执行并安全保存，供以后恢复核对
+# 1) 提前在运行中的健康实例上导出可信状态，单独保管（0600）。若实例已损坏，勿从旧卷导出。
 PROXYHUB_CONTAINER=proxyhub docker/recovery.sh export-trust /secure/host/proxyhub-trusted-state.json
+
+# 2) 恢复前停止原服务并隔离对外端口
+docker stop proxyhub
 
 # 3) 挂载历史备份卷后，先将其置为恢复隔离（可用一次性容器；随后正常启动服务）
 docker run --rm -v proxyhub-data:/data --entrypoint node proxyhub/app:local \
@@ -258,6 +259,8 @@ PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover
 
 ### 7.1 手动更新客户端缓存
 
+2026-12-19 维护者确认，手机上的 Quantumult X 与 Shadowrocket 已实测 AnyTLS，真实线路配置在持续使用。下述缓存操作记录来自受控样例，真实线路下的多轮刷新、切换和删除结果尚未逐项核对。
+
 - ProxyHub 只能确保服务端在排名/模板变化后返回新内容（以及空结果/撤销后的 404）；**无法强制客户端刷新本地缓存**，也无法远程清除客户端已保存的旧节点。
 - Clash/Mihomo 会按 `interval` 与本地缓存文件新鲜度决定是否重新拉取 provider；缓存仍新鲜时重启客户端不一定会重新请求。需要时请在客户端手动更新 Provider/刷新配置或清理缓存。
 - Clash 模板中的 `path` 原样保留（不检测、不提示冲突）：同一设备上若多个配置显式使用相同 `path`，客户端可能复用同一本地缓存文件，切换配置时看到另一份缓存内容；省略 `path` 时不同订阅 URL 通常使用独立缓存文件。2026-12-17 真机验证（ClashX Meta v1.4.48 / Mihomo Meta v1.19.34，受控 fixtures + 纯 HTTP 测试台）观察到：显式同 `path` 的两份配置共用 `~/.config/clash.meta/provider/shared-provider.yaml`，省略 `path` 的缓存位于 `~/.config/clash.meta/proxies/<md5(provider URL)>`；上限 1↔5 切换/刷新后 provider 文件立即更新为最新内容，未出现旧缓存卡住。空结果刷新失败时旧缓存不覆盖，因此显式同 `path` 的配置可能显示另一份配置最后一次成功写入的内容。详见 [`apps/server/verification/devices/REAL-CLIENT-RECORD.md`](../apps/server/verification/devices/REAL-CLIENT-RECORD.md)。
@@ -276,7 +279,7 @@ PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover
 - 仅凭 HTTP 200、标题或静态源码不能判为可访问；明确阻止使用服务（含 HTTP 200 但残留被遮挡输入框）判为访问受限；验证码、登录拦截、超时、空白页、加载失败或无法可靠识别归为暂时无法确认。
 - Gemini 页面自身的地区字段、定位变化或内部功能标记不影响判定；节点分组始终取**实际出口 GeoIP**。出口前后两次观测一致只说明两次采样一致，不能证明 Gemini 实际看到相同 IP；手机与自托管实例的出口和延迟可能不同。
 - 首版不使用 Google 天气搜索兜底，不做 IP 纯净度评分；网页通过只代表匿名提问界面可用，不保证登录后能正常对话。
-- 当前验收证据中，访问判定与反例主要来自仓库脱敏模拟页面、受控出口与本地测试页；**真实 Gemini 受限页/验证码/登录拦截反例尚未在产品验收中实测**（见验收对照表第 02 组）。B-02 修复后复测（2026-12-17，分支 `Billin9/anytls-compat`）通过产品链路使用只读真实 provider（原始 39 条 AnyTLS → 端口规范化并同源保留最后一条去重为 36 条）与真实 `https://gemini.google.com/` 完成 36 次真实探测：32 可访问、0 受限、4 未知（2 `unrecognized_question_ui` + 2 超时），31 个合格节点/14 个地区以 `published_new` 发布；快捷 Clash/QX、命名配置与小火箭 anytls 导出抽样逐字段校验通过。**未遇到真实受限/验证码/登录拦截反例**；旁路组件 10 分钟低频补充观测与 DNS 处理详情见 `apps/server/verification/real-line/RECORD.md`。
+- B-02 与[自托管实例](acceptance-matrix.md#22-自托管实例运行记录)均实测了真实 Gemini 页面检测。实例累计 120 次可访问、60 次未知、0 次受限。真实受限、验证码及登录拦截反例仍未遇到，相关分支仅有受控验证。
 - 探测并发、超时等参数由服务端统一管理，管理页面不暴露引擎/并发设置；整套地址与目标限制（仅 HTTPS、最多跟随 5 次订阅源重定向、逐跳校验 DNS 与双栈公网地址、失败关闭）在部署后按获准网络环境复测。
 
 ## 8. 许可证与第三方声明
@@ -284,7 +287,7 @@ PROXYHUB_CONTAINER=proxyhub docker/recovery.sh recover
 镜像内固定位置：
 
 - `/licenses/`：项目与第三方许可证全文、声明与索引。项目自身文件为 `ProxyHub-LICENSE.txt`（Apache-2.0 标准全文）与 `ProxyHub-NOTICE.txt`（项目 NOTICE），来源于仓库根目录 `LICENSE`、`NOTICE`；第三方文件来源于仓库根目录 [`licenses/`](../licenses/README.md)，内容包括：
-  - `Mihomo-COPYING.txt`：GNU GPL v3 全文；`Mihomo-NOTICE.md`：Mihomo `v1.19.34`（上游 commit `0455d0d28c4526937380505153e65a843d8612e8`）的版权、对应源码获取方式、书面要约与发布前检查清单；
+  - `Mihomo-COPYING.txt`：GNU GPL v3 全文；`Mihomo-NOTICE.md`：Mihomo `v1.19.34`（上游 commit `0455d0d28c4526937380505153e65a843d8612e8`）的版权、对应源码获取方式、再分发条件；
   - `Node.js-LICENSE.txt`（Node.js `24.24.0`，MIT，含内置第三方声明）；
   - `Playwright-LICENSE.txt`（Playwright `1.66.0`，Apache-2.0）；
   - `Python-LICENSE.txt`（Python `3.12.16`，PSF-2.0）与 `Python-and-Debian-NOTICE.md`（Python 相关包、Debian 运行库版权位置）；
@@ -306,10 +309,8 @@ docker run --rm --entrypoint sh proxyhub/app:local -c \
 
 再分发与源码提供注意事项：
 
-- 自托管部署者仅在自有环境运行镜像不构成对外分发；**若将镜像、发布物或修改后的版本提供给第三方**，须保留 `/licenses/` 与 Chromium `LICENSE.headless_shell`，遵守 GPL-3.0（提供对应源码或有效书面要约，不添加额外限制），并继续避免在项目/镜像名称中包含 `mihomo`。
-- 当前分发的 Mihomo 是上游未修改二进制；`licenses/Mihomo-NOTICE.md` 第 3/4 节的中英文书面要约已填入上游 tag/commit 源码链接、官方源码归档 URL 与摘要，以及「通过项目仓库 Issue（<https://github.com/Billin9/ProxyHub>）联系维护者」的书面索取渠道；正式对外发布前由维护者确认该渠道长期可用并保存固定源码归档，保证对应源码在分发后至少三年可得。
-- 上游官方 Mihomo 镜像的 `org.opencontainers.image.licenses=MIT` 标签与源码 LICENSE/README 的 GPL-3.0 不一致；ProxyHub 以 GPL-3.0 处理并修正自身标签，需要在发布前与上游沟通并保存记录。
-- 项目自身已采用 Apache-2.0 许可（仓库根 [`LICENSE`](../LICENSE)、[`NOTICE`](../NOTICE)）；选型记录、落地清单与剩余事项见 [`delivery/license-options.md`](./license-options.md)。
+- 项目代码采用 Apache-2.0，见 [LICENSE](../LICENSE) 和 [NOTICE](../NOTICE)。仓库不提供 Mihomo 二进制。构建时从上游复制的 Mihomo 按 GPL-3.0-only 处理，来源镜像的 MIT 标签与上游源码许可不一致。
+- 若将镜像或二进制交给他人，分发者须保留适用的许可和声明，包括 `/licenses/` 及 Chromium 的 `LICENSE.headless_shell`，并按 GPLv3 提供完整对应源码。详见[第三方声明](../THIRD_PARTY_NOTICES.md)与 [Mihomo 源码信息](../licenses/Mihomo-NOTICE.md)。
 
 ## 9. 常见问题排查
 
