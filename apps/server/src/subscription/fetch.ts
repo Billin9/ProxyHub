@@ -43,9 +43,9 @@ export interface FetchedSubscriptionText extends SubscriptionFetchInfo {
 export type SubscriptionRequestFunction = (url: URL, options: RequestOptions) => ClientRequest;
 
 /**
- * 默认订阅拉取 User-Agent：产品只解析 Clash YAML，而机场常按 User-Agent 选择返回格式，
+ * 默认订阅拉取 User-Agent：订阅内容需为 Clash 格式的 YAML，而机场常按 User-Agent 选择返回格式，
  * 自报 proxyhub/0.1 时部分机场返回 Base64 节点 URI 列表导致解析失败；
- * 使用 Clash（Mihomo）兼容 UA 可稳定取得标准 Clash YAML。
+ * 使用 Clash（Mihomo）兼容 UA 可稳定取得标准 Clash 格式 YAML。
  */
 export const DEFAULT_SUBSCRIPTION_USER_AGENT = 'clash.meta/1.19.34';
 export const MAX_SUBSCRIPTION_USER_AGENT_LENGTH = 256;

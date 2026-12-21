@@ -88,12 +88,12 @@ ${PROXYHUB_DATA_DIR}/
 | `PROXYHUB_WEB_DIR` | `apps/web/dist` | server | 前端构建产物目录（可选覆盖）。 |
 | `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | server | 部署者指定的访问基址（如 `http://192.168.1.10:8080` 或 `https://proxyhub.example.com`，可带路径前缀，末尾斜杠会被规范化）。配置后管理写入的来源校验只接受该 origin；未配置时按请求 Host 与反向代理头推导同源。订阅地址使用该基址生成（接受 `http://` 与 `https://`）；未设置时服务仍可启动与读取已有订阅，但签发/复制订阅链接返回 `BASE_URL_REQUIRED`。启用内置 HTTPS 时若配置则必须为 `https://`。 |
 | `PROXYHUB_TLS_CERT_PATH` / `PROXYHUB_TLS_KEY_PATH` | 未设置 | server | 可选内置 HTTPS：两者同时设置为 PEM 证书链与私钥路径时以 HTTPS 监听；仅设置其一、文件不存在/不可读、PEM 格式或证书/私钥配对非法时启动失败（不回落 HTTP）；两者均未设置时默认明文 HTTP。 |
-| `PROXYHUB_SUBSCRIPTION_USER_AGENT` | `clash.meta/1.19.34` | server | 订阅源拉取请求专用 `User-Agent`（**仅用于订阅拉取**，不影响健康检查、探测等其它 HTTP 请求）。默认使用 Clash 兼容 UA：产品仅解析 Clash YAML，而机场常按请求 UA 选择返回格式，自报其它 UA 可能返回 Base64 节点 URI 列表。未设置或仅空白时使用默认值；非空值 trim 后生效（如 `ClashX/1.4.48`）；仅允许可打印 ASCII 字符与空格，禁止 CR/LF、控制字符及非 ASCII 字符，最长 256 字符；不要填入含换行的值，非法值启动失败（fail-closed，不静默回退）。 |
+| `PROXYHUB_SUBSCRIPTION_USER_AGENT` | `clash.meta/1.19.34` | server | 订阅源拉取请求专用 `User-Agent`（**仅用于订阅拉取**，不影响健康检查、探测等其它 HTTP 请求）。默认使用 Clash 兼容 UA：订阅内容需为 Clash 格式的 YAML，而机场常按请求 UA 选择返回格式，自报其它 UA 可能返回 Base64 节点 URI 列表。未设置或仅空白时使用默认值；非空值 trim 后生效（如 `ClashX/1.4.48`）；仅允许可打印 ASCII 字符与空格，禁止 CR/LF、控制字符及非 ASCII 字符，最长 256 字符；不要填入含换行的值，非法值启动失败（fail-closed，不静默回退）。 |
 | `PROXYHUB_RECOVERY_ISOLATED` | 未设置 | server | 宿主机强制恢复隔离开关：`1`/`true`/`yes` 时无论数据卷状态如何都拒绝全部外部请求（`503 RECOVERY_ISOLATED`），直到移除该变量并重启；用于挂载旧备份卷前从宿主机隔离服务。 |
 
 ### 订阅拉取 User-Agent
 
-- 订阅源拉取默认发送 Clash 兼容的 `User-Agent: clash.meta/1.19.34`，且只作用于订阅拉取请求，不影响其它 HTTP 请求。ProxyHub 目前只解析 Clash YAML，而机场常按请求 UA 选择返回格式（例如返回 Base64 节点 URI 列表），使用 Clash 兼容 UA 可在默认情况下取得标准 Clash YAML。
+- 订阅源拉取默认发送 Clash 兼容的 `User-Agent: clash.meta/1.19.34`，且只作用于订阅拉取请求，不影响其它 HTTP 请求。ProxyHub 目前仅支持 Clash 格式的 YAML 订阅，而机场常按请求 UA 选择返回格式（例如返回 Base64 节点 URI 列表），使用 Clash 兼容 UA 可在默认情况下取得标准 Clash 格式 YAML。
 - 可用 `PROXYHUB_SUBSCRIPTION_USER_AGENT` 覆盖为其它 Clash 兼容 UA（如 `ClashX/1.4.48`）：未设置或仅空白时回落默认值，非空值 trim 后使用；该变量仅用于订阅拉取，不要填入含换行或控制字符的值；仅允许可打印 ASCII 字符与空格、最长 256 字符，非法值启动失败（fail-closed）。
 
 ### 可选内置 HTTPS 与 Cookie Secure
