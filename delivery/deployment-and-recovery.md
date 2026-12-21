@@ -100,7 +100,7 @@ docker run -d --name proxyhub \
 | --- | --- | --- |
 | `PROXYHUB_PUBLIC_BASE_URL` | 未设置 | 部署者指定的访问基址（`http://` 或 `https://`，可带路径前缀）；默认 HTTP 部署建议设为实际访问地址，未配置时不能签发/复制链接（`503 BASE_URL_REQUIRED`）；启用内置 HTTPS 时若配置必须为 `https://` |
 | `PROXYHUB_TLS_CERT_PATH` / `PROXYHUB_TLS_KEY_PATH` | 未设置 | 可选内置 HTTPS：两者同时设置为 PEM 证书链与私钥路径时以 HTTPS 监听（只读挂载并确保 uid 10001 可读）；仅设置其一、文件缺失/不可读或格式非法时启动失败，不回落 HTTP |
-| `PROXYHUB_SUBSCRIPTION_USER_AGENT` | `clash.meta/1.19.34` | 订阅源拉取请求专用 `User-Agent`（仅用于订阅拉取，不影响健康检查、探测等其它 HTTP 请求）。默认 Clash 兼容 UA：产品仅解析 Clash YAML，机场常按 UA 选择返回格式。未设置或仅空白用默认值；非空值 trim 后生效（如 `ClashX/1.4.48`）；禁止 CR/LF、控制字符与非 ASCII 字符，最长 256 字符，不要填含换行的值，非法值启动失败（fail-closed） |
+| `PROXYHUB_SUBSCRIPTION_USER_AGENT` | `clash.meta/1.19.34` | 订阅源拉取请求专用 `User-Agent`（仅用于订阅拉取，不影响健康检查、探测等其它 HTTP 请求）。默认 Clash 兼容 UA：订阅内容需为 Clash 格式的 YAML，机场常按 UA 选择返回格式。未设置或仅空白用默认值；非空值 trim 后生效（如 `ClashX/1.4.48`）；禁止 CR/LF、控制字符与非 ASCII 字符，最长 256 字符，不要填含换行的值，非法值启动失败（fail-closed） |
 | `PROXYHUB_DATA_DIR` | `/data`（镜像内） | 持久化目录，挂载数据卷 |
 | `PROXYHUB_HOST` / `PROXYHUB_PORT` | `0.0.0.0` / `8080`（镜像内） | 容器内监听；默认直接发布 8080 或仅经反向代理 |
 | `PROXYHUB_MIHOMO_BINARY` | `/usr/local/bin/mihomo` | 镜像内固定 Mihomo |
@@ -149,7 +149,7 @@ PROXYHUB_CONTAINER=proxyhub docker/admin-password.sh reset
 
 1. 登录后打开「订阅源」→「添加订阅」，填写名称与完整 HTTPS 订阅链接。添加时立即拉取并保存完整原始节点清单，然后开始检测；之后每天 03:00（UTC+8）自动全量更新，也可在首页点「重新检测」或对单行点「立即更新」。
    - 订阅源拉取只使用 HTTPS，最多跟随 5 次 301、302、303、307 或 308 跳转，支持跨源。逐跳校验公网地址，拒绝携带凭据的跳转地址，全链共用一个超时预算。此规则独立于 ProxyHub 自身的 HTTP/HTTPS 访问方式。
-   - 订阅拉取默认发送 Clash 兼容 `User-Agent: clash.meta/1.19.34`，因为 ProxyHub 仅解析 Clash YAML，而机场常按 UA 返回不同格式（自报其它 UA 可能返回 Base64 节点 URI 列表并报「订阅清单结构无效」）。如机场需要其它 Clash 兼容 UA，可在容器环境设置 `PROXYHUB_SUBSCRIPTION_USER_AGENT`（例如 `ClashX/1.4.48`）：该变量**仅用于订阅拉取**、不影响其它 HTTP 请求；未设置或仅空白时使用默认值，非空值 trim 后生效；不要填入含换行/控制字符的值，仅允许可打印 ASCII 字符与空格且最长 256 字符，非法值启动失败（fail-closed）。
+   - 订阅拉取默认发送 Clash 兼容 `User-Agent: clash.meta/1.19.34`，因为 ProxyHub 仅支持 Clash 格式的 YAML 订阅，而机场常按 UA 返回不同格式（自报其它 UA 可能返回 Base64 节点 URI 列表并报「订阅清单结构无效」）。如机场需要其它 Clash 兼容 UA，可在容器环境设置 `PROXYHUB_SUBSCRIPTION_USER_AGENT`（例如 `ClashX/1.4.48`）：该变量**仅用于订阅拉取**、不影响其它 HTTP 请求；未设置或仅空白时使用默认值，非空值 trim 后生效；不要填入含换行/控制字符的值，仅允许可打印 ASCII 字符与空格且最长 256 字符，非法值启动失败（fail-closed）。
 2. 检测完成后首页展示排名、各地区的入选数与未入选原因；「已检测 … 个节点」可查看分项统计。每地区默认上限 5，可切换 1/3/5/10 或自定义正整数；首页与每份命名配置各自保存上限。
 3. 分发入口：首页「复制 Clash Provider」/「复制 QX Server Remote」快捷节点地址；「配置订阅」创建固定完整配置链接（每份引用独立专属节点地址）；节点行「小火箭」生成 Shadowrocket 单节点订阅/二维码。所有地址均以 `PROXYHUB_PUBLIC_BASE_URL` 为前缀，令牌独立、可撤销，查询参数不能改变上限。
 4. 订阅源链接失效、超时、返回空/不完整/超限清单时保留上次缓存并继续复测；「订阅源」中显示失败原因、上次成功拉取时间与「正在使用缓存」。首次拉取失败且无缓存时提示「暂无可用缓存」并跳过该源。
@@ -321,7 +321,7 @@ docker run --rm --entrypoint sh proxyhub/app:local -c \
 | 无法复制/签发订阅地址（`503 BASE_URL_REQUIRED`） | 未设置或未正确设置 `PROXYHUB_PUBLIC_BASE_URL`；需填写实际访问基址（`http://host:port` 或 `https://host`，可带路径前缀，不能含凭据/查询参数/片段/空白）。 |
 | 启用内置 HTTPS 后启动失败 | `PROXYHUB_TLS_CERT_PATH` 与 `PROXYHUB_TLS_KEY_PATH` 必须同时设置；确认容器内路径存在、`proxyhub` 用户（uid 10001）可读、文件为有效 PEM 且私钥与证书匹配；启用内置 HTTPS 时 `PROXYHUB_PUBLIC_BASE_URL` 若配置必须为 `https://`。 |
 | 启动报 `PROXYHUB_SUBSCRIPTION_USER_AGENT` 无效 | 该变量仅用于覆盖订阅拉取 UA，只允许可打印 ASCII 字符与空格、最长 256 字符，不能含换行（CR/LF）或其它控制字符；删除该变量或改为 Clash 兼容 UA（如 `clash.meta/1.19.34`、`ClashX/1.4.48`）后重启。 |
-| 添加订阅报「订阅清单结构无效」 | 确认使用默认 Clash 兼容 UA 或 `PROXYHUB_SUBSCRIPTION_USER_AGENT` 为机场接受的 Clash 兼容 UA；ProxyHub 仅解析 Clash YAML，不支持 Base64 节点 URI 列表。 |
+| 添加订阅报「订阅清单结构无效」 | 确认使用默认 Clash 兼容 UA 或 `PROXYHUB_SUBSCRIPTION_USER_AGENT` 为机场接受的 Clash 兼容 UA；ProxyHub 仅支持 Clash 格式的 YAML 订阅，不支持 Base64 节点 URI 列表。 |
 | 纯 HTTP 下登录后仍提示未登录 / HTTPS 反代下 Cookie 未带 `Secure` | 核对浏览器访问地址的 scheme 与 `PROXYHUB_PUBLIC_BASE_URL` 一致；纯 HTTP 部署 Cookie 不带 `Secure`，`https://` 基址或内置 TLS 下带 `Secure`；未配置基址时按请求协议判断，仅直接 TLS 或本机回环可信代理转发的 `X-Forwarded-Proto` 会被信任。 |
 | 管理写请求 403 `CSRF_REJECTED` | 浏览器地址与 `PROXYHUB_PUBLIC_BASE_URL` 的 origin 不一致，或反向代理未传 `Host`/协议；核对反向代理与基址完全一致。 |
 | 所有请求 503 `RECOVERY_ISOLATED` | 数据卷处于恢复隔离或设置了 `PROXYHUB_RECOVERY_ISOLATED=1`；按第 5 节在宿主机完成 `recover`（环境变量方式还需移除变量并重启）。 |

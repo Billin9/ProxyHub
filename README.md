@@ -24,7 +24,7 @@ docker compose -f docker/compose.example.yml up -d --build
 docker compose -f docker/compose.example.yml exec proxyhub node /app/apps/server/dist/admin-cli.js init
 ```
 
-第二条命令交互设置首次部署所需的管理员密码。打开配置的地址登录，在「订阅源」添加 Clash YAML 订阅。**签发和复制订阅链接必须配置 `PROXYHUB_PUBLIC_BASE_URL`**。缺少此配置时服务仍可启动，签发或复制链接会返回 `503 BASE_URL_REQUIRED`。
+第二条命令交互设置首次部署所需的管理员密码。打开配置的地址登录，在「订阅源」添加订阅。**签发和复制订阅链接必须配置 `PROXYHUB_PUBLIC_BASE_URL`**。缺少此配置时服务仍可启动，签发或复制链接会返回 `503 BASE_URL_REQUIRED`。
 
 ### 探测与地区识别
 
@@ -51,17 +51,11 @@ PROXYHUB_HOST=127.0.0.1 PROXYHUB_PUBLIC_BASE_URL=http://127.0.0.1:8787 pnpm star
 
 *当前界面，模拟数据。* [查看手机首页](docs/screenshots/home-mobile.png)
 
-- 安全拉取多份 Clash YAML 订阅，持久保存最近一次成功取得的节点清单，供拉取失败时复测。
+- 安全拉取多份订阅（当前支持 Clash 格式 YAML），持久保存最近一次成功取得的节点清单，供拉取失败时复测。
 - 通过 Mihomo 隔离探测节点，使用无头 Chromium 判断 Gemini 提问界面是否可用。按出口 IP 去重，按地区分组并按延迟排名。
 - 原子发布优选结果，按发布规则回退至仍有效的旧结果。
 - 签发和撤销订阅链接，提供 Clash Provider、Quantumult X 节点订阅与 Shadowrocket 单节点分发。解析 Clash 或 Quantumult X 模板，替换选定的订阅项以生成完整配置。
 - 管理员认证和适配桌面、手机的响应式管理界面。
-
-## 验证范围
-
-维护者在私有部署中实测了 2 个真实订阅源，其中一个返回 HTTP 403 后使用缓存并继续执行后续任务。完成 8 轮真实检测，含定时全量检测。最新一轮有 164 个候选，31 个可访问、0 个受限、6 个未知，耗时约 122 秒。累计真实 Gemini 页面探测记录为 120 次可访问、0 次受限。容器在原生 amd64（x86_64）主机上连续运行超过 23 小时。维护者已在手机上实测 Quantumult X 和 Shadowrocket 的 AnyTLS 配置，目前仍在使用这些配置。
-
-尚未遇到真实 Gemini 受限页、验证码和登录拦截反例。仍待验证的场景包括第三方订阅实际过期、限流等其他异常，数小时级真实高负载，原生 amd64 正式压测，真实断电或磁盘写满，真机使用真实线路时的订阅缓存，以及 VoiceOver 和真机 200% 字体。详见[验收对照表](delivery/acceptance-matrix.md)。
 
 ## 文档
 
@@ -74,7 +68,7 @@ ProxyHub 源码采用 Apache-2.0，见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)�
 
 ## English
 
-ProxyHub is an open-source, self-hosted tool for people with multiple proxy subscriptions. It caches Clash YAML sources, checks Gemini web access and latency using isolated Mihomo probes and headless Chromium, then ranks nodes by region and serves subscription links or template-based configurations.
+ProxyHub is an open-source, self-hosted tool for people with multiple proxy subscriptions. It caches proxy subscription sources (currently Clash-format YAML), checks Gemini web access and latency using isolated Mihomo probes and headless Chromium, then ranks nodes by region and serves subscription links or template-based configurations.
 
 **Quick start.** Clone the repository and build the image locally with the [Docker Compose steps](#docker-compose) above. Set `PROXYHUB_PUBLIC_BASE_URL` to the URL your browser and subscription clients use, then run the interactive admin setup command. The base URL is required to issue or copy subscription links. For a [local development setup](#本地开发), use Node.js 24 or later and pnpm 10.
 
